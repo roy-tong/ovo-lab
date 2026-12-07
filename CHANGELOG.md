@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.0 — 2026-12-07
+
+### Added
+
+- **Vidovo enters the family vocabulary and contracts.** `vidovo` now has product aliases, lifecycle mappings (`PENDING/QUEUED/AVAILABLE/RUNNING/DELIVERED/PARTIAL/FAILED/CANCELLED`), a schema root, and entries in `task-contract`, `task-result`, `result-receipt`, `delegated-task`, `agent-e2e-run` and the eval contracts. Its 56 legacy `uep.*`, `agent360.*` and `org.ovolab.vidovo.*` schema URIs are registered under technical roots instead of being renamed.
+- **Host compatibility and scenario coverage know the fifth product.** `host_matrix`, `resolution`, `scenario_coverage` and `roadmap_coverage` accept `vidovo`; scenario prefix is `D`, capability prefix `VID`. `ovo_eval` keeps its four-product coverage list until Vidovo has its first flagship case, so `products_without_flagship_case` is not papered over.
+
+### Verification
+
+- 621 offline tests pass. No Vidovo evaluation case, real VLM result, host verification or commercial acceptance is claimed by this release.
+
 ## 0.12.1 — 2026-12-07
 
 ### Fixed

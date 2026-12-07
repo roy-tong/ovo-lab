@@ -21,7 +21,7 @@ class FamilyVocabularyTests(unittest.TestCase):
 
     def test_all_four_products_are_mapped(self) -> None:
         products = (self.doc.get("lifecycle") or {}).get("products", {})
-        self.assertEqual({"askovo", "growovo", "verovo", "folovo"}, set(products))
+        self.assertEqual({"askovo", "growovo", "verovo", "folovo", "vidovo"}, set(products))
 
     def test_state_and_verdict_translation(self) -> None:
         self.assertEqual("awaiting_authorization",

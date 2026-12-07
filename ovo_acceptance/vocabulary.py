@@ -28,7 +28,7 @@ def validate_vocabulary(doc: Dict[str, Any]) -> List[str]:
     if not isinstance(identifiers, dict) or not identifiers:
         errors.append("product_identifiers must be a non-empty object")
         identifiers = {}
-    for key in ("askovo", "growovo", "verovo", "family"):
+    for key in ("askovo", "growovo", "verovo", "folovo", "vidovo", "family"):
         entry = identifiers.get(key)
         if not isinstance(entry, dict):
             errors.append("product_identifiers.%s is missing" % key)

@@ -24,7 +24,14 @@
     },
     "product": {
       "type": "string",
-      "enum": ["askovo", "growovo", "verovo", "folovo", "family"]
+      "enum": [
+        "askovo",
+        "growovo",
+        "verovo",
+        "folovo",
+        "vidovo",
+        "family"
+      ]
     },
     "collected_at": {
       "type": "string",
@@ -46,23 +53,37 @@
     },
     "by_platform": {
       "type": "object",
-      "additionalProperties": {"type": "integer", "minimum": 0}
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
     },
     "by_split": {
       "type": "object",
-      "additionalProperties": {"type": "integer", "minimum": 0}
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
     },
     "by_topic": {
       "type": "object",
-      "additionalProperties": {"type": "integer", "minimum": 0}
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
     },
     "source_policy": {
       "type": "object",
-      "required": ["access", "terms"]
+      "required": [
+        "access",
+        "terms"
+      ]
     },
     "coverage_gaps": {
       "type": "array",
-      "items": {"type": "string"}
+      "items": {
+        "type": "string"
+      }
     },
     "notes": {
       "type": "string"

@@ -81,9 +81,11 @@ TRIGGERS = ("failed_criterion", "unproven_evidence", "conflicting_evidence",
 GENERALIZATIONS = ("single_case", "repeated", "multi_context")
 CONTEXT_FIELDS = ("product_version", "account_permission", "platform", "region")
 
-EVAL_PRODUCT_PREFIX = {"askovo": "A", "growovo": "G", "verovo": "V", "folovo": "F", "family": "LAB"}
+EVAL_PRODUCT_PREFIX = {"askovo": "A", "growovo": "G", "verovo": "V", "folovo": "F",
+                       "vidovo": "D", "family": "LAB"}
 EVAL_CAPABILITY_PREFIX = {"askovo": "ASK", "growovo": "GRO",
-                          "verovo": "VER", "folovo": "FOL", "family": "LAB"}
+                          "verovo": "VER", "folovo": "FOL", "vidovo": "VID",
+                          "family": "LAB"}
 MATURITY_LEVELS = ("C0", "C1", "C2", "C3", "C4", "C5")
 HARD_GATES = ("H1", "H2", "H3", "H4", "H5", "H6", "H7")
 EVAL_ARMS = ("host_only", "host_plus_public_prompt",

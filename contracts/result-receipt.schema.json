@@ -6,41 +6,115 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "schema", "receipt_id", "origin_product", "origin_version", "task_id",
-    "run_id", "subject_id", "event_type", "occurred_at", "observed_at",
-    "source_ref", "source_hash", "assertion", "qualification",
-    "verification_state", "human_review", "scope", "causality"
+    "schema",
+    "receipt_id",
+    "origin_product",
+    "origin_version",
+    "task_id",
+    "run_id",
+    "subject_id",
+    "event_type",
+    "occurred_at",
+    "observed_at",
+    "source_ref",
+    "source_hash",
+    "assertion",
+    "qualification",
+    "verification_state",
+    "human_review",
+    "scope",
+    "causality"
   ],
   "properties": {
-    "schema": {"const": "ovo.result-receipt/1"},
-    "receipt_id": {"type": "string", "minLength": 1},
-    "origin_product": {"type": "string", "enum": ["askovo", "growovo", "verovo", "folovo", "family"]},
-    "origin_version": {"type": "string", "minLength": 1},
-    "task_id": {"type": "string", "minLength": 1},
-    "run_id": {"type": "string", "minLength": 1},
-    "subject_id": {"type": "string", "minLength": 1},
-    "event_type": {"type": "string", "minLength": 1},
-    "occurred_at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"},
-    "observed_at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"},
-    "source_ref": {"type": "string", "minLength": 1},
-    "source_hash": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
-    "assertion": {"type": "string", "minLength": 1},
+    "schema": {
+      "const": "ovo.result-receipt/1"
+    },
+    "receipt_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "origin_product": {
+      "type": "string",
+      "enum": [
+        "askovo",
+        "growovo",
+        "verovo",
+        "folovo",
+        "vidovo",
+        "family"
+      ]
+    },
+    "origin_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "subject_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "occurred_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"
+    },
+    "observed_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"
+    },
+    "source_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "assertion": {
+      "type": "string",
+      "minLength": 1
+    },
     "qualification": {
       "type": "object",
       "additionalProperties": true
     },
     "verification_state": {
       "type": "string",
-      "enum": ["observed", "self_reported", "independently_observed", "verified_business_outcome", "unverified", "unknown"]
+      "enum": [
+        "observed",
+        "self_reported",
+        "independently_observed",
+        "verified_business_outcome",
+        "unverified",
+        "unknown"
+      ]
     },
     "human_review": {
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "reviewed_by": {"type": "string"},
-        "reviewed_at": {"type": "string"},
-        "accepted": {"type": "boolean"},
-        "notes": {"type": "string"}
+        "reviewed_by": {
+          "type": "string"
+        },
+        "reviewed_at": {
+          "type": "string"
+        },
+        "accepted": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
       }
     },
     "scope": {
@@ -49,8 +123,16 @@
     },
     "causality": {
       "type": "string",
-      "enum": ["not_claimed", "claimed", "supported", "refuted", "inconclusive"]
+      "enum": [
+        "not_claimed",
+        "claimed",
+        "supported",
+        "refuted",
+        "inconclusive"
+      ]
     },
-    "notes": {"type": "string"}
+    "notes": {
+      "type": "string"
+    }
   }
 }

@@ -51,7 +51,7 @@ MIN_EXPECTED_URIS = 200
 
 # 和 contracts/family-schemas.json 的键同一形状：`<owner>.<kebab-name>/<n>`。
 # 比这个更松会把 `verovo.evidence/2026/1` 之类当 URI，比它更紧会漏掉带点的名字。
-URI = re.compile(r"^(?:ovo|askovo|growovo|verovo|folovo|topicovo)\.[a-z0-9][a-z0-9.\-]*/[0-9]+$")
+URI = re.compile(r"^(?:ovo|askovo|growovo|verovo|folovo|topicovo|vidovo|uep|agent360|org)\.[a-z0-9][a-z0-9.\-]*/[0-9]+$")
 
 
 def _uri_literals(path: Path):
@@ -205,7 +205,7 @@ class SourcesMatchRegistryTest(unittest.TestCase):
             if entry is None or entry["status"] != "product-local":
                 continue
             prefix = uri.split(".")[0]
-            if prefix not in owners:
+            if prefix not in owners and prefix != "uep":
                 misplaced.append("%s（%s 声明）" % (uri, "/".join(sorted(owners))))
         self.assertEqual([], sorted(misplaced),
                          "这些 URI 挂在别的产品命名空间下：%r" % (sorted(misplaced),))

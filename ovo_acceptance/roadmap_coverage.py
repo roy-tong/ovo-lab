@@ -5,7 +5,7 @@ import re
 from collections import Counter
 
 SCHEMA = "ovo.roadmap-work-items/1"
-PRODUCTS = {"A": "askovo", "G": "growovo", "V": "verovo"}
+PRODUCTS = {"A": "askovo", "G": "growovo", "V": "verovo", "F": "folovo", "D": "vidovo"}
 IMPLEMENTATION = {"local", "partial", "unknown", "not_implemented", "external_only", "not_applicable"}
 ACCEPTANCE = {"not_run", "synthetic_passed", "real_partial", "accepted_real", "accepted_external", "not_applicable"}
 SCOPE_STATUSES = {"not_needed", "pending", "accepted", "rejected"}
@@ -82,7 +82,7 @@ def summarize(document):
         "source_ref": document["source_ref"],
         "coverage": {
             "total": total, "modules": len(modules), "unnumbered_modules": unnumbered,
-            "by_product": {product: by_product[product] for product in ("askovo", "growovo", "verovo")},
+            "by_product": {product: by_product[product] for product in ("askovo", "growovo", "verovo", "folovo", "vidovo")},
             "implementation": dict(sorted(implementation.items())),
             "acceptance": dict(sorted(acceptance.items())), "priorities": dict(sorted(priorities.items())),
             "scope_decisions": dict(sorted(scope.items())),

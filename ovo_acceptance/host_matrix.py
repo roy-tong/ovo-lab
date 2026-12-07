@@ -5,7 +5,7 @@ import copy
 
 SCHEMA = "ovo.host-compatibility/1"
 RESULT_SCHEMA = "ovo.host-compatibility-result/1"
-PRODUCTS = ("askovo", "growovo", "verovo", "folovo")
+PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo")
 CAPABILITIES = ("skill_discovery", "cli_install_execute", "mcp_call", "high_level_task",
                 "file_data_access", "multi_session_recovery", "background_execution",
                 "natural_language_delivery")

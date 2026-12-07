@@ -7,7 +7,10 @@
     "askovo": "Askovo",
     "growovo": "Growovo/代码仓库/Growovo",
     "verovo": "Verovo/代码仓库",
-    "folovo": "Folovo"
+    "folovo": "Folovo",
+    "uep": "Vidovo/uep",
+    "agent360": "Vidovo/360-agent",
+    "org": "Vidovo"
   },
   "statuses": {
     "schema": "contracts/<contract> 有 JSON Schema 文件，$id 与本表的键一致",
@@ -16,7 +19,7 @@
   },
   "counts": {
     "module": 76,
-    "product-local": 301,
+    "product-local": 357,
     "schema": 30
   },
   "schemas": {
@@ -1752,6 +1755,230 @@
     },
     "verovo.usage-rule-map/1": {
       "owner": "verovo",
+      "status": "product-local"
+    },
+    "agent360.cost-report/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "agent360.delivery-receipt/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "agent360.discovery-delivery-receipt/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "agent360.discovery-efficiency/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "agent360.doctor-report/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "agent360.job-manifest/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "agent360.segment-checkpoint/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.discovery-pool/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.motion-critic/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.shot-plan-set/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.shot-plan/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.spatial-graph/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.viewport-evidence/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "uep.annotation-set/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.asset-ingest-registry/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.asset-registry/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.asset/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.audio-analysis/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.benchmark-manifest/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.candidate-pool/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.clip-render/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.clock-alignment/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.deterministic-quality-report/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.effects/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.frame-graph/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.frame-render/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.imu-normalization-report/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.joint-candidate-pool/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.media-probe/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.mixed-raw-receipt/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.perception-benchmark/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.project/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.proof-bundle/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.raw-import-receipt/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.raw-vertical-slice-receipt/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.readback-report/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.render-recipe/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.render-result/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.representation-registry/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.representation/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.reprojection-benchmark/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.shot-binding/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.shot-candidate/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.shot-media-map/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.shot-plan/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.shot-planning-benchmark/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.source-asset/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.stream-benchmark/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.subject-tracking/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.synthetic-sphere/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.synthetic-video/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.time-map/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.time-maps/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.translation-receipt/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.virtual-camera/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.vlm-judgment/1": {
+      "owner": "uep",
       "status": "product-local"
     }
   }

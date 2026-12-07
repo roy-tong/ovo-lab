@@ -52,7 +52,7 @@ class ScenarioCoverageTest(unittest.TestCase):
         catalog = json.loads((ROOT / "e2e" / "outcome-scenarios.json").read_text(encoding="utf-8"))
         result = scenario_coverage.summarize(catalog)
         self.assertEqual(26, result["coverage"]["total"])
-        self.assertEqual({"askovo": 6, "growovo": 6, "verovo": 6, "folovo": 8},
+        self.assertEqual({"askovo": 6, "growovo": 6, "verovo": 6, "folovo": 8, "vidovo": 0},
                          result["coverage"]["by_product"])
         self.assertEqual(26, result["coverage"]["not_accepted"])
 

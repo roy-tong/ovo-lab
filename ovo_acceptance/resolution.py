@@ -5,7 +5,7 @@ import copy
 
 SCHEMA = "ovo.problem-resolution/1"
 RESULT_SCHEMA = "ovo.problem-resolution-result/1"
-PRODUCTS = ("askovo", "growovo", "verovo")
+PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo")
 RESOLUTIONS = ("auto_fix", "switch_path", "partial_delivery", "data_needed",
                "permission_needed", "business_decision", "stop")
 EFFECTS = ("none", "confirmed_no_effect", "confirmed_complete", "unknown")

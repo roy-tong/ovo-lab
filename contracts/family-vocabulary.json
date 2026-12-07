@@ -1,6 +1,6 @@
 {
   "schema": "ovo.family-vocabulary/1",
-  "updated_at": "2026-12-04",
+  "updated_at": "2026-12-07",
   "note": "Declared mapping, not a runtime replacement. Product-internal states stay canonical; this file tells a family reviewer how to read them without inventing a second truth.",
   "product_identifiers": {
     "askovo": {
@@ -18,6 +18,10 @@
     "folovo": {
       "display": "Folovo",
       "aliases": ["folovo", "Folovo", "topicovo", "Topicovo"]
+    },
+    "vidovo": {
+      "display": "Vidovo",
+      "aliases": ["vidovo", "Vidovo", "agent360", "360agent"]
     },
     "family": {
       "display": "family",
@@ -69,6 +73,16 @@
         "review_passed": "needs_review",
         "approved": "ready",
         "exported": "delivered"
+      },
+      "vidovo": {
+        "PENDING": "created",
+        "QUEUED": "ready",
+        "AVAILABLE": "ready",
+        "RUNNING": "running",
+        "DELIVERED": "delivered",
+        "PARTIAL": "partial",
+        "FAILED": "failed",
+        "CANCELLED": "cancelled"
       }
     },
     "notes": {
@@ -161,7 +175,7 @@
   },
   "local_vocabularies": {
     "note": "每个产品自己声明的那套词，按 文件 + 符号 登记。ovo-lab/tests/test_family_vocabulary_coverage.py 会读产品源码、按集合比对：产品改了措辞而这张表没跟，家族测试就失败。这张表因此是契约而不是说明。每个条目必须给 values（源码里的原样取值）、maps_to（取值到家族词的映射）、或 mirrors（这条登记的取值就是 lifecycle.products.<product> 那张表的键）三者之一；kind=verdict 的每个取值必须映射到 verdicts.canonical，kind=state 的映射到 lifecycle.canonical，kind=label 是展示文案或产品内属性，不参与映射。Growovo 的生命周期词已在 lifecycle.products.growovo 登记，这里只收各产品的附加词表。",
-    "roots": {"askovo": "Askovo", "growovo": "Growovo/代码仓库/Growovo", "verovo": "Verovo/代码仓库", "folovo": "Folovo"},
+    "roots": {"askovo": "Askovo", "growovo": "Growovo/代码仓库/Growovo", "verovo": "Verovo/代码仓库", "folovo": "Folovo", "vidovo": "Vidovo"},
     "entries": {
       "verovo.audit.verdicts": {
         "product": "verovo", "file": "healthcheck/verovo_healthcheck/audit.py", "symbol": "VERDICTS",

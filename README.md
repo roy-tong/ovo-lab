@@ -8,7 +8,7 @@ OVO Lab 的开源交付验收层：把一次 Agent 任务整理成可携带的 P
 - 不是什么：不证明业务结果或因果，不替代专业签署，也不替代各产品自己的状态机。
 - 仓库：https://github.com/roy-tong/ovo-lab
 - 官网：https://roy-tong.github.io/ovo/ovo-lab/
-- 安装：`pip install ovo-lab`（PyPI 当前 0.12.1；CLI 名仍为 `ovo-lab`）
+- 安装：`pip install ovo-lab`（PyPI 当前 0.13.0；CLI 名仍为 `ovo-lab`）
 - 状态：实验（experimental）；外部采用与业务结果尚未验证。
 
 ## 五分钟第一次运行
@@ -30,7 +30,7 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 
 ## 仓库结构
 
-`ovo-lab` 是四个产品共用的家族共享仓库。它包含三个 Python 包和两层数据：
+`ovo-lab` 是五个产品共用的家族共享仓库。它包含三个 Python 包和两层数据：
 
 | 目录 | 作用 |
 | --- | --- |
@@ -74,8 +74,8 @@ python3 -m ovo_content language check report.md
 
 **Prove Anything 是 OVO Lab 的族级协议与开放标准候选：Agent 说“完成了”，只是一项待验证的声明。** 本目录是它当前已经存在的最小实现基础，不是另一个商业产品，也不是一个万能裁判。
 
-四个产品共用一套「任务怎么说清、过程怎么留痕、证据怎么登记、结论怎么验收」的最小契约。
-它不替代 Askovo / Growovo / Verovo / Folovo 各自的专业语义，只保证同一件事在族内可以被同一个审阅者复核。
+五个产品共用一套「任务怎么说清、过程怎么留痕、证据怎么登记、结论怎么验收」的最小契约。
+它不替代 Askovo / Growovo / Verovo / Folovo / Vidovo 各自的专业语义，只保证同一件事在族内可以被同一个审阅者复核。
 
 ## 宿主决策协议（adaptive_strategy）
 
@@ -86,7 +86,7 @@ Askovo `loop strategy`、Verovo `optimize-loop strategy`、Folovo `next --planni
 ## 为什么先建这一层
 
 REA 和 Craft Anything 的经验值得借，但它们解决的是「怎么逆向一个产品」，不是「凭什么说这件事做完了」。
-如果先把某个工具设成底层依赖，四个产品会各自长出一套无法互认的完成标准。所以顺序是：
+如果先把某个工具设成底层依赖，五个产品会各自长出一套无法互认的完成标准。所以顺序是：
 
 1. **P0（本目录）**：统一任务合同、执行轨迹、证据账本、结果验收和人工升级。
 2. **P1**：把 REA、Craft Anything 或其他工具接成**可替换的能力适配器**——适配器产出 `execution-trace` 和 `evidence-ledger` 条目，换掉工具不换契约。
@@ -193,7 +193,7 @@ python3 -m ovo_acceptance scenario-coverage ../01-族级文档/研发交付/busi
 
 ## 评测层（ovo_eval）
 
-`ovo_eval` 是研发期评测引擎，不进入四个产品的生产运行时。它复用 `ovo_acceptance` 的合同和校验器，把「能力 → 场景 → 用例 → 运行 → 评分 → 裁决 → 指标」串成一条可复核的链路。
+`ovo_eval` 是研发期评测引擎，不进入任何产品的生产运行时。它复用 `ovo_acceptance` 的合同和校验器，把「能力 → 场景 → 用例 → 运行 → 评分 → 裁决 → 指标」串成一条可复核的链路。
 
 ### 它回答什么
 
@@ -344,7 +344,7 @@ manifest = runtime_manifest.build("askovo", "v2.29.0", [model], {"name": "kimi-c
 
 ## 家族词汇映射
 
-`contracts/family-vocabulary.json` 是一张声明式映射表：产品别名（含 `AgentMeasure`/`buyer-ledger`）、四产品生命周期状态到家族状态的映射、六套判决词表到家族判决的映射、证据轴、结果分层和 `P0`/`G-xx` 命名空间。`ovo_acceptance/vocabulary.py` 负责加载、校验和翻译：
+`contracts/family-vocabulary.json` 是一张声明式映射表：产品别名（含 `AgentMeasure`/`buyer-ledger`）、五产品生命周期状态到家族状态的映射、六套判决词表到家族判决的映射、证据轴、结果分层和 `P0`/`G-xx` 命名空间。`ovo_acceptance/vocabulary.py` 负责加载、校验和翻译：
 
 ```bash
 python3 -m ovo_acceptance vocabulary --json
@@ -444,7 +444,7 @@ python3 -m ovo_acceptance case verify --root .. --run-root ../临时工作区/ov
 
 ## 真实任务案例门
 
-`case` 复用同一份案例运行时和注册表，不再由四个产品分别实现案例逻辑。Askovo、Growovo、Verovo、Folovo 也分别提供 `case` 薄入口；`OVO_ACCEPTANCE_HOME` 可覆盖运行时位置，`OVO_CASE_REGISTRY` 可为隔离测试指定另一份注册表，`OVO_CASE_ROOT` 可显式覆盖证据根目录。默认家族注册表确定家族工作区根路径；自定义注册表默认使用当前工作目录，因此从任一产品仓库调用都能正确解析案例证据。
+`case` 复用同一份案例运行时和注册表，不再由各产品分别实现案例逻辑。已有案例入口的产品继续提供 `case` 薄入口；`OVO_ACCEPTANCE_HOME` 可覆盖运行时位置，`OVO_CASE_REGISTRY` 可为隔离测试指定另一份注册表，`OVO_CASE_ROOT` 可显式覆盖证据根目录。默认家族注册表确定家族工作区根路径；自定义注册表默认使用当前工作目录，因此从任一产品仓库调用都能正确解析案例证据。
 
 `case intents` 列出真实用户意图测试合同；`case validate` 校验案例、执行问题、用户意图、路径、重复 ID 与常见凭据材料。`case replay` 在隔离目录重跑一个任务；`case verify` 重跑全部可重放案例并区分 `task_rerun` 与 `evidence_only`。外部写案例只复核账本与证据，不重新发送、付款或签核。详细案例与问题全景见 `../01-族级文档/ovo-真实任务资产库/README.md` 和 `../01-族级文档/ovo-真实任务资产库/INCIDENTS.md`。
 

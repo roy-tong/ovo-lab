@@ -5,7 +5,7 @@ import re
 from collections import Counter
 
 SCHEMA = "ovo.business-scenario-catalog/1"
-PRODUCTS = {"A": "askovo", "G": "growovo", "V": "verovo", "F": "folovo"}
+PRODUCTS = {"A": "askovo", "G": "growovo", "V": "verovo", "F": "folovo", "D": "vidovo"}
 IMPLEMENTATION = {"local", "partial", "unknown", "not_implemented"}
 ACCEPTANCE = {"not_run", "synthetic_passed", "real_partial", "accepted_real", "accepted_external"}
 ACCEPTED = {"accepted_real", "accepted_external"}
@@ -65,7 +65,7 @@ def summarize(document):
         "source_ref": document["source_ref"],
         "coverage": {
             "total": len(rows),
-            "by_product": {product: by_product[product] for product in ("askovo", "growovo", "verovo", "folovo")},
+            "by_product": {product: by_product[product] for product in ("askovo", "growovo", "verovo", "folovo", "vidovo")},
             "implementation": dict(sorted(implementation.items())),
             "acceptance": dict(sorted(acceptance.items())),
             "accepted_real": acceptance["accepted_real"],

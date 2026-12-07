@@ -16,17 +16,21 @@ PRODUCT_LABELS = {
     "growovo": "Growovo",
     "verovo": "Verovo",
     "folovo": "Folovo",
+    "vidovo": "Vidovo",
 }
 SERVICES = {
     "askovo": "demand_validation",
     "growovo": "growth_operations",
     "verovo": "economic_verification",
     "folovo": "content_production",
+    "vidovo": "spatial_cinematography",
     "family": "cross_product",
 }
-SCENARIO_PREFIX = {"askovo": "A", "growovo": "G", "verovo": "V", "folovo": "F", "family": "LAB"}
+SCENARIO_PREFIX = {"askovo": "A", "growovo": "G", "verovo": "V", "folovo": "F",
+                   "vidovo": "D", "family": "LAB"}
 CAPABILITY_PREFIX = {"askovo": "ASK", "growovo": "GRO",
-                     "verovo": "VER", "folovo": "FOL", "family": "LAB"}
+                     "verovo": "VER", "folovo": "FOL", "vidovo": "VID",
+                     "family": "LAB"}
 
 ARMS = ("host_only", "host_plus_public_prompt", "host_plus_ovo", "host_plus_external")
 ARM_ALIASES = {

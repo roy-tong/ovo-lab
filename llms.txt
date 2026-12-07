@@ -2,7 +2,7 @@
 
 > Agent 说完成了，只是一项待验证的声明。 / Agent "done" is a claim to verify, not proof by itself.
 
-四个产品共用的验收层：任务合同、执行轨迹、证据账本、结果验收与 Proof Bundle。
+五个产品共用的验收层：任务合同、执行轨迹、证据账本、结果验收与 Proof Bundle。
 
 OVO Lab 的开源交付验收层：把一次 Agent 任务整理成可携带的 Proof Bundle，校验任务合同、执行轨迹、证据、产物哈希与重放清单。An open-source acceptance layer for agent deliverables.
 
@@ -12,7 +12,7 @@ OVO Lab 的开源交付验收层：把一次 Agent 任务整理成可携带的 P
 - Repository: https://github.com/roy-tong/ovo-lab
 - Homepage: https://roy-tong.github.io/ovo/ovo-lab/
 - Package: https://pypi.org/project/ovo-lab/
-- Current PyPI version: 0.12.1
+- Current PyPI version: 0.13.0
 - License: MIT
 - Status: experimental. External adoption and business outcomes are not verified.
 
@@ -34,7 +34,7 @@ OVO Lab 的开源交付验收层：把一次 Agent 任务整理成可携带的 P
 ## Install and first run
 
 ```bash
-pip install ovo-lab==0.12.1
+pip install ovo-lab==0.13.0
 git clone https://github.com/roy-tong/ovo-lab
 cd ovo-lab
 
