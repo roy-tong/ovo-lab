@@ -14,7 +14,7 @@
   "properties": {
     "schema": {"const": "ovo.result-receipt/1"},
     "receipt_id": {"type": "string", "minLength": 1},
-    "origin_product": {"type": "string", "enum": ["askovo", "growovo", "verovo", "family"]},
+    "origin_product": {"type": "string", "enum": ["askovo", "growovo", "verovo", "folovo", "family"]},
     "origin_version": {"type": "string", "minLength": 1},
     "task_id": {"type": "string", "minLength": 1},
     "run_id": {"type": "string", "minLength": 1},

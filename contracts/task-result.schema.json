@@ -13,7 +13,7 @@
   "properties": {
     "schema": {"const": "ovo.task-result/1"},
     "task_id": {"type": "string", "minLength": 1},
-    "product": {"type": "string", "enum": ["askovo", "growovo", "verovo", "family"]},
+    "product": {"type": "string", "enum": ["askovo", "growovo", "verovo", "folovo", "family"]},
     "status": {
       "type": "string",
       "enum": [

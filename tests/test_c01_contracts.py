@@ -94,6 +94,19 @@ class C01ContractTests(unittest.TestCase):
         self.assertIn("MATURITY_WITHOUT_EVIDENCE",
                       [item["code"] for item in errors])
 
+    def test_family_contracts_admit_folovo(self) -> None:
+        task = copy.deepcopy(load("valid-delegated-task.json"))
+        task["product"] = "folovo"
+        self.assertEqual([], model.validate_document(task))
+
+        receipt = copy.deepcopy(load("valid-result-receipt.json"))
+        receipt["origin_product"] = "folovo"
+        self.assertEqual([], model.validate_document(receipt))
+
+        result = copy.deepcopy(load("valid-task-result.json"))
+        result["product"] = "folovo"
+        self.assertEqual([], model.validate_document(result))
+
     def test_unknown_fields_are_rejected(self) -> None:
         doc = copy.deepcopy(load("valid-delegated-task.json"))
         doc["surprise"] = True
