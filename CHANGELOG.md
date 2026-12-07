@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.1 — 2026-12-07
+
+### Fixed
+
+- Regenerated `verifier-rs/conformance/vectors.jsonl` after the `folovo` contract change. The recorded Python output still named the old product enum, so the Rust verifier reported a false divergence against the updated contracts. The 472-vector replay and the Python/Rust parity job are the check.
+- Bumped the Rust workspace version to 0.12.1 so the verifier binary claims byte-identical answers to the Python package it ships with; `crates/ovo-verify-core/tests/version.rs` enforces the match.
+
+### Verification
+
+- 621 Python tests pass; the 472 conformance vectors match the Python verifier. No product behavior or business claim changes in this patch.
+
 ## 0.12.0 — 2026-12-07
 
 ### Added

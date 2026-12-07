@@ -12,7 +12,7 @@ OVO Lab 的开源交付验收层：把一次 Agent 任务整理成可携带的 P
 - Repository: https://github.com/roy-tong/ovo-lab
 - Homepage: https://roy-tong.github.io/ovo/ovo-lab/
 - Package: https://pypi.org/project/ovo-lab/
-- Current PyPI version: 0.12.0
+- Current PyPI version: 0.12.1
 - License: MIT
 - Status: experimental. External adoption and business outcomes are not verified.
 
@@ -34,7 +34,7 @@ OVO Lab 的开源交付验收层：把一次 Agent 任务整理成可携带的 P
 ## Install and first run
 
 ```bash
-pip install ovo-lab==0.12.0
+pip install ovo-lab==0.12.1
 git clone https://github.com/roy-tong/ovo-lab
 cd ovo-lab
 

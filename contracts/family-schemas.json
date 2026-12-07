@@ -1,6 +1,6 @@
 {
   "schema": "ovo.family-schemas/1",
-  "updated_at": "2026-12-05",
+  "updated_at": "2026-12-07",
   "note": "全族的文档类型（schema URI）登记表。ovo-lab/tests/test_schema_registry_coverage.py 会扫描三个产品加共同层的 Python 源码，把里头的每个 schema URI 拿来和这张表比对：代码里出现没登记的 URI 就失败，表里登记了代码里已经不用的 URI 也失败。扫的是代码，不是 example/data/测试里的产物 JSON——生产者才是权威，扫产物会让这张表每次跑分析都过期。状态只有三种：schema（contracts/ 里有 JSON Schema，由 ovo_acceptance 的校验器判）、module（定在 ovo_acceptance 的某个模块里，自带校验函数，没有独立 schema 文件）、product-local（产品自用文档类型，家族层不认识也不校验）。ovo. 前缀只属于前两种：产品自定义的文档必须用自己产品的命名空间。",
   "roots": {
     "family": "ovo-lab",
@@ -16,7 +16,7 @@
   },
   "counts": {
     "module": 76,
-    "product-local": 299,
+    "product-local": 301,
     "schema": 30
   },
   "schemas": {
@@ -256,6 +256,10 @@
       "owner": "folovo",
       "status": "product-local"
     },
+    "folovo.install-profile/1": {
+      "owner": "folovo",
+      "status": "product-local"
+    },
     "folovo.measurement-source/1": {
       "owner": "folovo",
       "status": "product-local"
@@ -289,6 +293,10 @@
       "status": "product-local"
     },
     "folovo.review-submission/1": {
+      "owner": "folovo",
+      "status": "product-local"
+    },
+    "folovo.watch/1": {
       "owner": "folovo",
       "status": "product-local"
     },
