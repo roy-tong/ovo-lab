@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.0 — 2026-12-07
+
+### Added
+
+- **宿主决策协议。** `ovo_acceptance/adaptive_strategy.py` 接收产品提供的事实、候选目录、时间窗、冲突和观察，校验宿主的 `plan / wait / stop` 提案：basis 过期、当前阶段不可用、同阶段冲突、观察指向未知决定都会拒绝；每次修订写入 SQLite，`execution_authorized` 固定为 `false`。`tests/test_adaptive_strategy.py` 同时比对 Askovo / Folovo / Verovo 三个产品副本与共享源码逐字节一致。
+
+### Changed
+
+- `ovo.delegated-task/1`、`ovo.task-result/1` 和 `ovo.result-receipt/1` 的产品枚举纳入 `folovo`，Folovo 委托任务、任务结果和结果凭证不再因枚举缺失被拒绝。
+
+### Verification
+
+- 621 offline tests pass. No external execution, business acceptance or product adoption is claimed by this release.
+
 ## 0.11.0 — 2026-12-05
 
 ### Added

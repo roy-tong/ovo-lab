@@ -8,7 +8,7 @@ OVO Lab 的开源交付验收层：把一次 Agent 任务整理成可携带的 P
 - 不是什么：不证明业务结果或因果，不替代专业签署，也不替代各产品自己的状态机。
 - 仓库：https://github.com/roy-tong/ovo-lab
 - 官网：https://roy-tong.github.io/ovo/ovo-lab/
-- 安装：`pip install ovo-lab`（PyPI 当前 0.11.0；CLI 名仍为 `ovo-lab`）
+- 安装：`pip install ovo-lab`（PyPI 当前 0.12.0；CLI 名仍为 `ovo-lab`）
 - 状态：实验（experimental）；外部采用与业务结果尚未验证。
 
 ## 五分钟第一次运行
@@ -76,6 +76,12 @@ python3 -m ovo_content language check report.md
 
 四个产品共用一套「任务怎么说清、过程怎么留痕、证据怎么登记、结论怎么验收」的最小契约。
 它不替代 Askovo / Growovo / Verovo / Folovo 各自的专业语义，只保证同一件事在族内可以被同一个审阅者复核。
+
+## 宿主决策协议（adaptive_strategy）
+
+`ovo_acceptance/adaptive_strategy.py` 把一次组合决策约束成可复核的输入输出：产品提供事实、候选目录、时间窗与冲突；宿主返回 `plan / wait / stop`、理由、备选、重审条件和分阶段选择。引擎校验 basis 是否过期、当前阶段是否可用、同阶段是否冲突、观察是否指向已保存决定，并把每次修订写入 SQLite。它只决定“先做什么”，不授予执行权限；`execution_authorized` 固定为 `false`。
+
+Askovo `loop strategy`、Verovo `optimize-loop strategy`、Folovo `next --planning` 各自提供候选与事实；Growovo 用 `strategy_portfolio` 实现同一输入输出，不复用这份 vendored 文件。`tests/test_adaptive_strategy.py` 校验共享实现与三个产品副本逐字节一致。
 
 ## 为什么先建这一层
 
