@@ -5,7 +5,7 @@ This repository is the shared acceptance layer for OVO Lab. It is not a product 
 ## Read first
 
 - `README.md` for the external entry, install path and command split.
-- `contracts/` for the JSON Schemas. `contracts/family-schemas.json` is the registry of every schema URI used in this repository and the three product repositories.
+- `contracts/` for the JSON Schemas. `contracts/family-schemas.json` is the registry of every schema URI used in this repository and the product repositories.
 - `ovo_acceptance/` for validation, bundles, proof, publish, cases and adapters.
 - `ovo_content/` for platform rules, content artifacts and deck review.
 - `ovo_eval/` for the development-time evaluation engine. It does not run in any product's production path.
