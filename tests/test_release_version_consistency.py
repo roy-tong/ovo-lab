@@ -212,7 +212,10 @@ class VersionSurfacesAgreeTest(unittest.TestCase):
                     if product == "folovo":
                         continue
                     self.fail("versions.json 缺 %s" % product)
+                self.assertIn("stable", block, "versions.json %s 缺 stable" % product)
                 for channel in ("stable", "preview"):
+                    if channel not in block:
+                        continue
                     self.assertEqual(version, block[channel],
                                      "versions.json %s.%s" % (product, channel))
         if tools_path.exists():

@@ -1,6 +1,6 @@
 {
   "schema": "ovo.eval-scenario-catalog/1",
-  "version": "2026-12-01",
+  "version": "2026-12-09",
   "source_catalog": "01-族级文档/研发交付/business-scenario-catalog-20261125.json",
   "migration_note": "A/G/V 的 47 个场景保留原 ID 与验收状态；新增 Folovo 的 F-S01–F-S10。",
   "scenarios": [
@@ -2797,5 +2797,6 @@
       "input_class": "synthetic"
     }
   ],
-  "boundary": "场景登记不是评测结果；真实请求用例已建，但尚未运行。"
+  "boundary": "场景登记不是评测结果；真实请求用例已建，但尚未运行。",
+  "updated_at": "2026-12-09"
 }

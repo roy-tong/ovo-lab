@@ -7,7 +7,7 @@
 | `datasets/` | 公开语料快照、公开价格快照、真实用户请求 |
 | `cases/` | 评测用例：任务说明、输入、隐藏参考答案、确定性检查 |
 | `registry/` | 能力、场景、套件、用例索引 |
-| `rubrics/` | 四个产品的评分维度 |
+| `rubrics/` | 五款产品的评分维度（含 Vidovo） |
 
 ## 数据分层
 
@@ -24,9 +24,10 @@
 
 ## 公开与私有
 
-- `benchmarks/`：可发布资产（165 个用例、12 个套件、公开语料与公开问答）。
-- `benchmarks-private/`：37 个私有用例、42 条私有请求、私有 suite 与 Rubric 副本；不进入公开仓库、wheel 或导出。公开与私有合计 202 个用例。
-- 校验：`python3 -m ovo_eval validate`（公开）；`python3 -m ovo_eval validate --private-root benchmarks-private`（合计）。
+- `benchmarks/`：可发布资产（166 个用例、12 个套件、公开语料与公开问答）。
+- `benchmarks-private/`：私有 cases、请求、suite 与 Rubric 副本；不进入公开仓库、wheel 或导出。数量与结构以 `python3 -m ovo_eval validate --private-root benchmarks-private` 的 `counts` 和错误列表为准，不在文档里手写合计。
+- `real-world` 套件当前为空；真实用户请求用例不等于真实业务结果，EADR 仍需要真实授权输入与具名用户验收。
+- 校验：`python3 -m ovo_eval validate`（公开）；`python3 -m ovo_eval validate --private-root benchmarks-private`（合计）。校验会检查 `planned_case_count == len(case_ids)`、目录日期不早于版本日期、套件用例已构建。
 
 ## 构建顺序
 
@@ -41,7 +42,7 @@ python3 scripts/build_eval_dataset.py
 python3 scripts/build_real_requests.py   # capability 套件指向 CASE-201
 python3 scripts/build_public_qa_cases.py # 精选公开问答，加入 CASE-301
 python3 scripts/build_coverage_cases.py  # 补齐 65/65 场景，加入 CASE-401
-python3 scripts/build_variant_cases.py   # 四个旗舰场景的硬变体，加入 CASE-002..005
+python3 scripts/build_variant_cases.py   # 四款早期旗舰场景的硬变体，加入 CASE-002..005
 python3 scripts/collect_representative_corpus.py  # 行业/语言代表性语料
 python3 scripts/collect_domain_corpus.py          # 六领域专项语料
 python3 scripts/build_domain_cases.py             # CASE-501..506 领域简报
@@ -59,7 +60,7 @@ python3 -m ovo_eval validate
 
 ## 用例编号
 
-- `*-CASE-001`：首批旗舰用例（4 个）。
+- `*-CASE-001`：首批旗舰用例（5 个，含 Vidovo `D-S01-CASE-001`）。
 - `*-CASE-101`：公开语料能力用例（补充，不进入 capability 套件）。
 - `*-CASE-102`：公开语料泛化用例（12 个）。
 - `*-CASE-103`：公开语料回归用例（16 个）。

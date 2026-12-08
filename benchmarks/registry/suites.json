@@ -1,6 +1,6 @@
 {
   "schema": "ovo.eval-suite-catalog/1",
-  "version": "2026-12-01",
+  "version": "2026-12-09",
   "suites": [
     {
       "suite_id": "flagship",
@@ -88,7 +88,7 @@
         "G-S08-CASE-101",
         "F-S01-CASE-102"
       ],
-      "planned_case_count": 25
+      "planned_case_count": 40
     },
     {
       "suite_id": "generalization",
@@ -305,5 +305,6 @@
       "planned_case_count": 3
     }
   ],
-  "boundary": "ready 表示资产已建并通过注册表校验，不表示已运行或通过。真实业务结果仍需要独立宿主会话、用户接受与外部回执。"
+  "boundary": "ready 表示资产已建并通过注册表校验，不表示已运行或通过。真实业务结果仍需要独立宿主会话、用户接受与外部回执。",
+  "updated_at": "2026-12-09"
 }

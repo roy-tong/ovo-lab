@@ -142,6 +142,17 @@
     "user_decision_required": {
       "type": "boolean"
     },
+    "human_effort_minutes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["supervision", "confirmation", "rework", "acceptance"],
+      "properties": {
+        "supervision": {"type": "number", "minimum": 0},
+        "confirmation": {"type": "number", "minimum": 0},
+        "rework": {"type": "number", "minimum": 0},
+        "acceptance": {"type": "number", "minimum": 0}
+      }
+    },
     "resume_ref": {
       "type": "string",
       "minLength": 1

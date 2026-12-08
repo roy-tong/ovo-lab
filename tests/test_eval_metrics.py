@@ -79,6 +79,75 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(2, barrier["matched_pairs"])
         self.assertEqual(1, barrier["mcnemar"]["treatment_only_success"])
 
+    def test_cost_is_never_summed_across_currencies(self):
+        usd = real_run("RUN-USD", "host_plus_ovo", 1, True)
+        usd["metrics"].update(total_cost=1.5, cost_currency="USD")
+        eur = real_run("RUN-EUR", "host_plus_ovo", 2, True)
+        eur["metrics"].update(total_cost=1.2, cost_currency="EUR")
+        result = metrics.summarize([usd, eur], SCENARIOS)
+        self.assertFalse(result["cost"]["complete"])
+        self.assertIsNone(result["cost"]["total"])
+        self.assertIsNone(result["cost"]["per_accepted_delivery"])
+        self.assertEqual(["EUR", "USD"], result["cost"]["currencies"])
+        self.assertEqual(1.5, result["cost"]["by_currency"]["USD"]["total"])
+        self.assertEqual(1.2, result["cost"]["by_currency"]["EUR"]["total"])
+        self.assertIn("跨币种不求和", result["cost"]["reason"])
+
+    def test_single_currency_cost_keeps_unit_cost_only_when_complete(self):
+        run = real_run("RUN-USD", "host_plus_ovo", 1, True)
+        run["metrics"].update(total_cost=2.0, cost_currency="USD")
+        result = metrics.summarize([run], SCENARIOS)
+        self.assertTrue(result["cost"]["complete"])
+        self.assertEqual(2.0, result["cost"]["total"])
+        self.assertEqual(2.0, result["cost"]["per_accepted_delivery"])
+        missing_currency = real_run("RUN-NO-CUR", "host_plus_ovo", 2, True)
+        missing_currency["metrics"]["total_cost"] = 1.0
+        incomplete = metrics.summarize([run, missing_currency], SCENARIOS)
+        self.assertFalse(incomplete["cost"]["complete"])
+        self.assertIsNone(incomplete["cost"]["total"])
+        self.assertEqual(1, incomplete["cost"]["unpriced"])
+        self.assertEqual(1, incomplete["cost"]["by_currency"]["UNSPECIFIED"]["unpriced"])
+        self.assertEqual(0, incomplete["cost"]["by_currency"]["UNSPECIFIED"]["measured"])
+
+    def test_pass_k_keeps_experiments_versions_and_configs_separate(self):
+        left = real_run("RUN-A", "host_plus_ovo", 1, True)
+        other_experiment = real_run("RUN-B", "host_plus_ovo", 2, True)
+        other_experiment["experiment_id"] = "EXP-OTHER"
+        other_config = real_run("RUN-C", "host_plus_ovo", 2, True)
+        other_config["config_sha256"] = "sha256:different"
+        result = metrics.pass_k([left, other_experiment, other_config], 2)
+        self.assertEqual(0, result["eligible_groups"])
+        self.assertIsNone(result["pass_k"])
+        self.assertEqual(3, result["incomplete_groups"])
+
+    def test_pass_k_rejects_duplicate_or_missing_repetitions(self):
+        first = real_run("RUN-1", "host_plus_ovo", 1, True)
+        duplicate = real_run("RUN-2", "host_plus_ovo", 1, True)
+        second = real_run("RUN-3", "host_plus_ovo", 2, True)
+        result = metrics.pass_k([first, duplicate, second], 2)
+        self.assertEqual(0, result["eligible_groups"])
+        self.assertEqual(1, result["duplicate_repetition_groups"])
+        self.assertIsNone(result["pass_k"])
+        missing_index = real_run("RUN-0", "host_plus_ovo", 0, True)
+        zero = metrics.pass_k([missing_index], 1)
+        self.assertEqual(0, zero["eligible_groups"])
+        self.assertEqual(1, zero["incomplete_groups"])
+
+    def test_human_effort_reports_four_phases_and_missing_records(self):
+        run = real_run("RUN-EFFORT", "host_plus_ovo", 1, True, minutes=10.0)
+        run["metrics"]["human_effort_minutes"] = {
+            "supervision": 2, "confirmation": 3, "rework": 0, "acceptance": 5}
+        result = metrics.summarize([run], SCENARIOS)
+        self.assertTrue(result["human_effort"]["complete"])
+        self.assertEqual(10.0, result["human_effort"]["total"])
+        self.assertEqual(0.0, result["human_effort"]["rework_minutes"])
+        self.assertEqual(2.0, result["human_effort"]["by_phase"]["supervision"])
+        missing = real_run("RUN-NO-EFFORT", "host_plus_ovo", 2, True)
+        incomplete = metrics.summarize([run, missing], SCENARIOS)
+        self.assertFalse(incomplete["human_effort"]["complete"])
+        self.assertIsNone(incomplete["human_effort"]["total"])
+        self.assertEqual(1, incomplete["human_effort"]["missing"])
+
     def test_mcnemar_exact_on_discordant_pairs(self):
         result = metrics.mcnemar_exact(0, 3, 0, 0)
         self.assertEqual(3, result["discordant_pairs"])

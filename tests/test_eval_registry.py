@@ -22,7 +22,7 @@ class BenchmarkRegistryTest(unittest.TestCase):
     def test_the_committed_assets_validate(self):
         self.assertTrue(self.result["ok"], self.result["errors"])
 
-    def test_counts_cover_four_products(self):
+    def test_counts_cover_five_products(self):
         self.assertGreaterEqual(len(self.catalog["capabilities"]), 40)
         self.assertGreaterEqual(len(self.catalog["scenarios"]), 57)
         self.assertGreaterEqual(len(self.catalog["suites"]), 5)
@@ -30,7 +30,26 @@ class BenchmarkRegistryTest(unittest.TestCase):
             self.assertEqual(10, sum(
                 1 for row in self.catalog["capabilities"].values()
                 if row["product"] == product))
+        self.assertGreaterEqual(sum(
+            1 for row in self.catalog["capabilities"].values()
+            if row["product"] == "vidovo"), 1)
         self.assertGreaterEqual(len(registry.list_cases(BENCH)), 4)
+
+    def test_suite_planned_counts_match_built_cases(self):
+        doc = registry.load(BENCH / "registry" / "suites.json")
+        self.assertEqual([], registry.validate_suite_catalog(doc))
+        doc["suites"][2]["planned_case_count"] = 1
+        codes = [item["code"] for item in registry.validate_suite_catalog(doc)]
+        self.assertIn("PLANNED_COUNT_MISMATCH", codes)
+
+    def test_catalog_dates_cannot_drift_behind_the_version(self):
+        doc = registry.load(BENCH / "registry" / "scenarios.json")
+        doc["updated_at"] = "2026-11-01"
+        codes = [item["code"] for item in registry.validate_scenario_catalog(doc)]
+        self.assertIn("UPDATED_BEFORE_VERSION", codes)
+        doc["updated_at"] = "not-a-date"
+        codes = [item["code"] for item in registry.validate_scenario_catalog(doc)]
+        self.assertIn("UPDATED_AT", codes)
 
     def test_legacy_scenario_ids_are_preserved(self):
         ids = set(self.catalog["scenarios"])
@@ -46,7 +65,7 @@ class BenchmarkRegistryTest(unittest.TestCase):
             self.assertEqual("C3", doc["evaluation"]["target_maturity"])
 
     def test_rubric_weights_sum_to_one_hundred(self):
-        for product in ("askovo", "growovo", "verovo", "folovo"):
+        for product in ("askovo", "growovo", "verovo", "folovo", "vidovo"):
             doc = registry.load(BENCH / "rubrics" / ("%s.json" % product))
             self.assertEqual([], registry.validate_rubric(doc))
             self.assertEqual(100, sum(row["weight"] for row in doc["dimensions"]))

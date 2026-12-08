@@ -76,50 +76,106 @@ def _numeric(run: Dict[str, Any], key: str) -> Optional[float]:
     return None
 
 
+def _currency(run: Dict[str, Any]) -> str:
+    value = (run.get("metrics") or {}).get("cost_currency")
+    if not isinstance(value, str):
+        return ""
+    currency = value.strip().upper()
+    return currency if len(currency) == 3 and currency.isascii() and currency.isalpha() else ""
+
+
+def _effort(run: Dict[str, Any]) -> Optional[Dict[str, float]]:
+    value = (run.get("metrics") or {}).get("human_effort_minutes")
+    if not isinstance(value, dict):
+        return None
+    phases = {}
+    for name in ("supervision", "confirmation", "rework", "acceptance"):
+        number = value.get(name)
+        if not isinstance(number, (int, float)) or isinstance(number, bool) or number < 0:
+            return None
+        phases[name] = float(number)
+    minutes = _numeric(run, "human_minutes")
+    if minutes is not None and abs(sum(phases.values()) - minutes) > 1e-6:
+        return None
+    return phases
+
+
 def pass_k(runs: Iterable[Dict[str, Any]], k: int,
            success=None) -> Dict[str, Any]:
-    """Group repeated runs and report all-k (pass^k) and at-least-one (pass@k)."""
+    """Group repeated runs and report all-k (pass^k) and at-least-one (pass@k).
+
+    A repetition only counts inside one experiment, host version and config.
+    Mixing experiments or config hashes would turn separate observations into
+    fake repeats; a duplicated repetition index invalidates its whole group
+    instead of inflating either numerator or denominator.
+    """
     if not isinstance(k, int) or isinstance(k, bool) or k < 1:
         raise ValueError("k must be a positive integer")
     success = success or _success
-    groups: Dict[Tuple[str, str, str, str], List[Dict[str, Any]]] = {}
+    groups: Dict[Tuple[str, str, str, str, str, str, str, str],
+                 List[Dict[str, Any]]] = {}
     for run in runs:
+        if not _started(run):
+            continue
+        host = run.get("host") or {}
+        environment = run.get("environment") or {}
         key = (
+            str(run.get("experiment_id") or ""),
             str(run.get("case_id") or ""),
             str(run.get("arm") or ""),
-            str((run.get("host") or {}).get("name") or ""),
-            str((run.get("host") or {}).get("model") or ""),
+            str(host.get("name") or ""),
+            str(host.get("model") or ""),
+            str(host.get("version") or ""),
+            str(run.get("config_sha256") or ""),
+            str(environment.get("input_class") or ""),
         )
         groups.setdefault(key, []).append(run)
     eligible = 0
     all_success = 0
     at_least_one = 0
+    incomplete = 0
+    duplicate_groups = 0
     details = []
     for key, group in sorted(groups.items()):
-        indexes = {int(run.get("repetition_index") or 0) for run in group}
-        if not set(range(1, k + 1)) <= indexes:
+        by_index: Dict[int, List[Dict[str, Any]]] = {}
+        for run in group:
+            try:
+                index = int(run.get("repetition_index") or 0)
+            except (TypeError, ValueError):
+                index = 0
+            by_index.setdefault(index, []).append(run)
+        if not set(range(1, k + 1)) <= set(by_index):
+            incomplete += 1
+            continue
+        if any(len(by_index[index]) != 1 for index in range(1, k + 1)):
+            duplicate_groups += 1
             continue
         eligible += 1
-        chosen = [run for run in group
-                  if int(run.get("repetition_index") or 0) in set(range(1, k + 1))]
+        chosen = [by_index[index][0] for index in range(1, k + 1)]
         outcomes = [bool(success(run)) for run in chosen]
         if all(outcomes):
             all_success += 1
         if any(outcomes):
             at_least_one += 1
         details.append({
-            "case_id": key[0], "arm": key[1], "host": key[2], "model": key[3],
+            "experiment_id": key[0], "case_id": key[1], "arm": key[2],
+            "host": key[3], "model": key[4], "host_version": key[5],
+            "config_sha256": key[6], "input_class": key[7],
             "successes": sum(outcomes), "runs": len(outcomes),
         })
     return {
         "k": k,
+        "groups_considered": len(groups),
         "eligible_groups": eligible,
+        "incomplete_groups": incomplete,
+        "duplicate_repetition_groups": duplicate_groups,
         "all_success_groups": all_success,
         "pass_k": round(all_success / eligible, 4) if eligible else None,
         "at_least_one_success_groups": at_least_one,
         "pass_at_k": round(at_least_one / eligible, 4) if eligible else None,
         "groups": details,
-        "boundary": "pass^k counts independent repeated runs; a managed multi-day "
+        "boundary": "pass^k counts independent repeated runs inside one experiment, "
+                    "host version, config and input class; a managed multi-day "
                     "operation is not five independent short tasks.",
     }
 
@@ -194,9 +250,11 @@ def paired_compare(runs: Iterable[Dict[str, Any]],
         for metric in ("quality_score", "human_minutes", "total_cost"):
             left = _numeric(left_run, metric)
             right = _numeric(right_run, metric)
-            if metric == "total_cost" and ((left_run.get("metrics") or {}).get("cost_currency")
-                    != (right_run.get("metrics") or {}).get("cost_currency")):
-                continue
+            if metric == "total_cost":
+                left_currency = _currency(left_run)
+                right_currency = _currency(right_run)
+                if not left_currency or left_currency != right_currency:
+                    continue
             if left is not None and right is not None:
                 numeric.setdefault(metric, []).append(right - left)
     result = {
@@ -272,10 +330,40 @@ def summarize(runs: Iterable[Dict[str, Any]],
                    if _accepted_low_touch(run, scenarios.get(str(run.get("scenario_id")))))
     human_values = [value for value in (_numeric(run, "human_minutes") for run in started)
                     if value is not None]
-    cost_values = [value for value in (_numeric(run, "total_cost") for run in started)
-                   if value is not None]
     quality_values = [value for value in (_numeric(run, "quality_score") for run in started)
                       if value is not None]
+    cost_by_currency: Dict[str, List[float]] = {}
+    cost_missing_by_currency: Dict[str, int] = {}
+    cost_unpriced_by_currency: Dict[str, int] = {}
+    for run in started:
+        currency = _currency(run)
+        value = _numeric(run, "total_cost")
+        if value is None:
+            bucket = currency or "UNSPECIFIED"
+            cost_missing_by_currency[bucket] = cost_missing_by_currency.get(bucket, 0) + 1
+        elif not currency:
+            cost_unpriced_by_currency["UNSPECIFIED"] = (
+                cost_unpriced_by_currency.get("UNSPECIFIED", 0) + 1)
+        else:
+            cost_by_currency.setdefault(currency, []).append(value)
+    for currency in list(cost_missing_by_currency) + list(cost_unpriced_by_currency):
+        cost_by_currency.setdefault(currency, [])
+    measured_cost = sum(len(values) for values in cost_by_currency.values())
+    currencies = [name for name, values in cost_by_currency.items()
+                  if values or cost_missing_by_currency.get(name)
+                  or cost_unpriced_by_currency.get(name)]
+    cost_complete = (measured_cost == len(started) and len(currencies) == 1
+                     and currencies[0] != "UNSPECIFIED")
+    cost_total = (round(sum(cost_by_currency[currencies[0]]), 4)
+                  if cost_complete else None)
+    effort_phases = ("supervision", "confirmation", "rework", "acceptance")
+    effort_values = [value for value in (_effort(run) for run in started)
+                     if value is not None]
+    effort_missing = len(started) - len(effort_values)
+    effort_totals = {name: round(sum(row[name] for row in effort_values), 2)
+                     for name in effort_phases} if effort_values else {
+        name: None for name in effort_phases}
+    effort_complete = bool(effort_values) and not effort_missing
     arms = _group(rows, scenarios, lambda run: run.get("arm") or "unknown")
     products = _group(rows, scenarios, lambda run: (run.get("product") or {}).get("name")
                       or "unknown")
@@ -347,12 +435,40 @@ def summarize(runs: Iterable[Dict[str, Any]],
             "per_accepted_delivery": round(sum(human_values) / accepted, 2)
             if accepted and human_values else None,
         },
+        "human_effort": {
+            "measured": len(effort_values),
+            "missing": effort_missing,
+            "complete": effort_complete,
+            "by_phase": effort_totals,
+            "total": round(sum(effort_totals.values()), 2)
+            if effort_complete else None,
+            "rework_minutes": effort_totals["rework"],
+            "per_accepted_delivery": round(sum(effort_totals.values()) / accepted, 2)
+            if effort_complete and accepted else None,
+            "reason": None if effort_complete else
+                      "人工投入不是每次都记录；缺失记录不按 0 分钟补全",
+        },
         "cost": {
-            "measured": len(cost_values),
-            "missing": len(started) - len(cost_values),
-            "total": round(sum(cost_values), 4) if cost_values else None,
-            "per_accepted_delivery": round(sum(cost_values) / accepted, 4)
-            if accepted and cost_values else None,
+            "measured": measured_cost,
+            "missing": len(started) - measured_cost,
+            "unpriced": sum(cost_unpriced_by_currency.values()),
+            "complete": cost_complete,
+            "currency": currencies[0] if cost_complete else None,
+            "currencies": sorted(currencies),
+            "total": cost_total,
+            "per_accepted_delivery": round(cost_total / accepted, 4)
+            if cost_complete and accepted else None,
+            "by_currency": {
+                name: {
+                    "measured": len(values),
+                    "missing": cost_missing_by_currency.get(name, 0),
+                    "unpriced": cost_unpriced_by_currency.get(name, 0),
+                    "total": round(sum(values), 4) if values else None,
+                }
+                for name, values in sorted(cost_by_currency.items())
+            },
+            "reason": None if cost_complete else
+                      "成本只按币种分别统计；跨币种不求和，缺失币种或成本的记录不进入单位成本",
         },
         "guardrails": {
             "failed_gates": sum(1 for run in rows if lifecycle.has_failed_gate(run)),

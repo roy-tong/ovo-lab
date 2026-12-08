@@ -47,6 +47,18 @@ def validate_artifact(doc: Any) -> List[str]:
                                            ", ".join(CHECK_VERDICTS)))
     if doc.get("status") == "draft_ready" and doc.get("delivery_state") == "published":
         errors.append("draft_ready must not claim delivery_state=published")
+    approval = doc.get("approval")
+    if approval:
+        content_hash = "sha256:" + hashlib.sha256(
+            str(doc.get("content") or "").encode("utf-8")).hexdigest()
+        if approval.get("content_sha256") != content_hash:
+            errors.append("approval.content_sha256 does not match the artifact content")
+        verdict = approval.get("review_verdict")
+        if verdict == "FAIL":
+            errors.append("a failed review cannot be recorded as approval")
+        elif verdict not in ("PASS", "PASS_WITH_GAP") \
+                and not str(approval.get("exception_reason") or "").strip():
+            errors.append("a non-passing review needs an explicit exception reason")
     return errors
 
 

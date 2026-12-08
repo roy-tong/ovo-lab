@@ -42,6 +42,22 @@
         }
       }
     },
+    "approval": {
+      "type": "object",
+      "description": "Named human approval evidence. It records who approved, when and against which review; it does not verify the person's real-world identity.",
+      "required": ["actor", "approved_at", "review_verdict", "content_sha256", "review_id", "channel"],
+      "properties": {
+        "actor": {"type": "string", "minLength": 1},
+        "actor_role": {"type": "string"},
+        "approved_at": {"type": "string", "minLength": 1},
+        "review_verdict": {"type": "string"},
+        "content_sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "review_id": {"type": "string", "minLength": 1},
+        "channel": {"type": "string", "enum": ["cli", "api"]},
+        "note": {"type": "string"},
+        "exception_reason": {"type": "string"}
+      }
+    },
     "status": {"type": "string", "enum": ["draft_ready", "revision_required", "withheld"]},
     "delivery_state": {"type": "string", "enum": ["not_submitted", "submitted", "published", "unknown"]},
     "notes": {"type": "string"}

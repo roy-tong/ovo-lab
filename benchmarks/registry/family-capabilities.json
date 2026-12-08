@@ -1,7 +1,7 @@
 {
   "schema": "ovo.eval-capability-catalog/1",
-  "version": "2026-12-01",
-  "updated_at": "2026-12-01",
+  "version": "2026-12-09",
+  "updated_at": "2026-12-09",
   "source": "OVO Eval 方案 6.3 跨产品场景；与四产品能力目录分开，避免产品能力计数混淆。",
   "capabilities": [
     {

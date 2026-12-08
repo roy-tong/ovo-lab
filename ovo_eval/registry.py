@@ -92,6 +92,25 @@ def _unique(values: Iterable[str], path: str, errors: List[Dict[str, str]]) -> N
         seen.add(value)
 
 
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _catalog_meta(doc: Dict[str, Any], label: str) -> List[Dict[str, str]]:
+    errors: List[Dict[str, str]] = []
+    version = doc.get("version")
+    updated = doc.get("updated_at")
+    if not isinstance(version, str) or not _DATE_RE.fullmatch(version):
+        errors.append(_error("VERSION_DATE", label + ".version",
+                             "version must be an ISO date (YYYY-MM-DD)"))
+    if not isinstance(updated, str) or not _DATE_RE.fullmatch(updated):
+        errors.append(_error("UPDATED_AT", label + ".updated_at",
+                             "updated_at must be an ISO date (YYYY-MM-DD)"))
+    elif isinstance(version, str) and _DATE_RE.fullmatch(version) and updated < version:
+        errors.append(_error("UPDATED_BEFORE_VERSION", label + ".updated_at",
+                             "updated_at cannot predate the catalog version"))
+    return errors
+
+
 def _product_prefix(product: str) -> str:
     return constants.SCENARIO_PREFIX.get(product, "?")
 
@@ -104,6 +123,7 @@ def validate_capability_catalog(doc: Dict[str, Any]) -> List[Dict[str, str]]:
     errors: List[Dict[str, str]] = []
     if doc.get("schema") != constants.CAPABILITY_SCHEMA:
         return [_error("SCHEMA", "schema", "must be %s" % constants.CAPABILITY_SCHEMA)]
+    errors.extend(_catalog_meta(doc, "catalog"))
     rows = doc.get("capabilities")
     if not isinstance(rows, list) or not rows:
         return [_error("CAPABILITIES", "capabilities", "must be a non-empty array")]
@@ -154,6 +174,7 @@ def validate_scenario_catalog(doc: Dict[str, Any],
     errors: List[Dict[str, str]] = []
     if doc.get("schema") != constants.SCENARIO_CATALOG_SCHEMA:
         return [_error("SCHEMA", "schema", "must be %s" % constants.SCENARIO_CATALOG_SCHEMA)]
+    errors.extend(_catalog_meta(doc, "catalog"))
     rows = doc.get("scenarios")
     if not isinstance(rows, list) or not rows:
         return [_error("SCENARIOS", "scenarios", "must be a non-empty array")]
@@ -236,10 +257,12 @@ def validate_scenario_catalog(doc: Dict[str, Any],
     return errors
 
 
-def validate_suite_catalog(doc: Dict[str, Any]) -> List[Dict[str, str]]:
+def validate_suite_catalog(doc: Dict[str, Any],
+                           case_ids: Optional[set] = None) -> List[Dict[str, str]]:
     errors: List[Dict[str, str]] = []
     if doc.get("schema") != constants.SUITE_SCHEMA:
         return [_error("SCHEMA", "schema", "must be %s" % constants.SUITE_SCHEMA)]
+    errors.extend(_catalog_meta(doc, "catalog"))
     rows = doc.get("suites")
     if not isinstance(rows, list) or not rows:
         return [_error("SUITES", "suites", "must be a non-empty array")]
@@ -269,6 +292,19 @@ def validate_suite_catalog(doc: Dict[str, Any]) -> List[Dict[str, str]]:
         if status == "ready" and not cases:
             errors.append(_error("READY_WITHOUT_CASE", path + ".case_ids",
                                  "a ready suite needs at least one case"))
+        planned = row.get("planned_case_count")
+        if not isinstance(planned, int) or isinstance(planned, bool) or planned < 0:
+            errors.append(_error("PLANNED_COUNT", path + ".planned_case_count",
+                                 "planned_case_count must be a non-negative integer"))
+        elif planned != len(cases):
+            errors.append(_error("PLANNED_COUNT_MISMATCH", path + ".planned_case_count",
+                                 "planned_case_count %d does not match %d case_ids"
+                                 % (planned, len(cases))))
+        if case_ids is not None:
+            for case_id in cases:
+                if str(case_id) not in case_ids:
+                    errors.append(_error("SUITE_UNKNOWN_CASE", path + ".case_ids",
+                                         "%r is not a built case" % (case_id,)))
         if not _text(row.get("purpose")):
             errors.append(_error("PURPOSE", path + ".purpose", "must be non-empty"))
     _unique(ids, "suites.suite_id", errors)
@@ -712,7 +748,6 @@ def validate_all(root: Optional[Path] = None,
     if data.get("family_capabilities_doc"):
         errors.extend(validate_capability_catalog(data["family_capabilities_doc"]))
     errors.extend(validate_scenario_catalog(data["scenarios_doc"], data["capabilities"]))
-    errors.extend(validate_suite_catalog(data["suites_doc"]))
 
     product_by_scenario = {key: row.get("product")
                            for key, row in data["scenarios"].items()}
@@ -771,11 +806,7 @@ def validate_all(root: Optional[Path] = None,
                                      "%r is not a capability of %s"
                                      % (capability_id, contract.get("product"))))
 
-    for suite in data["suites"].values():
-        for case_id in suite.get("case_ids") or []:
-            if case_id not in case_ids:
-                errors.append(_error("SUITE_UNKNOWN_CASE", "suites.%s" % suite.get("suite_id"),
-                                     "%r is not a built case" % case_id))
+    errors.extend(validate_suite_catalog(data["suites_doc"], case_ids))
     return {
         "schema": "ovo.eval-validation/1",
         "ok": not errors,

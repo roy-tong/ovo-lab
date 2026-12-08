@@ -82,8 +82,11 @@ def _declared_uris(roots):
     for owner, root in roots.items():
         for path in sorted(root.rglob("*.py")):
             relative_path = path.relative_to(root)
-            # Vidovo keeps local run and research outputs outside its released source.
-            if owner == "vidovo" and relative_path.parts[0] in {"artifacts", ".agent-runtime"}:
+            # Vidovo keeps local run, worktree and research outputs outside its
+            # released source; the same directories are scanned through its
+            # `org` root, so exclude them regardless of the root name.
+            if relative_path.parts[0] in {"artifacts", ".agent-runtime",
+                                          "third_party", "samples"}:
                 continue
             relative = "/" + relative_path.as_posix()
             if any(part in relative for part in SKIP_PARTS):

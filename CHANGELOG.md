@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.15.0 — 2026-12-09
+
+### Fixed
+
+- Evaluation cost is bucketed by currency. A total or per-delivery cost is reported only when every started run has a cost in one currency; mixed currencies and unpriced costs are never summed.
+- `pass_k` groups repeats by experiment, host version, config hash and input class. Duplicate repetition indexes invalidate the group instead of inflating pass@k or pass^k.
+
+### Added
+
+- `human_effort_minutes` is projected through task results and aggregated into supervision, confirmation, rework and acceptance; incomplete records stay incomplete.
+- Content artifacts can carry a named `approval` object bound to the content hash, review ID, review verdict and channel. A non-passing review needs an exception reason.
+- Registry validation now checks planned case counts, catalog dates and built suite cases; the public README reports the actual 166 cases instead of a hand-maintained total.
+
+### Verification
+
+- The full ovo-lab suite passes (652 tests, 2 skipped). `ovo_eval validate` and the 166-case self-check pass. No business acceptance is claimed by this release.
+
 ## 0.14.0 — 2026-12-08
 
 ### Added
