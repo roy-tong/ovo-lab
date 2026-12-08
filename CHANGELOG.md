@@ -6,6 +6,7 @@
 
 - Evaluation cost is bucketed by currency. A total or per-delivery cost is reported only when every started run has a cost in one currency; mixed currencies and unpriced costs are never summed.
 - `pass_k` groups repeats by experiment, host version, config hash and input class. Duplicate repetition indexes invalidate the group instead of inflating pass@k or pass^k.
+- Exported benchmark catalogs now carry `updated_at`, so the packaged wheel passes the same registry validation as the source tree.
 
 ### Added
 

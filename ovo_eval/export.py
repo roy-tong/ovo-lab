@@ -77,6 +77,7 @@ def export_suite(root: Path, suite_id: str, out_dir: Path, *,
     write_json("registry/capabilities.json", {
         "schema": data["capabilities_doc"]["schema"],
         "version": data["capabilities_doc"].get("version"),
+        "updated_at": data["capabilities_doc"].get("updated_at"),
         "capabilities": [row for row in data["capabilities"].values()
                          if row.get("capability_id") in capability_ids],
         "boundary": "Exported subset; capability registration is not proof.",
@@ -84,6 +85,7 @@ def export_suite(root: Path, suite_id: str, out_dir: Path, *,
     write_json("registry/scenarios.json", {
         "schema": data["scenarios_doc"]["schema"],
         "version": data["scenarios_doc"].get("version"),
+        "updated_at": data["scenarios_doc"].get("updated_at"),
         "scenarios": [
             dict(data["scenarios"][scenario_id],
                  case_refs=[case_id for case_id in
@@ -96,6 +98,7 @@ def export_suite(root: Path, suite_id: str, out_dir: Path, *,
     write_json("registry/suites.json", {
         "schema": data["suites_doc"]["schema"],
         "version": data["suites_doc"].get("version"),
+        "updated_at": data["suites_doc"].get("updated_at"),
         "suites": [suite],
         "boundary": "Exported suite only.",
     })
