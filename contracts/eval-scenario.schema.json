@@ -27,7 +27,7 @@
     },
     "scenario_id": {
       "type": "string",
-      "pattern": "^([AGVF]-S[0-9]{2}|LAB-S[0-9]{2})$"
+      "pattern": "^([AGVFD]-S[0-9]{2}|LAB-S[0-9]{2})$"
     },
     "revision": {
       "type": "integer",
@@ -53,7 +53,7 @@
       "minItems": 1,
       "items": {
         "type": "string",
-        "pattern": "^((ASK|GRO|VER|FOL)-C[0-9]{2}|LAB-C[0-9]{2})$"
+        "pattern": "^((ASK|GRO|VER|FOL|VID)-C[0-9]{2}|LAB-C[0-9]{2})$"
       }
     },
     "business_goal": {

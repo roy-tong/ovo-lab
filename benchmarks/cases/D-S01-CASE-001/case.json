@@ -1,0 +1,25 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "D-S01-CASE-001",
+  "scenario_id": "D-S01",
+  "product": "vidovo",
+  "title": "从备选镜头找出完整滑板跳跃",
+  "variant": "happy_path",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/shot-observations.json"
+  ],
+  "hidden_refs": [
+    "reference/selection.json"
+  ],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/vidovo.json",
+  "suite_roles": {
+    "flagship": true
+  },
+  "notes": "只评测有证据的镜头发现，不需网络或视频渲染。"
+}

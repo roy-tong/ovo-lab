@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.14.0 — 2026-12-08
+
+### Added
+
+- The Vidovo shot-discovery fixture brings the flagship suite to five products.
+- Professional human baselines can be imported with measured time, a named producer and hashes of the delivered files.
+- Evaluation review records support four categories of human effort. Shared contracts carry content task provenance for approved draft handoffs.
+
+### Changed
+
+- Evaluation pairing binds matching inputs and experiments and omits unexecuted arms. Named producers cannot review their own runs.
+
+### Scope
+
+- The Vidovo fixture is synthetic. Real-host comparisons and business acceptance require real inputs, independent review and the applicable receipts.
+
 ## 0.13.0 — 2026-12-07
 
 ### Added

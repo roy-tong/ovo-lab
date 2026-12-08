@@ -25,6 +25,7 @@
         "voice_profile_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
         "prompt_recipe_version": {"type": "string"},
         "model_id": {"type": "string"},
+        "source_task_id": {"type": "string"},
         "source_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
       }
     },

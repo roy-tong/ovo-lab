@@ -81,7 +81,11 @@ def _declared_uris(roots):
     declared = {}
     for owner, root in roots.items():
         for path in sorted(root.rglob("*.py")):
-            relative = "/" + str(path.relative_to(root))
+            relative_path = path.relative_to(root)
+            # Vidovo keeps local run and research outputs outside its released source.
+            if owner == "vidovo" and relative_path.parts[0] in {"artifacts", ".agent-runtime"}:
+                continue
+            relative = "/" + relative_path.as_posix()
             if any(part in relative for part in SKIP_PARTS):
                 continue
             for uri in _uri_literals(path):

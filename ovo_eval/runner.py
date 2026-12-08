@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import shutil
+from tempfile import NamedTemporaryFile
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
 from . import adapters, constants, experiment, registry
+from ovo_acceptance import model
 
 RUN_FILENAME = "run.json"
 FINAL_FILENAME = "final.json"
@@ -135,6 +138,8 @@ def _run_record(item: Dict[str, Any], case: Dict[str, Any],
         record["environment"]["environment_fingerprint"] = environment["environment_fingerprint"]
     if environment.get("dataset_version"):
         record["dataset_version"] = environment["dataset_version"]
+    if environment.get("producer_ref"):
+        record["producer_ref"] = environment["producer_ref"]
     if environment.get("config_sha256"):
         record["config_sha256"] = environment["config_sha256"]
     if item.get("model"):
@@ -158,6 +163,60 @@ def _workspace_snapshot(workspace: Path) -> List[str]:
     snapshot = _snapshot(workspace)
     _write_json(workspace.parent / "workspace-snapshot.json", snapshot)
     return ["runs/%s/workspace-snapshot.json" % workspace.parent.name]
+
+
+def import_human_delivery(run_dir: Path, receipt: dict) -> dict:
+    """Bind the professional's existing deliverables to a planned human arm."""
+    path = run_dir / RUN_FILENAME
+    run = registry.load(path)
+    if run.get("arm") != constants.HUMAN_BASELINE_ARM or run.get("run_status") != "NOT_RUN":
+        raise ValueError("a pending human benchmark run is required")
+    if not isinstance(receipt, dict):
+        raise ValueError("human delivery receipt must be an object")
+    producer = receipt.get("producer_ref")
+    minutes = receipt.get("human_minutes")
+    if not isinstance(producer, str) or not producer.strip():
+        raise ValueError("human delivery requires a named producer")
+    if type(minutes) not in (int, float) or not math.isfinite(minutes) or minutes < 0:
+        raise ValueError("human delivery requires measured nonnegative minutes")
+    workspace = run_dir / "workspace"
+    deliverables = workspace / "deliverables"
+    if not deliverables.is_dir() or deliverables.is_symlink():
+        raise ValueError("human delivery needs the planned deliverables directory")
+    actual = {}
+    for file in deliverables.rglob("*"):
+        if file.is_symlink():
+            raise ValueError("human deliverables cannot contain symlinks")
+        if file.is_file():
+            actual[str(file.relative_to(workspace))] = _sha256(file)
+    if not actual or receipt.get("deliverable_sha256") != actual:
+        raise ValueError("human delivery file hashes do not match the receipt")
+    if run["environment"].get("input_class") == "real_authorized" and not run["environment"].get("authorization_refs"):
+        raise ValueError("real human delivery needs the plan's authorization reference")
+    updated = dict(run, producer_ref=producer.strip(), run_status="COMPLETED",
+                   started_at=receipt.get("started_at"), finished_at=receipt.get("finished_at"),
+                   metrics={"human_minutes": minutes},
+                   evidence_refs=["runs/%s/human-delivery.json" % run_dir.name,
+                                  "runs/%s/workspace-snapshot.json" % run_dir.name],
+                   notes="Independent professional delivery received; grading remains pending.")
+    errors = model.validate_document(updated, "eval_run")
+    if errors:
+        raise ValueError("invalid human delivery: " + errors[0]["message"])
+    # Exclusive receipt creation makes retries and conflicting imports observable.
+    receipt_path = run_dir / "human-delivery.json"
+    if not receipt_path.exists():
+        try:
+            with receipt_path.open("x", encoding="utf-8") as stream:
+                json.dump(receipt, stream, ensure_ascii=False, indent=2)
+        except FileExistsError:
+            pass
+    if registry.load(receipt_path) != receipt:
+        raise ValueError("a different human delivery receipt is already registered")
+    _workspace_snapshot(workspace)
+    with NamedTemporaryFile(mode="w", dir=run_dir, encoding="utf-8", delete=False) as stream:
+        json.dump(updated, stream, ensure_ascii=False, indent=2)
+    Path(stream.name).replace(path)
+    return updated
 
 
 def run_plan(plan: Dict[str, Any], out_dir: Path, *,
@@ -251,16 +310,29 @@ def run_plan(plan: Dict[str, Any], out_dir: Path, *,
 
         adapter = (adapters_doc.get("adapters") or {}).get(
             adapters.normalize_host(item["host"]))
-        if adapter is None:
+        arm = item["arm"]
+        arm_command = (adapter or {}).get("arm_commands", {}).get(arm)
+        reason = None
+        if arm == constants.HUMAN_BASELINE_ARM:
+            reason = "professional benchmark requires an independent human delivery"
+        elif adapter is None:
+            reason = "no adapter configured for host %s" % item["host"]
+        elif (arm == "host_plus_ovo_skill" or "host_plus_ovo_skill" in plan.get("arms", [])) and not arm_command:
+            reason = "an explicit arm_commands entry is required for %s in a skill ablation" % arm
+        if reason:
             record = _run_record(
                 item, case, scenario, environment, run_dir, out_dir,
                 run_status="NOT_RUN", verdict="UNCHECKED", evidence_refs=[],
-                notes="no adapter configured for host %s" % item["host"])
+                notes=reason)
             _write_json(run_path, record)
             not_run += 1
             results.append({"run_id": item["run_id"], "status": "not_run",
-                            "reason": "adapter missing"})
+                            "reason": reason})
             continue
+        if arm_command:
+            adapter = dict(adapter, command=arm_command, verified=False)
+        if adapter.get("producer_ref"):
+            environment["producer_ref"] = adapter["producer_ref"].strip()
         probe = adapters.command_available(adapter)
         if not probe["available"]:
             record = _run_record(
@@ -280,6 +352,7 @@ def run_plan(plan: Dict[str, Any], out_dir: Path, *,
         command_doc = {
             "run_id": item["run_id"],
             "host": item["host"],
+            "arm": arm,
             "command": command,
             "cwd": str(workspace),
             "env": _env_overrides(run_dir, adapter),

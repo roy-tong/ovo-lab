@@ -89,14 +89,14 @@ class CorpusDatasetTest(unittest.TestCase):
                                   "%s has a contract but no public case"
                                   % row["scenario_id"])
 
-    def test_every_capability_has_at_least_two_requests(self):
+    def test_capabilities_in_the_four_product_corpus_have_at_least_two_requests(self):
         requests = _jsonl(DATASETS / "real-requests" / "requests.jsonl")
         grouped = {}
         for row in requests:
             grouped.setdefault(row["capability"], []).append(row)
         capabilities = [row["capability_id"] for row in json.loads(
             (BENCH / "registry" / "capabilities.json").read_text(
-                encoding="utf-8"))["capabilities"]]
+                encoding="utf-8"))["capabilities"] if row["product"] in {"askovo", "growovo", "verovo", "folovo"}]
         for capability_id in capabilities:
             self.assertGreaterEqual(len(grouped.get(capability_id, [])), 2,
                                     capability_id)

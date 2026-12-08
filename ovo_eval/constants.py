@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-PRODUCTS = ("askovo", "growovo", "verovo", "folovo")
+PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo")
 FAMILY = "family"
 PRODUCT_LABELS = {
     "askovo": "Askovo",
@@ -32,7 +32,9 @@ CAPABILITY_PREFIX = {"askovo": "ASK", "growovo": "GRO",
                      "verovo": "VER", "folovo": "FOL", "vidovo": "VID",
                      "family": "LAB"}
 
-ARMS = ("host_only", "host_plus_public_prompt", "host_plus_ovo", "host_plus_external")
+HUMAN_BASELINE_ARM = "human_professional"
+ARMS = ("host_only", "host_plus_public_prompt", "host_plus_ovo", "host_plus_external",
+        "host_plus_ovo_skill", HUMAN_BASELINE_ARM)
 ARM_ALIASES = {
     "host-only": "host_only",
     "host_only": "host_only",
@@ -46,19 +48,36 @@ ARM_ALIASES = {
     "host-plus-external": "host_plus_external",
     "host_plus_external": "host_plus_external",
     "external": "host_plus_external",
+    "host_plus_ovo_skill": "host_plus_ovo_skill",
+    "skill-only": "host_plus_ovo_skill",
+    "human_professional": HUMAN_BASELINE_ARM,
+    "human-professional": HUMAN_BASELINE_ARM,
 }
 ARM_ROLES = {
     "host_only": "control",
     "host_plus_public_prompt": "control",
     "host_plus_ovo": "treatment",
     "host_plus_external": "treatment",
+    "host_plus_ovo_skill": "treatment",
+    HUMAN_BASELINE_ARM: "benchmark",
 }
 ARM_DESCRIPTIONS = {
     "host_only": "宿主 Agent 原生能力，不安装 OVO",
     "host_plus_public_prompt": "宿主 Agent + 公开最佳实践提示词",
     "host_plus_ovo": "宿主 Agent + OVO 完整产品",
     "host_plus_external": "宿主 Agent + 其他成熟专业 Skill/工具",
+    "host_plus_ovo_skill": "宿主 Agent + OVO Skill",
+    HUMAN_BASELINE_ARM: "独立专业人工基准",
 }
+
+COMPARISONS = (
+    ("host_only", "host_plus_ovo", "user_increment"),
+    ("host_plus_external", "host_plus_ovo", "capability_barrier"),
+    ("host_only", "host_plus_public_prompt", "professional_prompt_increment"),
+    ("host_plus_public_prompt", "host_plus_ovo_skill", "ovo_skill_increment"),
+    ("host_plus_ovo_skill", "host_plus_ovo", "ovo_harness_increment"),
+    ("host_plus_ovo", HUMAN_BASELINE_ARM, "professional_benchmark"),
+)
 
 SUITE_KINDS = ("flagship", "regression", "capability", "generalization", "real_world")
 CASE_VARIANTS = ("happy_path", "ambiguous_intent", "incomplete_input",

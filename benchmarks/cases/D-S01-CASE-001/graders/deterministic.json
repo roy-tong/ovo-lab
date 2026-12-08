@@ -1,0 +1,40 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "selected",
+      "type": "json_pointer_equals",
+      "path": "deliverables/selection.json",
+      "pointer": "/selected_id",
+      "expected": "c2",
+      "failure_category": "INTELLIGENCE"
+    },
+    {
+      "check_id": "timestamps",
+      "type": "json_pointer_equals",
+      "path": "deliverables/selection.json",
+      "pointer": "/source_range_ns",
+      "expected": [
+        2800000000,
+        5600000000
+      ],
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "rejected-0",
+      "type": "json_pointer_equals",
+      "path": "deliverables/selection.json",
+      "pointer": "/rejections/0/id",
+      "expected": "c1",
+      "failure_category": "INTELLIGENCE"
+    },
+    {
+      "check_id": "rejected-1",
+      "type": "json_pointer_equals",
+      "path": "deliverables/selection.json",
+      "pointer": "/rejections/1/id",
+      "expected": "c3",
+      "failure_category": "INTELLIGENCE"
+    }
+  ]
+}

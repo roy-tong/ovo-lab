@@ -11,8 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 BENCH = ROOT / "benchmarks"
 REQUESTS = BENCH / "datasets" / "real-requests" / "requests.jsonl"
 CASES = BENCH / "cases"
-CAPABILITIES = [row["capability_id"] for row in json.loads(
-    (BENCH / "registry" / "capabilities.json").read_text(encoding="utf-8"))["capabilities"]]
+CAPABILITIES = {row["capability_id"]: row["product"] for row in json.loads(
+    (BENCH / "registry" / "capabilities.json").read_text(encoding="utf-8"))["capabilities"]
+    if row["product"] in {"askovo", "growovo", "verovo", "folovo"}}
 
 
 def _load_jsonl(path: Path):
@@ -37,13 +38,10 @@ class RealRequestDatasetTest(unittest.TestCase):
             self.assertIn(row["source_type"],
                           {"private_case", "private_intent", "stackoverflow", "ask_hn"})
 
-    def test_every_capability_has_a_real_request(self):
-        for capability_id in CAPABILITIES:
-            product = "askovo" if capability_id.startswith("ASK") else (
-                "growovo" if capability_id.startswith("GRO") else (
-                    "verovo" if capability_id.startswith("VER") else "folovo"))
-            self.assertIn((product, capability_id), self.by_capability,
-                          "missing request for %s" % capability_id)
+    def test_each_capability_in_the_four_product_corpus_has_a_real_request(self):
+        for capability_id, product in CAPABILITIES.items():
+            self.assertTrue(self.by_capability.get((product, capability_id)),
+                            "missing request for %s" % capability_id)
 
     def test_capability_cases_are_backed_by_requests(self):
         request_ids = {row["request_id"] for row in self.requests}

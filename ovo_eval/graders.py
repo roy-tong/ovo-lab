@@ -460,6 +460,9 @@ def validate_grade(doc: Dict[str, Any]) -> List[Dict[str, str]]:
                     or minutes < 0:
                 errors.append(_error("HUMAN", "human.minutes",
                                      "must be a non-negative number"))
+            if "effort_minutes" in human and not model.review_effort_matches(human["effort_minutes"], minutes):
+                errors.append(_error("HUMAN", "human.effort_minutes",
+                                     "four observed phases must reconcile to minutes"))
     gates = doc.get("gate_assessments")
     if gates is not None:
         if not isinstance(gates, dict):
@@ -625,7 +628,10 @@ def adjudicate(run: Dict[str, Any], case: Dict[str, Any],
     human = by_grader.get("human_review")
     if human is not None:
         info = human.get("human") or {}
-        if (run.get("environment") or {}).get("input_class") == "real_authorized":
+        if (run.get("producer_ref") and str(run["producer_ref"]).strip().casefold()
+                == str(info.get("reviewed_by") or "").strip().casefold()):
+            reasons.append("producer review was excluded from user acceptance")
+        elif (run.get("environment") or {}).get("input_class") == "real_authorized":
             final["user_acceptance"] = info.get("user_acceptance", "PENDING")
             final["human_review"] = {
                 "reviewed_by": info.get("reviewed_by"),
@@ -633,7 +639,10 @@ def adjudicate(run: Dict[str, Any], case: Dict[str, Any],
                 "minutes": info.get("minutes"),
                 "notes": info.get("notes", ""),
             }
-            final["metrics"]["human_minutes"] = info.get("minutes")
+            if run.get("arm") != constants.HUMAN_BASELINE_ARM:
+                final["metrics"]["human_minutes"] = info.get("minutes")
+                if "effort_minutes" in info:
+                    final["metrics"]["human_effort_minutes"] = info["effort_minutes"]
             if final["verdict"] == "FAIL" and final["user_acceptance"] in (
                     "ACCEPTED", "ACCEPTED_WITH_GAP"):
                 reasons.append("the user accepted a delivery that did not pass service gates")

@@ -2759,6 +2759,42 @@
       "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
       "input_class": null,
       "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "D-S01",
+      "product": "vidovo",
+      "title": "目标镜头发现",
+      "capability_ids": [
+        "VID-C01"
+      ],
+      "delegation_modes": [
+        "advisory"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "vidovo discover",
+        "vidovo review"
+      ],
+      "existing_evidence": [],
+      "test_refs": [],
+      "case_refs": [
+        "D-S01-CASE-001"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "vidovo/scenarios/D-S01.json",
+      "suite_roles": {
+        "flagship": true
+      },
+      "notes": "候选元数据夹具，真实摄影质量另测。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
     }
   ],
   "boundary": "场景登记不是评测结果；真实请求用例已建，但尚未运行。"

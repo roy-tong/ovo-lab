@@ -61,10 +61,22 @@ def validate_adapters(doc: Dict[str, Any]) -> List[Dict[str, str]]:
             errors.append({"code": "TYPE", "path": path, "message": "must be an object"})
             continue
         command = row.get("command")
+        producer = row.get("producer_ref")
+        if producer is not None and (not isinstance(producer, str) or not producer.strip()):
+            errors.append(_error("PRODUCER", path + ".producer_ref",
+                                 "must be a non-empty producer identity"))
         if not isinstance(command, list) or not all(isinstance(item, str) and item
                                                    for item in command):
             errors.append({"code": "COMMAND", "path": path + ".command",
                            "message": "must be an array of non-empty strings"})
+        arm_commands = row.get("arm_commands", {})
+        if not isinstance(arm_commands, dict) or any(
+                arm not in constants.ARMS or arm == constants.HUMAN_BASELINE_ARM
+                or not isinstance(argv, list) or not argv
+                or not all(isinstance(token, str) and token.strip() for token in argv)
+                for arm, argv in arm_commands.items()):
+            errors.append(_error("ARM_COMMAND", path + ".arm_commands",
+                                 "must map Agent arms to non-empty command arrays"))
         env = row.get("env")
         if env is not None and (not isinstance(env, dict)
                                 or not all(isinstance(key, str) and isinstance(value, str)

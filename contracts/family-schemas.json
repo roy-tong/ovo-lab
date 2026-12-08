@@ -1,7 +1,7 @@
 {
   "schema": "ovo.family-schemas/1",
-  "updated_at": "2026-12-07",
-  "note": "全族的文档类型（schema URI）登记表。ovo-lab/tests/test_schema_registry_coverage.py 会扫描三个产品加共同层的 Python 源码，把里头的每个 schema URI 拿来和这张表比对：代码里出现没登记的 URI 就失败，表里登记了代码里已经不用的 URI 也失败。扫的是代码，不是 example/data/测试里的产物 JSON——生产者才是权威，扫产物会让这张表每次跑分析都过期。状态只有三种：schema（contracts/ 里有 JSON Schema，由 ovo_acceptance 的校验器判）、module（定在 ovo_acceptance 的某个模块里，自带校验函数，没有独立 schema 文件）、product-local（产品自用文档类型，家族层不认识也不校验）。ovo. 前缀只属于前两种：产品自定义的文档必须用自己产品的命名空间。",
+  "updated_at": "2026-12-08",
+  "note": "全族的文档类型（schema URI）登记表。ovo-lab/tests/test_schema_registry_coverage.py 会扫描五个产品加共同层的 Python 源码，把里头的每个 schema URI 拿来和这张表比对：代码里出现没登记的 URI 就失败，表里登记了代码里已经不用的 URI 也失败。扫的是代码，不是 example/data/测试里的产物 JSON——生产者才是权威，扫产物会让这张表每次跑分析都过期。状态只有三种：schema（contracts/ 里有 JSON Schema，由 ovo_acceptance 的校验器判）、module（定在 ovo_acceptance 的某个模块里，自带校验函数，没有独立 schema 文件）、product-local（产品自用文档类型，家族层不认识也不校验）。ovo. 前缀只属于前两种：产品自定义的文档必须用自己产品的命名空间。",
   "roots": {
     "family": "ovo-lab",
     "askovo": "Askovo",
@@ -10,7 +10,8 @@
     "folovo": "Folovo",
     "uep": "Vidovo/uep",
     "agent360": "Vidovo/360-agent",
-    "org": "Vidovo"
+    "org": "Vidovo",
+    "vidovo": "Vidovo"
   },
   "statuses": {
     "schema": "contracts/<contract> 有 JSON Schema 文件，$id 与本表的键一致",
@@ -19,10 +20,46 @@
   },
   "counts": {
     "module": 76,
-    "product-local": 357,
+    "product-local": 371,
     "schema": 30
   },
   "schemas": {
+    "agent360.active-cloud-audit/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "agent360.cost-report/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "agent360.delivery-receipt/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "agent360.discovery-delivery-receipt/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "agent360.discovery-efficiency/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "agent360.doctor-report/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "agent360.job-manifest/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "agent360.segment-checkpoint/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
+    "agent360.spherical-analysis/1": {
+      "owner": "agent360",
+      "status": "product-local"
+    },
     "askovo.cdp-session/1": {
       "owner": "askovo",
       "status": "product-local"
@@ -288,6 +325,10 @@
       "status": "product-local"
     },
     "folovo.production-plan/1": {
+      "owner": "folovo",
+      "status": "product-local"
+    },
+    "folovo.publication-observation/1": {
       "owner": "folovo",
       "status": "product-local"
     },
@@ -903,6 +944,46 @@
       "owner": "growovo",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.candidate-quality/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.discovery-pool/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.motion-critic/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.perceptual-qa/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.shot-plan-set/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.shot-plan/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.spatial-graph/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.spatial-render-delivery/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.subject-completeness/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.viewport-evidence/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "ovo.acceptance-bundle/1": {
       "owner": "family",
       "status": "module",
@@ -1433,6 +1514,202 @@
       "status": "schema",
       "contract": "voice-profile.schema.json"
     },
+    "uep.annotation-set/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.asset-ingest-registry/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.asset-registry/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.asset/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.audio-analysis/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.benchmark-manifest/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.candidate-pool/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.clip-render/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.clock-alignment/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.deterministic-quality-report/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.effects/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.frame-graph/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.frame-render/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.imu-normalization-report/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.joint-candidate-pool/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.media-probe/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.mixed-raw-receipt/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.pairwise-summary/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.perception-benchmark/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.product-gate-summary/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.product-gates/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.project/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.proof-bundle/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.raw-import-receipt/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.raw-vertical-slice-receipt/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.readback-report/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.reframe-operation/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.render-recipe/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.render-result/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.representation-registry/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.representation/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.reprojection-benchmark/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.shot-binding/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.shot-candidate/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.shot-media-map/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.shot-plan/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.shot-planning-benchmark/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.source-asset/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.spherical-observations/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.stream-benchmark/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.subject-tracking/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.synthetic-sphere/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.synthetic-video/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.time-map/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.time-maps/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.translation-receipt/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.virtual-camera/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.vlm-cloud-audit/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.vlm-judgment/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
     "verovo.agent-task-registry/1": {
       "owner": "verovo",
       "status": "product-local"
@@ -1757,228 +2034,8 @@
       "owner": "verovo",
       "status": "product-local"
     },
-    "agent360.cost-report/1": {
-      "owner": "agent360",
-      "status": "product-local"
-    },
-    "agent360.delivery-receipt/1": {
-      "owner": "agent360",
-      "status": "product-local"
-    },
-    "agent360.discovery-delivery-receipt/1": {
-      "owner": "agent360",
-      "status": "product-local"
-    },
-    "agent360.discovery-efficiency/1": {
-      "owner": "agent360",
-      "status": "product-local"
-    },
-    "agent360.doctor-report/1": {
-      "owner": "agent360",
-      "status": "product-local"
-    },
-    "agent360.job-manifest/1": {
-      "owner": "agent360",
-      "status": "product-local"
-    },
-    "agent360.segment-checkpoint/1": {
-      "owner": "agent360",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.discovery-pool/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.motion-critic/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.shot-plan-set/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.shot-plan/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.spatial-graph/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.viewport-evidence/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "uep.annotation-set/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.asset-ingest-registry/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.asset-registry/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.asset/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.audio-analysis/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.benchmark-manifest/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.candidate-pool/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.clip-render/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.clock-alignment/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.deterministic-quality-report/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.effects/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.frame-graph/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.frame-render/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.imu-normalization-report/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.joint-candidate-pool/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.media-probe/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.mixed-raw-receipt/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.perception-benchmark/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.project/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.proof-bundle/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.raw-import-receipt/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.raw-vertical-slice-receipt/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.readback-report/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.render-recipe/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.render-result/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.representation-registry/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.representation/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.reprojection-benchmark/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.shot-binding/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.shot-candidate/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.shot-media-map/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.shot-plan/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.shot-planning-benchmark/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.source-asset/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.stream-benchmark/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.subject-tracking/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.synthetic-sphere/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.synthetic-video/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.time-map/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.time-maps/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.translation-receipt/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.virtual-camera/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.vlm-judgment/1": {
-      "owner": "uep",
+    "vidovo.codex-cli-provider-receipt/1": {
+      "owner": "vidovo",
       "status": "product-local"
     }
   }
