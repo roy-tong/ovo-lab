@@ -1,0 +1,17 @@
+{
+  "selected_id": "c2",
+  "source_range_ns": [
+    2800000000,
+    5600000000
+  ],
+  "rejections": [
+    {
+      "id": "c1",
+      "reason": "落地在区间外"
+    },
+    {
+      "id": "c3",
+      "reason": "未观察到滑板动作"
+    }
+  ]
+}

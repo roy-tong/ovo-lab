@@ -17,9 +17,9 @@ from ovo_acceptance import model
 
 from . import constants
 
-SCENARIO_RE = re.compile(r"^([AGVF]-S[0-9]{2}|LAB-S[0-9]{2})$")
-CAPABILITY_RE = re.compile(r"^((ASK|GRO|VER|FOL)-C[0-9]{2}|LAB-C[0-9]{2})$")
-CASE_RE = re.compile(r"^(?:[AGVF]-S[0-9]{2}|LAB-S[0-9]{2})-CASE-[A-Za-z0-9._-]+$")
+SCENARIO_RE = re.compile(r"^([AGVFD]-S[0-9]{2}|LAB-S[0-9]{2})$")
+CAPABILITY_RE = re.compile(r"^((ASK|GRO|VER|FOL|VID)-C[0-9]{2}|LAB-C[0-9]{2})$")
+CASE_RE = re.compile(r"^(?:[AGVFD]-S[0-9]{2}|LAB-S[0-9]{2})-CASE-[A-Za-z0-9._-]+$")
 
 CHECK_TYPES = {
     "file_exists": ("path",),
@@ -116,7 +116,7 @@ def validate_capability_catalog(doc: Dict[str, Any]) -> List[Dict[str, str]]:
         capability_id = str(row.get("capability_id") or "")
         if not CAPABILITY_RE.fullmatch(capability_id):
             errors.append(_error("CAPABILITY_ID", path + ".capability_id",
-                                 "must match ASK|GRO|VER|FOL-Cxx"))
+                                 "must match ASK|GRO|VER|FOL|VID-Cxx"))
             continue
         ids.append(capability_id)
         product = str(row.get("product") or "")
@@ -166,7 +166,7 @@ def validate_scenario_catalog(doc: Dict[str, Any],
         scenario_id = str(row.get("scenario_id") or "")
         if not SCENARIO_RE.fullmatch(scenario_id):
             errors.append(_error("SCENARIO_ID", path + ".scenario_id",
-                                 "must match A|G|V|F-Sxx"))
+                                 "must match A|G|V|F|D-Sxx"))
             continue
         ids.append(scenario_id)
         product = str(row.get("product") or "")

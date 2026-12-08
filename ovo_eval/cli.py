@@ -416,6 +416,8 @@ def _cmd_review(args: argparse.Namespace) -> int:
     if run_dir is None:
         return _fail("run %r not found under %s" % (args.run_id, args.runs))
     run = registry.load(run_dir / "run.json")
+    if str(run.get("producer_ref") or "").strip().casefold() == args.reviewer.strip().casefold():
+        return _fail("the named producer cannot review their own delivery")
     if (run.get("environment") or {}).get("input_class") != "real_authorized":
         return _fail("user acceptance requires a real_authorized run")
     grade = {
@@ -435,12 +437,19 @@ def _cmd_review(args: argparse.Namespace) -> int:
             "notes": args.notes or "",
         },
     }
+    if args.effort:
+        grade["human"]["effort_minutes"] = registry.load(Path(args.effort))
     errors = graders.validate_grade(grade)
     if errors:
         return _fail("invalid review: %s: %s" % (errors[0]["path"], errors[0]["message"]))
     (run_dir / "grade-human.json").write_text(
         json.dumps(grade, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("已写入 %s 的人工验收：%s" % (run["run_id"], args.acceptance))
+    return 0
+
+
+def _cmd_import_human(args: argparse.Namespace) -> int:
+    _print_json(runner.import_human_delivery(Path(args.run_dir), registry.load(Path(args.receipt))))
     return 0
 
 
@@ -658,6 +667,11 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument("--json", action="store_true")
     run_parser.set_defaults(func=_cmd_run)
 
+    human_parser = sub.add_parser("import-human", help="导入已计划的独立专业人士交付")
+    human_parser.add_argument("--run-dir", required=True)
+    human_parser.add_argument("--receipt", required=True)
+    human_parser.set_defaults(func=_cmd_import_human)
+
     grade_parser = sub.add_parser("grade", help="对已完成运行执行确定性检查")
     grade_parser.add_argument("--root", default="")
     grade_parser.add_argument("--runs", required=True)
@@ -733,6 +747,7 @@ def build_parser() -> argparse.ArgumentParser:
     review_parser.add_argument("--acceptance", required=True,
                                choices=list(constants.USER_ACCEPTANCE))
     review_parser.add_argument("--minutes", type=float, required=True)
+    review_parser.add_argument("--effort", default="", help="JSON with supervision, confirmation, rework and acceptance minutes")
     review_parser.add_argument("--notes", default="")
     review_parser.set_defaults(func=_cmd_review)
 

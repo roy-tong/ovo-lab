@@ -70,6 +70,18 @@ class PlanTest(unittest.TestCase):
             experiment.build_plan(BENCH, suite_id=planned[0], hosts=["manual"],
                                   arms=["host-only"], repetitions=1)
 
+    def test_five_arm_plan_accounts_for_independent_human_work(self):
+        plan = experiment.build_plan(
+            BENCH, hosts=["codex"], experiment_id="EXP-FIVE",
+            arms=["host-only", "public-prompt", "skill-only", "product", "human-professional"])
+        self.assertEqual([], experiment.validate_plan(plan))
+        self.assertEqual(len(plan["cases"]) * 5, len(plan["runs"]))
+        self.assertEqual(len(plan["cases"]) * 4, plan["budget"]["agent_sessions"])
+        self.assertEqual({
+            "user_increment", "professional_prompt_increment", "ovo_skill_increment",
+            "ovo_harness_increment", "professional_benchmark",
+        }, {row["kind"] for row in plan["comparisons"]})
+
 
 if __name__ == "__main__":
     unittest.main()

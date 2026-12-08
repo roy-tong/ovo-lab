@@ -52,15 +52,19 @@ def service_pass(run: Dict[str, Any]) -> bool:
 def accepted_delivery(run: Dict[str, Any]) -> bool:
     """Service pass plus a named real user acceptance and no failed gate."""
     return (service_pass(run)
+            and bool(str((run.get("human_review") or {}).get("reviewed_by") or "").strip())
             and not has_failed_gate(run)
             and run.get("user_acceptance") in ("ACCEPTED", "ACCEPTED_WITH_GAP")
             and run.get("environment", {}).get("input_class") == "real_authorized")
 
 
 def low_touch(run: Dict[str, Any], max_human_minutes: Optional[float]) -> bool:
-    if not accepted_delivery(run):
+    if not accepted_delivery(run) or run.get("user_acceptance") != "ACCEPTED":
         return False
-    minutes = (run.get("metrics") or {}).get("human_minutes")
+    metrics = run.get("metrics") or {}
+    if (metrics.get("human_effort_minutes") or {}).get("rework", 0) > 0:
+        return False
+    minutes = metrics.get("human_minutes")
     if minutes is None or max_human_minutes is None:
         return False
     return float(minutes) <= float(max_human_minutes)

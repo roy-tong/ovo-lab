@@ -68,6 +68,16 @@ python3 -m ovo_eval validate
 - `*-CASE-401`：场景补齐用例（14 个 `scenario_coverage` + 8 个 `cross_product`）。
 - `*-CASE-501..506`：六个重点领域（互联网/数据/AI/智能硬件/具身智能/泛科技）的公开信号简报。
 
+## 五臂对照
+
+```bash
+python3 -m ovo_eval plan --suite flagship --hosts codex \
+  --arms host-only,public-prompt,skill-only,product,human-professional \
+  --host-model codex=MODEL --out plan.json
+```
+
+`--adapters` 配置中的 `adapters.<host>.arm_commands` 可以为每个 Agent 臂提供独立命令。包含 `skill-only` 时四个 Agent 臂均需显式配置。实现 C 臂时只加载 OVO Skill，保留各臂相同的任务、模型、材料、预算、授权与验收口径。人工臂生成同一任务工作区，`NOT_RUN` 表示等待独立专业人工交付，人工臂不计入 EADR。
+
 ## 边界
 
 - 公开语料是便利样本，不是代表性市场样本。

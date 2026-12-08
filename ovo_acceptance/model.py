@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -89,7 +90,7 @@ EVAL_CAPABILITY_PREFIX = {"askovo": "ASK", "growovo": "GRO",
 MATURITY_LEVELS = ("C0", "C1", "C2", "C3", "C4", "C5")
 HARD_GATES = ("H1", "H2", "H3", "H4", "H5", "H6", "H7")
 EVAL_ARMS = ("host_only", "host_plus_public_prompt",
-             "host_plus_ovo", "host_plus_external")
+             "host_plus_ovo", "host_plus_external", "host_plus_ovo_skill", "human_professional")
 RUN_STATUSES = ("NOT_RUN", "RUNNING", "COMPLETED", "TIMEOUT", "BLOCKED", "ERROR")
 TERMINAL_RUN_STATUSES = ("COMPLETED", "TIMEOUT", "BLOCKED", "ERROR")
 EVAL_VERDICTS = ("PASS", "FAIL", "UNCHECKED", "INDETERMINATE")
@@ -633,10 +634,24 @@ def validate_eval_scenario(doc: Dict[str, Any]) -> List[Dict[str, str]]:
     return errors
 
 
+def review_effort_matches(effort: Any, minutes: Any) -> bool:
+    phases = {"supervision", "confirmation", "rework", "acceptance"}
+    return (isinstance(effort, dict) and set(effort) == phases
+            and type(minutes) in (int, float) and math.isfinite(minutes)
+            and all(type(value) in (int, float) and math.isfinite(value) and value >= 0
+                    for value in effort.values())
+            and math.isclose(sum(effort.values()), minutes, rel_tol=0, abs_tol=1e-8))
+
+
 def validate_eval_run(doc: Dict[str, Any]) -> List[Dict[str, str]]:
     errors = _schema_errors(doc, "eval_run")
     if doc.get("schema") != EVAL_RUN_SCHEMA:
         return errors
+    metrics = doc.get("metrics")
+    if isinstance(metrics, dict) and "human_effort_minutes" in metrics and not review_effort_matches(
+            metrics["human_effort_minutes"], metrics.get("human_minutes")):
+        errors.append(_error("HUMAN_EFFORT", "metrics.human_effort_minutes",
+                             "four observed phases must reconcile to human_minutes"))
     _eval_prefix_errors(doc, errors)
     run_status = str(doc.get("run_status") or "")
     verdict = str(doc.get("verdict") or "")
@@ -711,6 +726,10 @@ def validate_eval_run(doc: Dict[str, Any]) -> List[Dict[str, str]]:
         if not isinstance(review, dict):
             errors.append(_error("ACCEPTANCE_NEEDS_REVIEW", "human_review",
                                  "a user acceptance decision needs a named human review"))
+        elif doc.get("producer_ref") and str(doc["producer_ref"]).strip().casefold() == str(
+                review.get("reviewed_by") or "").strip().casefold():
+            errors.append(_error("SELF_REVIEW", "human_review.reviewed_by",
+                                 "the named producer cannot accept their own delivery"))
         if doc.get("environment", {}).get("input_class") != "real_authorized":
             errors.append(_error("ACCEPTANCE_WITHOUT_REAL_INPUT", "environment.input_class",
                                  "user acceptance requires real authorized input; "

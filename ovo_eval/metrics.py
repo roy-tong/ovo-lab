@@ -64,6 +64,8 @@ def _success(run: Dict[str, Any]) -> bool:
 
 def _accepted_low_touch(run: Dict[str, Any],
                         scenario: Optional[Dict[str, Any]]) -> bool:
+    if _external_receipt_required(scenario) and not run.get("business_evidence_refs"):
+        return False
     return lifecycle.low_touch(run, _max_minutes(scenario))
 
 
@@ -145,25 +147,42 @@ def mcnemar_exact(control_success: int, treatment_success: int,
 
 def paired_compare(runs: Iterable[Dict[str, Any]],
                    control_arm: str = "host_only",
-                   treatment_arm: str = "host_plus_ovo") -> Dict[str, Any]:
-    pairs: Dict[Tuple[str, str, str, int], Dict[str, Dict[str, Any]]] = {}
+                   treatment_arm: str = "host_plus_ovo", *,
+                   scenarios: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, Any]:
+    pairs: Dict[tuple, Dict[str, List[Dict[str, Any]]]] = {}
     for run in runs:
+        if not _started(run):
+            continue
+        host = run.get("host") or {}
+        environment = run.get("environment") or {}
         key = (
+            str(run.get("experiment_id") or ""),
             str(run.get("case_id") or ""),
-            str((run.get("host") or {}).get("name") or ""),
-            str((run.get("host") or {}).get("model") or ""),
+            str(host.get("name") or ""),
+            str(host.get("model") or ""),
+            str(host.get("version") or ""),
+            str(run.get("config_sha256") or ""),
+            str(environment.get("input_class") or ""),
             int(run.get("repetition_index") or 0),
         )
         arm = str(run.get("arm") or "")
         if arm in (control_arm, treatment_arm):
-            pairs.setdefault(key, {})[arm] = run
-    matched = {key: arms for key, arms in pairs.items()
-               if control_arm in arms and treatment_arm in arms}
+            pairs.setdefault(key, {}).setdefault(arm, []).append(run)
+    matched = [arms for arms in pairs.values()
+               if len(arms.get(control_arm, [])) == len(arms.get(treatment_arm, [])) == 1]
     both_success = both_fail = control_only = treatment_only = 0
     numeric: Dict[str, List[float]] = {}
-    for arms in matched.values():
-        control = _success(arms[control_arm])
-        treatment = _success(arms[treatment_arm])
+    eadr_pairs = []
+    for arms in matched:
+        left_run = arms[control_arm][0]
+        right_run = arms[treatment_arm][0]
+        if (scenarios is not None and constants.HUMAN_BASELINE_ARM not in arms
+                and left_run.get("environment", {}).get("input_class") == "real_authorized"):
+            scenario = scenarios.get(str(left_run.get("scenario_id") or ""))
+            eadr_pairs.append(int(_accepted_low_touch(right_run, scenario))
+                              - int(_accepted_low_touch(left_run, scenario)))
+        control = _success(left_run)
+        treatment = _success(right_run)
         if control and treatment:
             both_success += 1
         elif control:
@@ -173,18 +192,24 @@ def paired_compare(runs: Iterable[Dict[str, Any]],
         else:
             both_fail += 1
         for metric in ("quality_score", "human_minutes", "total_cost"):
-            left = _numeric(arms[control_arm], metric)
-            right = _numeric(arms[treatment_arm], metric)
+            left = _numeric(left_run, metric)
+            right = _numeric(right_run, metric)
+            if metric == "total_cost" and ((left_run.get("metrics") or {}).get("cost_currency")
+                    != (right_run.get("metrics") or {}).get("cost_currency")):
+                continue
             if left is not None and right is not None:
                 numeric.setdefault(metric, []).append(right - left)
     result = {
         "control_arm": control_arm,
         "treatment_arm": treatment_arm,
         "matched_pairs": len(matched),
-        "unmatched_runs": sum(1 for arms in pairs.values() if len(arms) == 1),
-        "mcnemar": mcnemar_exact(control_only, treatment_only,
-                                 both_success, both_fail),
+        "unmatched_runs": sum(len(group) for arms in pairs.values()
+                              for group in arms.values()) - 2 * len(matched),
+        "mcnemar": mcnemar_exact(control_only, treatment_only, both_success, both_fail)
+        if matched else None,
         "numeric_differences": {},
+        "eadr_pairs": len(eadr_pairs),
+        "delta_eadr": round(sum(eadr_pairs) / len(eadr_pairs), 4) if eadr_pairs else None,
     }
     for metric, values in numeric.items():
         result["numeric_differences"][metric] = _bootstrap(values)
@@ -237,7 +262,8 @@ def summarize(runs: Iterable[Dict[str, Any]],
               scenarios: Optional[Dict[str, Dict[str, Any]]] = None,
               repetitions_for_pass_k: int = 3) -> Dict[str, Any]:
     scenarios = scenarios or {}
-    rows = [run for run in runs if isinstance(run, dict)]
+    all_rows = [run for run in runs if isinstance(run, dict)]
+    rows = [run for run in all_rows if run.get("arm") != constants.HUMAN_BASELINE_ARM]
     started = [run for run in rows if _started(run)]
     service_successes = sum(1 for run in started if _success(run))
     real = [run for run in started
@@ -268,20 +294,16 @@ def summarize(runs: Iterable[Dict[str, Any]],
         maturity[scenario_id] = lifecycle.project_maturity(
             group, _external_receipt_required(scenario))
 
-    paired = paired_compare(rows)
     eadr = _rate(accepted, len(real)) if real else None
-    baseline = (arms.get("host_only") or {}).get("eadr")
-    treatment = (arms.get("host_plus_ovo") or {}).get("eadr")
-    delta = None
-    if baseline and treatment and baseline.get("rate") is not None \
-            and treatment.get("rate") is not None:
-        delta = round(treatment["rate"] - baseline["rate"], 4)
-    enhanced = (arms.get("host_plus_external") or {}).get("eadr")
-    enhanced_delta = None
-    if enhanced and treatment and enhanced.get("rate") is not None \
-            and treatment.get("rate") is not None:
-        enhanced_delta = round(treatment["rate"] - enhanced["rate"], 4)
-    barrier = paired_compare(rows, "host_plus_external", "host_plus_ovo")
+    observed_arms = {run.get("arm") for run in all_rows}
+    comparisons = {
+        kind: paired_compare(all_rows, left, right, scenarios=scenarios)
+        for left, right, kind in constants.COMPARISONS
+        if {left, right} <= observed_arms or kind in ("user_increment", "capability_barrier")
+    }
+    paired = comparisons["user_increment"]
+    delta = paired["delta_eadr"]
+    enhanced_delta = comparisons["capability_barrier"]["delta_eadr"]
     return {
         "schema": SCHEMA,
         "scope": {
@@ -309,10 +331,7 @@ def summarize(runs: Iterable[Dict[str, Any]],
         "by_case": by_case,
         "pass_k": pass_k(rows, repetitions_for_pass_k),
         "paired": paired,
-        "comparisons": {
-            "user_increment": paired,
-            "capability_barrier": barrier,
-        },
+        "comparisons": comparisons,
         "maturity": maturity,
         "quality": {
             "measured": len(quality_values),

@@ -114,6 +114,50 @@ class RunnerPipelineTest(unittest.TestCase):
         self.assertTrue(run["host"]["session_ref"].endswith("stdout.log"))
         self.assertFalse((self.run_dir / "workspace" / "reference").exists())
 
+    def test_skill_and_human_arms_do_not_fall_back_to_the_host_command(self):
+        plan = experiment.build_plan(
+            BENCH, hosts=["manual"], arms=["host-only", "skill-only", "human-professional"],
+            experiment_id="EXP-ARM-CONFIG")
+        out = self.base / "ablation"
+        result = runner.run_plan(plan, out, root=BENCH, case_filter="V-S07-CASE-001",
+                                 adapters_path=self.adapters)
+        self.assertEqual(0, result["executed"])
+        self.assertEqual(3, result["not_run"])
+        records = {row["arm"]: row for row in runner.load_runs(out)}
+        self.assertIn("independent human", records["human_professional"]["notes"])
+        self.assertIn("arm_commands", records["host_plus_ovo_skill"]["notes"])
+        adapter_doc = registry.load(self.adapters)
+        adapter_doc["adapters"]["manual"]["arm_commands"] = {
+            "host_plus_ovo_skill": [sys.executable, str(self.oracle)]
+        }
+        write_json(self.adapters, adapter_doc)
+        result = runner.run_plan(plan, out, root=BENCH, case_filter="V-S07-CASE-001",
+                                 adapters_path=self.adapters, force=True)
+        self.assertEqual(1, result["executed"])
+        records = {row["arm"]: row for row in runner.load_runs(out)}
+        self.assertEqual("COMPLETED", records["host_plus_ovo_skill"]["run_status"])
+        self.assertEqual("NOT_RUN", records["human_professional"]["run_status"])
+
+    def test_named_human_delivery_requires_matching_files(self):
+        plan = experiment.build_plan(
+            BENCH, hosts=["manual"], arms=["human-professional"], experiment_id="EXP-HUMAN")
+        out = self.base / "human"
+        runner.run_plan(plan, out, root=BENCH, case_filter="D-S01-CASE-001", adapters_path=self.adapters)
+        run_dir = next(iter(runner.run_dirs(out)))
+        deliverable = run_dir / "workspace" / "deliverables" / "selection.json"
+        deliverable.write_text("{}", encoding="utf-8")
+        receipt = {"producer_ref": "human-expert", "human_minutes": 12,
+                   "started_at": "2026-12-08T09:00:00+08:00",
+                   "finished_at": "2026-12-08T09:12:00+08:00",
+                   "deliverable_sha256": {"deliverables/selection.json": "wrong"}}
+        with self.assertRaisesRegex(ValueError, "hashes"):
+            runner.import_human_delivery(run_dir, receipt)
+        receipt["deliverable_sha256"]["deliverables/selection.json"] = runner._sha256(deliverable)
+        result = runner.import_human_delivery(run_dir, receipt)
+        self.assertEqual("COMPLETED", result["run_status"])
+        self.assertEqual("UNCHECKED", result["verdict"])
+        self.assertEqual("PENDING", result["user_acceptance"])
+
     def test_deterministic_grade_passes_but_adjudication_stays_indeterminate(self):
         run, case, scenario = self._load()
         grade = graders.grade_directory(self.run_dir, BENCH / "cases" / case["case_id"], case)

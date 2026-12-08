@@ -114,28 +114,23 @@ def build_plan(root: Optional[Path] = None, suite_id: str = "flagship",
         item["order_index"] = index - 1
         item["run_id"] = "RUN-%s-%04d" % (
             re.sub(r"[^A-Za-z0-9]+", "", experiment_id)[-12:], index)
-    sessions = len(items)
+    sessions = sum(item["arm"] != constants.HUMAN_BASELINE_ARM for item in items)
+    comparisons = [
+        {"baseline": baseline, "treatment": treatment, "kind": kind}
+        for baseline, treatment, kind in constants.COMPARISONS
+        if baseline in arm_list and treatment in arm_list
+    ]
     return {
         "schema": SCHEMA,
         "experiment_id": experiment_id,
         "suite_id": suite_id,
-        "design": "paired_controlled" if {"host_only", "host_plus_ovo"} <= set(arm_list)
-                  else "single_arm",
+        "design": "paired_controlled" if len(arm_list) > 1 else "single_arm",
         "hosts": host_list,
         "host_models": host_models,
         "product_versions": product_versions,
         "host_versions": host_versions,
         "arms": arm_list,
-        "comparisons": [
-            pair for pair in (
-                {"baseline": "host_only", "treatment": "host_plus_ovo",
-                 "kind": "user_increment"}
-                if "host_only" in arm_list and "host_plus_ovo" in arm_list else None,
-                {"baseline": "host_plus_external", "treatment": "host_plus_ovo",
-                 "kind": "capability_barrier"}
-                if "host_plus_external" in arm_list and "host_plus_ovo" in arm_list else None,
-            ) if pair
-        ],
+        "comparisons": comparisons,
         "enhanced_baseline": "host_plus_external" in arm_list,
         "repetitions": repetitions,
         "seed": seed,

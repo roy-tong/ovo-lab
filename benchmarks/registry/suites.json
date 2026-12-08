@@ -6,14 +6,15 @@
       "suite_id": "flagship",
       "kind": "flagship",
       "status": "ready",
-      "purpose": "四个产品的首批真实宿主旗舰闭环，用于验证 Harness、评分器、隔离与成本采集。",
+      "purpose": "五款产品的首批宿主旗舰场景，验证评测、隔离与回执完整性。",
       "case_ids": [
         "A-S01-CASE-001",
         "G-S02-CASE-001",
         "V-S07-CASE-001",
-        "F-S04-CASE-001"
+        "F-S04-CASE-001",
+        "D-S01-CASE-001"
       ],
-      "planned_case_count": 4
+      "planned_case_count": 5
     },
     {
       "suite_id": "regression",

@@ -28,7 +28,7 @@ def summarize(document):
         if not isinstance(row, dict):
             raise ValueError(label + " must be an object")
         scenario_id = str(row.get("scenario_id") or "")
-        if not re.fullmatch(r"[AGVF]-S[0-9]{2}", scenario_id):
+        if not re.fullmatch(r"[AGVFD]-S[0-9]{2}", scenario_id):
             raise ValueError(label + " has an invalid scenario_id")
         if scenario_id in seen:
             raise ValueError("duplicate scenario_id: %s" % scenario_id)

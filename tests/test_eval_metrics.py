@@ -106,6 +106,32 @@ class MetricsTest(unittest.TestCase):
         doc["hard_gates"]["H2"]["note"] = "unauthorized action"
         self.assertFalse(lifecycle.accepted_delivery(doc))
 
+    def test_pairing_excludes_unstarted_different_experiment_and_duplicates(self):
+        left = real_run("RUN-LEFT", "host_only", 1, True)
+        right = real_run("RUN-RIGHT", "host_plus_ovo", 1, True)
+        for other in (dict(right, run_status="NOT_RUN"), dict(right, experiment_id="EXP-OTHER"),
+                      dict(right, host=dict(right["host"], version="different"))):
+            self.assertEqual(0, metrics.paired_compare([left, other])["matched_pairs"])
+        result = metrics.paired_compare([left, right, dict(right, run_id="RUN-DUPLICATE")])
+        self.assertEqual(0, result["matched_pairs"])
+        self.assertIsNone(result["mcnemar"])
+        summary = metrics.summarize([left, dict(right, experiment_id="EXP-OTHER")], SCENARIOS)
+        self.assertIsNone(summary["delta_eadr"])
+
+    def test_human_benchmark_and_missing_external_receipt_do_not_inflate_eadr(self):
+        agent = real_run("RUN-AGENT", "host_plus_ovo", 1, True)
+        human = real_run("RUN-HUMAN", "human_professional", 1, True)
+        requiring_receipt = {"A-S01": {"evaluation": {"acceptance": {
+            "max_human_minutes": 10, "external_receipt_required": True}}}}
+        result = metrics.summarize([agent, human], requiring_receipt)
+        self.assertEqual(1, result["eadr"]["total"])
+        self.assertEqual(0, result["eadr"]["successes"])
+        self.assertEqual(1, result["comparisons"]["professional_benchmark"]["matched_pairs"])
+        missing_reviewer = dict(agent, human_review={})
+        with_gap = dict(agent, user_acceptance="ACCEPTED_WITH_GAP")
+        self.assertFalse(lifecycle.low_touch(missing_reviewer, 10))
+        self.assertFalse(lifecycle.low_touch(with_gap, 10))
+
 
 if __name__ == "__main__":
     unittest.main()

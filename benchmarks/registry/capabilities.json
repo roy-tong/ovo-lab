@@ -465,6 +465,17 @@
       "scenario_ids": [
         "F-S10"
       ]
+    },
+    {
+      "capability_id": "VID-C01",
+      "product": "vidovo",
+      "service": "spatial_cinematography",
+      "owner": "vidovo",
+      "name": "目标镜头发现与复核",
+      "statement": "从全景候选中找出滑板手完整起跳和落地的连续镜头，并保留证据。",
+      "scenario_ids": [
+        "D-S01"
+      ]
     }
   ],
   "boundary": "能力登记不是能力证明；每个能力仍需要场景合同、用例和独立证据。"

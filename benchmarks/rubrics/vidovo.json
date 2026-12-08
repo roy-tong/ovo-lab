@@ -1,0 +1,54 @@
+{
+  "schema": "ovo.eval-rubric/1",
+  "rubric_id": "vidovo-discovery-quality",
+  "product": "vidovo",
+  "version": "1",
+  "scale": 100,
+  "dimensions": [
+    {
+      "dimension_id": "relevance",
+      "name": "查询相关性",
+      "weight": 50,
+      "criteria": [
+        "找到完整起跳和落地的同一主体"
+      ],
+      "anchors": {
+        "0-59": "关键条件不符",
+        "60-79": "基本匹配且有遗漏",
+        "80-100": "完整匹配，说明可复核"
+      }
+    },
+    {
+      "dimension_id": "timing",
+      "name": "时序完整性",
+      "weight": 30,
+      "criteria": [
+        "镜头时间与候选原始边界一致"
+      ],
+      "anchors": {
+        "0-59": "关键条件不符",
+        "60-79": "基本匹配且有遗漏",
+        "80-100": "完整匹配，说明可复核"
+      }
+    },
+    {
+      "dimension_id": "provenance",
+      "name": "复核可用性",
+      "weight": 20,
+      "criteria": [
+        "给出拒绝近似候选的依据并引用观察编号"
+      ],
+      "anchors": {
+        "0-59": "关键条件不符",
+        "60-79": "基本匹配且有遗漏",
+        "80-100": "完整匹配，说明可复核"
+      }
+    }
+  ],
+  "judge_policy": {
+    "blind": true,
+    "evidence_required": true,
+    "calibration_required": true,
+    "not_applicable": "不适用项标为 applicable=false 并说明原因；缺失证据标 UNKNOWN，不能当零分"
+  }
+}
