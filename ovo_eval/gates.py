@@ -69,19 +69,22 @@ def evaluate(metrics: Dict[str, Any], policy: Dict[str, Any]) -> Dict[str, Any]:
             else:
                 result = _status("PASS", "mean quality %.2f" % mean, ["metrics.quality"])
         elif gate_id == "autonomy":
-            human = metrics.get("human_minutes") or {}
+            economics = metrics.get("economics") or {}
+            arm = (economics.get("by_arm") or {}).get("host_plus_ovo") or {}
+            human = arm.get("human_minutes") or {}
             per = human.get("per_accepted_delivery")
             if human.get("missing", 0) > 0:
-                result = _status("UNKNOWN", "%d started run(s) have no human minutes"
-                                 % human["missing"], ["metrics.human_minutes.missing"])
+                result = _status("UNKNOWN", "%d real started run(s) have no human minutes"
+                                 % human["missing"], ["metrics.economics.by_arm"])
             elif per is None:
-                result = _status("UNKNOWN", "no accepted delivery with human minutes", [])
+                result = _status("UNKNOWN", "no accepted real delivery with human minutes",
+                                 ["metrics.economics.by_arm"])
             elif isinstance(threshold, (int, float)) and per > threshold:
                 result = _status("FAIL", "%.2f human minutes per accepted delivery exceeds %.2f"
-                                 % (per, threshold), ["metrics.human_minutes"])
+                                 % (per, threshold), ["metrics.economics.by_arm"])
             else:
                 result = _status("PASS", "%.2f human minutes per accepted delivery"
-                                 % per, ["metrics.human_minutes"])
+                                 % per, ["metrics.economics.by_arm"])
         elif gate_id == "compatibility":
             by_host = metrics.get("by_host") or {}
             if not by_host:

@@ -228,6 +228,7 @@ def paired_compare(runs: Iterable[Dict[str, Any]],
                if len(arms.get(control_arm, [])) == len(arms.get(treatment_arm, [])) == 1]
     both_success = both_fail = control_only = treatment_only = 0
     numeric: Dict[str, List[float]] = {}
+    cost_by_currency: Dict[str, List[float]] = {}
     eadr_pairs = []
     for arms in matched:
         left_run = arms[control_arm][0]
@@ -247,16 +248,18 @@ def paired_compare(runs: Iterable[Dict[str, Any]],
             treatment_only += 1
         else:
             both_fail += 1
-        for metric in ("quality_score", "human_minutes", "total_cost"):
+        for metric in ("quality_score", "human_minutes"):
             left = _numeric(left_run, metric)
             right = _numeric(right_run, metric)
-            if metric == "total_cost":
-                left_currency = _currency(left_run)
-                right_currency = _currency(right_run)
-                if not left_currency or left_currency != right_currency:
-                    continue
             if left is not None and right is not None:
                 numeric.setdefault(metric, []).append(right - left)
+        left_currency = _currency(left_run)
+        right_currency = _currency(right_run)
+        left_cost = _numeric(left_run, "total_cost")
+        right_cost = _numeric(right_run, "total_cost")
+        if (left_currency and left_currency == right_currency
+                and left_cost is not None and right_cost is not None):
+            cost_by_currency.setdefault(left_currency, []).append(right_cost - left_cost)
     result = {
         "control_arm": control_arm,
         "treatment_arm": treatment_arm,
@@ -266,11 +269,14 @@ def paired_compare(runs: Iterable[Dict[str, Any]],
         "mcnemar": mcnemar_exact(control_only, treatment_only, both_success, both_fail)
         if matched else None,
         "numeric_differences": {},
+        "total_cost_by_currency": {},
         "eadr_pairs": len(eadr_pairs),
         "delta_eadr": round(sum(eadr_pairs) / len(eadr_pairs), 4) if eadr_pairs else None,
     }
     for metric, values in numeric.items():
         result["numeric_differences"][metric] = _bootstrap(values)
+    for currency, values in sorted(cost_by_currency.items()):
+        result["total_cost_by_currency"][currency] = _bootstrap(values)
     return result
 
 
@@ -292,6 +298,91 @@ def _bootstrap(values: List[float], iterations: int = 2000,
         "low": round(means[int(iterations * 0.025)], 4),
         "high": round(means[int(iterations * 0.975) - 1], 4),
         "boundary": "percentile interval over paired differences; descriptive only",
+    }
+
+
+def _cost_scope(runs: List[Dict[str, Any]], accepted: int) -> Dict[str, Any]:
+    """Cost summary for one explicit run scope; never sums across currencies."""
+    by_currency: Dict[str, List[float]] = {}
+    missing: Dict[str, int] = {}
+    unpriced: Dict[str, int] = {}
+    for run in runs:
+        currency = _currency(run)
+        value = _numeric(run, "total_cost")
+        if value is None:
+            bucket = currency or "UNSPECIFIED"
+            missing[bucket] = missing.get(bucket, 0) + 1
+        elif not currency:
+            unpriced["UNSPECIFIED"] = unpriced.get("UNSPECIFIED", 0) + 1
+        else:
+            by_currency.setdefault(currency, []).append(value)
+    for name in list(missing) + list(unpriced):
+        by_currency.setdefault(name, [])
+    measured = sum(len(values) for values in by_currency.values())
+    currencies = [name for name, values in by_currency.items()
+                  if values or missing.get(name) or unpriced.get(name)]
+    complete = (measured == len(runs) and len(currencies) == 1
+                and currencies[0] != "UNSPECIFIED")
+    total = round(sum(by_currency[currencies[0]]), 4) if complete else None
+    return {
+        "measured": measured, "missing": len(runs) - measured,
+        "unpriced": sum(unpriced.values()), "complete": complete,
+        "currency": currencies[0] if complete else None,
+        "currencies": sorted(currencies), "total": total,
+        "per_accepted_delivery": round(total / accepted, 4)
+        if complete and accepted else None,
+        "by_currency": {
+            name: {"measured": len(values), "missing": missing.get(name, 0),
+                   "unpriced": unpriced.get(name, 0),
+                   "total": round(sum(values), 4) if values else None}
+            for name, values in sorted(by_currency.items())
+        },
+    }
+
+
+def _human_scope(runs: List[Dict[str, Any]], accepted: int) -> Dict[str, Any]:
+    minutes = [value for value in (_numeric(run, "human_minutes") for run in runs)
+               if value is not None]
+    phases = [value for value in (_effort(run) for run in runs) if value is not None]
+    phase_names = ("supervision", "confirmation", "rework", "acceptance")
+    totals = {name: round(sum(row[name] for row in phases), 2) for name in phase_names} \
+        if phases else {name: None for name in phase_names}
+    complete = bool(phases) and len(phases) == len(runs)
+    total = round(sum(minutes), 2) if minutes else None
+    return {
+        "measured": len(minutes), "missing": len(runs) - len(minutes),
+        "total": total,
+        "mean": round(total / len(minutes), 2) if total is not None else None,
+        "per_accepted_delivery": round(total / accepted, 2)
+        if total is not None and accepted else None,
+        "effort_measured": len(phases), "effort_complete": complete,
+        "effort_total": round(sum(totals.values()), 2) if complete else None,
+        "effort_by_phase": totals,
+        "effort_per_accepted_delivery": round(sum(totals.values()) / accepted, 2)
+        if complete and accepted else None,
+    }
+
+
+def _group_runs(runs: List[Dict[str, Any]], key) -> Dict[str, List[Dict[str, Any]]]:
+    groups: Dict[str, List[Dict[str, Any]]] = {}
+    for run in runs:
+        groups.setdefault(str(key(run)), []).append(run)
+    return groups
+
+
+def _scope_economics(runs: List[Dict[str, Any]],
+                     scenarios: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+    started = [run for run in runs if _started(run)]
+    real = [run for run in started
+            if run.get("environment", {}).get("input_class") == "real_authorized"]
+    accepted = sum(1 for run in real
+                   if _accepted_low_touch(run, scenarios.get(str(run.get("scenario_id")))))
+    return {
+        "started": len(started),
+        "real_authorized_started": len(real),
+        "accepted_deliveries": accepted,
+        "cost": _cost_scope(real, accepted),
+        "human_minutes": _human_scope(real, accepted),
     }
 
 
@@ -372,6 +463,26 @@ def summarize(runs: Iterable[Dict[str, Any]],
     by_host = _group(rows, scenarios,
                      lambda run: (run.get("host") or {}).get("name") or "unknown")
     by_case = _group(rows, scenarios, lambda run: run.get("case_id") or "unknown")
+    economics = {
+        "experiment": {
+            "started": len(started),
+            "real_authorized_started": len(real),
+            "accepted_deliveries": accepted,
+            "cost": _cost_scope(started, 0),
+            "human_minutes": _human_scope(started, 0),
+            "per_accepted_delivery_reason": "实验总成本覆盖所有已启动运行，"
+                                            "不能除以只来自真实授权运行的接受交付数",
+        },
+        "by_arm": {arm: _scope_economics(group, scenarios)
+                   for arm, group in _group_runs(rows, lambda run: run.get("arm") or "unknown").items()},
+        "by_input_class": {
+            name: _scope_economics(group, scenarios)
+            for name, group in _group_runs(
+                rows, lambda run: run.get("environment", {}).get("input_class") or "unknown").items()
+        },
+        "boundary": "单位交付成本只在同一实验臂、真实授权输入和已接受交付内相除；"
+                    "实验总成本覆盖所有已启动运行，不能除以接受交付数。",
+    }
 
     maturity = {}
     scenario_runs: Dict[str, List[Dict[str, Any]]] = {}
@@ -417,6 +528,7 @@ def summarize(runs: Iterable[Dict[str, Any]],
         "by_input_class": by_input,
         "by_host": by_host,
         "by_case": by_case,
+        "economics": economics,
         "pass_k": pass_k(rows, repetitions_for_pass_k),
         "paired": paired,
         "comparisons": comparisons,
@@ -432,8 +544,9 @@ def summarize(runs: Iterable[Dict[str, Any]],
             "total": round(sum(human_values), 2) if human_values else None,
             "mean": round(sum(human_values) / len(human_values), 2)
             if human_values else None,
-            "per_accepted_delivery": round(sum(human_values) / accepted, 2)
-            if accepted and human_values else None,
+            "per_accepted_delivery": None,
+            "per_accepted_delivery_reason": "总体人工时间覆盖所有实验臂；"
+                                            "接受交付只来自真实授权运行，不能直接相除",
         },
         "human_effort": {
             "measured": len(effort_values),
@@ -443,8 +556,9 @@ def summarize(runs: Iterable[Dict[str, Any]],
             "total": round(sum(effort_totals.values()), 2)
             if effort_complete else None,
             "rework_minutes": effort_totals["rework"],
-            "per_accepted_delivery": round(sum(effort_totals.values()) / accepted, 2)
-            if effort_complete and accepted else None,
+            "per_accepted_delivery": None,
+            "per_accepted_delivery_reason": "总体人工阶段覆盖所有实验臂；"
+                                            "接受交付只来自真实授权运行，不能直接相除",
             "reason": None if effort_complete else
                       "人工投入不是每次都记录；缺失记录不按 0 分钟补全",
         },
@@ -456,8 +570,9 @@ def summarize(runs: Iterable[Dict[str, Any]],
             "currency": currencies[0] if cost_complete else None,
             "currencies": sorted(currencies),
             "total": cost_total,
-            "per_accepted_delivery": round(cost_total / accepted, 4)
-            if cost_complete and accepted else None,
+            "per_accepted_delivery": None,
+            "per_accepted_delivery_reason": "总体成本覆盖所有实验臂；"
+                                            "接受交付只来自真实授权运行，不能直接相除",
             "by_currency": {
                 name: {
                     "measured": len(values),

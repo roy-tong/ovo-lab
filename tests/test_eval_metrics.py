@@ -99,7 +99,9 @@ class MetricsTest(unittest.TestCase):
         result = metrics.summarize([run], SCENARIOS)
         self.assertTrue(result["cost"]["complete"])
         self.assertEqual(2.0, result["cost"]["total"])
-        self.assertEqual(2.0, result["cost"]["per_accepted_delivery"])
+        self.assertIsNone(result["cost"]["per_accepted_delivery"])
+        self.assertEqual(2.0, result["economics"]["by_arm"]["host_plus_ovo"]
+                         ["cost"]["per_accepted_delivery"])
         missing_currency = real_run("RUN-NO-CUR", "host_plus_ovo", 2, True)
         missing_currency["metrics"]["total_cost"] = 1.0
         incomplete = metrics.summarize([run, missing_currency], SCENARIOS)
@@ -108,6 +110,37 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(1, incomplete["cost"]["unpriced"])
         self.assertEqual(1, incomplete["cost"]["by_currency"]["UNSPECIFIED"]["unpriced"])
         self.assertEqual(0, incomplete["cost"]["by_currency"]["UNSPECIFIED"]["measured"])
+
+    def test_paired_cost_differences_are_bucketed_by_currency(self):
+        left_usd = real_run("RUN-USD-C", "host_only", 1, True)
+        right_usd = real_run("RUN-USD-T", "host_plus_ovo", 1, True)
+        left_usd["metrics"].update(total_cost=10, cost_currency="USD")
+        right_usd["metrics"].update(total_cost=8, cost_currency="USD")
+        left_eur = real_run("RUN-EUR-C", "host_only", 2, True)
+        right_eur = real_run("RUN-EUR-T", "host_plus_ovo", 2, True)
+        left_eur["metrics"].update(total_cost=20, cost_currency="EUR")
+        right_eur["metrics"].update(total_cost=15, cost_currency="EUR")
+        result = metrics.paired_compare([left_usd, right_usd, left_eur, right_eur])
+        self.assertEqual(2, result["matched_pairs"])
+        self.assertNotIn("total_cost", result["numeric_differences"])
+        self.assertEqual(-2.0, result["total_cost_by_currency"]["USD"]["mean"])
+        self.assertEqual(-5.0, result["total_cost_by_currency"]["EUR"]["mean"])
+
+    def test_unit_economics_use_the_same_arm_and_real_input_scope(self):
+        synthetic = passing_run(run_id="RUN-SYN", arm="host_only")
+        synthetic["metrics"].update(total_cost=10, cost_currency="USD")
+        real = real_run("RUN-REAL", "host_plus_ovo", 1, True)
+        real["metrics"].update(total_cost=30, cost_currency="USD")
+        result = metrics.summarize([synthetic, real], SCENARIOS)
+        self.assertEqual(40.0, result["cost"]["total"])
+        self.assertIsNone(result["cost"]["per_accepted_delivery"])
+        self.assertIsNone(result["human_minutes"]["per_accepted_delivery"])
+        arm = result["economics"]["by_arm"]["host_plus_ovo"]
+        self.assertEqual(1, arm["accepted_deliveries"])
+        self.assertEqual(30.0, arm["cost"]["per_accepted_delivery"])
+        self.assertEqual(5.0, arm["human_minutes"]["per_accepted_delivery"])
+        self.assertEqual(1, result["economics"]["experiment"]["accepted_deliveries"])
+        self.assertIsNone(result["economics"]["experiment"]["cost"]["per_accepted_delivery"])
 
     def test_pass_k_keeps_experiments_versions_and_configs_separate(self):
         left = real_run("RUN-A", "host_plus_ovo", 1, True)
