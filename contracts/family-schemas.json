@@ -19,9 +19,9 @@
     "product-local": "产品自用，家族层不校验"
   },
   "counts": {
-    "product-local": 375,
-    "module": 76,
-    "schema": 30
+    "product-local": 378,
+    "module": 84,
+    "schema": 35
   },
   "schemas": {
     "agent360.active-cloud-audit/1": {
@@ -221,6 +221,10 @@
       "status": "product-local"
     },
     "folovo.adoption-record/1": {
+      "owner": "folovo",
+      "status": "product-local"
+    },
+    "folovo.approval-confirmation/1": {
       "owner": "folovo",
       "status": "product-local"
     },
@@ -1034,6 +1038,11 @@
       "status": "module",
       "module": "ovo_acceptance/capability_usage.py"
     },
+    "ovo.capability-usage/2": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "capability-usage-v2.schema.json"
+    },
     "ovo.content-artifact/1": {
       "owner": "family",
       "status": "schema",
@@ -1048,6 +1057,11 @@
       "owner": "family",
       "status": "schema",
       "contract": "delegated-task.schema.json"
+    },
+    "ovo.diagnostic-bundle/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "diagnostic-bundle.schema.json"
     },
     "ovo.document/1": {
       "owner": "family",
@@ -1314,6 +1328,11 @@
       "status": "module",
       "module": "ovo_acceptance/vocabulary.py"
     },
+    "ovo.feedback-event/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "feedback-event.schema.json"
+    },
     "ovo.formal-experiment-validation/1": {
       "owner": "family",
       "status": "module",
@@ -1498,6 +1517,56 @@
       "owner": "family",
       "status": "module",
       "module": "ovo_acceptance/publish.py"
+    },
+    "ovo.telemetry-ack/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_telemetry/gateway.py"
+    },
+    "ovo.telemetry-batch/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "telemetry-batch.schema.json"
+    },
+    "ovo.telemetry-consent/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "telemetry-consent.schema.json"
+    },
+    "ovo.telemetry-deletion/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_telemetry/gateway.py"
+    },
+    "ovo.telemetry-error/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_telemetry/gateway.py"
+    },
+    "ovo.telemetry-gateway-stats/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_telemetry/gateway.py"
+    },
+    "ovo.telemetry-health/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_telemetry/gateway.py"
+    },
+    "ovo.telemetry-inspect/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_telemetry/cli.py"
+    },
+    "ovo.telemetry-outbox-stats/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_telemetry/outbox.py"
+    },
+    "ovo.telemetry-status/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_telemetry/client.py"
     },
     "ovo.verovo-handoff/1": {
       "owner": "family",
@@ -1870,6 +1939,10 @@
       "owner": "verovo",
       "status": "product-local"
     },
+    "verovo.labor-rate-card/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
     "verovo.ocr-lines/1": {
       "owner": "verovo",
       "status": "product-local"
@@ -2034,7 +2107,7 @@
       "owner": "verovo",
       "status": "product-local"
     },
-    "vidovo.codex-cli-provider-receipt/1": {
+    "vidovo.aries-provider-receipt/1": {
       "owner": "vidovo",
       "status": "product-local"
     },
@@ -2046,11 +2119,15 @@
       "owner": "vidovo",
       "status": "product-local"
     },
-    "vidovo.job-recovery/1": {
+    "vidovo.codex-cli-provider-receipt/1": {
       "owner": "vidovo",
       "status": "product-local"
     },
     "vidovo.job-recovery-result/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.job-recovery/1": {
       "owner": "vidovo",
       "status": "product-local"
     }

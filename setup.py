@@ -34,7 +34,7 @@ class BuildPy(build_py):
 
 setup(
     name="ovo-lab",
-    version="0.15.0",
+    version="0.16.0",
     description="OVO Lab shared contracts, acceptance, content knowledge, research registry and evaluation engine",
     long_description=(ROOT / "README.md").read_text(encoding="utf-8"),
     long_description_content_type="text/markdown",
@@ -47,5 +47,6 @@ setup(
     cmdclass={"build_py": BuildPy},
     entry_points={"console_scripts": ["ovo-lab=ovo_acceptance.cli:main",
                                        "ovo-content=ovo_content.cli:main",
-                                       "ovo-eval=ovo_eval.cli:main"]},
+                                       "ovo-eval=ovo_eval.cli:main",
+                                       "ovo-telemetry=ovo_telemetry.cli:main"]},
 )

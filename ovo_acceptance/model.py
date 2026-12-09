@@ -39,6 +39,11 @@ TASK_RESULT_SCHEMA = "ovo.task-result/1"
 EVAL_SCENARIO_SCHEMA = "ovo.eval-scenario/1"
 EVAL_RUN_SCHEMA = "ovo.eval-run/1"
 EVAL_DATASET_SCHEMA = "ovo.eval-dataset/1"
+CAPABILITY_USAGE_V2_SCHEMA = "ovo.capability-usage/2"
+TELEMETRY_BATCH_SCHEMA = "ovo.telemetry-batch/1"
+TELEMETRY_CONSENT_SCHEMA = "ovo.telemetry-consent/1"
+FEEDBACK_EVENT_SCHEMA = "ovo.feedback-event/1"
+DIAGNOSTIC_BUNDLE_SCHEMA = "ovo.diagnostic-bundle/1"
 
 KIND_BY_SCHEMA = {
     TASK_SCHEMA: "task",
@@ -55,6 +60,11 @@ KIND_BY_SCHEMA = {
     EVAL_SCENARIO_SCHEMA: "eval_scenario",
     EVAL_RUN_SCHEMA: "eval_run",
     EVAL_DATASET_SCHEMA: "eval_dataset",
+    CAPABILITY_USAGE_V2_SCHEMA: "capability_usage_v2",
+    TELEMETRY_BATCH_SCHEMA: "telemetry_batch",
+    TELEMETRY_CONSENT_SCHEMA: "telemetry_consent",
+    FEEDBACK_EVENT_SCHEMA: "feedback_event",
+    DIAGNOSTIC_BUNDLE_SCHEMA: "diagnostic_bundle",
 }
 SCHEMA_BY_KIND = {kind: schema for schema, kind in KIND_BY_SCHEMA.items()}
 
@@ -73,6 +83,11 @@ SCHEMA_FILES = {
     "eval_scenario": "eval-scenario.schema.json",
     "eval_run": "eval-run.schema.json",
     "eval_dataset": "eval-dataset.schema.json",
+    "capability_usage_v2": "capability-usage-v2.schema.json",
+    "telemetry_batch": "telemetry-batch.schema.json",
+    "telemetry_consent": "telemetry-consent.schema.json",
+    "feedback_event": "feedback-event.schema.json",
+    "diagnostic_bundle": "diagnostic-bundle.schema.json",
 }
 
 VERDICTS = ("PASS", "FAIL", "UNPROVEN", "NOT_APPLICABLE")
@@ -983,6 +998,127 @@ def validate_eval_dataset(doc: Dict[str, Any]) -> List[Dict[str, str]]:
     return errors
 
 
+def _prefixed(errors: List[Dict[str, str]], prefix: str) -> List[Dict[str, str]]:
+    return [dict(item, path=prefix + ("." + item["path"] if item.get("path") else ""))
+            for item in errors]
+
+
+def validate_capability_usage_v2(doc: Dict[str, Any]) -> List[Dict[str, str]]:
+    """One v2 telemetry event: closed fields, ordered clocks, declared consent."""
+    errors = _schema_errors(doc, "capability_usage_v2")
+    if doc.get("schema") != CAPABILITY_USAGE_V2_SCHEMA:
+        return errors
+    occurred = _parse_instant(doc.get("occurred_at", ""))
+    observed = _parse_instant(doc.get("observed_at", ""))
+    if occurred and observed and observed < occurred:
+        errors.append(_error("TIME_ORDER", "observed_at",
+                             "observed_at is earlier than occurred_at"))
+    event_type = str(doc.get("event_type") or "")
+    scope = str((doc.get("consent") or {}).get("scope") or "")
+    expected = "outcomes" if event_type.startswith("delivery.") else "usage"
+    if scope and scope != expected:
+        errors.append(_error("CONSENT_SCOPE", "consent.scope",
+                             "%s needs scope %s, not %s" % (event_type, expected, scope)))
+    for key in ("trace_id", "span_id", "parent_span_id"):
+        value = (doc.get("identity") or {}).get(key)
+        if key == "parent_span_id" and value in (None, ""):
+            continue
+        if isinstance(value, str) and value and not re.fullmatch(r"[0-9a-f]+", value):
+            errors.append(_error("TRACE_ID", "identity." + key,
+                                 "must be lowercase hexadecimal"))
+    return errors
+
+
+def validate_telemetry_batch(doc: Dict[str, Any]) -> List[Dict[str, str]]:
+    """A batch may not widen consent or mix products."""
+    errors = _schema_errors(doc, "telemetry_batch")
+    if doc.get("schema") != TELEMETRY_BATCH_SCHEMA:
+        return errors
+    consent = doc.get("consent") or {}
+    scopes = set(consent.get("scopes") or [])
+    grant = str(consent.get("grant_ref") or "")
+    product = str(doc.get("product") or "")
+    for index, event in enumerate(doc.get("events") or []):
+        prefix = "events[%d]" % index
+        if not isinstance(event, dict):
+            errors.append(_error("TYPE", prefix, "event must be an object"))
+            continue
+        errors.extend(_prefixed(validate_capability_usage_v2(event), prefix))
+        if (event.get("product") or {}).get("name") not in (None, product):
+            errors.append(_error("PRODUCT_MISMATCH", prefix + ".product.name",
+                                 "event product differs from the batch product"))
+        event_consent = event.get("consent") or {}
+        if event_consent.get("grant_ref") not in (None, grant):
+            errors.append(_error("CONSENT_GRANT_MISMATCH", prefix + ".consent.grant_ref",
+                                 "event grant differs from the batch grant"))
+        if event_consent.get("scope") not in (None, "") and event_consent["scope"] not in scopes:
+            errors.append(_error("CONSENT_SCOPE_MISSING", prefix + ".consent.scope",
+                                 "batch consent does not include %r" % event_consent["scope"]))
+    return errors
+
+
+def validate_telemetry_consent(doc: Dict[str, Any]) -> List[Dict[str, str]]:
+    """Remote upload needs an HTTPS endpoint and at least one upload scope."""
+    errors = _schema_errors(doc, "telemetry_consent")
+    if doc.get("schema") != TELEMETRY_CONSENT_SCHEMA:
+        return errors
+    scopes = doc.get("scopes") or {}
+    upload = sorted(name for name, row in scopes.items()
+                    if isinstance(row, dict) and row.get("state") == "upload")
+    endpoint = doc.get("endpoint")
+    if doc.get("remote_enabled") is True:
+        loopback = isinstance(endpoint, str) and (
+            endpoint.startswith("http://127.0.0.1")
+            or endpoint.startswith("http://localhost"))
+        if not (isinstance(endpoint, str) and endpoint.startswith("https://")) and not loopback:
+            errors.append(_error("ENDPOINT", "endpoint",
+                                 "remote upload needs an https:// endpoint"))
+        if not upload:
+            errors.append(_error("REMOTE_WITHOUT_SCOPE", "scopes",
+                                 "remote upload is enabled without an upload scope"))
+    elif upload:
+        errors.append(_error("UPLOAD_WITHOUT_REMOTE", "scopes",
+                             "upload scopes exist while remote_enabled is false"))
+    for name, row in scopes.items():
+        if not isinstance(row, dict):
+            continue
+        if row.get("state") == "upload" and not row.get("grant_ref"):
+            errors.append(_error("GRANT_MISSING", "scopes.%s.grant_ref" % name,
+                                 "upload scope needs a grant_ref"))
+    return errors
+
+
+def validate_feedback_event(doc: Dict[str, Any]) -> List[Dict[str, str]]:
+    """Feedback keeps its confirmation level and the only allowed free text."""
+    errors = _schema_errors(doc, "feedback_event")
+    if doc.get("schema") != FEEDBACK_EVENT_SCHEMA:
+        return errors
+    comment = doc.get("comment")
+    if isinstance(comment, str):
+        if len(comment) > 4000:
+            errors.append(_error("COMMENT_LENGTH", "comment",
+                                 "comment must stay under 4000 characters"))
+        if any(ord(char) < 32 and char not in "\n\t" for char in comment):
+            errors.append(_error("COMMENT_CONTROL_CHARS", "comment",
+                                 "comment contains control characters"))
+    if doc.get("confirmation") == "user_confirmed" \
+            and (doc.get("consent") or {}).get("scope") != "feedback":
+        errors.append(_error("CONSENT_SCOPE", "consent.scope",
+                             "user feedback needs the feedback scope"))
+    return errors
+
+
+def validate_diagnostic_bundle(doc: Dict[str, Any]) -> List[Dict[str, str]]:
+    """A diagnostic bundle declares exclusions and never carries raw content."""
+    errors = _schema_errors(doc, "diagnostic_bundle")
+    if doc.get("schema") != DIAGNOSTIC_BUNDLE_SCHEMA:
+        return errors
+    checks = doc.get("checks") or []
+    if isinstance(checks, list) and not checks:
+        errors.append(_error("CHECKS", "checks", "a bundle needs at least one check"))
+    return errors
+
+
 VALIDATORS = {
     "task": validate_task_contract,
     "trace": validate_execution_trace,
@@ -998,6 +1134,11 @@ VALIDATORS = {
     "eval_scenario": validate_eval_scenario,
     "eval_run": validate_eval_run,
     "eval_dataset": validate_eval_dataset,
+    "capability_usage_v2": validate_capability_usage_v2,
+    "telemetry_batch": validate_telemetry_batch,
+    "telemetry_consent": validate_telemetry_consent,
+    "feedback_event": validate_feedback_event,
+    "diagnostic_bundle": validate_diagnostic_bundle,
 }
 
 

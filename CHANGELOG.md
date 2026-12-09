@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.16.0 — 2026-12-10
+
+### Added
+
+- **Family telemetry SDK and gateway.** `ovo_telemetry` ships `ovo.capability-usage/2`, per-scope consent, a SQLite WAL outbox with ACK-based purge, task/span context, client-side privacy rejection, an HTTPS batch transport, and a stdlib ingestion gateway with idempotency and sequence-gap detection.
+- **Five product adapters.** Askovo research runs, Growovo action/outcome ledgers, Verovo candidate observations, Folovo delivery events and Vidovo job states project their real state machines into the shared contract without becoming a second business ledger.
+- **Host matrix and Vidovo scenarios.** WorkBuddy, PersonalAI and direct CLI are registered as unverified host paths; Vidovo adds import, viewpoint, motion, render and recovery scenario entries.
+
+### Compatibility
+
+- `ovo.capability-usage/1` remains readable and writable. `record_v2` is opt-in per product; the default is local-only capture with no upload.
+- The gateway is standard-library only; FastAPI/Postgres can replace the transport without changing the contracts.
+
+### Verification
+
+- `python3 -m unittest discover -s tests`: 693 tests, 2 skipped.
+- `python3 -m ovo_eval validate` and the five contract examples pass.
+
+# Changelog
+
 ## 0.15.0 — 2026-12-09
 
 ### Fixed

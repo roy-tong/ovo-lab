@@ -1,0 +1,503 @@
+"""OVO Telemetry Gateway: ingestion, idempotency, consent checks and retention.
+
+This is the OVO-owned boundary, deliberately independent from every product's
+business service. It validates the same family contracts the client used,
+deduplicates by ``event_id``, detects sequence gaps per source instance, and
+keeps feedback and diagnostics in separate tables with separate retention.
+
+The HTTP surface is standard-library only so the gateway runs anywhere the
+products run. A FastAPI/Postgres deployment can replace the transport later
+without changing the contracts or the client protocol.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+import threading
+from datetime import datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+from . import ids
+from .constants import (
+    GATEWAY_FEEDBACK_RETENTION_DAYS,
+    GATEWAY_MAX_BODY_BYTES,
+    GATEWAY_RAW_RETENTION_DAYS,
+)
+
+ACK_SCHEMA = "ovo.telemetry-ack/1"
+ERROR_SCHEMA = "ovo.telemetry-error/1"
+
+
+def _now() -> str:
+    return ids.iso()
+
+
+class GatewayStore:
+    def __init__(self, path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
+        self._migrate()
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(str(self.path), timeout=5.0)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.execute("PRAGMA busy_timeout=5000")
+        return connection
+
+    def _migrate(self) -> None:
+        with self._connect() as connection:
+            connection.executescript("""
+                CREATE TABLE IF NOT EXISTS events (
+                    event_id TEXT PRIMARY KEY,
+                    product TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    occurred_at TEXT NOT NULL,
+                    received_at TEXT NOT NULL,
+                    installation_ref TEXT NOT NULL,
+                    source_instance_id TEXT NOT NULL,
+                    source_sequence INTEGER NOT NULL,
+                    sequence_epoch TEXT NOT NULL,
+                    scope TEXT NOT NULL,
+                    batch_id TEXT NOT NULL,
+                    payload TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS events_installation
+                    ON events(installation_ref, received_at);
+                CREATE TABLE IF NOT EXISTS batches (
+                    batch_id TEXT PRIMARY KEY,
+                    product TEXT NOT NULL,
+                    received_at TEXT NOT NULL,
+                    event_count INTEGER NOT NULL,
+                    accepted INTEGER NOT NULL,
+                    duplicates INTEGER NOT NULL,
+                    rejected INTEGER NOT NULL,
+                    sequence_gap INTEGER NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS feedback (
+                    event_id TEXT PRIMARY KEY,
+                    product TEXT NOT NULL,
+                    installation_ref TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    confirmation TEXT NOT NULL,
+                    rating INTEGER NOT NULL,
+                    received_at TEXT NOT NULL,
+                    payload TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS diagnostics (
+                    bundle_id TEXT PRIMARY KEY,
+                    product TEXT NOT NULL,
+                    installation_ref TEXT NOT NULL,
+                    received_at TEXT NOT NULL,
+                    payload TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS installations (
+                    installation_ref TEXT PRIMARY KEY,
+                    product TEXT NOT NULL,
+                    first_seen TEXT NOT NULL,
+                    last_seen TEXT NOT NULL,
+                    last_epoch TEXT NOT NULL,
+                    last_sequence INTEGER NOT NULL,
+                    gap_events INTEGER NOT NULL DEFAULT 0,
+                    out_of_order INTEGER NOT NULL DEFAULT 0,
+                    deleted INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS deletions (
+                    installation_ref TEXT PRIMARY KEY,
+                    requested_at TEXT NOT NULL,
+                    events_deleted INTEGER NOT NULL,
+                    feedback_deleted INTEGER NOT NULL,
+                    diagnostics_deleted INTEGER NOT NULL
+                );
+            """)
+
+    # ---------------------------------------------------------------- ingest
+    def ingest_batch(self, payload: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+        from ovo_acceptance import model
+        errors = model.validate_document(payload, "telemetry_batch")
+        if errors:
+            return 422, {"schema": ERROR_SCHEMA, "error": "INVALID_BATCH",
+                         "details": errors[:10]}
+        product = str(payload.get("product") or "")
+        batch_id = str(payload.get("batch_id") or "")
+        received = _now()
+        accepted: List[str] = []
+        duplicates: List[str] = []
+        rejected: List[Dict[str, str]] = []
+        gap = 0
+        with self._lock:
+            with self._connect() as connection:
+                for event in sorted(
+                        payload.get("events") or [],
+                        key=lambda item: (str((item.get("identity") or {}).get(
+                            "installation_ref") or ""),
+                            str((item.get("collection") or {}).get(
+                                "sequence_epoch") or ""),
+                            int((item.get("collection") or {}).get(
+                                "source_sequence") or 0))):
+                    event_id = str(event.get("event_id") or "")
+                    event_errors = model.validate_document(event, "capability_usage_v2")
+                    if event_errors:
+                        rejected.append({"event_id": event_id, "code": "INVALID_EVENT"})
+                        continue
+                    if (event.get("product") or {}).get("name") != product:
+                        rejected.append({"event_id": event_id, "code": "PRODUCT_MISMATCH"})
+                        continue
+                    grant = str((event.get("consent") or {}).get("grant_ref") or "")
+                    batch_grant = str((payload.get("consent") or {}).get("grant_ref") or "")
+                    if grant != batch_grant:
+                        rejected.append({"event_id": event_id,
+                                         "code": "CONSENT_GRANT_MISMATCH"})
+                        continue
+                    installation = str((event.get("identity") or {}).get(
+                        "installation_ref") or "")
+                    deleted = connection.execute(
+                        "SELECT deleted FROM installations WHERE installation_ref=?",
+                        (installation,)).fetchone()
+                    if deleted is not None and deleted["deleted"]:
+                        rejected.append({"event_id": event_id,
+                                         "code": "INSTALLATION_DELETED"})
+                        continue
+                    text = json.dumps(event, ensure_ascii=False, sort_keys=True,
+                                      separators=(",", ":"))
+                    existing = connection.execute(
+                        "SELECT payload FROM events WHERE event_id=?", (event_id,)).fetchone()
+                    if existing is not None:
+                        if existing["payload"] == text:
+                            duplicates.append(event_id)
+                        else:
+                            rejected.append({"event_id": event_id,
+                                             "code": "IDENTITY_CONFLICT"})
+                        continue
+                    identity = event.get("identity") or {}
+                    collection = event.get("collection") or {}
+                    sequence = int(collection.get("source_sequence") or 0)
+                    epoch = str(collection.get("sequence_epoch") or "")
+                    gap += self._track_sequence(connection, installation, product,
+                                                epoch, sequence, received)
+                    connection.execute(
+                        "INSERT INTO events(event_id, product, event_type, occurred_at,"
+                        " received_at, installation_ref, source_instance_id, source_sequence,"
+                        " sequence_epoch, scope, batch_id, payload)"
+                        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (event_id, product, str(event.get("event_type") or ""),
+                         str(event.get("occurred_at") or ""), received, installation,
+                         str(collection.get("source_instance_id") or ""), sequence,
+                         epoch, str((event.get("consent") or {}).get("scope") or ""),
+                         batch_id, text))
+                    accepted.append(event_id)
+                connection.execute(
+                    "INSERT INTO batches(batch_id, product, received_at, event_count,"
+                    " accepted, duplicates, rejected, sequence_gap)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+                    " ON CONFLICT(batch_id) DO UPDATE SET"
+                    " accepted=excluded.accepted, duplicates=excluded.duplicates,"
+                    " rejected=excluded.rejected, sequence_gap=excluded.sequence_gap,"
+                    " event_count=excluded.event_count",
+                    (batch_id, product, received, len(payload.get("events") or []),
+                     len(accepted), len(duplicates), len(rejected), gap))
+        return 200, {"schema": ACK_SCHEMA, "batch_id": batch_id, "accepted": accepted,
+                     "duplicates": duplicates, "rejected": rejected,
+                     "sequence_gap": gap, "received_at": received}
+
+    def _track_sequence(self, connection: sqlite3.Connection, installation: str,
+                        product: str, epoch: str, sequence: int, now: str) -> int:
+        row = connection.execute(
+            "SELECT * FROM installations WHERE installation_ref=?", (installation,)).fetchone()
+        if row is None:
+            connection.execute(
+                "INSERT INTO installations(installation_ref, product, first_seen, last_seen,"
+                " last_epoch, last_sequence, gap_events, out_of_order, deleted)"
+                " VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0)",
+                (installation, product, now, now, epoch, sequence))
+            return 0
+        if row["deleted"]:
+            return 0
+        last_epoch = str(row["last_epoch"] or "")
+        last_sequence = int(row["last_sequence"] or 0)
+        gap = 0
+        if epoch != last_epoch:
+            last_sequence = 0
+        if sequence > last_sequence + 1:
+            gap = sequence - last_sequence - 1
+        out_of_order = 1 if sequence <= last_sequence else 0
+        connection.execute(
+            "UPDATE installations SET last_seen=?, last_epoch=?, last_sequence=?,"
+            " gap_events=gap_events+?, out_of_order=out_of_order+? WHERE installation_ref=?",
+            (now, epoch, max(sequence, last_sequence), gap, out_of_order, installation))
+        return gap
+
+    def ingest_feedback(self, payload: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+        from ovo_acceptance import model
+        errors = model.validate_document(payload, "feedback_event")
+        if errors:
+            return 422, {"schema": ERROR_SCHEMA, "error": "INVALID_FEEDBACK",
+                         "details": errors[:10]}
+        event_id = str(payload.get("event_id") or "")
+        installation = str((payload.get("identity") or {}).get("installation_ref") or "")
+        text = json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                          separators=(",", ":"))
+        with self._lock:
+            with self._connect() as connection:
+                existing = connection.execute(
+                    "SELECT payload FROM feedback WHERE event_id=?", (event_id,)).fetchone()
+                if existing is not None:
+                    if existing["payload"] == text:
+                        return 200, {"schema": ACK_SCHEMA, "accepted": [],
+                                     "duplicates": [event_id], "received_at": _now()}
+                    return 409, {"schema": ERROR_SCHEMA, "error": "IDENTITY_CONFLICT"}
+                if connection.execute("SELECT deleted FROM installations WHERE installation_ref=?",
+                                      (installation,)).fetchone() is not None:
+                    deleted = connection.execute(
+                        "SELECT deleted FROM installations WHERE installation_ref=?",
+                        (installation,)).fetchone()["deleted"]
+                    if deleted:
+                        return 403, {"schema": ERROR_SCHEMA, "error": "INSTALLATION_DELETED"}
+                connection.execute(
+                    "INSERT INTO feedback(event_id, product, installation_ref, category,"
+                    " confirmation, rating, received_at, payload)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (event_id, str(payload.get("product") or ""), installation,
+                     str(payload.get("category") or ""),
+                     str(payload.get("confirmation") or ""),
+                     int(payload.get("rating") or 0), _now(), text))
+        return 200, {"schema": ACK_SCHEMA, "accepted": [event_id],
+                     "duplicates": [], "received_at": _now()}
+
+    def ingest_diagnostic(self, payload: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+        from ovo_acceptance import model
+        errors = model.validate_document(payload, "diagnostic_bundle")
+        if errors:
+            return 422, {"schema": ERROR_SCHEMA, "error": "INVALID_DIAGNOSTIC",
+                         "details": errors[:10]}
+        bundle_id = str(payload.get("bundle_id") or "")
+        installation = str(payload.get("installation_ref") or "")
+        text = json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                          separators=(",", ":"))
+        with self._lock:
+            with self._connect() as connection:
+                deleted = connection.execute(
+                    "SELECT deleted FROM installations WHERE installation_ref=?",
+                    (installation,)).fetchone()
+                if deleted is not None and deleted["deleted"]:
+                    return 403, {"schema": ERROR_SCHEMA, "error": "INSTALLATION_DELETED"}
+                existing = connection.execute(
+                    "SELECT payload FROM diagnostics WHERE bundle_id=?", (bundle_id,)).fetchone()
+                if existing is not None:
+                    if existing["payload"] == text:
+                        return 200, {"schema": ACK_SCHEMA, "accepted": [],
+                                     "duplicates": [bundle_id], "received_at": _now()}
+                    return 409, {"schema": ERROR_SCHEMA, "error": "IDENTITY_CONFLICT"}
+                connection.execute(
+                    "INSERT INTO diagnostics(bundle_id, product, installation_ref,"
+                    " received_at, payload) VALUES (?, ?, ?, ?, ?)",
+                    (bundle_id, str(payload.get("product") or ""), installation,
+                     _now(), text))
+        return 200, {"schema": ACK_SCHEMA, "accepted": [bundle_id],
+                     "duplicates": [], "received_at": _now()}
+
+    # ------------------------------------------------------------- retention
+    def delete_installation(self, installation_ref: str) -> Dict[str, Any]:
+        with self._lock:
+            with self._connect() as connection:
+                events = connection.execute(
+                    "DELETE FROM events WHERE installation_ref=?",
+                    (installation_ref,)).rowcount
+                feedback = connection.execute(
+                    "DELETE FROM feedback WHERE installation_ref=?",
+                    (installation_ref,)).rowcount
+                diagnostics = connection.execute(
+                    "DELETE FROM diagnostics WHERE installation_ref=?",
+                    (installation_ref,)).rowcount
+                connection.execute(
+                    "INSERT INTO installations(installation_ref, product, first_seen,"
+                    " last_seen, last_epoch, last_sequence, gap_events, out_of_order, deleted)"
+                    " VALUES (?, '', ?, ?, '', 0, 0, 0, 1)"
+                    " ON CONFLICT(installation_ref) DO UPDATE SET deleted=1",
+                    (installation_ref, _now(), _now()))
+                connection.execute(
+                    "INSERT INTO deletions(installation_ref, requested_at, events_deleted,"
+                    " feedback_deleted, diagnostics_deleted) VALUES (?, ?, ?, ?, ?)"
+                    " ON CONFLICT(installation_ref) DO UPDATE SET requested_at=excluded.requested_at,"
+                    " events_deleted=excluded.events_deleted,"
+                    " feedback_deleted=excluded.feedback_deleted,"
+                    " diagnostics_deleted=excluded.diagnostics_deleted",
+                    (installation_ref, _now(), events, feedback, diagnostics))
+        return {"schema": "ovo.telemetry-deletion/1", "installation_ref": installation_ref,
+                "events_deleted": events, "feedback_deleted": feedback,
+                "diagnostics_deleted": diagnostics, "requested_at": _now()}
+
+    def purge_retention(self, *, raw_days: int = GATEWAY_RAW_RETENTION_DAYS,
+                        feedback_days: int = GATEWAY_FEEDBACK_RETENTION_DAYS) -> Dict[str, int]:
+        now = datetime.now(timezone.utc)
+        raw_cutoff = (now - timedelta(days=raw_days)).isoformat().replace("+00:00", "Z")
+        feedback_cutoff = (now - timedelta(days=feedback_days)).isoformat().replace("+00:00", "Z")
+        with self._lock:
+            with self._connect() as connection:
+                events = connection.execute(
+                    "DELETE FROM events WHERE received_at<?", (raw_cutoff,)).rowcount
+                diagnostics = connection.execute(
+                    "DELETE FROM diagnostics WHERE received_at<?", (raw_cutoff,)).rowcount
+                feedback = connection.execute(
+                    "DELETE FROM feedback WHERE received_at<?", (feedback_cutoff,)).rowcount
+        return {"events_deleted": events, "diagnostics_deleted": diagnostics,
+                "feedback_deleted": feedback, "raw_cutoff": raw_cutoff,
+                "feedback_cutoff": feedback_cutoff}
+
+    # ----------------------------------------------------------------- state
+    def stats(self) -> Dict[str, Any]:
+        with self._connect() as connection:
+            events = connection.execute("SELECT COUNT(*) AS n FROM events").fetchone()["n"]
+            batches = connection.execute("SELECT COUNT(*) AS n FROM batches").fetchone()["n"]
+            feedback = connection.execute("SELECT COUNT(*) AS n FROM feedback").fetchone()["n"]
+            diagnostics = connection.execute("SELECT COUNT(*) AS n FROM diagnostics").fetchone()["n"]
+            installations = connection.execute(
+                "SELECT COUNT(*) AS n FROM installations WHERE deleted=0").fetchone()["n"]
+            gaps = connection.execute(
+                "SELECT COALESCE(SUM(gap_events),0) AS n FROM installations").fetchone()["n"]
+            by_product = {row["product"]: row["n"] for row in connection.execute(
+                "SELECT product, COUNT(*) AS n FROM events GROUP BY product")}
+        return {
+            "schema": "ovo.telemetry-gateway-stats/1",
+            "events": events, "batches": batches, "feedback": feedback,
+            "diagnostics": diagnostics, "participating_installations": installations,
+            "sequence_gap_events": gaps, "events_by_product": by_product,
+        }
+
+    def get_event(self, event_id: str) -> Optional[Dict[str, Any]]:
+        with self._connect() as connection:
+            row = connection.execute("SELECT payload FROM events WHERE event_id=?",
+                                     (event_id,)).fetchone()
+        return json.loads(row["payload"]) if row else None
+
+    def list_events(self, limit: int = 100) -> List[Dict[str, Any]]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT payload FROM events ORDER BY received_at DESC LIMIT ?",
+                (int(limit),)).fetchall()
+        return [json.loads(row["payload"]) for row in rows]
+
+    def installation_state(self, installation_ref: str) -> Optional[Dict[str, Any]]:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT * FROM installations WHERE installation_ref=?",
+                (installation_ref,)).fetchone()
+        return dict(row) if row else None
+
+
+class TelemetryGateway:
+    def __init__(self, store: GatewayStore, *, project_keys: Iterable[str] = (),
+                 admin_token: str = ""):
+        self.store = store
+        self.project_keys = {str(value) for value in project_keys if value}
+        self.admin_token = admin_token or ""
+
+    def _authorized(self, headers: Dict[str, str]) -> bool:
+        if not self.project_keys:
+            return True
+        header = headers.get("authorization") or headers.get("Authorization") or ""
+        token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+        return token in self.project_keys
+
+    def _admin(self, headers: Dict[str, str]) -> bool:
+        if not self.admin_token:
+            return True
+        header = headers.get("authorization") or headers.get("Authorization") or ""
+        token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+        return token == self.admin_token
+
+    def dispatch(self, method: str, path: str, headers: Dict[str, str],
+                 body: bytes) -> Tuple[int, Dict[str, Any]]:
+        try:
+            if method == "GET" and path == "/healthz":
+                return 200, {"schema": "ovo.telemetry-health/1", "status": "ok"}
+            if method == "GET" and path == "/v1/stats":
+                if not self._admin(headers):
+                    return 401, {"schema": ERROR_SCHEMA, "error": "ADMIN_REQUIRED"}
+                return 200, self.store.stats()
+            if method == "DELETE" and path.startswith("/v1/installations/"):
+                if not self._admin(headers):
+                    return 401, {"schema": ERROR_SCHEMA, "error": "ADMIN_REQUIRED"}
+                ref = path.rsplit("/", 1)[-1].strip()
+                if not re.fullmatch(r"ir_[0-9a-f]{16,64}", ref):
+                    return 400, {"schema": ERROR_SCHEMA, "error": "INVALID_INSTALLATION"}
+                return 200, self.store.delete_installation(ref)
+            if method != "POST":
+                return 405, {"schema": ERROR_SCHEMA, "error": "METHOD_NOT_ALLOWED"}
+            if len(body) > GATEWAY_MAX_BODY_BYTES:
+                return 413, {"schema": ERROR_SCHEMA, "error": "BODY_TOO_LARGE"}
+            if not self._authorized(headers):
+                return 401, {"schema": ERROR_SCHEMA, "error": "PROJECT_KEY_REQUIRED"}
+            try:
+                payload = json.loads(body.decode("utf-8")) if body else {}
+            except (ValueError, UnicodeDecodeError):
+                return 400, {"schema": ERROR_SCHEMA, "error": "INVALID_JSON"}
+            if not isinstance(payload, dict):
+                return 400, {"schema": ERROR_SCHEMA, "error": "INVALID_BODY"}
+            if path == "/v1/telemetry/batches":
+                return self.store.ingest_batch(payload)
+            if path == "/v1/feedback":
+                return self.store.ingest_feedback(payload)
+            if path == "/v1/diagnostics":
+                return self.store.ingest_diagnostic(payload)
+            return 404, {"schema": ERROR_SCHEMA, "error": "NOT_FOUND"}
+        except Exception as error:  # the gateway must not leak internals
+            return 500, {"schema": ERROR_SCHEMA, "error": "INTERNAL",
+                         "detail": type(error).__name__}
+
+
+def make_handler(gateway: TelemetryGateway):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "OVOTelemetry/1.0"
+        sys_version = ""
+
+        def log_message(self, fmt, *args):  # keep stdout clean in tests/tools
+            return
+
+        def _respond(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > GATEWAY_MAX_BODY_BYTES:
+                self.send_response(413)
+                self.send_header("Content-Type", "application/json")
+                body = json.dumps({"schema": ERROR_SCHEMA, "error": "BODY_TOO_LARGE"}).encode()
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            body = self.rfile.read(length) if length else b""
+            headers = {key: value for key, value in self.headers.items()}
+            status, payload = gateway.dispatch(self.command, self.path.split("?")[0],
+                                               headers, body)
+            encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(encoded)))
+            self.end_headers()
+            self.wfile.write(encoded)
+
+        do_GET = _respond
+        do_POST = _respond
+        do_DELETE = _respond
+
+    return Handler
+
+
+def build_server(gateway: TelemetryGateway, *, host: str = "127.0.0.1",
+                 port: int = 0) -> ThreadingHTTPServer:
+    return ThreadingHTTPServer((host, port), make_handler(gateway))
+
+
+def run_gateway(db_path, *, host: str = "127.0.0.1", port: int = 8787,
+                project_keys: Iterable[str] = (), admin_token: str = "") -> None:
+    server = build_server(TelemetryGateway(GatewayStore(db_path),
+                                           project_keys=project_keys,
+                                           admin_token=admin_token),
+                          host=host, port=port)
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()

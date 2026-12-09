@@ -2795,6 +2795,198 @@
       "notes": "候选元数据夹具，真实摄影质量另测。",
       "target_maturity": "C3",
       "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "D-S02",
+      "product": "vidovo",
+      "title": "全景素材导入与可处理性评估",
+      "capability_ids": [
+        "VID-C02"
+      ],
+      "delegation_modes": [
+        "advisory"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "vidovo edit"
+      ],
+      "existing_evidence": [],
+      "test_refs": [
+        "360-agent/tests/test_analysis.py",
+        "360-agent/tests/test_contracts.py"
+      ],
+      "case_refs": [],
+      "legacy_case_refs": [],
+      "missing": [
+        "A synthetic eval case and a scenario contract are still required before C2 acceptance."
+      ],
+      "eval_contract_ref": null,
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "判定素材能否进入 Understand，不评价成片质量。",
+      "target_maturity": "C2",
+      "input_class": null
+    },
+    {
+      "scenario_id": "D-S03",
+      "product": "vidovo",
+      "title": "视角规划",
+      "capability_ids": [
+        "VID-C03"
+      ],
+      "delegation_modes": [
+        "advisory"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "vidovo edit"
+      ],
+      "existing_evidence": [],
+      "test_refs": [
+        "360-agent/tests/test_shot_planning.py"
+      ],
+      "case_refs": [],
+      "legacy_case_refs": [],
+      "missing": [
+        "A synthetic eval case and a scenario contract are still required before C2 acceptance."
+      ],
+      "eval_contract_ref": null,
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "视角候选与空间证据分离；规划成功不等于摄影质量。",
+      "target_maturity": "C2",
+      "input_class": null
+    },
+    {
+      "scenario_id": "D-S04",
+      "product": "vidovo",
+      "title": "运动规划与镜头选择",
+      "capability_ids": [
+        "VID-C04"
+      ],
+      "delegation_modes": [
+        "advisory"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "vidovo edit"
+      ],
+      "existing_evidence": [],
+      "test_refs": [
+        "360-agent/tests/test_selection.py",
+        "360-agent/tests/test_shot_planning.py"
+      ],
+      "case_refs": [],
+      "legacy_case_refs": [],
+      "missing": [
+        "A synthetic eval case and a scenario contract are still required before C2 acceptance."
+      ],
+      "eval_contract_ref": null,
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "镜头选择需要时序与叙事约束；选中不等于用户接受。",
+      "target_maturity": "C2",
+      "input_class": null
+    },
+    {
+      "scenario_id": "D-S05",
+      "product": "vidovo",
+      "title": "渲染与 MP4 交付",
+      "capability_ids": [
+        "VID-C05"
+      ],
+      "delegation_modes": [
+        "advisory"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "vidovo edit",
+        "vidovo job"
+      ],
+      "existing_evidence": [],
+      "test_refs": [
+        "360-agent/tests/test_edit_pipeline.py",
+        "360-agent/tests/test_output_contract.py"
+      ],
+      "case_refs": [],
+      "legacy_case_refs": [],
+      "missing": [
+        "A synthetic eval case and a scenario contract are still required before C2 acceptance."
+      ],
+      "eval_contract_ref": null,
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "MP4 生成不等于成片质量验收；交付与接受分开。",
+      "target_maturity": "C2",
+      "input_class": null
+    },
+    {
+      "scenario_id": "D-S06",
+      "product": "vidovo",
+      "title": "中断恢复与局部修复",
+      "capability_ids": [
+        "VID-C06"
+      ],
+      "delegation_modes": [
+        "advisory"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "vidovo job --recovery",
+        "vidovo job --recover",
+        "vidovo repair-shots"
+      ],
+      "existing_evidence": [],
+      "test_refs": [
+        "360-agent/tests/test_runtime.py",
+        "360-agent/tests/test_jobs.py"
+      ],
+      "case_refs": [],
+      "legacy_case_refs": [],
+      "missing": [
+        "A synthetic eval case and a scenario contract are still required before C2 acceptance."
+      ],
+      "eval_contract_ref": null,
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "恢复与修复不改变剪辑选择，也不代表质量通过。",
+      "target_maturity": "C2",
+      "input_class": null
     }
   ],
   "boundary": "场景登记不是评测结果；真实请求用例已建，但尚未运行。",
