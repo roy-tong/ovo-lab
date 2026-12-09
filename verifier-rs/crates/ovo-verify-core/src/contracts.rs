@@ -1,4 +1,4 @@
-//! The 14 document contracts, embedded at compile time.
+//! The 19 document contracts, embedded at compile time.
 //!
 //! The Python implementation resolves `contracts/*.schema.json` at runtime and
 //! fails when the directory is missing. Embedding removes that failure mode:
@@ -19,12 +19,17 @@ pub const TASK_RESULT_SCHEMA: &str = "ovo.task-result/1";
 pub const EVAL_SCENARIO_SCHEMA: &str = "ovo.eval-scenario/1";
 pub const EVAL_RUN_SCHEMA: &str = "ovo.eval-run/1";
 pub const EVAL_DATASET_SCHEMA: &str = "ovo.eval-dataset/1";
+pub const CAPABILITY_USAGE_V2_SCHEMA: &str = "ovo.capability-usage/2";
+pub const TELEMETRY_BATCH_SCHEMA: &str = "ovo.telemetry-batch/1";
+pub const TELEMETRY_CONSENT_SCHEMA: &str = "ovo.telemetry-consent/1";
+pub const FEEDBACK_EVENT_SCHEMA: &str = "ovo.feedback-event/1";
+pub const DIAGNOSTIC_BUNDLE_SCHEMA: &str = "ovo.diagnostic-bundle/1";
 
 pub const PROOF_SCHEMA: &str = "ovo.proof/1";
 pub const CHECKS_SCHEMA: &str = "ovo.proof-checks/1";
 pub const REPLAY_SCHEMA: &str = "ovo.replay-manifest/1";
 
-pub const KINDS: [&str; 14] = [
+pub const KINDS: [&str; 19] = [
     "task",
     "trace",
     "evidence",
@@ -39,6 +44,11 @@ pub const KINDS: [&str; 14] = [
     "eval_scenario",
     "eval_run",
     "eval_dataset",
+    "capability_usage_v2",
+    "telemetry_batch",
+    "telemetry_consent",
+    "feedback_event",
+    "diagnostic_bundle",
 ];
 
 /// kind -> schema URI, in the order the Python `KIND_BY_SCHEMA` declares.
@@ -58,6 +68,11 @@ pub fn schema_id(kind: &str) -> Option<&'static str> {
         "eval_scenario" => EVAL_SCENARIO_SCHEMA,
         "eval_run" => EVAL_RUN_SCHEMA,
         "eval_dataset" => EVAL_DATASET_SCHEMA,
+        "capability_usage_v2" => CAPABILITY_USAGE_V2_SCHEMA,
+        "telemetry_batch" => TELEMETRY_BATCH_SCHEMA,
+        "telemetry_consent" => TELEMETRY_CONSENT_SCHEMA,
+        "feedback_event" => FEEDBACK_EVENT_SCHEMA,
+        "diagnostic_bundle" => DIAGNOSTIC_BUNDLE_SCHEMA,
         _ => return None,
     })
 }
@@ -109,6 +124,11 @@ pub fn schema_text(kind: &str) -> Option<&'static str> {
         "eval_scenario" => EVAL_SCENARIO_JSON,
         "eval_run" => EVAL_RUN_JSON,
         "eval_dataset" => EVAL_DATASET_JSON,
+        "capability_usage_v2" => CAPABILITY_USAGE_V2_JSON,
+        "telemetry_batch" => TELEMETRY_BATCH_JSON,
+        "telemetry_consent" => TELEMETRY_CONSENT_JSON,
+        "feedback_event" => FEEDBACK_EVENT_JSON,
+        "diagnostic_bundle" => DIAGNOSTIC_BUNDLE_JSON,
         _ => return None,
     })
 }

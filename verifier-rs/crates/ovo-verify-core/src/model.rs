@@ -1082,6 +1082,8 @@ pub fn validate_document(doc: &Value, kind: &str) -> Vec<Finding> {
         // cross-document rules remain owned by the Python model until a vector
         // needs the Rust port.
         "eval_scenario" | "eval_run" | "eval_dataset" => schema_errors(doc, resolved),
+        "capability_usage_v2" | "telemetry_batch" | "telemetry_consent"
+        | "feedback_event" | "diagnostic_bundle" => schema_errors(doc, resolved),
         other => {
             let mut kinds: Vec<&str> = contracts::KINDS.to_vec();
             kinds.sort_unstable();
