@@ -110,7 +110,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "ovo-verify-cli"
-version = "0.16.0"
+version = "0.16.1"
 dependencies = [
  "ovo-verify-core",
  "serde_json",
@@ -118,7 +118,7 @@ dependencies = [
 
 [[package]]
 name = "ovo-verify-core"
-version = "0.16.0"
+version = "0.16.1"
 dependencies = [
  "regex-lite",
  "serde_json",
@@ -127,7 +127,7 @@ dependencies = [
 
 [[package]]
 name = "ovo-verify-wasm"
-version = "0.16.0"
+version = "0.16.1"
 dependencies = [
  "ovo-verify-core",
  "serde_json",

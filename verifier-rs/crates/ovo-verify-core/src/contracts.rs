@@ -106,6 +106,16 @@ pub const EVAL_SCENARIO_JSON: &str =
     include_str!("../../../../contracts/eval-scenario.schema.json");
 pub const EVAL_RUN_JSON: &str = include_str!("../../../../contracts/eval-run.schema.json");
 pub const EVAL_DATASET_JSON: &str = include_str!("../../../../contracts/eval-dataset.schema.json");
+pub const CAPABILITY_USAGE_V2_JSON: &str =
+    include_str!("../../../../contracts/capability-usage-v2.schema.json");
+pub const TELEMETRY_BATCH_JSON: &str =
+    include_str!("../../../../contracts/telemetry-batch.schema.json");
+pub const TELEMETRY_CONSENT_JSON: &str =
+    include_str!("../../../../contracts/telemetry-consent.schema.json");
+pub const FEEDBACK_EVENT_JSON: &str =
+    include_str!("../../../../contracts/feedback-event.schema.json");
+pub const DIAGNOSTIC_BUNDLE_JSON: &str =
+    include_str!("../../../../contracts/diagnostic-bundle.schema.json");
 
 /// Raw schema text for a document kind.
 pub fn schema_text(kind: &str) -> Option<&'static str> {

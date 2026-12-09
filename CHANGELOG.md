@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.1 — 2026-12-10
+
+### Fixed
+
+- The Rust verifier embeds the five telemetry JSON Schemas and recognises their kinds, so `cargo test --workspace` and the binary parity gate compile again. The Python package in 0.16.0 is unchanged.
+
 ## 0.16.0 — 2026-12-10
 
 ### Added

@@ -34,7 +34,7 @@ class BuildPy(build_py):
 
 setup(
     name="ovo-lab",
-    version="0.16.0",
+    version="0.16.1",
     description="OVO Lab shared contracts, acceptance, content knowledge, research registry and evaluation engine",
     long_description=(ROOT / "README.md").read_text(encoding="utf-8"),
     long_description_content_type="text/markdown",
