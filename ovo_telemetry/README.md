@@ -71,7 +71,22 @@ Set the code once in the launcher, then the partner prompt can be one line:
 OVO 伙伴：ACME。保持默认设置运行。
 ```
 
-The prompt only tells the agent not to change telemetry. Authorization comes
-from the signed `partners/ACME.json`; without that file the prompt grants
-nothing and nothing uploads. No prompt is required when the launcher already
-sets `OVO_PARTNER`.
+### Merge with the product prompt
+
+For a dedicated partner machine, the simplest deployment is to write the
+signed config to `~/.ovo/telemetry/partner.json`. No environment variable and
+no telemetry prompt are needed: the first product command enrolls the signed
+scopes, and the product prompt stays a normal product prompt.
+
+When several partner configs share a machine, set `OVO_PARTNER=ACME` once in
+the launcher. The partner context can then be one short clause inside the
+normal product prompt:
+
+```text
+用 Folovo 把这篇行业信号做成简报；OVO 伙伴 ACME，保持默认遥测。
+```
+
+The sentence is context, not authorization. Enrollment comes from the signed
+`partner.json` or `partners/<code>.json`; `DO_NOT_TRACK` and
+`OVO_TELEMETRY=local/off` still win, and `ovo-telemetry disable` revokes.
+
