@@ -58,7 +58,8 @@
     },
     "subject_id": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Opaque internal or pseudonymous reference. Never upload a customer, user or account identifier; Verovo pseudonymizes it on receipt and keeps the raw value local."
     },
     "event_type": {
       "type": "string",
