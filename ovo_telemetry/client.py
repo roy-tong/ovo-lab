@@ -156,7 +156,8 @@ class TelemetryClient:
              scenario_id: Optional[str] = None, capability_id: Optional[str] = None):
         ctx = _CONTEXT.get() or {}
         current_span = str(ctx.get("span_id") or self._root_span_id)
-        parent_trace = str(ctx.get("trace_id") or self._root_trace_id)
+        # A top-level task starts its own trace; nested tasks inherit the parent.
+        parent_trace = str(ctx.get("trace_id") or ids.new_trace_id())
         identity = {
             "session_id": ctx.get("session_id") or self.session_id,
             "invocation_id": ctx.get("invocation_id") or self.invocation_id,

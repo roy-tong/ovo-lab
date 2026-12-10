@@ -11,6 +11,7 @@ without changing the contracts or the client protocol.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sqlite3
@@ -106,6 +107,12 @@ class GatewayStore:
                     gap_events INTEGER NOT NULL DEFAULT 0,
                     out_of_order INTEGER NOT NULL DEFAULT 0,
                     deleted INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS rate_limits (
+                    tenant TEXT NOT NULL,
+                    window_start INTEGER NOT NULL,
+                    count INTEGER NOT NULL,
+                    PRIMARY KEY (tenant, window_start)
                 );
                 CREATE TABLE IF NOT EXISTS seen_sequences (
                     source_instance_id TEXT NOT NULL,
@@ -376,6 +383,26 @@ class GatewayStore:
                 "raw_cutoff": raw_cutoff, "feedback_cutoff": feedback_cutoff}
 
     # ----------------------------------------------------------------- state
+    def rate_hit(self, tenant: str, limit: int, *, window_seconds: int = 60) -> bool:
+        """Durable per-tenant fixed-window limiter; the key is hashed before storage."""
+        import time
+        tenant = hashlib.sha256(str(tenant).encode("utf-8")).hexdigest()[:32]
+        window = int(time.time() // window_seconds)
+        with self._lock:
+            with self._connect() as connection:
+                connection.execute(
+                    "INSERT INTO rate_limits(tenant, window_start, count) VALUES (?, ?, 1)"
+                    " ON CONFLICT(tenant, window_start) DO UPDATE SET count=count+1",
+                    (tenant, window))
+                row = connection.execute(
+                    "SELECT count FROM rate_limits WHERE tenant=? AND window_start=?",
+                    (tenant, window)).fetchone()
+                if connection.execute(
+                        "SELECT COUNT(*) AS n FROM rate_limits").fetchone()["n"] > 10000:
+                    connection.execute("DELETE FROM rate_limits WHERE window_start<?",
+                                       (window - 10,))
+                return int(row["count"] or 0) <= limit
+
     def stats(self) -> Dict[str, Any]:
         with self._connect() as connection:
             events = connection.execute("SELECT COUNT(*) AS n FROM events").fetchone()["n"]
@@ -444,14 +471,7 @@ class TelemetryGateway:
     def _rate_ok(self, key: str) -> bool:
         if self.rate_limit <= 0:
             return True
-        now = time.time()
-        bucket = [stamp for stamp in self._rate.get(key, []) if now - stamp < 60]
-        if len(bucket) >= self.rate_limit:
-            self._rate[key] = bucket
-            return False
-        bucket.append(now)
-        self._rate[key] = bucket
-        return True
+        return self.store.rate_hit(key, self.rate_limit)
 
     def dispatch(self, method: str, path: str, headers: Dict[str, str],
                  body: bytes) -> Tuple[int, Dict[str, Any]]:

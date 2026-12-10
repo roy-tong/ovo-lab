@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.17.1 — 2026-12-10
+
+### Added
+
+- Standalone `ovo-telemetry` distribution metadata under `telemetry-package/`; its wheel is attached to the GitHub release.
+- Durable per-tenant gateway rate limiting stored in SQLite; the key is hashed before storage.
+- Named acceptance tests for MULTI-001, CONSENT-001/002, PRIVACY-001/002, GATEWAY-001/002, TRANSPORT-001, OUTBOX-003, RETENTION-001, TRACE-001 and VEROVO-001/002.
+
+### Fixed
+
+- A top-level task starts its own trace; only nested tasks inherit the parent trace, so concurrent jobs no longer share one trace id.
+
+### Verification
+
+- 659 tests pass, 39 skipped in the isolated release worktree.
 ## 0.17.0 — 2026-12-10
 
 ### Fixed
