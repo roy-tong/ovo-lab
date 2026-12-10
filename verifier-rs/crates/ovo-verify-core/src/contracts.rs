@@ -1,4 +1,4 @@
-//! The 19 document contracts, embedded at compile time.
+//! The 20 document contracts, embedded at compile time.
 //!
 //! The Python implementation resolves `contracts/*.schema.json` at runtime and
 //! fails when the directory is missing. Embedding removes that failure mode:
@@ -24,12 +24,13 @@ pub const TELEMETRY_BATCH_SCHEMA: &str = "ovo.telemetry-batch/1";
 pub const TELEMETRY_CONSENT_SCHEMA: &str = "ovo.telemetry-consent/1";
 pub const FEEDBACK_EVENT_SCHEMA: &str = "ovo.feedback-event/1";
 pub const DIAGNOSTIC_BUNDLE_SCHEMA: &str = "ovo.diagnostic-bundle/1";
+pub const PARTNER_CONSENT_SCHEMA: &str = "ovo.partner-consent/1";
 
 pub const PROOF_SCHEMA: &str = "ovo.proof/1";
 pub const CHECKS_SCHEMA: &str = "ovo.proof-checks/1";
 pub const REPLAY_SCHEMA: &str = "ovo.replay-manifest/1";
 
-pub const KINDS: [&str; 19] = [
+pub const KINDS: [&str; 20] = [
     "task",
     "trace",
     "evidence",
@@ -49,6 +50,7 @@ pub const KINDS: [&str; 19] = [
     "telemetry_consent",
     "feedback_event",
     "diagnostic_bundle",
+    "partner_consent",
 ];
 
 /// kind -> schema URI, in the order the Python `KIND_BY_SCHEMA` declares.
@@ -73,6 +75,7 @@ pub fn schema_id(kind: &str) -> Option<&'static str> {
         "telemetry_consent" => TELEMETRY_CONSENT_SCHEMA,
         "feedback_event" => FEEDBACK_EVENT_SCHEMA,
         "diagnostic_bundle" => DIAGNOSTIC_BUNDLE_SCHEMA,
+        "partner_consent" => PARTNER_CONSENT_SCHEMA,
         _ => return None,
     })
 }
@@ -116,6 +119,8 @@ pub const FEEDBACK_EVENT_JSON: &str =
     include_str!("../../../../contracts/feedback-event.schema.json");
 pub const DIAGNOSTIC_BUNDLE_JSON: &str =
     include_str!("../../../../contracts/diagnostic-bundle.schema.json");
+pub const PARTNER_CONSENT_JSON: &str =
+    include_str!("../../../../contracts/partner-consent.schema.json");
 
 /// Raw schema text for a document kind.
 pub fn schema_text(kind: &str) -> Option<&'static str> {
@@ -139,6 +144,7 @@ pub fn schema_text(kind: &str) -> Option<&'static str> {
         "telemetry_consent" => TELEMETRY_CONSENT_JSON,
         "feedback_event" => FEEDBACK_EVENT_JSON,
         "diagnostic_bundle" => DIAGNOSTIC_BUNDLE_JSON,
+        "partner_consent" => PARTNER_CONSENT_JSON,
         _ => return None,
     })
 }

@@ -10,7 +10,7 @@ members = [
 # Tracks the `ovo-lab` package version in ../../../setup.py, because a release
 # of this binary claims byte-identical answers to one specific package version.
 # `crates/ovo-verify-core/tests/version.rs` fails when the two drift apart.
-version = "0.19.3"
+version = "0.19.4"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/roy-tong/ovo-lab"

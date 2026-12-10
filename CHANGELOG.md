@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.4 — 2026-12-10
+
+### Fixed
+
+- The Rust verifier now recognizes `ovo.partner-consent/1` and the `partner_consent` kind. The conformance parity vectors no longer diverge on the unknown-schema and unknown-kind lists.
+
+### Verification
+
+- 686 tests pass, 38 skipped; Rust parity is exercised by the release workflow (no local cargo toolchain).
+
 ## 0.19.3 — 2026-12-10
 
 ### Changed
