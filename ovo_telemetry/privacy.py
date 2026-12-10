@@ -100,6 +100,9 @@ def scan_document(doc: Any, *, allow_user_content: bool = False,
                 child = path + "." + name if path else name
                 user_content = allow_user_content and name in USER_CONTENT_KEYS
                 if name in DENY_KEYS and not user_content:
+                    parent = path.rsplit(".", 1)[-1] if path else ""
+                    if parent == "privacy" and item == "excluded":
+                        continue
                     issues.append({"code": "DENY_KEY", "path": child})
                     continue
                 if name == "endpoint" and allow_endpoint:

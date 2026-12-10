@@ -33,6 +33,19 @@ ovo-telemetry enable --scope outcomes --endpoint https://telemetry.ovo-lab.com
 package and the `ovo-telemetry` console script. Product extras depend on
 `ovo-lab`; do not install a second distribution that ships the same module.
 
+## Operations
+
+```bash
+ovo-telemetry dashboard --db ~/.ovo/telemetry/gateway.db --out dashboard.html
+ovo-telemetry eval-candidates --db ~/.ovo/telemetry/gateway.db --out intake/
+```
+
+`dashboard` is a read-only static report; it never joins events into an Operation.
+`eval-candidates` writes private `ovo.eval-real-task-intake/1` records for review.
+They are not benchmark cases until redaction and authorization are reviewed, and
+reruns skip source refs that already exist.
+
+## Partner deployment
 
 A signed partner agreement can be deployed as `~/.ovo/telemetry/partner.json`:
 

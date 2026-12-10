@@ -388,6 +388,56 @@ def _gateway(args) -> int:
     return 0
 
 
+def _dashboard(args) -> int:
+    from . import dashboard
+    store = GatewayStore(args.db)
+    snapshot = store.dashboard_snapshot(days=args.days)
+    out = dashboard.write(snapshot, Path(args.out).expanduser(), title=args.title)
+    _print({"ok": True, "out": str(out), "days": args.days,
+            "events": snapshot["totals"]["events"],
+            "truncated": snapshot["truncated"],
+            "boundary": "Provider-side observations only; not buyer acceptance "
+                        "or economic value."}, args.json)
+    return 0
+
+
+def _eval_candidates(args) -> int:
+    from ovo_eval import intake
+    store = GatewayStore(args.db)
+    candidates = store.eval_candidates(limit=args.limit)
+    out = Path(args.out).expanduser()
+    out.mkdir(parents=True, exist_ok=True)
+    existing = set()
+    for path in out.glob("*.json"):
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        existing.update(str(ref) for ref in doc.get("source_refs") or [])
+    written = []
+    for candidate in candidates:
+        if candidate["source_ref"] in existing:
+            continue
+        doc = intake.create(
+            created_by="ovo-telemetry",
+            summary=candidate["summary"],
+            consent_ref=candidate["consent_ref"],
+            source_refs=[candidate["source_ref"]],
+            authorization_refs=[],
+            sensitivity="private",
+            allowed_use="evaluation_only",
+            external_writes=False,
+            redaction_checklist={key: False for key in intake.CHECKLIST},
+            products=[candidate["product"]],
+        )
+        written.append(str(intake.write(doc, out)))
+    _print({"ok": True, "candidates": len(candidates), "written": len(written),
+            "skipped": len(candidates) - len(written), "out": str(out),
+            "boundary": "Intake only; not a benchmark case until redaction and "
+                        "authorization review."}, args.json)
+    return 0
+
+
 def _doctor(args) -> int:
     home = _home(args)
     consent = ConsentStore(home=home)
@@ -536,6 +586,22 @@ def build_parser() -> argparse.ArgumentParser:
     gateway.add_argument("--allow-anonymous", action="store_true")
     gateway.add_argument("--retention-seconds", type=int, default=3600)
     gateway.set_defaults(func=_gateway)
+
+    dashboard = sub.add_parser("dashboard", parents=[common],
+                               help="write a static Gateway dashboard")
+    dashboard.add_argument("--db", required=True)
+    dashboard.add_argument("--out", required=True)
+    dashboard.add_argument("--days", type=int, default=30)
+    dashboard.add_argument("--title", default="OVO Telemetry")
+    dashboard.set_defaults(func=_dashboard)
+
+    eval_candidates = sub.add_parser(
+        "eval-candidates", parents=[common],
+        help="extract eval intake candidates from the Gateway")
+    eval_candidates.add_argument("--db", required=True)
+    eval_candidates.add_argument("--out", required=True)
+    eval_candidates.add_argument("--limit", type=int, default=50)
+    eval_candidates.set_defaults(func=_eval_candidates)
 
     doctor = sub.add_parser("doctor", parents=[common],
                             help="check local telemetry state")

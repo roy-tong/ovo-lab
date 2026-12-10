@@ -18,6 +18,7 @@ import sqlite3
 import threading
 import time
 import uuid
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -623,6 +624,197 @@ class GatewayStore:
             "diagnostics": diagnostics, "participating_installations": installations,
             "sequence_gap_events": gaps, "events_by_product": by_product,
         }
+
+    def dashboard_snapshot(self, *, days: int = 30, limit: int = 10000) -> Dict[str, Any]:
+        """Aggregate what the Gateway already has; never joins an Operation."""
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=int(days))).isoformat().replace(
+            "+00:00", "Z")
+        with self._connect() as connection:
+            event_rows = connection.execute(
+                "SELECT product, event_type, payload FROM events"
+                " WHERE received_at>=? ORDER BY received_at DESC LIMIT ?",
+                (cutoff, int(limit))).fetchall()
+            feedback_rows = connection.execute(
+                "SELECT product, category, confirmation, payload FROM feedback"
+                " WHERE received_at>=?", (cutoff,)).fetchall()
+            diagnostic_rows = connection.execute(
+                "SELECT product, payload FROM diagnostics WHERE received_at>=?",
+                (cutoff,)).fetchall()
+            cursors = connection.execute(
+                "SELECT product, scope, gap_events, out_of_order FROM source_cursors").fetchall()
+            installations = connection.execute(
+                "SELECT COUNT(*) AS n FROM installations WHERE deleted=0").fetchone()["n"]
+            batches = connection.execute(
+                "SELECT COUNT(*) AS n FROM batches WHERE received_at>=?",
+                (cutoff,)).fetchone()["n"]
+
+        by_product: Dict[str, Dict[str, Any]] = {}
+        event_types: Counter = Counter()
+        failures: List[Dict[str, Any]] = []
+        drops = 0
+        for row in event_rows:
+            product = str(row["product"] or "unknown")
+            bucket = by_product.setdefault(product, {
+                "events": 0, "feedback": 0, "diagnostics": 0,
+                "gap_events": 0, "out_of_order": 0})
+            bucket["events"] += 1
+            event_types[str(row["event_type"] or "unknown")] += 1
+            try:
+                payload = json.loads(row["payload"])
+            except (TypeError, ValueError):
+                continue
+            collection = payload.get("collection") or {}
+            drops += int(collection.get("dropped_since_last_report") or 0)
+            execution = payload.get("execution") or {}
+            status = str(execution.get("status") or "")
+            if status in ("failed", "blocked") and len(failures) < 20:
+                failures.append({
+                    "occurred_at": str(payload.get("occurred_at") or ""),
+                    "product": product,
+                    "event_type": str(payload.get("event_type") or ""),
+                    "capability_id": str(payload.get("capability_id") or ""),
+                    "error_code": str(execution.get("error_code") or ""),
+                    "status": status,
+                })
+
+        feedback_categories: Counter = Counter()
+        feedback_evidence: Counter = Counter()
+        for row in feedback_rows:
+            product = str(row["product"] or "unknown")
+            bucket = by_product.setdefault(product, {
+                "events": 0, "feedback": 0, "diagnostics": 0,
+                "gap_events": 0, "out_of_order": 0})
+            bucket["feedback"] += 1
+            feedback_categories[str(row["category"] or "unknown")] += 1
+            try:
+                payload = json.loads(row["payload"])
+            except (TypeError, ValueError):
+                payload = {}
+            feedback_evidence[str(payload.get("confirmation_evidence") or "client_declared")] += 1
+
+        diagnostic_status: Counter = Counter()
+        for row in diagnostic_rows:
+            product = str(row["product"] or "unknown")
+            bucket = by_product.setdefault(product, {
+                "events": 0, "feedback": 0, "diagnostics": 0,
+                "gap_events": 0, "out_of_order": 0})
+            bucket["diagnostics"] += 1
+            try:
+                payload = json.loads(row["payload"])
+            except (TypeError, ValueError):
+                payload = {}
+            diagnostic_status[str(payload.get("status") or "unknown")] += 1
+
+        for row in cursors:
+            product = str(row["product"] or "unknown")
+            bucket = by_product.setdefault(product, {
+                "events": 0, "feedback": 0, "diagnostics": 0,
+                "gap_events": 0, "out_of_order": 0})
+            bucket["gap_events"] += int(row["gap_events"] or 0)
+            bucket["out_of_order"] += int(row["out_of_order"] or 0)
+
+        return {
+            "generated_at": _now(),
+            "window_days": int(days),
+            "truncated": len(event_rows) >= int(limit),
+            "totals": {
+                "events": len(event_rows),
+                "batches": int(batches or 0),
+                "feedback": len(feedback_rows),
+                "diagnostics": len(diagnostic_rows),
+                "participating_installations": int(installations or 0),
+                "sequence_gap_events": sum(int(row["gap_events"] or 0) for row in cursors),
+                "dropped_since_last_report": drops,
+            },
+            "by_product": by_product,
+            "event_types": event_types.most_common(20),
+            "feedback": {
+                "by_category": dict(feedback_categories),
+                "by_evidence": dict(feedback_evidence),
+            },
+            "diagnostics": {"by_status": dict(diagnostic_status)},
+            "recent_failures": failures,
+        }
+
+    def eval_candidates(self, *, limit: int = 50) -> List[Dict[str, Any]]:
+        """Extract review candidates; never promote them to benchmark cases."""
+        candidates: List[Dict[str, Any]] = []
+        with self._connect() as connection:
+            feedback_rows = connection.execute(
+                "SELECT event_id, product, category, rating, confirmation, received_at,"
+                " payload FROM feedback ORDER BY received_at DESC LIMIT ?",
+                (int(limit),)).fetchall()
+            event_rows = connection.execute(
+                "SELECT event_id, product, event_type, occurred_at, payload FROM events"
+                " WHERE event_type IN ('capability.failed','capability.blocked')"
+                " ORDER BY received_at DESC LIMIT ?", (int(limit),)).fetchall()
+            diagnostic_rows = connection.execute(
+                "SELECT bundle_id, product, received_at, payload FROM diagnostics"
+                " ORDER BY received_at DESC LIMIT ?", (int(limit),)).fetchall()
+
+        for row in feedback_rows:
+            try:
+                payload = json.loads(row["payload"])
+            except (TypeError, ValueError):
+                payload = {}
+            identity = payload.get("identity") or {}
+            context = payload.get("context") or {}
+            consent = payload.get("consent") or {}
+            evidence = str(payload.get("confirmation_evidence") or "client_declared")
+            candidates.append({
+                "kind": "feedback",
+                "source_ref": "telemetry:feedback:%s" % row["event_id"],
+                "product": str(row["product"] or "unknown"),
+                "summary": "%s feedback: %s rating=%s evidence=%s error=%s" % (
+                    row["product"], row["category"], row["rating"], evidence,
+                    context.get("error_code") or "none"),
+                "consent_ref": str(consent.get("grant_ref") or "telemetry_consent_unknown"),
+                "task_id": identity.get("task_id"),
+                "run_id": identity.get("run_id"),
+                "observed_at": str(payload.get("occurred_at") or row["received_at"]),
+            })
+        for row in event_rows:
+            try:
+                payload = json.loads(row["payload"])
+            except (TypeError, ValueError):
+                payload = {}
+            identity = payload.get("identity") or {}
+            execution = payload.get("execution") or {}
+            consent = payload.get("consent") or {}
+            candidates.append({
+                "kind": "event",
+                "source_ref": "telemetry:event:%s" % row["event_id"],
+                "product": str(row["product"] or "unknown"),
+                "summary": "%s %s capability=%s error=%s" % (
+                    row["product"], row["event_type"],
+                    payload.get("capability_id") or "unknown",
+                    execution.get("error_code") or "none"),
+                "consent_ref": str(consent.get("grant_ref") or "telemetry_consent_unknown"),
+                "task_id": identity.get("task_id"),
+                "run_id": identity.get("run_id"),
+                "observed_at": str(payload.get("occurred_at") or row["occurred_at"]),
+            })
+        for row in diagnostic_rows:
+            try:
+                payload = json.loads(row["payload"])
+            except (TypeError, ValueError):
+                payload = {}
+            execution = payload.get("execution") or {}
+            candidates.append({
+                "kind": "diagnostic",
+                "source_ref": "telemetry:diagnostic:%s" % row["bundle_id"],
+                "product": str(row["product"] or "unknown"),
+                "summary": "%s diagnostic: status=%s failed_stage=%s" % (
+                    row["product"], payload.get("status") or "unknown",
+                    execution.get("failed_stage") or "unknown"),
+                "consent_ref": str((payload.get("consent") or {}).get(
+                    "grant_ref") or "telemetry_consent_unknown"),
+                "task_id": (payload.get("identity") or {}).get("task_id"),
+                "run_id": (payload.get("identity") or {}).get("run_id"),
+                "observed_at": str(payload.get("created_at") or row["received_at"]),
+            })
+        candidates.sort(key=lambda item: item["observed_at"], reverse=True)
+        return candidates[:int(limit)]
 
     def get_event(self, event_id: str) -> Optional[Dict[str, Any]]:
         with self._connect() as connection:

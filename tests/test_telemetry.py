@@ -12,9 +12,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ovo_acceptance import model, schema_registry
+from ovo_eval import intake
 from ovo_telemetry import (
     ConsentStore, GatewayStore, Outbox, TelemetryClient, TelemetryGateway,
-    build_server, privacy,
+    build_server, dashboard, privacy,
 )
 from ovo_telemetry import feedback as feedback_module
 from ovo_telemetry.transport import HttpTransport
@@ -308,6 +309,10 @@ class PrivacyTest(unittest.TestCase):
         self.assertEqual([], privacy.scan_document(doc))
         self.assertEqual([], privacy.scan_upload_payload(doc))
 
+    def test_privacy_declaration_only_allows_excluded_literal(self):
+        self.assertEqual([], privacy.scan_document({"privacy": {"prompt": "excluded"}}))
+        self.assertTrue(privacy.scan_document({"privacy": {"prompt": "real prompt"}}))
+
     def test_personal_host_is_rejected(self):
         client = make_client("growovo", "1.15.0", host="user@example.com",
                              host_identity_source="explicit_config")
@@ -450,6 +455,22 @@ class GatewayTest(unittest.TestCase):
         }).encode())
         self.assertEqual(422, status)
         self.assertEqual("SENSITIVE_CONTENT", body["error"])
+
+    def test_diagnostic_duplicate_ack_and_hash(self):
+        client = make_client("vidovo", "1.9.2")
+        bundle = client.diagnostic_bundle(task_id="job-1", run_id="run-1",
+                                          status="failed", failed_stage="render")
+        status, body = self.store.ingest_diagnostic(bundle)
+        self.assertEqual(200, status, body)
+        status, body = self.store.ingest_diagnostic(bundle)
+        self.assertEqual(200, status, body)
+        self.assertEqual([], body["accepted"])
+        self.assertEqual([bundle["bundle_id"]], body["duplicates"])
+        tampered = dict(bundle)
+        tampered["execution"] = dict(bundle["execution"], retry_count=7)
+        status, body = self.store.ingest_diagnostic(tampered)
+        self.assertEqual(422, status)
+        self.assertEqual("CONTENT_HASH_MISMATCH", body["error"])
 
     def test_http_health_is_open(self):
         server = build_server(TelemetryGateway(self.store, allow_anonymous=True))
@@ -687,6 +708,70 @@ class FeedbackChallengeTest(unittest.TestCase):
         self.assertEqual("independent_verification_unavailable", result["reason"])
 
 
+class DashboardAndEvalTest(unittest.TestCase):
+    def setUp(self):
+        self.store = GatewayStore(Path(temp_home()) / "gateway.db")
+        client = make_client("growovo", "1.15.2")
+        client.consent.grant("usage", "local")
+        client.record("capability.failed", capability_id="GROW-C12",
+                      status="failed", error_code="ACTION_FAILED")
+        rows = client.outbox.pending(product="growovo", kind="usage", scope="usage")
+        self.store.ingest_batch(client._batch("usage", rows))
+        self.store.ingest_feedback({
+            "schema": "ovo.feedback-event/1",
+            "event_id": str(uuid.uuid4()),
+            "occurred_at": "2026-12-10T00:00:00Z",
+            "product": "growovo", "product_version": "1.15.2",
+            "category": "reliability", "rating": 2,
+            "confirmation": "user_confirmed",
+            "confirmation_evidence": "client_declared",
+            "confirmation_method": "tty_phrase",
+            "identity": {"installation_ref": "ir_" + "a" * 32,
+                         "session_id": "ses_abcd", "invocation_id": "inv_abcd",
+                         "task_id": "task_1", "run_id": "run_1", "trace_id": "b" * 32},
+            "context": {"scenario_id": None, "capability_id": "GROW-C12",
+                        "error_code": "ACTION_FAILED", "error_fingerprint": None,
+                        "stage": None, "delivery_state": None},
+            "consent": {"grant_ref": "consent_xxxx", "scope": "feedback",
+                        "policy_version": "1"},
+        })
+        bundle = client.diagnostic_bundle(task_id="task_1", run_id="run_1",
+                                          status="failed", failed_stage="render")
+        self.store.ingest_diagnostic(bundle)
+
+    def test_dashboard_aggregates_products(self):
+        snapshot = self.store.dashboard_snapshot(days=30)
+        self.assertEqual(1, snapshot["totals"]["events"])
+        self.assertEqual(1, snapshot["totals"]["feedback"])
+        self.assertEqual(1, snapshot["totals"]["diagnostics"])
+        self.assertIn("growovo", snapshot["by_product"])
+        page = dashboard.build(snapshot)
+        self.assertIn("growovo", page)
+        self.assertIn("Provider-side observations only", page)
+
+    def test_dashboard_cli_writes_html(self):
+        from ovo_telemetry.cli import main
+        out = Path(temp_home()) / "dashboard.html"
+        self.assertEqual(0, main(["dashboard", "--db", str(self.store.path),
+                                  "--out", str(out), "--json"]))
+        self.assertTrue(out.is_file())
+        self.assertIn("growovo", out.read_text(encoding="utf-8"))
+
+    def test_eval_candidates_write_intake_and_skip_duplicates(self):
+        from ovo_telemetry.cli import main
+        out = Path(temp_home()) / "intake"
+        self.assertEqual(0, main(["eval-candidates", "--db", str(self.store.path),
+                                  "--out", str(out), "--json"]))
+        files = sorted(out.glob("*.json"))
+        self.assertGreaterEqual(len(files), 2)
+        for path in files:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual([], intake.validate(doc))
+        self.assertEqual(0, main(["eval-candidates", "--db", str(self.store.path),
+                                  "--out", str(out), "--json"]))
+        self.assertEqual(len(files), len(list(out.glob("*.json"))))
+
+
 class OutboxReliabilityTest(unittest.TestCase):
     def test_queue_pressure_reports_dropped_event(self):
         import ovo_telemetry.outbox as outbox_module
@@ -734,6 +819,73 @@ class OutboxReliabilityTest(unittest.TestCase):
         outbox.mark_reported("growovo", "usage")
         self.assertEqual(0, outbox.next_collection("growovo", "usage")[
             "dropped_since_last_report"])
+
+    def test_partial_ack_advances_only_the_acked_scope(self):
+        home = temp_home()
+        outbox = Outbox(Path(home) / "outbox.db")
+        store = ConsentStore(home=home, outbox=outbox)
+        store.grant("usage", "local")
+        store.grant("outcomes", "local")
+        from ovo_telemetry.ids import sequence_epoch
+        epoch = sequence_epoch()
+        with outbox._connect() as connection:
+            for scope, total in (("usage", 5), ("outcomes", 8)):
+                connection.execute(
+                    "INSERT INTO sequences(product, scope, epoch, sequence,"
+                    " dropped_total, dropped_reported) VALUES ('growovo', ?, ?, 0, ?, 0)"
+                    " ON CONFLICT(product, scope) DO UPDATE SET"
+                    " epoch=excluded.epoch, dropped_total=excluded.dropped_total,"
+                    " dropped_reported=0", (scope, epoch, total))
+            connection.commit()
+
+        def event(event_id, scope):
+            return {"event_id": event_id, "occurred_at": "2026-12-10T00:00:00Z",
+                    "consent": {"grant_ref": store.grant_ref(scope), "scope": scope}}
+
+        usage = outbox.enqueue_event(event("usage-1", "usage"), product="growovo",
+                                     product_version="1.15.2", kind="usage",
+                                     scope="usage", priority=10)
+        outcomes = outbox.enqueue_event(event("outcome-1", "outcomes"), product="growovo",
+                                        product_version="1.15.2", kind="usage",
+                                        scope="outcomes", priority=10)
+        self.assertTrue(usage["accepted"], usage)
+        self.assertTrue(outcomes["accepted"], outcomes)
+        outbox.mark_acked("growovo", "usage", ["usage-1"])
+        with outbox._connect() as connection:
+            rows = {row["scope"]: dict(row) for row in connection.execute(
+                "SELECT scope, dropped_total, dropped_reported FROM sequences"
+                " WHERE product='growovo'").fetchall()}
+        self.assertEqual(5, rows["usage"]["dropped_reported"])
+        self.assertEqual(0, rows["outcomes"]["dropped_reported"])
+        outbox.mark_acked("growovo", "usage", ["outcome-1"])
+        with outbox._connect() as connection:
+            rows = {row["scope"]: dict(row) for row in connection.execute(
+                "SELECT scope, dropped_total, dropped_reported FROM sequences"
+                " WHERE product='growovo'").fetchall()}
+        self.assertEqual(8, rows["outcomes"]["dropped_reported"])
+
+    def test_rejected_consent_does_not_consume_sequence(self):
+        client = make_client()
+        client.consent.grant("usage", "local")
+
+        def sequence():
+            with client.outbox._connect() as connection:
+                row = connection.execute(
+                    "SELECT sequence FROM sequences WHERE product=? AND scope=?",
+                    ("growovo", "usage")).fetchone()
+                return int(row["sequence"]) if row else 0
+
+        self.assertTrue(client.record("capability.completed")["recorded"])
+        self.assertEqual(1, sequence())
+        bad = {"event_id": "bad-event", "occurred_at": "2026-12-10T00:00:00Z",
+               "consent": {"grant_ref": "consent_wrong", "scope": "usage"}}
+        result = client.outbox.enqueue_event(
+            bad, product="growovo", product_version="1.15.2", kind="usage",
+            scope="usage", priority=10)
+        self.assertEqual("consent_changed", result["status"])
+        self.assertEqual(1, sequence())
+        self.assertTrue(client.record("capability.completed")["recorded"])
+        self.assertEqual(2, sequence())
 
     def test_permanent_error_goes_to_dead_letter(self):
         client = make_client()

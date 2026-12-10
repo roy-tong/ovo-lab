@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.19.6 — 2026-12-10
+
+### Added
+
+- `ovo-telemetry dashboard --db PATH --out FILE` writes a static, read-only Gateway report: product totals, event types, feedback evidence, diagnostics, gaps and recent failures. It never joins events into an Operation.
+- `ovo-telemetry eval-candidates --db PATH --out DIR` extracts failed/blocked events, feedback and diagnostics into `ovo.eval-real-task-intake/1` records. These are review candidates only; they stay private until redaction and authorization are reviewed, and reruns skip existing source refs.
+
+### Fixed
+
+- Diagnostic bundles are no longer rejected by their own schema declaration `privacy: {prompt: "excluded", ...}`. Only the literal `excluded` is exempt; a real prompt under that key still fails.
+- Added Gateway diagnostic duplicate-ACK and tampered-hash tests, cross-scope partial-ACK drop tests, invalid-consent sequence tests, and a three-attempt task-pairing test.
+
+### Verification
+
+- 695 tests pass, 38 skipped.
+
 ## 0.19.5 — 2026-12-10
 
 ### Fixed
