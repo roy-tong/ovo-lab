@@ -476,6 +476,61 @@
       "scenario_ids": [
         "D-S01"
       ]
+    },
+    {
+      "capability_id": "VID-C02",
+      "product": "vidovo",
+      "service": "spatial_cinematography",
+      "owner": "vidovo",
+      "name": "全景素材解析与可处理性评估",
+      "statement": "识别 DJI OSV/INSV、球面 MP4 与普通素材，报告可解析性、缺轨和预算风险。",
+      "scenario_ids": [
+        "D-S02"
+      ]
+    },
+    {
+      "capability_id": "VID-C03",
+      "product": "vidovo",
+      "service": "spatial_cinematography",
+      "owner": "vidovo",
+      "name": "视角规划",
+      "statement": "根据任务意图提出可执行的视角与构图候选，并保留空间证据。",
+      "scenario_ids": [
+        "D-S03"
+      ]
+    },
+    {
+      "capability_id": "VID-C04",
+      "product": "vidovo",
+      "service": "spatial_cinematography",
+      "owner": "vidovo",
+      "name": "运动规划与镜头选择",
+      "statement": "把视角意图转成相机运动候选，按叙事与时序约束选择镜头。",
+      "scenario_ids": [
+        "D-S04"
+      ]
+    },
+    {
+      "capability_id": "VID-C05",
+      "product": "vidovo",
+      "service": "spatial_cinematography",
+      "owner": "vidovo",
+      "name": "渲染与 MP4 交付",
+      "statement": "执行渲染配方，生成 MP4/UEP 工件并记录生成状态。",
+      "scenario_ids": [
+        "D-S05"
+      ]
+    },
+    {
+      "capability_id": "VID-C06",
+      "product": "vidovo",
+      "service": "spatial_cinematography",
+      "owner": "vidovo",
+      "name": "中断恢复与局部修复",
+      "statement": "在进程中断、素材缺失或单镜头失败时给出恢复检查、继续或局部修复。",
+      "scenario_ids": [
+        "D-S06"
+      ]
     }
   ],
   "boundary": "能力登记不是能力证明；每个能力仍需要场景合同、用例和独立证据。"

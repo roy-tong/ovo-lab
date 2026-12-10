@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ovo.telemetry-consent/1",
+  "title": "OVO local telemetry consent state",
+  "description": "The on-device consent ledger. States are per scope: off means no capture, local means capture into the local outbox with no upload, upload means the scope may be sent to the configured endpoint. DO_NOT_TRACK and OVO_TELEMETRY=off are checked before this file and can only narrow it, never widen it. Revoking a scope deletes that scope's pending events in the same transaction.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "installation_ref",
+    "updated_at",
+    "policy_version",
+    "endpoint",
+    "remote_enabled",
+    "scopes"
+  ],
+  "properties": {
+    "schema": {"const": "ovo.telemetry-consent/1"},
+    "installation_ref": {"type": "string", "pattern": "^ir_[0-9a-f]{16,64}$"},
+    "updated_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "policy_version": {"type": "string", "minLength": 1},
+    "endpoint": {"type": ["string", "null"]},
+    "remote_enabled": {"type": "boolean"},
+    "scopes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["usage", "diagnostics", "outcomes", "feedback"],
+      "properties": {
+        "usage": {"type": "object", "additionalProperties": false, "required": ["state"], "properties": {"state": {"type": "string", "enum": ["off", "local", "upload"]}, "grant_ref": {"type": ["string", "null"]}, "updated_at": {"type": ["string", "null"]}}},
+        "diagnostics": {"type": "object", "additionalProperties": false, "required": ["state"], "properties": {"state": {"type": "string", "enum": ["off", "local", "upload"]}, "grant_ref": {"type": ["string", "null"]}, "updated_at": {"type": ["string", "null"]}}},
+        "outcomes": {"type": "object", "additionalProperties": false, "required": ["state"], "properties": {"state": {"type": "string", "enum": ["off", "local", "upload"]}, "grant_ref": {"type": ["string", "null"]}, "updated_at": {"type": ["string", "null"]}}},
+        "feedback": {"type": "object", "additionalProperties": false, "required": ["state"], "properties": {"state": {"type": "string", "enum": ["off", "local", "upload"]}, "grant_ref": {"type": ["string", "null"]}, "updated_at": {"type": ["string", "null"]}}}
+      }
+    },
+    "last_upload_at": {"type": ["string", "null"]},
+    "last_error": {"type": ["string", "null"]}
+  }
+}

@@ -14,7 +14,17 @@
       "env": {},
       "timeout_seconds": 1800,
       "verified": false,
-      "notes": "命令模板需在本机安装 Codex 后实测再启用；未配置时运行记为 NOT_RUN。"
+      "notes": "命令模板需在本机安装 Codex 后实测再启用；未配置时运行记为 NOT_RUN。",
+      "transports": {
+        "cli": "supported_path",
+        "mcp_stdio": "supported_path",
+        "mcp_http": "unverified",
+        "mobile_http": "not_applicable"
+      },
+      "identity_strength": "declared",
+      "telemetry_entrypoints": [
+        "cli"
+      ]
     },
     "claude_code": {
       "command": [],
@@ -29,7 +39,17 @@
       "env": {},
       "timeout_seconds": 1800,
       "verified": false,
-      "notes": "Claude Code 的非交互入口随版本变化；先跑 `claude --help` 核对参数。"
+      "notes": "Claude Code 的非交互入口随版本变化；先跑 `claude --help` 核对参数。",
+      "transports": {
+        "cli": "supported_path",
+        "mcp_stdio": "supported_path",
+        "mcp_http": "unverified",
+        "mobile_http": "not_applicable"
+      },
+      "identity_strength": "declared",
+      "telemetry_entrypoints": [
+        "cli"
+      ]
     },
     "kimi_code": {
       "command": [],
@@ -41,15 +61,84 @@
       "env": {},
       "timeout_seconds": 1800,
       "verified": false,
-      "notes": "Kimi Code 的 print 模式参数需按当前版本核对。"
+      "notes": "Kimi Code 的 print 模式参数需按当前版本核对。",
+      "transports": {
+        "cli": "supported_path",
+        "mcp_stdio": "supported_path",
+        "mcp_http": "unverified",
+        "mobile_http": "not_applicable"
+      },
+      "identity_strength": "declared",
+      "telemetry_entrypoints": [
+        "cli"
+      ]
     },
     "manual": {
       "command": [],
       "env": {},
       "timeout_seconds": 1800,
       "verified": false,
-      "notes": "人工会话不自动执行；用 `ovo-eval run` 生成工作区后由人完成。"
+      "notes": "人工会话不自动执行；用 `ovo-eval run` 生成工作区后由人完成。",
+      "transports": {
+        "cli": "not_applicable",
+        "mcp_stdio": "not_applicable",
+        "mcp_http": "not_applicable",
+        "mobile_http": "not_applicable"
+      },
+      "identity_strength": "unknown",
+      "telemetry_entrypoints": []
+    },
+    "workbuddy": {
+      "command": [],
+      "suggested_command": [],
+      "env": {},
+      "timeout_seconds": 1800,
+      "verified": false,
+      "transports": {
+        "cli": "unverified",
+        "mcp_stdio": "unverified",
+        "mcp_http": "unverified",
+        "mobile_http": "not_applicable"
+      },
+      "identity_strength": "declared",
+      "telemetry_entrypoints": [],
+      "notes": "未进入正式 Host 验收矩阵；先实测 CLI 与 MCP 发现/调用/上下文/Trace 后再声明兼容。"
+    },
+    "personal_ai": {
+      "command": [],
+      "suggested_command": [],
+      "env": {},
+      "timeout_seconds": 1800,
+      "verified": false,
+      "transports": {
+        "cli": "not_required",
+        "mcp_stdio": "host_dependent",
+        "mcp_http": "target",
+        "mobile_http": "target"
+      },
+      "identity_strength": "unknown",
+      "telemetry_entrypoints": [
+        "http"
+      ],
+      "notes": "移动端不要求本地 Python SDK；目标为 HTTPS 事件 API 或 MCP Streamable HTTP，未验证。"
+    },
+    "direct_cli": {
+      "command": [],
+      "suggested_command": [],
+      "env": {},
+      "timeout_seconds": 1800,
+      "verified": false,
+      "transports": {
+        "cli": "native",
+        "mcp_stdio": "not_applicable",
+        "mcp_http": "not_applicable",
+        "mobile_http": "not_applicable"
+      },
+      "identity_strength": "declared",
+      "telemetry_entrypoints": [],
+      "notes": "人直接执行产品 CLI；Host 身份保持 unknown，不根据进程名猜测 Agent。"
     }
   },
-  "boundary": "适配器配置不是实测证据；verified=false 表示命令未在本机跑通。"
+  "boundary": "适配器配置不是实测证据；verified=false 与 transports=unverified 都表示未完成端到端验收。",
+  "updated_at": "2026-12-09"
 }

@@ -11,6 +11,7 @@ from .model import (  # noqa: F401
     LEDGER_SCHEMA,
     SCHEMA_BY_KIND,
     TASK_SCHEMA,
+    TASK_STATE_SCHEMA,
     TRACE_SCHEMA,
     TRIGGERS,
     VERDICTS,
@@ -25,6 +26,7 @@ from .model import (  # noqa: F401
     validate_evidence_ledger,
     validate_execution_trace,
     validate_task_contract,
+    validate_task_state,
 )
 
 __version__ = "0.15.0"

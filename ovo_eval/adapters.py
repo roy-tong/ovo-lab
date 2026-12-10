@@ -27,6 +27,14 @@ HOST_ALIASES = {
     "kimi-code": "kimi_code",
     "kimi_code": "kimi_code",
     "manual": "manual",
+    "workbuddy": "workbuddy",
+    "work-buddy": "workbuddy",
+    "personal_ai": "personal_ai",
+    "personal-ai": "personal_ai",
+    "personalai": "personal_ai",
+    "direct_cli": "direct_cli",
+    "direct-cli": "direct_cli",
+    "cli": "direct_cli",
 }
 
 

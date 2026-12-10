@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "ovo.task-state/1",
+  "title": "OVO family task ledger state",
+  "description": "The family-level task envelope: one task identity, its product-owned state reference, its run attempts, checkpoints, append-only event chain, human gates, acceptance and settlement facts. It projects product state; it never replaces the product's own state machine.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task_id",
+    "product",
+    "contract_ref",
+    "contract_sha256",
+    "idempotency_key",
+    "workspace_id",
+    "status",
+    "created_at",
+    "updated_at",
+    "owner",
+    "goal",
+    "runs",
+    "checkpoints",
+    "events_ref",
+    "last_event_hash",
+    "next_actor",
+    "next_required_action",
+    "blocked_reason_code",
+    "has_pending_external_effect",
+    "artifact_refs"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ovo.task-state/1"
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 3,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,80}$"
+    },
+    "source_task_id": {
+      "type": "string"
+    },
+    "product": {
+      "type": "string",
+      "enum": ["askovo", "growovo", "verovo", "folovo", "vidovo", "family"]
+    },
+    "contract_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contract_sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workspace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "created",
+        "awaiting_authorization",
+        "ready",
+        "running",
+        "needs_input",
+        "needs_review",
+        "paused",
+        "partial",
+        "delivered",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"
+    },
+    "updated_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "goal": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authorization_ref": {
+      "type": "string"
+    },
+    "product_state_ref": {
+      "type": "string"
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "run_id",
+          "attempt",
+          "status",
+          "started_at",
+          "external_effect"
+        ],
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "minLength": 3,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,80}$"
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "waiting_human",
+              "succeeded",
+              "failed",
+              "cancelled",
+              "interrupted"
+            ]
+          },
+          "started_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"
+          },
+          "finished_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"
+          },
+          "resume_of": {
+            "type": "string"
+          },
+          "last_checkpoint_id": {
+            "type": "string"
+          },
+          "external_effect": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "metrics": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "checkpoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "checkpoint_id",
+          "run_id",
+          "step_id",
+          "created_at"
+        ],
+        "properties": {
+          "checkpoint_id": {
+            "type": "string",
+            "minLength": 3,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,80}$"
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 3
+          },
+          "step_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "created_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"
+          },
+          "state_ref": {
+            "type": "string"
+          },
+          "state_sha256": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "data": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "events_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "last_event_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "next_actor": {
+      "type": "string",
+      "enum": ["product", "host", "user", "reviewer", "payer", "none"]
+    },
+    "next_required_action": {
+      "type": "string",
+      "minLength": 1
+    },
+    "blocked_reason_code": {
+      "type": "string",
+      "enum": [
+        "",
+        "INPUT_REQUIRED",
+        "AUTH_REQUIRED",
+        "REVIEW_REQUIRED",
+        "UNSUPPORTED_SCOPE",
+        "POLICY_DENIED",
+        "RATE_LIMITED",
+        "STALE_SOURCE",
+        "INDETERMINATE_EXTERNAL_ACTION",
+        "ARTIFACT_PARTIAL",
+        "INTERNAL_ERROR"
+      ]
+    },
+    "has_pending_external_effect": {
+      "type": "boolean"
+    },
+    "artifact_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "acceptance": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "accepted_with_gap", "rejected"]
+        },
+        "decided_by": {
+          "type": "string"
+        },
+        "decided_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "settlement": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["pending", "settled", "void"]
+        },
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "settled_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"
+        },
+        "reference": {
+          "type": "string"
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

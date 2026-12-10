@@ -1,0 +1,692 @@
+"""Fail-open telemetry client with task/span context and ACK-based flushing.
+
+``record()`` never raises into the business path. A telemetry defect returns a
+reason and leaves the task result untouched. Context is held in a
+``ContextVar`` so threads and async tasks do not share traces by accident.
+"""
+from __future__ import annotations
+
+import os
+import platform
+import sys
+import threading
+import time
+from contextlib import contextmanager
+from contextvars import ContextVar
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+from . import ids, privacy
+from .consent import ConsentStore
+from .constants import (
+    BATCH_MAX_BYTES,
+    BATCH_MAX_EVENTS,
+    CONFIRMATIONS,
+    DEFAULT_ENDPOINT,
+    DEFAULT_HOME,
+    DETAIL_ENUMS,
+    DETAIL_KEYS,
+    DETAIL_INTEGER_KEYS,
+    DETAIL_LOWERCASE_KEYS,
+    ENTRYPOINTS,
+    ENV_ENDPOINT,
+    ENV_HOST,
+    ENV_HOST_VERSION,
+    ENV_PROJECT_KEY,
+    EVENT_TYPES,
+    EXECUTION_STATUSES,
+    FEEDBACK_CATEGORIES,
+    MAX_COMMENT_CHARS,
+    PRIORITY,
+    PRODUCTS,
+    SCOPES,
+    SCHEMA_CAPABILITY_USAGE,
+    SCHEMA_DIAGNOSTIC_BUNDLE,
+    SCHEMA_FEEDBACK_EVENT,
+    SCHEMA_TELEMETRY_BATCH,
+    SDK_VERSION,
+    TRANSPORTS,
+)
+from .outbox import Outbox
+from .transport import HttpTransport
+
+_CONTEXT: ContextVar[Optional[Dict[str, Any]]] = ContextVar("ovo_telemetry_context", default=None)
+_CLIENTS: Dict[Any, "TelemetryClient"] = {}
+_CLIENTS_LOCK = threading.Lock()
+
+
+def _utc() -> str:
+    return ids.iso()
+
+
+def _platform() -> Dict[str, str]:
+    system = platform.system() or "unknown"
+    names = {"Darwin": "macOS", "Linux": "Linux", "Windows": "Windows"}
+    machine = (platform.machine() or "unknown").lower()
+    aliases = {"aarch64": "arm64", "amd64": "x86_64"}
+    return {"os": names.get(system, system), "architecture": aliases.get(machine, machine)}
+
+
+class TelemetryClient:
+    def __init__(self, product: str, version: str, *,
+                 home=None, entrypoint: str = "sdk", transport_kind: str = "local",
+                 host: str = "", host_version: str = "",
+                 host_identity_source: str = "none", env: Optional[Dict[str, str]] = None,
+                 auto_flush: bool = True, consent: Optional[ConsentStore] = None,
+                 outbox: Optional[Outbox] = None, transport: Optional[HttpTransport] = None):
+        if product not in PRODUCTS:
+            raise ValueError("unknown product %r (expected one of %s)"
+                             % (product, ", ".join(PRODUCTS)))
+        self.env = dict(os.environ if env is None else env)
+        self.product = product
+        self.version = str(version or "0.0.0")
+        self.home = Path(home or self.env.get("OVO_TELEMETRY_HOME") or DEFAULT_HOME)
+        self.consent = consent or ConsentStore(home=self.home, env=self.env)
+        self.outbox = outbox or Outbox(self.home / "outbox.db")
+        endpoint = str(self.env.get(ENV_ENDPOINT) or self.consent.endpoint or "").rstrip("/")
+        project_key = str(self.env.get(ENV_PROJECT_KEY) or "")
+        self.transport = transport or HttpTransport(endpoint, project_key=project_key)
+        self.session_id = ids.new_session_id()
+        self.invocation_id = ids.new_invocation_id()
+        self._root_trace_id = ids.new_trace_id()
+        self._root_span_id = ids.new_span_id()
+        self._closed = False
+        self._auto_flush = bool(auto_flush)
+        self._last_flush = 0.0
+        self.runtime = self._runtime(entrypoint, transport_kind, host, host_version,
+                                     host_identity_source)
+
+    # --------------------------------------------------------------- runtime
+    def _runtime(self, entrypoint: str, transport_kind: str, host: str,
+                 host_version: str, source: str) -> Dict[str, str]:
+        entrypoint = entrypoint if entrypoint in ENTRYPOINTS else "unknown"
+        transport_kind = transport_kind if transport_kind in TRANSPORTS else "unknown"
+        host = host or str(self.env.get(ENV_HOST) or "")
+        host_version = host_version or str(self.env.get(ENV_HOST_VERSION) or "")
+        if host:
+            if source not in ("mcp_client_info", "explicit_config", "environment"):
+                source = "environment" if self.env.get(ENV_HOST) else "explicit_config"
+            strength = "declared"
+        else:
+            source, strength = "none", "unknown"
+        platform_info = _platform()
+        return {
+            "entrypoint": entrypoint,
+            "transport": transport_kind,
+            "host": host or "unknown",
+            "host_version": host_version or "unknown",
+            "host_identity_source": source,
+            "host_identity_strength": strength,
+            "os": platform_info["os"],
+            "architecture": platform_info["architecture"],
+        }
+
+    def configure_runtime(self, **changes: str) -> None:
+        for key, value in changes.items():
+            if key in self.runtime and value:
+                self.runtime[key] = str(value)
+
+    # ---------------------------------------------------------------- context
+    def _identity(self, task_id=None, run_id=None, scenario_id=None,
+                  capability_id=None) -> Dict[str, Any]:
+        ctx = _CONTEXT.get() or {}
+        trace_id = str(ctx.get("trace_id") or self._root_trace_id)
+        span_id = str(ctx.get("span_id") or self._root_span_id)
+        parent = ctx.get("parent_span_id")
+        return {
+            "installation_ref": self.consent.installation_ref(),
+            "session_id": str(ctx.get("session_id") or self.session_id),
+            "invocation_id": str(ctx.get("invocation_id") or self.invocation_id),
+            "task_id": task_id if task_id is not None else ctx.get("task_id"),
+            "run_id": run_id if run_id is not None else ctx.get("run_id"),
+            "trace_id": trace_id,
+            "span_id": span_id,
+            "parent_span_id": parent,
+        }, ctx, scenario_id if scenario_id is not None else ctx.get("scenario_id"), \
+            capability_id if capability_id is not None else ctx.get("capability_id")
+
+    @contextmanager
+    def task(self, task_id: Optional[str] = None, *, run_id: Optional[str] = None,
+             scenario_id: Optional[str] = None, capability_id: Optional[str] = None):
+        ctx = _CONTEXT.get() or {}
+        current_span = str(ctx.get("span_id") or self._root_span_id)
+        parent_trace = str(ctx.get("trace_id") or self._root_trace_id)
+        identity = {
+            "session_id": ctx.get("session_id") or self.session_id,
+            "invocation_id": ctx.get("invocation_id") or self.invocation_id,
+            "task_id": task_id or ("task_" + ids.new_event_id().replace("-", "")[:16]),
+            "run_id": run_id or ("run_" + ids.new_event_id().replace("-", "")[:16]),
+            "scenario_id": scenario_id if scenario_id is not None else ctx.get("scenario_id"),
+            "capability_id": capability_id if capability_id is not None
+            else ctx.get("capability_id"),
+            "trace_id": parent_trace,
+            "span_id": ids.new_span_id(),
+            "parent_span_id": current_span,
+        }
+        token = _CONTEXT.set(identity)
+        try:
+            yield identity["task_id"]
+        finally:
+            _CONTEXT.reset(token)
+
+    @contextmanager
+    def span(self, name: str = "", *, emit: bool = True, capability_id: Optional[str] = None):
+        ctx = _CONTEXT.get() or {}
+        current_span = str(ctx.get("span_id") or self._root_span_id)
+        trace_id = str(ctx.get("trace_id") or self._root_trace_id)
+        span_id = ids.new_span_id()
+        identity = dict(ctx)
+        identity.update({
+            "trace_id": trace_id,
+            "span_id": span_id,
+            "parent_span_id": current_span,
+            "span_name": name,
+            "capability_id": capability_id or ctx.get("capability_id"),
+        })
+        token = _CONTEXT.set(identity)
+        started = time.time()
+        if emit and name:
+            self.record("step.started", capability_id=identity.get("capability_id"),
+                        details={"stage_id": name})
+        try:
+            yield span_id
+        except Exception as error:
+            if emit and name:
+                self.record("step.failed", capability_id=identity.get("capability_id"),
+                            status="failed",
+                            duration_ms=int((time.time() - started) * 1000),
+                            error_code=type(error).__name__,
+                            details={"stage_id": name})
+            raise
+        else:
+            if emit and name:
+                self.record("step.completed", capability_id=identity.get("capability_id"),
+                            status="completed",
+                            duration_ms=int((time.time() - started) * 1000),
+                            details={"stage_id": name})
+        finally:
+            _CONTEXT.reset(token)
+
+    # --------------------------------------------------------------- details
+    @staticmethod
+    def _clean_details(details: Optional[Dict[str, Any]]) -> Tuple[Optional[Dict[str, Any]], str]:
+        if not details:
+            return None, ""
+        cleaned: Dict[str, Any] = {}
+        for key, value in details.items():
+            if key not in DETAIL_KEYS:
+                return None, "unknown_detail:%s" % key
+            if key in DETAIL_INTEGER_KEYS:
+                if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+                    return None, "invalid_detail:%s" % key
+                cleaned[key] = value
+                continue
+            if key in DETAIL_ENUMS:
+                if value not in DETAIL_ENUMS[key]:
+                    return None, "invalid_detail:%s" % key
+                cleaned[key] = value
+                continue
+            text = privacy.sanitize_code(value, fallback="unknown")
+            if key in DETAIL_LOWERCASE_KEYS:
+                text = text.lower()
+            if len(text) > 64:
+                text = text[:64]
+            cleaned[key] = text
+        return cleaned, ""
+
+    def _event(self, event_type: str, *, capability_id=None, scenario_id=None,
+               status="ok", duration_ms=None, retry_count=0, fallback_code=None,
+               error_code=None, error_fingerprint=None, product_status=None,
+               product_event=None, details=None, scope=None, occurred_at=None,
+               task_id=None, run_id=None) -> Dict[str, Any]:
+        if event_type not in EVENT_TYPES:
+            raise ValueError("unknown event_type %r" % event_type)
+        if status not in EXECUTION_STATUSES:
+            raise ValueError("unknown execution status %r" % status)
+        identity, ctx, scenario, capability = self._identity(
+            task_id, run_id, scenario_id, capability_id)
+        cleaned, reason = self._clean_details(details)
+        if reason:
+            raise ValueError(reason)
+        if cleaned and ctx.get("span_name") and "stage_id" not in cleaned:
+            cleaned["stage_id"] = privacy.sanitize_code(ctx["span_name"])
+        scope = scope or ("outcomes" if event_type.startswith("delivery.") else "usage")
+        if scope not in SCOPES:
+            raise ValueError("unknown scope %r" % scope)
+        grant_ref = self.consent.grant_ref(scope)
+        if not grant_ref:
+            raise ValueError("scope %s has no local grant" % scope)
+        if error_code:
+            error_code = privacy.sanitize_code(error_code, fallback="error")
+            if not error_fingerprint:
+                error_fingerprint = privacy.fingerprint(
+                    error_code, (cleaned or {}).get("stage_id", ""), product_event or "")
+        if fallback_code:
+            fallback_code = privacy.sanitize_code(fallback_code, fallback="fallback")
+        collection = self.outbox.next_collection()
+        event = {
+            "schema": SCHEMA_CAPABILITY_USAGE,
+            "event_id": ids.new_event_id(),
+            "event_type": event_type,
+            "occurred_at": occurred_at or _utc(),
+            "observed_at": _utc(),
+            "product": {"name": self.product, "version": self.version},
+            "capability_id": capability or None,
+            "scenario_id": scenario or None,
+            "identity": identity,
+            "runtime": dict(self.runtime),
+            "execution": {
+                "status": status,
+                "duration_ms": int(duration_ms) if duration_ms is not None else None,
+                "retry_count": max(0, int(retry_count or 0)),
+                "fallback_code": fallback_code or None,
+                "error_code": error_code or None,
+                "error_fingerprint": error_fingerprint or None,
+                "product_status": (privacy.sanitize_code(product_status, fallback="").lower()
+                                   or None) if product_status else None,
+            },
+            "collection": {
+                "source_instance_id": collection["source_instance_id"],
+                "source_sequence": collection["source_sequence"],
+                "sequence_epoch": collection["sequence_epoch"],
+                "dropped_since_last_report": collection["dropped_since_last_report"],
+            },
+            "consent": {
+                "grant_ref": grant_ref,
+                "scope": scope,
+                "policy_version": self.consent.policy_version,
+            },
+        }
+        if product_event:
+            event["product_event"] = privacy.sanitize_code(
+                product_event, fallback="event").lower()
+        if cleaned:
+            event["details"] = cleaned
+        return event
+
+    # ----------------------------------------------------------------- record
+    def record(self, event_type: str, **kwargs) -> Dict[str, Any]:
+        """Record one event. Never raises into the caller's business path."""
+        if self._closed:
+            return {"recorded": False, "reason": "client_closed"}
+        try:
+            scope = kwargs.get("scope") or ("outcomes"
+                                            if event_type.startswith("delivery.")
+                                            else "usage")
+            if not self.consent.can_capture(scope):
+                return {"recorded": False, "reason": "scope_off", "scope": scope}
+            event = self._event(event_type, **kwargs)
+            from ovo_acceptance import model
+            errors = model.validate_document(event, "capability_usage_v2")
+            if errors:
+                self.outbox.record_privacy_rejection()
+                return {"recorded": False, "reason": "contract_invalid",
+                        "errors": errors[:5]}
+            issues = privacy.scan_document(event)
+            if issues:
+                self.outbox.record_privacy_rejection()
+                return {"recorded": False, "reason": "privacy_rejected",
+                        "issues": issues[:5]}
+            result = self.outbox.enqueue(
+                kind="usage", event_id=event["event_id"], scope=scope,
+                priority=PRIORITY.get(event_type, 30), occurred_at=event["occurred_at"],
+                payload=event)
+            if not result.get("accepted"):
+                return {"recorded": False, "reason": result.get("reason", "not_accepted"),
+                        "duplicate": result.get("duplicate", False)}
+            if self._auto_flush and result.get("evicted") == 0:
+                stats = self.outbox.stats()
+                if int(stats.get("pending_events", 0)) >= BATCH_MAX_EVENTS:
+                    self.flush(timeout=0.2)
+            return {"recorded": True, "event_id": event["event_id"]}
+        except Exception as error:  # fail-open: telemetry never breaks the task
+            return {"recorded": False, "reason": "telemetry_error",
+                    "detail": "%s: %s" % (type(error).__name__, str(error)[:120])}
+
+    # --------------------------------------------------------------- feedback
+    def feedback(self, category: str, rating: int, *, confirmation: str = "user_confirmed",
+                 comment: str = "", task_id=None, run_id=None, scenario_id=None,
+                 capability_id=None, error_code=None, error_fingerprint=None,
+                 stage=None, delivery_state=None) -> Dict[str, Any]:
+        if category not in FEEDBACK_CATEGORIES:
+            return {"recorded": False, "reason": "unknown_category"}
+        if confirmation not in CONFIRMATIONS:
+            return {"recorded": False, "reason": "unknown_confirmation"}
+        if not isinstance(rating, int) or isinstance(rating, bool) or not 1 <= rating <= 5:
+            return {"recorded": False, "reason": "invalid_rating"}
+        if len(comment or "") > MAX_COMMENT_CHARS:
+            return {"recorded": False, "reason": "comment_too_long"}
+        if not self.consent.can_capture("feedback"):
+            return {"recorded": False, "reason": "feedback_consent_required"}
+        grant_ref = self.consent.grant_ref("feedback")
+        if not grant_ref:
+            return {"recorded": False, "reason": "feedback_consent_required"}
+        try:
+            identity, _ctx, scenario, capability = self._identity(
+                task_id, run_id, scenario_id, capability_id)
+            event = {
+                "schema": SCHEMA_FEEDBACK_EVENT,
+                "event_id": ids.new_event_id(),
+                "occurred_at": _utc(),
+                "product": self.product,
+                "product_version": self.version,
+                "category": category,
+                "rating": rating,
+                "confirmation": confirmation,
+                "identity": {
+                    "installation_ref": identity["installation_ref"],
+                    "session_id": identity["session_id"],
+                    "invocation_id": identity["invocation_id"],
+                    "task_id": identity["task_id"],
+                    "run_id": identity["run_id"],
+                    "trace_id": identity["trace_id"],
+                },
+                "context": {
+                    "scenario_id": scenario or None,
+                    "capability_id": capability or None,
+                    "error_code": privacy.sanitize_code(error_code, fallback="") or None
+                    if error_code else None,
+                    "error_fingerprint": error_fingerprint
+                    or (privacy.fingerprint(error_code, stage or "") if error_code else None),
+                    "stage": privacy.sanitize_code(stage, fallback="") or None if stage else None,
+                    "delivery_state": privacy.sanitize_code(delivery_state, fallback="") or None
+                    if delivery_state else None,
+                },
+                "consent": {
+                    "grant_ref": grant_ref,
+                    "scope": "feedback",
+                    "policy_version": self.consent.policy_version,
+                },
+            }
+            if comment:
+                event["comment"] = comment
+            from ovo_acceptance import model
+            errors = model.validate_document(event, "feedback_event")
+            if errors:
+                return {"recorded": False, "reason": "contract_invalid", "errors": errors[:5]}
+            issues = privacy.scan_document(event, allow_user_content=True)
+            if issues:
+                self.outbox.record_privacy_rejection()
+                return {"recorded": False, "reason": "privacy_rejected", "issues": issues[:5]}
+            result = self.outbox.enqueue(
+                kind="feedback", event_id=event["event_id"], scope="feedback",
+                priority=100, occurred_at=event["occurred_at"], payload=event)
+            if not result.get("accepted"):
+                return {"recorded": False, "reason": result.get("reason", "not_accepted")}
+            if self.consent.can_upload("feedback"):
+                self.flush(timeout=0.5)
+            return {"recorded": True, "event_id": event["event_id"]}
+        except Exception as error:
+            return {"recorded": False, "reason": "telemetry_error",
+                    "detail": "%s: %s" % (type(error).__name__, str(error)[:120])}
+
+    # -------------------------------------------------------------- diagnostic
+    @staticmethod
+    def _clean_checks(checks: Optional[List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
+        cleaned: List[Dict[str, Any]] = []
+        for item in checks or []:
+            if not isinstance(item, dict):
+                continue
+            name = privacy.sanitize_code(item.get("name"), fallback="check").lower()
+            status = str(item.get("status") or "unchecked")
+            if status not in ("pass", "fail", "unchecked", "indeterminate"):
+                status = "unchecked"
+            detail = item.get("detail_code")
+            cleaned.append({
+                "name": name or "check",
+                "status": status,
+                "detail_code": privacy.sanitize_code(detail, fallback="") or None
+                if detail else None,
+            })
+        return cleaned or [{"name": "outbox_open", "status": "pass", "detail_code": None}]
+
+    def diagnostic_bundle(self, *, task_id=None, run_id=None, scenario_id=None,
+                          capability_id=None, status="unknown", failed_stage=None,
+                          duration_ms=None, retry_count=0,
+                          checks: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+        identity, _ctx, scenario, capability = self._identity(
+            task_id, run_id, scenario_id, capability_id)
+        grant = self.consent.grant_ref("diagnostics") or (
+            "consent_preview_" + ids.new_event_id().replace("-", "")[:16])
+        bundle = {
+            "schema": SCHEMA_DIAGNOSTIC_BUNDLE,
+            "bundle_id": ids.new_diagnostic_id(),
+            "created_at": _utc(),
+            "product": self.product,
+            "product_version": self.version,
+            "scenario_id": scenario or None,
+            "capability_id": capability or None,
+            "task_id": identity["task_id"],
+            "run_id": identity["run_id"],
+            "installation_ref": identity["installation_ref"],
+            "execution": {
+                "status": status if status in EXECUTION_STATUSES else "unknown",
+                "failed_stage": privacy.sanitize_code(failed_stage, fallback="") or None
+                if failed_stage else None,
+                "duration_ms": int(duration_ms) if duration_ms is not None else None,
+                "retry_count": max(0, int(retry_count or 0)),
+            },
+            "environment": {
+                "os": self.runtime["os"],
+                "architecture": self.runtime["architecture"],
+                "python_version": "%d.%d.%d" % sys.version_info[:3],
+                "runtime_version": self.version,
+                "host": self.runtime["host"],
+                "host_identity_strength": self.runtime["host_identity_strength"],
+            },
+            "privacy": {
+                "prompt": "excluded",
+                "tool_arguments": "excluded",
+                "credentials": "excluded",
+                "file_paths": "excluded",
+                "raw_content": "excluded",
+            },
+            "checks": self._clean_checks(checks),
+            "consent": {
+                "grant_ref": grant,
+                "scope": "diagnostics",
+                "policy_version": self.consent.policy_version,
+            },
+        }
+        return bundle
+
+    def submit_diagnostic(self, bundle: Dict[str, Any], *, confirm: bool = False) -> Dict[str, Any]:
+        if not confirm:
+            return {"uploaded": False, "reason": "confirmation_required", "bundle": bundle}
+        if not self.consent.can_upload("diagnostics"):
+            return {"uploaded": False, "reason": "diagnostics_consent_required", "bundle": bundle}
+        try:
+            bundle = dict(bundle)
+            bundle["consent"] = {
+                "grant_ref": self.consent.grant_ref("diagnostics"),
+                "scope": "diagnostics",
+                "policy_version": self.consent.policy_version,
+            }
+            from ovo_acceptance import model
+            errors = model.validate_document(bundle, "diagnostic_bundle")
+            if errors:
+                return {"uploaded": False, "reason": "contract_invalid", "errors": errors[:5]}
+            result = self.outbox.enqueue(
+                kind="diagnostic", event_id=bundle["bundle_id"], scope="diagnostics",
+                priority=100, occurred_at=bundle["created_at"], payload=bundle)
+            if not result.get("accepted"):
+                return {"uploaded": False, "reason": result.get("reason", "not_accepted")}
+            return self.flush(timeout=0.5)
+        except Exception as error:
+            return {"uploaded": False, "reason": "telemetry_error",
+                    "detail": "%s: %s" % (type(error).__name__, str(error)[:120])}
+
+    # ------------------------------------------------------------------ flush
+    def _batch(self, scope: str, rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+        events = [row["payload"] for row in rows]
+        return {
+            "schema": SCHEMA_TELEMETRY_BATCH,
+            "batch_id": ids.new_batch_id(),
+            "product": self.product,
+            "product_version": self.version,
+            "source_instance_id": self.outbox.source_instance_id,
+            "sequence_epoch": self.outbox.sequence_epoch(),
+            "consent": {
+                "grant_ref": self.consent.grant_ref(scope),
+                "scopes": [scope],
+                "policy_version": self.consent.policy_version,
+            },
+            "events": events,
+            "sent_at": _utc(),
+            "client": {"sdk_version": SDK_VERSION,
+                       "python": "%d.%d.%d" % sys.version_info[:3]},
+        }
+
+    def _upload_rows(self, kind: str, scope: str, rows: List[Dict[str, Any]],
+                     timeout: float) -> Dict[str, Any]:
+        from ovo_acceptance import model
+        ids_to_ack: List[str] = []
+        ids_to_drop: List[str] = []
+        errors: List[Dict[str, Any]] = []
+        if kind == "usage":
+            batch = self._batch(scope, rows)
+            errors_found = model.validate_document(batch, "telemetry_batch")
+            if errors_found:
+                self.outbox.delete_ids(kind, [row["event_id"] for row in rows])
+                self.outbox.record_privacy_rejection(len(rows))
+                return {"acked": 0, "dropped": len(rows), "errors": errors_found[:3]}
+            status, body = self.transport.post("/v1/telemetry/batches", batch)
+            if status in (200, 202):
+                accepted = [str(value) for value in body.get("accepted") or []]
+                duplicates = [str(value) for value in body.get("duplicates") or []]
+                rejected = body.get("rejected") or []
+                if not accepted and not duplicates and not rejected:
+                    self.outbox.release(kind, [row["event_id"] for row in rows],
+                                        "ack_missing")
+                    return {"acked": 0, "dropped": 0,
+                            "errors": [{"code": "ACK_MISSING"}]}
+                ids_to_ack = accepted + duplicates
+                for item in rejected:
+                    if isinstance(item, dict) and item.get("event_id"):
+                        ids_to_drop.append(str(item["event_id"]))
+                        errors.append({"code": str(item.get("code") or "REJECTED")})
+                remaining = {row["event_id"] for row in rows} - set(ids_to_ack) - set(ids_to_drop)
+                if remaining:
+                    self.outbox.release(kind, sorted(remaining), "not_in_ack")
+            else:
+                self.outbox.release(kind, [row["event_id"] for row in rows],
+                                    str(body.get("error") or status))
+                return {"acked": 0, "dropped": 0,
+                        "errors": [{"code": "HTTP_%s" % status}]}
+        else:
+            path = "/v1/feedback" if kind == "feedback" else "/v1/diagnostics"
+            for row in rows:
+                status, body = self.transport.post(path, row["payload"])
+                if status in (200, 202) and (body.get("accepted") or body.get("duplicate")
+                                             or body.get("status") in ("accepted", "duplicate")):
+                    ids_to_ack.append(row["event_id"])
+                elif status in (200, 202):
+                    self.outbox.release(kind, [row["event_id"]], "ack_missing")
+                    errors.append({"code": "ACK_MISSING"})
+                else:
+                    self.outbox.release(kind, [row["event_id"]],
+                                        str(body.get("error") or status))
+                    errors.append({"code": "HTTP_%s" % status})
+        if ids_to_ack:
+            self.outbox.mark_acked(kind, ids_to_ack)
+        if ids_to_drop:
+            self.outbox.delete_ids(kind, ids_to_drop)
+        return {"acked": len(ids_to_ack), "dropped": len(ids_to_drop), "errors": errors}
+
+    def flush(self, timeout: Optional[float] = None) -> Dict[str, Any]:
+        if self._closed:
+            return {"uploaded": 0, "reason": "client_closed"}
+        if not self.consent.remote_enabled or not getattr(self.transport, "endpoint", ""):
+            return {"uploaded": 0, "reason": "remote_disabled"}
+        old_timeout = getattr(self.transport, "timeout", None)
+        if timeout is not None and old_timeout is not None:
+            try:
+                self.transport.timeout = min(float(old_timeout), max(0.05, float(timeout)))
+            except (TypeError, ValueError):
+                pass
+        uploaded = acked = dropped = 0
+        errors: List[Dict[str, Any]] = []
+        try:
+            for kind, scope in (("usage", "usage"), ("usage", "outcomes"),
+                                ("feedback", "feedback"), ("diagnostic", "diagnostics")):
+                if not self.consent.can_upload(scope):
+                    continue
+                grant = self.consent.grant_ref(scope)
+                rows = self.outbox.pending(kind, limit=BATCH_MAX_EVENTS,
+                                           max_bytes=BATCH_MAX_BYTES, scope=scope)
+                if not rows:
+                    continue
+                stale = [row for row in rows
+                         if (row["payload"].get("consent") or {}).get("grant_ref") != grant]
+                current = [row for row in rows if row not in stale]
+                if stale:
+                    self.outbox.delete_ids(kind, [row["event_id"] for row in stale])
+                if not current:
+                    continue
+                result = self._upload_rows(kind, scope, current, timeout or 1.0)
+                acked += int(result.get("acked", 0))
+                dropped += int(result.get("dropped", 0))
+                errors.extend(result.get("errors", []))
+                if result.get("acked"):
+                    uploaded += 1
+            self.consent.record_upload("; ".join(item.get("code", "") for item in errors[:3]))
+        finally:
+            if timeout is not None and old_timeout is not None:
+                try:
+                    self.transport.timeout = old_timeout
+                except (TypeError, ValueError):
+                    pass
+            self._last_flush = time.time()
+        return {"uploaded": uploaded, "acked": acked, "dropped": dropped,
+                "errors": errors[:5], "reason": "" if acked else "nothing_acked"}
+
+    # ------------------------------------------------------------------ state
+    def status(self) -> Dict[str, Any]:
+        stats = self.outbox.stats()
+        return {
+            "schema": "ovo.telemetry-status/1",
+            "product": self.product,
+            "product_version": self.version,
+            "sdk_version": SDK_VERSION,
+            "installation_ref": self.consent.installation_ref(),
+            "consent": self.consent.document(),
+            "outbox": stats,
+            "upload_scopes": self.consent.upload_scopes(),
+            "capture_scopes": self.consent.capture_scopes(),
+            "endpoint": getattr(self.transport, "endpoint", ""),
+            "remote_enabled": self.consent.remote_enabled,
+            "boundary": "本地记录不是业务结果；只有服务器 ACK 才清空队列，未回传不等于已送达。",
+        }
+
+    def inspect(self, limit: int = 100, include_acked: bool = False) -> List[Dict[str, Any]]:
+        return self.outbox.inspect(limit=limit, include_acked=include_acked)
+
+    def purge(self) -> int:
+        return self.outbox.purge(everything=True)
+
+    def shutdown(self, flush_timeout: Optional[float] = 0.5) -> Dict[str, Any]:
+        if self._closed:
+            return {"uploaded": 0, "reason": "client_closed"}
+        result: Dict[str, Any] = {"uploaded": 0, "reason": "remote_disabled"}
+        try:
+            if flush_timeout is not None:
+                result = self.flush(timeout=flush_timeout)
+        finally:
+            self._closed = True
+        return result
+
+
+def get_client(product: str, version: str, **kwargs) -> TelemetryClient:
+    home = str(kwargs.get("home") or os.environ.get("OVO_TELEMETRY_HOME") or DEFAULT_HOME)
+    key = (product, home, kwargs.get("entrypoint", "sdk"))
+    with _CLIENTS_LOCK:
+        client = _CLIENTS.get(key)
+        if client is None or client._closed:
+            client = TelemetryClient(product, version, **kwargs)
+            _CLIENTS[key] = client
+        return client
+
+
+def reset_client() -> None:
+    with _CLIENTS_LOCK:
+        _CLIENTS.clear()

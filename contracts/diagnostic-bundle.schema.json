@@ -1,0 +1,106 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ovo.diagnostic-bundle/1",
+  "title": "OVO diagnostic bundle",
+  "description": "A locally generated diagnostic summary that a user reviews before upload. It never contains prompts, tool arguments, credentials, file paths or raw content; those exclusions are declared as fixed facts. Checks use pass/fail/unchecked/indeterminate exactly like the acceptance layer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "bundle_id",
+    "created_at",
+    "product",
+    "product_version",
+    "scenario_id",
+    "capability_id",
+    "task_id",
+    "run_id",
+    "installation_ref",
+    "execution",
+    "environment",
+    "privacy",
+    "checks",
+    "consent"
+  ],
+  "properties": {
+    "schema": {"const": "ovo.diagnostic-bundle/1"},
+    "bundle_id": {
+      "type": "string",
+      "pattern": "^diag_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "created_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "product": {"type": "string", "enum": ["askovo", "growovo", "verovo", "folovo", "vidovo"]},
+    "product_version": {"type": "string", "minLength": 1},
+    "scenario_id": {"type": ["string", "null"], "pattern": "^([AGVFD]-S[0-9]{2}|LAB-S[0-9]{2})$"},
+    "capability_id": {"type": ["string", "null"], "pattern": "^[A-Z][A-Z0-9-]{1,32}$"},
+    "task_id": {"type": ["string", "null"], "pattern": "^[0-9A-Za-z._:-]{1,96}$"},
+    "run_id": {"type": ["string", "null"], "pattern": "^[0-9A-Za-z._:-]{1,96}$"},
+    "installation_ref": {"type": "string", "pattern": "^ir_[0-9a-f]{16,64}$"},
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "failed_stage", "duration_ms", "retry_count"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["ok", "completed", "failed", "blocked", "fallback", "indeterminate", "pending", "cancelled", "unknown"]
+        },
+        "failed_stage": {"type": ["string", "null"], "pattern": "^[A-Za-z][A-Za-z0-9._-]{0,63}$"},
+        "duration_ms": {"type": ["integer", "null"], "minimum": 0},
+        "retry_count": {"type": "integer", "minimum": 0}
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["os", "architecture", "python_version", "runtime_version", "host", "host_identity_strength"],
+      "properties": {
+        "os": {"type": "string", "minLength": 1},
+        "architecture": {"type": "string", "minLength": 1},
+        "python_version": {"type": "string", "minLength": 1},
+        "runtime_version": {"type": "string", "minLength": 1},
+        "host": {"type": "string", "minLength": 1},
+        "host_identity_strength": {"type": "string", "enum": ["declared", "authenticated", "unknown"]}
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["prompt", "tool_arguments", "credentials", "file_paths", "raw_content"],
+      "properties": {
+        "prompt": {"const": "excluded"},
+        "tool_arguments": {"const": "excluded"},
+        "credentials": {"const": "excluded"},
+        "file_paths": {"const": "excluded"},
+        "raw_content": {"const": "excluded"}
+      }
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "status", "detail_code"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,63}$"},
+          "status": {"type": "string", "enum": ["pass", "fail", "unchecked", "indeterminate"]},
+          "detail_code": {"type": ["string", "null"], "pattern": "^[A-Za-z][A-Za-z0-9._-]{0,63}$"}
+        }
+      }
+    },
+    "consent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grant_ref", "scope", "policy_version"],
+      "properties": {
+        "grant_ref": {"type": "string", "pattern": "^consent_[0-9A-Za-z._-]{4,64}$"},
+        "scope": {"const": "diagnostics"},
+        "policy_version": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

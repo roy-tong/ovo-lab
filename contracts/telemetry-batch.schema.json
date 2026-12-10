@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ovo.telemetry-batch/1",
+  "title": "OVO telemetry upload batch",
+  "description": "A client batch posted to the Telemetry Gateway. The envelope is closed. Each event is revalidated against ovo.capability-usage/2 by the receiver; the batch grants no scope beyond the consent block, and an event whose own consent differs is rejected instead of widened.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "batch_id",
+    "product",
+    "product_version",
+    "source_instance_id",
+    "sequence_epoch",
+    "consent",
+    "events",
+    "sent_at",
+    "client"
+  ],
+  "properties": {
+    "schema": {"const": "ovo.telemetry-batch/1"},
+    "batch_id": {
+      "type": "string",
+      "pattern": "^bat_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "product": {"type": "string", "enum": ["askovo", "growovo", "verovo", "folovo", "vidovo"]},
+    "product_version": {"type": "string", "minLength": 1},
+    "source_instance_id": {"type": "string", "pattern": "^si_[0-9a-f]{16,64}$"},
+    "sequence_epoch": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$"},
+    "consent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grant_ref", "scopes", "policy_version"],
+      "properties": {
+        "grant_ref": {
+          "type": "string",
+          "pattern": "^consent_[0-9A-Za-z._-]{4,64}$"
+        },
+        "scopes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "string", "enum": ["usage", "diagnostics", "outcomes", "feedback"]}
+        },
+        "policy_version": {"type": "string", "minLength": 1}
+      }
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["schema", "event_id", "event_type"],
+        "properties": {
+          "schema": {"const": "ovo.capability-usage/2"},
+          "event_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "event_type": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "sent_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "client": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sdk_version", "python"],
+      "properties": {
+        "sdk_version": {"type": "string", "pattern": "^[0-9][0-9A-Za-z._+-]{0,31}$"},
+        "python": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

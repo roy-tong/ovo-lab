@@ -146,6 +146,28 @@ python3 -m ovo_acceptance validate examples/valid-task-result.json
 
 校验器要求 `needs_decision` 与 `user_decision_required` 一致，`completed` 不得保留阻断缺项，`partial_result` 必须有实际成果或证据，`unable_to_complete` 必须给出恢复动作。投影本身不证明后台执行、外部交付或业务验收；Askovo `decide status`、Growovo `grow status --explain` 和 Verovo `economics` 分别复用各自事实源生成该块。
 
+## 任务账本（Task Ledger）
+
+`ovo_acceptance/task_ledger.py` 在现有合同和结果投影之间补一个可持久化的任务账本：`task / run / checkpoint / event`、人工门、验收和结算。它不执行任务，也不替代产品自己的状态机；产品状态仍是正本，账本只记录家族复核需要的身份、尝试、断点、事件和事实。
+
+- `ovo.task-state/1`：一个 task 的状态文件，包含 run 尝试、checkpoint、验收和结算。
+- `ovo.task-event/1`：追加写事件账本，每行带 `seq`、`prev_hash`、`hash`，篡改可被 `verify` 发现。
+- 幂等：`workspace + goal + idempotency_key` 重复创建返回同一 task；run 幂等键重复调用返回同一 run。
+- 恢复：`checkpoint` 记录断点；`run-finish interrupted` 后 `resume` 从最后一个断点继续；`retry` 创建新的 run，旧 run 保留。
+- 边界：`delivered` 不自动等于验收或业务成功；`accept` 和 `settle` 是独立事实。
+
+```bash
+python3 -m ovo_acceptance task --root /tmp/ovo-ledger create \
+  --contract examples/valid-task-contract.json --workspace demo --idempotency-key demo-1
+python3 -m ovo_acceptance task --root /tmp/ovo-ledger status <task_id>
+python3 -m ovo_acceptance task --root /tmp/ovo-ledger run-start <task_id>
+python3 -m ovo_acceptance task --root /tmp/ovo-ledger checkpoint <run_id> --step collect --data '{"cursor":3}'
+python3 -m ovo_acceptance task --root /tmp/ovo-ledger result <task_id>
+python3 -m ovo_acceptance task --root /tmp/ovo-ledger verify <task_id>
+```
+
+账本默认目录是 `~/.ovo/task-ledger`，可用 `--root` 或 `OVO_TASK_LEDGER_HOME` 覆盖。它目前是本地单写者参考实现；多 worker、分布式事件总线和能力排序要等真实负载与真实交付数据，不在这一层提前引入。
+
 ## 统一 Experiment Contract
 
 `contracts/experiment-contract.schema.json` 为 Askovo 需求验证、Growovo 增长实验和 Verovo 工具价值实验提供同一份可携带合同。它固定假设与证伪条件、处理/对照组、主指标、可比性、时间窗、停止条件、授权、观察、结果和业务决定：

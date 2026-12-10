@@ -67,6 +67,11 @@ def _parse(path: Path) -> ast.Module:
     return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
 
+def _is_delegated(path: Path) -> bool:
+    """T2-3: products may delegate to the canonical ovo-lab module."""
+    return "ovo_acceptance.proof_export" in path.read_text(encoding="utf-8")
+
+
 def _string_elements(node: ast.AST):
     """`frozenset({...})` / `{...}` / `(...)` / `[...]` 里的字符串字面量。"""
     if isinstance(node, ast.Call) and node.args:
@@ -152,6 +157,8 @@ class SchemaConstantsTest(unittest.TestCase):
         if not self.products:
             self.skipTest("ovo-lab 单独使用，兄弟产品目录不在")
         for name, base, relative, _aggregates in self.products:
+            if _is_delegated(base / relative):
+                continue
             declared = _module_constants(_parse(base / relative))
             for constant, expected in SCHEMA_CONSTANTS.items():
                 self.assertEqual(expected, declared.get(constant),
@@ -177,6 +184,8 @@ class SchemaConstantsTest(unittest.TestCase):
         self.assertEqual(("PASS", "FAIL", "UNCHECKED", "INDETERMINATE", "EXPIRED"),
                          tuple(proof.STATUSES))
         for name, base, relative, aggregates in self.products:
+            if _is_delegated(base / relative):
+                continue
             declared = _module_constants(_parse(base / relative))
             if not aggregates:
                 self.assertNotIn("PROOF_STATUSES", declared,
@@ -198,6 +207,8 @@ class AggregateStatusTest(unittest.TestCase):
         if not self.products:
             self.skipTest("ovo-lab 单独使用，兄弟产品目录不在")
         for name, base, relative, _aggregates in self.products:
+            if _is_delegated(base / relative):
+                continue
             values = _status_returns(_parse(base / relative))
             self.assertIsNotNone(values, "%s 里找不到 `_status()`，形状变了？" % name)
             self.assertTrue(values, "%s 的 `_status()` 没有提取到任何返回态，形状变了？" % name)

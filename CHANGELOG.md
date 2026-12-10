@@ -18,6 +18,17 @@
 
 - The full ovo-lab suite passes (652 tests, 2 skipped). `ovo_eval validate` and the 166-case self-check pass. No business acceptance is claimed by this release.
 
+## Unreleased
+
+### Added
+
+- **Family task ledger.** `ovo.task-state/1` records one task identity, its run attempts, checkpoints, human gates, acceptance and settlement. `ovo.task-event/1` is an append-only SHA-256 hash chain. `ovo-lab task` provides idempotent create, run start/finish, checkpoint/resume, retry, human request/resolve, acceptance, settlement, result projection and verification.
+- The ledger does not execute tasks and does not replace any product state machine. `delivered` is not business success; acceptance and settlement are separate facts.
+
+### Verification
+
+- 19 task-ledger tests pass; the full ovo-lab suite passes (652 tests, 2 skipped). No product runtime is modified.
+
 ## 0.14.0 — 2026-12-08
 
 ### Added

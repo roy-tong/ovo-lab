@@ -47,5 +47,6 @@ setup(
     cmdclass={"build_py": BuildPy},
     entry_points={"console_scripts": ["ovo-lab=ovo_acceptance.cli:main",
                                        "ovo-content=ovo_content.cli:main",
-                                       "ovo-eval=ovo_eval.cli:main"]},
+                                       "ovo-eval=ovo_eval.cli:main",
+                                       "ovo-telemetry=ovo_telemetry.cli:main"]},
 )
