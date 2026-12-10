@@ -58,6 +58,80 @@ def _iter_prod_files():
                 yield repo, path
 
 
+#: T4-2 / T4-3 ratchet. These files predate the split and may only shrink.
+#: A new file above ``NEW_FILE_LIMIT`` fails; an existing file above its
+#: baseline fails. When a file is split, lower or remove its entry here.
+NEW_FILE_LIMIT = 800
+OVERSIZED_BASELINE = {
+    'Askovo/skills/askovo/scripts/askovo.py': 7816,
+    'Askovo/skills/askovo/scripts/askovo_mcp.py': 1982,
+    'Askovo/skills/askovo/scripts/capture_plan.py': 1131,
+    'Askovo/skills/askovo/scripts/capture_review.py': 805,
+    'Askovo/skills/askovo/scripts/connectors/cdp_strategy.py': 819,
+    'Askovo/skills/askovo/scripts/decide.py': 1489,
+    'Askovo/skills/askovo/scripts/decision_brief.py': 1173,
+    'Askovo/skills/askovo/scripts/decision_followup.py': 1333,
+    'Askovo/skills/askovo/scripts/decision_review.py': 1413,
+    'Askovo/skills/askovo/scripts/evidence_page.py': 1108,
+    'Askovo/skills/askovo/scripts/issue_structuring.py': 1739,
+    'Askovo/skills/askovo/scripts/method_acceptance.py': 1052,
+    'Askovo/skills/askovo/scripts/research_delta.py': 967,
+    'Askovo/skills/askovo/scripts/research_loop.py': 2413,
+    'Askovo/skills/askovo/scripts/role_catalog.py': 1984,
+    'Askovo/skills/askovo/scripts/semantic_candidates.py': 2374,
+    'Askovo/skills/askovo/scripts/sure_engine.py': 13137,
+    'Askovo/skills/askovo/scripts/web_surface.py': 1343,
+    'Askovo/skills/askovo/scripts/write_integrity.py': 879,
+    'Folovo/folovo/cli.py': 1392,
+    'Folovo/folovo/delivery.py': 1301,
+    'Folovo/folovo/generate.py': 882,
+    'Folovo/folovo/slide_plan.py': 1014,
+    'Folovo/folovo/sources.py': 824,
+    'Growovo/代码仓库/Growovo/core/agent_bridge.py': 1095,
+    'Growovo/代码仓库/Growovo/core/bridge/x_engine.py': 963,
+    'Growovo/代码仓库/Growovo/core/content_ops.py': 1099,
+    'Growovo/代码仓库/Growovo/core/controlled_learning.py': 1432,
+    'Growovo/代码仓库/Growovo/core/cycle_scheduler.py': 902,
+    'Growovo/代码仓库/Growovo/core/engagement_cycle.py': 2283,
+    'Growovo/代码仓库/Growovo/core/experience.py': 877,
+    'Growovo/代码仓库/Growovo/core/goal_exit.py': 1125,
+    'Growovo/代码仓库/Growovo/core/goals.py': 1228,
+    'Growovo/代码仓库/Growovo/core/grow_runbook.py': 1971,
+    'Growovo/代码仓库/Growovo/core/grow_v2.py': 2699,
+    'Growovo/代码仓库/Growovo/core/gtm_design.py': 1241,
+    'Growovo/代码仓库/Growovo/core/gui_server.py': 1799,
+    'Growovo/代码仓库/Growovo/core/outcome_layers.py': 1496,
+    'Growovo/代码仓库/Growovo/core/platform_strategy.py': 966,
+    'Growovo/代码仓库/Growovo/core/platforms.py': 1494,
+    'Growovo/代码仓库/Growovo/core/reply_case.py': 1316,
+    'Growovo/代码仓库/Growovo/core/run_detail.py': 2273,
+    'Growovo/代码仓库/Growovo/core/signal_envelope.py': 1035,
+    'Growovo/代码仓库/Growovo/core/tactics.py': 2253,
+    'Verovo/代码仓库/buyer-ledger/buyer_ledger/allocation_policy.py': 815,
+    'Verovo/代码仓库/buyer-ledger/buyer_ledger/bill_candidate.py': 1739,
+    'Verovo/代码仓库/buyer-ledger/buyer_ledger/cli.py': 1709,
+    'Verovo/代码仓库/buyer-ledger/buyer_ledger/close.py': 1354,
+    'Verovo/代码仓库/buyer-ledger/buyer_ledger/close_bundle.py': 1724,
+    'Verovo/代码仓库/buyer-ledger/buyer_ledger/close_report.py': 2205,
+    'Verovo/代码仓库/buyer-ledger/buyer_ledger/close_revision.py': 1966,
+    'Verovo/代码仓库/healthcheck/verovo_healthcheck/checks.py': 961,
+    'Verovo/代码仓库/healthcheck/verovo_healthcheck/cli.py': 3221,
+    'Verovo/代码仓库/healthcheck/verovo_healthcheck/console.py': 1084,
+    'Verovo/代码仓库/healthcheck/verovo_healthcheck/settle.py': 857,
+    'Verovo/代码仓库/healthcheck/verovo_healthcheck/task_economics.py': 1072,
+    'Vidovo/360-agent/src/agent360/web_app.py': 1058,
+    'ovo-lab/ovo_acceptance/casebook.py': 1096,
+    'ovo-lab/ovo_acceptance/model.py': 1518,
+    'ovo-lab/ovo_acceptance/task_ledger.py': 1403,
+    'ovo-lab/ovo_content/deck.py': 1256,
+    'ovo-lab/ovo_eval/blind_review.py': 1015,
+    'ovo-lab/ovo_eval/cli.py': 869,
+    'ovo-lab/ovo_eval/registry.py': 842,
+}
+#: Growovo ``core/`` is still one flat directory; the ratchet only prevents growth.
+GROWOVO_CORE_ROOT_BASELINE = 234
+
+
 class ArchitectureGuardsTest(unittest.TestCase):
     def setUp(self):
         present = [repo for repo, dirs in PRODUCT_SOURCE_DIRS.items()
@@ -88,6 +162,29 @@ class ArchitectureGuardsTest(unittest.TestCase):
             if len(repos) >= 2:
                 duplicates.append(f"{digest}: {rows}")
         self.assertEqual([], duplicates, "发现跨仓整文件复制粘贴（请下沉到 ovo-lab）：\n" + "\n".join(duplicates))
+
+    def test_file_size_ratchet_never_grows(self):
+        """T4-2/T4-3: existing oversized files only shrink; new files stay under 800 lines."""
+        rows = {}
+        for _repo, path in _iter_prod_files():
+            rel = str(path.relative_to(FAMILY))
+            rows[rel] = len(path.read_text(encoding="utf-8", errors="ignore").splitlines())
+        grown = []
+        new_oversized = []
+        for rel, lines in rows.items():
+            if rel in OVERSIZED_BASELINE:
+                if lines > OVERSIZED_BASELINE[rel]:
+                    grown.append(f"{rel}: {lines} > {OVERSIZED_BASELINE[rel]}")
+            elif lines > NEW_FILE_LIMIT:
+                new_oversized.append(f"{rel}: {lines}")
+        self.assertEqual([], grown, "既有巨石文件变大了（只许减不许增）：\n" + "\n".join(grown))
+        self.assertEqual([], new_oversized,
+                         "新增文件超过 %d 行，请拆分或登记理由：\n%s"
+                         % (NEW_FILE_LIMIT, "\n".join(new_oversized)))
+        core = FAMILY / "Growovo" / "代码仓库" / "Growovo" / "core"
+        if core.is_dir():
+            self.assertLessEqual(len(list(core.glob("*.py"))), GROWOVO_CORE_ROOT_BASELINE,
+                                 "Growovo core/ 根目录文件数只能下降")
 
     def test_no_direct_cross_product_imports(self):
         violations = []

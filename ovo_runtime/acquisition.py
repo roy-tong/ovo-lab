@@ -97,12 +97,13 @@ def fetch_webpage(url: str, *, access_basis: str, source: str = "web",
 
 
 def fetch_hn_search(query: str, *, access_basis: str = "hn_algolia_public_api",
-                    limit: int = 20,
+                    limit: int = 20, sort_by_date: bool = False,
                     opener: Callable[..., Any] = urllib.request.urlopen,
                     limiter: Optional[HostRateLimiter] = None) -> List[Dict[str, Any]]:
     """Query Hacker News Algolia public API and emit normalized acquisition records."""
     encoded = urllib.parse.urlencode({"query": query, "tags": "story", "hitsPerPage": max(1, min(int(limit), 100))})
-    endpoint = f"https://hn.algolia.com/api/v1/search?{encoded}"
+    route = "search_by_date" if sort_by_date else "search"
+    endpoint = f"https://hn.algolia.com/api/v1/{route}?{encoded}"
     fetched = _http_get(endpoint, opener=opener, limiter=limiter)
     data = json.loads(fetched["text"])
     records: List[Dict[str, Any]] = []
