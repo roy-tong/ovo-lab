@@ -134,7 +134,7 @@ class TelemetryClient:
 
     # ---------------------------------------------------------------- context
     def _identity(self, task_id=None, run_id=None, scenario_id=None,
-                  capability_id=None) -> Dict[str, Any]:
+                  capability_id=None, attempt_id=None) -> Dict[str, Any]:
         ctx = _CONTEXT.get() or {}
         trace_id = str(ctx.get("trace_id") or self._root_trace_id)
         span_id = str(ctx.get("span_id") or self._root_span_id)
@@ -148,6 +148,7 @@ class TelemetryClient:
             "trace_id": trace_id,
             "span_id": span_id,
             "parent_span_id": parent,
+            "attempt_id": attempt_id if attempt_id is not None else ctx.get("attempt_id"),
         }, ctx, scenario_id if scenario_id is not None else ctx.get("scenario_id"), \
             capability_id if capability_id is not None else ctx.get("capability_id")
 
@@ -173,6 +174,23 @@ class TelemetryClient:
         token = _CONTEXT.set(identity)
         try:
             yield identity["task_id"]
+        finally:
+            _CONTEXT.reset(token)
+
+    @contextmanager
+    def attempt(self, attempt_id: Optional[str] = None):
+        """Bind one explicit Attempt identity for start/end/retry events."""
+        ctx = _CONTEXT.get() or {}
+        current_span = str(ctx.get("span_id") or self._root_span_id)
+        identity = dict(ctx)
+        identity.update({
+            "attempt_id": attempt_id or ("att_" + ids.new_event_id().replace("-", "")[:24]),
+            "span_id": ids.new_span_id(),
+            "parent_span_id": current_span,
+        })
+        token = _CONTEXT.set(identity)
+        try:
+            yield identity["attempt_id"]
         finally:
             _CONTEXT.reset(token)
 
@@ -245,13 +263,13 @@ class TelemetryClient:
                status="ok", duration_ms=None, retry_count=0, fallback_code=None,
                error_code=None, error_fingerprint=None, product_status=None,
                product_event=None, details=None, scope=None, occurred_at=None,
-               task_id=None, run_id=None) -> Dict[str, Any]:
+               task_id=None, run_id=None, attempt_id=None) -> Dict[str, Any]:
         if event_type not in EVENT_TYPES:
             raise ValueError("unknown event_type %r" % event_type)
         if status not in EXECUTION_STATUSES:
             raise ValueError("unknown execution status %r" % status)
         identity, ctx, scenario, capability = self._identity(
-            task_id, run_id, scenario_id, capability_id)
+            task_id, run_id, scenario_id, capability_id, attempt_id)
         scenario = scenario or self.env.get("OVO_SCENARIO_ID")
         capability = capability or self.env.get("OVO_CAPABILITY_ID")
         cleaned, reason = self._clean_details(details)
@@ -272,7 +290,14 @@ class TelemetryClient:
                     error_code, (cleaned or {}).get("stage_id", ""), product_event or "")
         if fallback_code:
             fallback_code = privacy.sanitize_code(fallback_code, fallback="fallback")
-        collection = self.outbox.next_collection(self.product, scope)
+        collection = {
+            "source_instance_id": "si_" + "0" * 32,
+            "source_sequence": 1,
+            "sequence_epoch": ids.sequence_epoch(),
+            "dropped_since_last_report": 0,
+            "drop_watermark": 0,
+            "drop_report_id": "dr_" + "0" * 24,
+        }
         event = {
             "schema": SCHEMA_CAPABILITY_USAGE,
             "event_id": ids.new_event_id(),
@@ -299,6 +324,8 @@ class TelemetryClient:
                 "source_sequence": collection["source_sequence"],
                 "sequence_epoch": collection["sequence_epoch"],
                 "dropped_since_last_report": collection["dropped_since_last_report"],
+                "drop_watermark": collection["drop_watermark"],
+                "drop_report_id": collection["drop_report_id"],
             },
             "consent": {
                 "grant_ref": grant_ref,
@@ -336,11 +363,10 @@ class TelemetryClient:
                 self.outbox.record_privacy_rejection()
                 return {"recorded": False, "reason": "privacy_rejected",
                         "issues": issues[:5]}
-            result = self.outbox.enqueue(
-                product=self.product, product_version=self.version, kind="usage",
-                event_id=event["event_id"], scope=scope,
-                priority=PRIORITY.get(event_type, 30), occurred_at=event["occurred_at"],
-                payload=event, consent_revision=self.consent.revision(scope))
+            result = self.outbox.enqueue_event(
+                event, product=self.product, product_version=self.version,
+                kind="usage", scope=scope,
+                priority=PRIORITY.get(event_type, 30))
             if not result.get("accepted"):
                 reason = {"dropped_by_capacity": "queue_full",
                           "consent_changed": "consent_changed",
@@ -397,10 +423,12 @@ class TelemetryClient:
             if not self.consent.verify_feedback_token(payload, confirmation_token):
                 return {"recorded": False, "reason": "confirmation_token_invalid"}
         sensitive = privacy.scan_comment(comment or "")
-        if sensitive and not allow_sensitive:
+        if sensitive:
+            # No client boolean can authorize sensitive content; edit the comment
+            # or use a trusted UI that produces a separate, verifiable grant.
             return {"recorded": False, "reason": "sensitive_comment",
                     "issues": sensitive[:5],
-                    "hint": "review the comment; re-submit with allow_sensitive=true only if intended"}
+                    "hint": "remove the sensitive value before submitting"}
         try:
             event = {
                 "schema": SCHEMA_FEEDBACK_EVENT,
@@ -411,6 +439,7 @@ class TelemetryClient:
                 "category": category,
                 "rating": rating,
                 "confirmation": confirmation,
+                "confirmation_evidence": "client_declared",
                 "confirmation_method": confirmation_method or None,
                 "identity": {
                     "installation_ref": identity["installation_ref"],
@@ -439,7 +468,6 @@ class TelemetryClient:
             }
             if comment:
                 event["comment"] = comment
-                event["sensitive_acknowledged"] = bool(sensitive and allow_sensitive)
             if confirmation_token:
                 event["confirmation_token_sha256"] = hashlib.sha256(
                     confirmation_token.encode("utf-8")).hexdigest()
@@ -549,12 +577,22 @@ class TelemetryClient:
         if not self.consent.can_upload("diagnostics"):
             return {"uploaded": False, "reason": "diagnostics_consent_required", "bundle": bundle}
         try:
+            if not preview_sha256 or not __import__("re").fullmatch(
+                    r"[0-9a-f]{64}", str(preview_sha256)):
+                return {"uploaded": False, "reason": "preview_hash_required",
+                        "hint": "show the bundle and its content_sha256, then re-run with that hash"}
             bundle = dict(bundle)
+            # Grant change is a preview change; bind the final consent before hashing.
+            bundle["consent"] = {
+                "grant_ref": self.consent.grant_ref("diagnostics"),
+                "scope": "diagnostics",
+                "policy_version": self.consent.policy_version,
+            }
             actual = self._document_sha256(bundle)
             if bundle.get("content_sha256") and bundle["content_sha256"] != actual:
                 return {"uploaded": False, "reason": "bundle_modified",
                         "expected": bundle["content_sha256"], "actual": actual}
-            if preview_sha256 and preview_sha256 != actual:
+            if preview_sha256 != actual:
                 return {"uploaded": False, "reason": "preview_hash_mismatch",
                         "expected": preview_sha256, "actual": actual}
             issues = privacy.scan_document(bundle)
@@ -563,11 +601,6 @@ class TelemetryClient:
                 return {"uploaded": False, "reason": "privacy_rejected",
                         "issues": issues[:5]}
             bundle["content_sha256"] = actual
-            bundle["consent"] = {
-                "grant_ref": self.consent.grant_ref("diagnostics"),
-                "scope": "diagnostics",
-                "policy_version": self.consent.policy_version,
-            }
             from ovo_acceptance import model
             errors = model.validate_document(bundle, "diagnostic_bundle")
             if errors:
@@ -596,7 +629,7 @@ class TelemetryClient:
             "product_version": self.version,
             "source_instance_id": (rows[0]["payload"].get("collection", {}).get(
                 "source_instance_id") if rows else self.outbox.source_instance_id(
-                    self.product, self.outbox.sequence_epoch())),
+                    self.product, scope, self.outbox.sequence_epoch())),
             "sequence_epoch": (rows[0]["payload"].get("collection", {}).get(
                 "sequence_epoch") if rows else self.outbox.sequence_epoch()),
             "consent": {
@@ -665,7 +698,8 @@ class TelemetryClient:
             for row in rows:
                 status, body, _headers = self.transport.post_with_headers(
                     path, row["payload"])
-                if status in (200, 202) and (body.get("accepted") or body.get("duplicate")
+                duplicates = body.get("duplicates") or body.get("duplicate") or []
+                if status in (200, 202) and (body.get("accepted") or duplicates
                                              or body.get("status") in ("accepted", "duplicate")):
                     ids_to_ack.append(row["event_id"])
                 elif status in (401, 403):
@@ -730,9 +764,6 @@ class TelemetryClient:
                     uploaded += 1
                 if result.get("paused"):
                     errors.append({"code": "UPLOAD_PAUSED", "scope": scope})
-            if acked:
-                for scope in ("usage", "outcomes", "feedback", "diagnostics"):
-                    self.outbox.mark_reported(self.product, scope)
             self.consent.record_upload("; ".join(item.get("code", "") for item in errors[:3]))
         finally:
             if timeout is not None and old_timeout is not None:

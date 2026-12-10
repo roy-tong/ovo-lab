@@ -223,6 +223,14 @@
     },
     "sensitive_acknowledged": {
       "type": "boolean"
+    },
+    "confirmation_evidence": {
+      "type": "string",
+      "enum": [
+        "client_declared",
+        "server_verified",
+        "independent"
+      ]
     }
   }
 }

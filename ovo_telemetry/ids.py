@@ -54,6 +54,10 @@ def new_source_instance_id() -> str:
     return "si_" + uuid.uuid4().hex
 
 
+def new_attempt_id() -> str:
+    return "att_" + uuid.uuid4().hex[:24]
+
+
 def new_trace_id() -> str:
     # W3C forbids an all-zero trace id.
     while True:

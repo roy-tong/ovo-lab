@@ -27,6 +27,16 @@ DENY_KEYS = frozenset({
 #: Fields that are user-authored on purpose and only exist in feedback.
 USER_CONTENT_KEYS = frozenset({"comment"})
 
+#: Identifier fields are validated by schema/pattern, not by PII value scanning.
+IDENTIFIER_KEYS = frozenset({
+    "event_id", "batch_id", "bundle_id", "challenge_id", "grant_ref",
+    "installation_ref", "session_id", "invocation_id", "task_id", "run_id",
+    "trace_id", "span_id", "parent_span_id", "attempt_id", "source_instance_id",
+    "drop_report_id", "error_fingerprint", "confirmation_token_sha256",
+    "content_sha256", "source_hash", "artifact_sha256", "sha256",
+    "receipt_id", "acceptance_id", "contract_id", "deliverable_id", "subject_id",
+})
+
 PII_PATTERNS = (
     ("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")),
     ("url", re.compile(r"https?://", re.IGNORECASE)),
@@ -35,6 +45,9 @@ PII_PATTERNS = (
     ("secret", re.compile(r"(sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|"
                           r"AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._-]{12,})")),
     ("ip_address", re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")),
+    ("phone_cn", re.compile(r"(?<!\d)(?:\+?86[- ]?)?1[3-9]\d{9}(?!\d)")),
+    ("id_cn", re.compile(r"(?<!\d)\d{17}[\dXx](?!\d)")),
+    ("bank_card", re.compile(r"(?<!\d)(?:\d[ -]?){15,18}\d(?!\d)")),
 )
 
 _CODE_RE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -90,6 +103,8 @@ def scan_document(doc: Any, *, allow_user_content: bool = False,
                     continue
                 if name == "endpoint" and allow_endpoint:
                     walk(item, child)
+                    continue
+                if name in IDENTIFIER_KEYS:
                     continue
                 walk(item, child)
         elif isinstance(value, list):

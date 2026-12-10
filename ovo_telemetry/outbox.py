@@ -79,6 +79,8 @@ class Outbox:
                     acked_at REAL,
                     last_error TEXT,
                     consent_revision INTEGER NOT NULL DEFAULT 0,
+                    drop_watermark INTEGER NOT NULL DEFAULT 0,
+                    drop_report_id TEXT,
                     PRIMARY KEY (product, kind, event_id)
                 );
                 CREATE INDEX IF NOT EXISTS events_pending
@@ -125,6 +127,11 @@ class Outbox:
                     value TEXT NOT NULL
                 );
             """)
+            columns = {row["name"] for row in connection.execute("PRAGMA table_info(events)")}
+            if "drop_watermark" not in columns:
+                connection.execute("ALTER TABLE events ADD COLUMN drop_watermark INTEGER NOT NULL DEFAULT 0")
+            if "drop_report_id" not in columns:
+                connection.execute("ALTER TABLE events ADD COLUMN drop_report_id TEXT")
             defaults = {"source_secret": secrets.token_hex(32), "schema": "2"}
             for key, value in defaults.items():
                 connection.execute("INSERT OR IGNORE INTO meta(key, value) VALUES (?, ?)",
@@ -150,6 +157,8 @@ class Outbox:
                 acked_at REAL,
                 last_error TEXT,
                 consent_revision INTEGER NOT NULL DEFAULT 0,
+                drop_watermark INTEGER NOT NULL DEFAULT 0,
+                drop_report_id TEXT,
                 PRIMARY KEY (product, kind, event_id)
             )
         """)
@@ -163,8 +172,9 @@ class Outbox:
             connection.execute(
                 "INSERT OR IGNORE INTO events(product, product_version, kind, event_id,"
                 " scope, priority, occurred_at, bytes, payload, state, attempts,"
-                " next_attempt_at, created_at, acked_at, last_error, consent_revision)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " next_attempt_at, created_at, acked_at, last_error, consent_revision,"
+                " drop_watermark, drop_report_id)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL)",
                 (product, version, row["kind"], row["event_id"], row["scope"],
                  row["priority"], row["occurred_at"], row["bytes"], row["payload"],
                  row["state"], row["attempts"], row["next_attempt_at"],
@@ -191,9 +201,9 @@ class Outbox:
     def _source_secret(self) -> str:
         return self._meta_get("source_secret")
 
-    def source_instance_id(self, product: str, epoch: str) -> str:
+    def source_instance_id(self, product: str, scope: str, epoch: str) -> str:
         secret = bytes.fromhex(self._source_secret())
-        digest = hmac.new(secret, ("%s|%s" % (product, epoch)).encode(),
+        digest = hmac.new(secret, ("%s|%s|%s" % (product, scope, epoch)).encode(),
                           hashlib.sha256).hexdigest()
         return "si_" + digest[:32]
 
@@ -240,6 +250,7 @@ class Outbox:
                 for name in scopes:
                     deleted += connection.execute(
                         "DELETE FROM events WHERE scope=? AND state='pending'", (name,)).rowcount
+                    connection.execute("DELETE FROM dead_events WHERE scope=?", (name,))
                     connection.execute(
                         "INSERT INTO consent(scope, state, grant_ref, updated_at, policy_version,"
                         " endpoint, remote_enabled, revision) VALUES (?, 'off', NULL, ?, '1',"
@@ -298,10 +309,14 @@ class Outbox:
                         (sequence, product, scope))
                 connection.commit()
                 return {
-                    "source_instance_id": self.source_instance_id(product, epoch),
+                    "source_instance_id": self.source_instance_id(product, scope, epoch),
                     "source_sequence": sequence,
                     "sequence_epoch": epoch,
                     "dropped_since_last_report": max(0, dropped_total - dropped_reported),
+                    "drop_watermark": dropped_total,
+                    "drop_report_id": "dr_" + hashlib.sha256(
+                        ("%s|%s|%s|%s" % (product, scope, epoch, dropped_total)).encode()
+                    ).hexdigest()[:24],
                 }
             except Exception:
                 connection.rollback()
@@ -316,6 +331,89 @@ class Outbox:
                 " WHERE product=? AND scope=?", (product, scope))
 
     # -------------------------------------------------------------- enqueue
+    def enqueue_event(self, payload: Dict[str, Any], *, product: str,
+                      product_version: str, kind: str, scope: str,
+                      priority: int) -> Dict[str, Any]:
+        """Allocate sequence and insert under one consent-checked transaction."""
+        from .ids import sequence_epoch
+        now = time.time()
+        with self._lock:
+            connection = self._connect()
+            try:
+                connection.execute("BEGIN IMMEDIATE")
+                consent = connection.execute(
+                    "SELECT * FROM consent WHERE scope=?", (scope,)).fetchone()
+                event_consent = payload.get("consent") or {}
+                if consent is None or consent["state"] == "off":
+                    connection.rollback()
+                    return {"accepted": False, "status": "consent_off"}
+                if event_consent.get("grant_ref") != consent["grant_ref"]:
+                    connection.rollback()
+                    return {"accepted": False, "status": "consent_changed"}
+                epoch = sequence_epoch()
+                row = connection.execute(
+                    "SELECT * FROM sequences WHERE product=? AND scope=?",
+                    (product, scope)).fetchone()
+                if row is None or row["epoch"] != epoch:
+                    sequence = 1
+                    dropped_total = int(row["dropped_total"]) if row else 0
+                    dropped_reported = int(row["dropped_reported"]) if row else 0
+                    connection.execute(
+                        "INSERT INTO sequences(product, scope, epoch, sequence,"
+                        " dropped_total, dropped_reported) VALUES (?, ?, ?, 1, ?, ?)"
+                        " ON CONFLICT(product, scope) DO UPDATE SET epoch=excluded.epoch,"
+                        " sequence=1, dropped_total=excluded.dropped_total,"
+                        " dropped_reported=excluded.dropped_reported",
+                        (product, scope, epoch, dropped_total, dropped_reported))
+                else:
+                    sequence = int(row["sequence"]) + 1
+                    dropped_total = int(row["dropped_total"])
+                    dropped_reported = int(row["dropped_reported"])
+                    connection.execute(
+                        "UPDATE sequences SET sequence=? WHERE product=? AND scope=?",
+                        (sequence, product, scope))
+                report_id = "dr_" + hashlib.sha256(
+                    ("%s|%s|%s|%s" % (product, scope, epoch, dropped_total)).encode()
+                ).hexdigest()[:24]
+                collection = payload.setdefault("collection", {})
+                collection.update({
+                    "source_instance_id": self.source_instance_id(product, scope, epoch),
+                    "source_sequence": sequence,
+                    "sequence_epoch": epoch,
+                    "dropped_since_last_report": max(0, dropped_total - dropped_reported),
+                    "drop_watermark": dropped_total,
+                    "drop_report_id": report_id,
+                })
+                text = _json(payload)
+                size = len(text.encode("utf-8"))
+                cursor = connection.execute(
+                    "INSERT OR IGNORE INTO events"
+                    "(product, product_version, kind, event_id, scope, priority,"
+                    " occurred_at, bytes, payload, state, attempts, next_attempt_at,"
+                    " created_at, consent_revision, drop_watermark, drop_report_id)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, ?, ?, ?, ?)",
+                    (product, product_version, kind, payload["event_id"], scope,
+                     int(priority), str(payload.get("occurred_at") or ""), size, text,
+                     now, int(consent["revision"]), dropped_total, report_id))
+                if cursor.rowcount == 0:
+                    connection.rollback()
+                    return {"accepted": False, "status": "duplicate"}
+                evicted = self._enforce_cap(connection, product)
+                still_there = connection.execute(
+                    "SELECT 1 FROM events WHERE product=? AND kind=? AND event_id=?",
+                    (product, kind, payload["event_id"])).fetchone()
+                connection.commit()
+                if still_there is None:
+                    return {"accepted": False, "status": "dropped_by_capacity",
+                            "evicted": evicted}
+                return {"accepted": True, "status": "enqueued", "bytes": size,
+                        "evicted": evicted, "collection": collection}
+            except Exception:
+                connection.rollback()
+                raise
+            finally:
+                connection.close()
+
     def enqueue(self, *, product: str, product_version: str, kind: str,
                 event_id: str, scope: str, priority: int, occurred_at: str,
                 payload: Dict[str, Any], consent_revision: int = 0) -> Dict[str, Any]:
@@ -437,17 +535,19 @@ class Outbox:
         marks = ",".join("?" for _ in values)
         now = time.time()
         with self._connect() as connection:
-            scopes = {row["scope"] for row in connection.execute(
-                "SELECT DISTINCT scope FROM events WHERE product=? AND kind=?"
-                " AND event_id IN (%s)" % marks, [product, kind] + values)}
+            rows = connection.execute(
+                "SELECT scope, COALESCE(drop_watermark,0) AS watermark FROM events"
+                " WHERE product=? AND kind=? AND event_id IN (%s)" % marks,
+                [product, kind] + values).fetchall()
             cursor = connection.execute(
                 "UPDATE events SET state='acked', acked_at=?"
                 " WHERE product=? AND kind=? AND event_id IN (%s)" % marks,
                 [now, product, kind] + values)
-            for scope in scopes:
+            for row in rows:
                 connection.execute(
-                    "UPDATE sequences SET dropped_reported=dropped_total"
-                    " WHERE product=? AND scope=?", (product, scope))
+                    "UPDATE sequences SET dropped_reported=MAX(dropped_reported, ?)"
+                    " WHERE product=? AND scope=?",
+                    (int(row["watermark"]), product, row["scope"]))
             return cursor.rowcount
 
     def release(self, product: str, kind: str, event_ids: Iterable[str],
@@ -555,7 +655,8 @@ class Outbox:
             return count
 
     def retention_sweep(self, *, ack_days: int = RETENTION_DAYS,
-                        pending_days: int = RETENTION_DAYS) -> Dict[str, int]:
+                        pending_days: int = RETENTION_DAYS,
+                        dlq_days: int = 90) -> Dict[str, int]:
         ack_cutoff = time.time() - ack_days * 86400
         pending_cutoff = time.time() - pending_days * 86400
         expired = 0
@@ -577,7 +678,10 @@ class Outbox:
             acked = connection.execute(
                 "DELETE FROM events WHERE state='acked' AND acked_at<?",
                 (ack_cutoff,)).rowcount
-        return {"acked_deleted": acked, "pending_expired": expired}
+            dead = connection.execute(
+                "DELETE FROM dead_events WHERE moved_at<?",
+                (time.time() - dlq_days * 86400,)).rowcount
+        return {"acked_deleted": acked, "pending_expired": expired, "dead_deleted": dead}
 
     def inspect(self, *, product: Optional[str] = None, limit: int = 100,
                 include_acked: bool = False, include_dead: bool = False) -> List[Dict[str, Any]]:

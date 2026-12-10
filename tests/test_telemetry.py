@@ -61,6 +61,17 @@ class ContractTest(unittest.TestCase):
         self.assertEqual([], model.validate_document(client.consent.document(),
                                                       "telemetry_consent"))
 
+    def test_attempt_context_pairs_start_and_end(self):
+        client = make_client()
+        with client.attempt("att_" + "a" * 24):
+            first = client.record("capability.invoked")
+            second = client.record("capability.completed")
+        rows = [r for r in client.inspect(10)
+                if r["event_id"] in (first["event_id"], second["event_id"])]
+        self.assertEqual(2, len(rows))
+        self.assertEqual(rows[0]["payload"]["identity"]["attempt_id"],
+                         rows[1]["payload"]["identity"]["attempt_id"])
+
     def test_a_usage_event_validates(self):
         client = make_client()
         result = client.record("capability.completed", capability_id="GROW-C12",
@@ -100,6 +111,18 @@ class ProductIsolationTest(unittest.TestCase):
         self.assertTrue(all(event["product"]["name"] == "growovo"
                             for event in batch["events"]))
         self.assertEqual(1, askovo.outbox.stats(product="askovo")["pending_events"])
+
+    def test_source_stream_is_isolated_by_scope(self):
+        client = make_client("growovo", "1.15.1")
+        client.record("capability.completed")
+        client.consent.grant("outcomes", "local")
+        client.record("delivery.ready", status="pending")
+        by_scope = {r["payload"]["consent"]["scope"]: r["payload"]["collection"]
+                    for r in client.inspect(10)}
+        self.assertNotEqual(by_scope["usage"]["source_instance_id"],
+                            by_scope["outcomes"]["source_instance_id"])
+        self.assertEqual(1, by_scope["usage"]["source_sequence"])
+        self.assertEqual(1, by_scope["outcomes"]["source_sequence"])
 
     def test_sequences_are_per_product_and_scope(self):
         home = temp_home()
@@ -195,14 +218,21 @@ class FeedbackTest(unittest.TestCase):
         self.assertEqual("tty_phrase", event["confirmation_method"])
         self.assertEqual(64, len(event["confirmation_token_sha256"]))
 
-    def test_sensitive_comment_is_blocked_unless_acknowledged(self):
+    def test_feedback_duplicate_ack_is_accepted(self):
+        fake = FakeTransport(status=200, body={"accepted": [], "duplicates": [
+            "11111111-1111-4111-8111-111111111111"]})
+        self.client.transport = fake
+        self.client.consent.grant("feedback", "upload", endpoint="https://telemetry.example")
+        result = self.client.feedback("quality", 4)
+        self.assertTrue(result["recorded"], result)
+        self.assertEqual(0, self.client.outbox.stats(product="growovo")["pending_events"])
+
+    def test_sensitive_comment_is_always_blocked(self):
         result = self.client.feedback("quality", 4, comment="mail me at a@b.com")
         self.assertEqual("sensitive_comment", result["reason"])
         result = self.client.feedback("quality", 4, comment="mail me at a@b.com",
                                       allow_sensitive=True)
-        self.assertTrue(result["recorded"], result)
-        event = self.client.inspect(1)[0]["payload"]
-        self.assertTrue(event["sensitive_acknowledged"])
+        self.assertEqual("sensitive_comment", result["reason"])
 
 
 class PrivacyTest(unittest.TestCase):
@@ -212,6 +242,14 @@ class PrivacyTest(unittest.TestCase):
         result = client.record("product.invoked")
         self.assertFalse(result["recorded"])
         self.assertEqual("privacy_rejected", result["reason"])
+
+    def test_diagnostic_requires_preview_hash(self):
+        client = make_client("vidovo", "1.9.0")
+        client.consent.grant("diagnostics", "upload", endpoint="https://telemetry.example")
+        client.transport = FakeTransport()
+        bundle = client.diagnostic_bundle(task_id="t", run_id="r")
+        self.assertEqual("preview_hash_required",
+                         client.submit_diagnostic(bundle, confirm=True)["reason"])
 
     def test_diagnostic_hash_binds_the_preview(self):
         client = make_client("vidovo", "1.9.0")
@@ -309,6 +347,38 @@ class GatewayTest(unittest.TestCase):
         self.assertEqual(0, ack["sequence_gap"])
         self.assertEqual(0, self.store.stats()["sequence_gap_events"])
 
+    def test_public_binding_requires_credentials(self):
+        with self.assertRaises(ValueError):
+            build_server(TelemetryGateway(self.store), host="0.0.0.0")
+        with self.assertRaises(ValueError):
+            build_server(TelemetryGateway(self.store, project_keys={"k"}),
+                         host="0.0.0.0")
+        with self.assertRaises(ValueError):
+            build_server(TelemetryGateway(self.store, project_keys={"k"},
+                                           admin_token="a", allow_anonymous=True),
+                         host="0.0.0.0")
+
+    def test_forged_sensitive_ack_is_still_rejected(self):
+        gateway = TelemetryGateway(self.store, allow_anonymous=True)
+        status, body = gateway.dispatch("POST", "/v1/feedback", {}, json.dumps({
+            "schema": "ovo.feedback-event/1",
+            "event_id": "11111111-1111-4111-8111-111111111111",
+            "occurred_at": "2026-12-10T00:00:00Z",
+            "product": "growovo", "product_version": "1.15.1",
+            "category": "quality", "rating": 4, "confirmation": "agent_reported",
+            "confirmation_evidence": "client_declared",
+            "identity": {"installation_ref": "ir_" + "a" * 32,
+                         "session_id": "ses_xxxx", "invocation_id": "inv_xxxx",
+                         "task_id": None, "run_id": None, "trace_id": "b" * 32},
+            "context": {"scenario_id": None, "capability_id": None, "error_code": None,
+                        "error_fingerprint": None, "stage": None, "delivery_state": None},
+            "comment": "call +8613812345678", "sensitive_acknowledged": True,
+            "consent": {"grant_ref": "consent_xxxx", "scope": "feedback",
+                        "policy_version": "1"},
+        }).encode())
+        self.assertEqual(422, status)
+        self.assertEqual("SENSITIVE_CONTENT", body["error"])
+
     def test_http_health_is_open(self):
         server = build_server(TelemetryGateway(self.store, allow_anonymous=True))
         port = server.server_address[1]
@@ -390,6 +460,24 @@ class OutboxReliabilityTest(unittest.TestCase):
         client.flush(timeout=1)
         self.assertFalse(client.consent.can_upload("usage"))
 
+    def test_revocation_clears_dead_letter_for_scope(self):
+        client = make_client()
+        client.consent.grant("usage", "upload", endpoint="https://telemetry.example")
+        client.record("capability.completed")
+        client.transport = FakeTransport(status=422, body={"error": "bad"})
+        client.flush(timeout=1)
+        self.assertEqual(1, client.outbox.stats(product="growovo")["dead_events"])
+        client.consent.revoke("usage")
+        self.assertEqual(0, client.outbox.stats(product="growovo")["dead_events"])
+
+    def test_retention_expires_dead_letter(self):
+        client = make_client()
+        client.consent.grant("usage", "upload", endpoint="https://telemetry.example")
+        client.record("capability.completed")
+        client.transport = FakeTransport(status=422, body={"error": "bad"})
+        client.flush(timeout=1)
+        self.assertEqual(1, client.outbox.retention_sweep(dlq_days=0)["dead_deleted"])
+
     def test_retention_expires_pending_and_keeps_dead_letter(self):
         home = temp_home()
         outbox = Outbox(Path(home) / "outbox.db")
@@ -412,6 +500,16 @@ class CliTest(unittest.TestCase):
         merged.update(env or {})
         return subprocess.run([sys.executable, "-m", "ovo_telemetry"] + list(args),
                               cwd=ROOT, text=True, capture_output=True, env=merged)
+
+    def test_gateway_cli_refuses_public_anonymous_binding(self):
+        home = temp_home()
+        env = {"OVO_TELEMETRY_HOME": home}
+        result = self.run_cli("gateway", "--db", str(Path(home) / "gateway.db"),
+                              "--host", "0.0.0.0", "--allow-anonymous", "--json",
+                              env=env)
+        self.assertEqual(2, result.returncode)
+        self.assertEqual("non-loopback gateway requires at least one project key",
+                         json.loads(result.stdout)["error"])
 
     def test_enroll_requires_confirmation(self):
         home = temp_home()

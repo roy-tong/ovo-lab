@@ -285,7 +285,11 @@ def _gateway(args) -> int:
                 except Exception:
                     pass
         threading.Thread(target=_retention_loop, daemon=True).start()
-    server = build_server(gateway, host=args.host, port=args.port)
+    try:
+        server = build_server(gateway, host=args.host, port=args.port)
+    except ValueError as error:
+        _print({"ok": False, "error": str(error)}, args.json)
+        return 2
     print("ovo telemetry gateway listening on http://%s:%d (db=%s)"
           % (args.host, server.server_address[1], args.db))
     try:

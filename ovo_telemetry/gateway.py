@@ -108,12 +108,34 @@ class GatewayStore:
                     out_of_order INTEGER NOT NULL DEFAULT 0,
                     deleted INTEGER NOT NULL DEFAULT 0
                 );
+                CREATE TABLE IF NOT EXISTS feedback_challenges (
+                    challenge_id TEXT PRIMARY KEY,
+                    installation_ref TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL,
+                    nonce TEXT NOT NULL,
+                    secret TEXT NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    used INTEGER NOT NULL DEFAULT 0
+                );
                 CREATE TABLE IF NOT EXISTS rate_limits (
                     tenant TEXT NOT NULL,
                     window_start INTEGER NOT NULL,
                     count INTEGER NOT NULL,
                     PRIMARY KEY (tenant, window_start)
                 );
+                CREATE TABLE IF NOT EXISTS source_cursors (
+                    source_instance_id TEXT PRIMARY KEY,
+                    installation_ref TEXT NOT NULL,
+                    product TEXT NOT NULL,
+                    scope TEXT NOT NULL,
+                    epoch TEXT NOT NULL,
+                    last_sequence INTEGER NOT NULL DEFAULT 0,
+                    gap_events INTEGER NOT NULL DEFAULT 0,
+                    out_of_order INTEGER NOT NULL DEFAULT 0,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS source_cursors_installation
+                    ON source_cursors(installation_ref);
                 CREATE TABLE IF NOT EXISTS seen_sequences (
                     source_instance_id TEXT NOT NULL,
                     sequence INTEGER NOT NULL,
@@ -199,6 +221,7 @@ class GatewayStore:
                     epoch = str(collection.get("sequence_epoch") or "")
                     gap += self._track_sequence(
                         connection, installation, product,
+                        str((event.get("consent") or {}).get("scope") or "usage"),
                         str(collection.get("source_instance_id") or ""),
                         epoch, sequence, received)
                     connection.execute(
@@ -227,12 +250,13 @@ class GatewayStore:
                      "sequence_gap": gap, "received_at": received}
 
     def _track_sequence(self, connection: sqlite3.Connection, installation: str,
-                        product: str, source_instance_id: str, epoch: str,
+                        product: str, scope: str, source_instance_id: str, epoch: str,
                         sequence: int, now: str) -> int:
-        """Count net new gaps from actually seen sequences, not one jump."""
-        row = connection.execute(
-            "SELECT * FROM installations WHERE installation_ref=?", (installation,)).fetchone()
-        previous_gap = int(row["gap_events"]) if row else 0
+        """Cursor is per source instance; installations stay device-level metadata."""
+        cursor = connection.execute(
+            "SELECT * FROM source_cursors WHERE source_instance_id=?",
+            (source_instance_id,)).fetchone()
+        previous_gap = int(cursor["gap_events"]) if cursor else 0
         connection.execute(
             "INSERT OR IGNORE INTO seen_sequences(source_instance_id, sequence) VALUES (?, ?)",
             (source_instance_id, sequence))
@@ -241,18 +265,24 @@ class GatewayStore:
             " WHERE source_instance_id=?", (source_instance_id,)).fetchone()
         count, maximum = int(seen["n"]), int(seen["m"])
         gap = max(0, maximum - count)
-        out_of_order = 1 if row is not None and sequence < int(row["last_sequence"] or 0) else 0
-        if row is None:
+        out_of_order = 1 if cursor is not None and sequence < int(cursor["last_sequence"] or 0) else 0
+        if cursor is None:
             connection.execute(
-                "INSERT INTO installations(installation_ref, product, first_seen, last_seen,"
-                " last_epoch, last_sequence, gap_events, out_of_order, deleted)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)",
-                (installation, product, now, now, epoch, maximum, gap, out_of_order))
+                "INSERT INTO source_cursors(source_instance_id, installation_ref, product,"
+                " scope, epoch, last_sequence, gap_events, out_of_order, updated_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (source_instance_id, installation, product, scope, epoch,
+                 maximum, gap, out_of_order, now))
         else:
             connection.execute(
-                "UPDATE installations SET last_seen=?, last_epoch=?, last_sequence=?,"
-                " gap_events=?, out_of_order=out_of_order+? WHERE installation_ref=?",
-                (now, epoch, maximum, gap, out_of_order, installation))
+                "UPDATE source_cursors SET installation_ref=?, product=?, scope=?, epoch=?,"
+                " last_sequence=?, gap_events=?, out_of_order=out_of_order+?, updated_at=?"
+                " WHERE source_instance_id=?",
+                (installation, product, scope, epoch, maximum, gap, out_of_order,
+                 now, source_instance_id))
+        connection.execute(
+            "UPDATE installations SET last_seen=?, deleted=deleted WHERE installation_ref=?",
+            (now, installation))
         return max(0, gap - previous_gap)
 
     def ingest_feedback(self, payload: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
@@ -262,9 +292,14 @@ class GatewayStore:
             return 422, {"schema": ERROR_SCHEMA, "error": "INVALID_FEEDBACK",
                          "details": errors[:10]}
         issues = privacy.scan_upload_payload(payload)
-        if issues and not payload.get("sensitive_acknowledged"):
+        if issues:
+            # A client-declared acknowledgement is not a trusted authorization.
             return 422, {"schema": ERROR_SCHEMA, "error": "SENSITIVE_CONTENT",
                          "details": issues[:5]}
+        if payload.get("confirmation_evidence") == "server_verified":
+            return 422, {"schema": ERROR_SCHEMA, "error": "CONFIRMATION_UNVERIFIED"}
+        if payload.get("confirmation") in ("user_confirmed", "independently_verified"):
+            payload["confirmation_evidence"] = "client_declared"
         event_id = str(payload.get("event_id") or "")
         installation = str((payload.get("identity") or {}).get("installation_ref") or "")
         text = json.dumps(payload, ensure_ascii=False, sort_keys=True,
@@ -306,6 +341,11 @@ class GatewayStore:
         if issues:
             return 422, {"schema": ERROR_SCHEMA, "error": "PRIVACY_REJECTED",
                          "details": issues[:5]}
+        body = {key: value for key, value in payload.items() if key != "content_sha256"}
+        actual = hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True,
+                                           separators=(",", ":")).encode("utf-8")).hexdigest()
+        if payload.get("content_sha256") != actual:
+            return 422, {"schema": ERROR_SCHEMA, "error": "CONTENT_HASH_MISMATCH"}
         bundle_id = str(payload.get("bundle_id") or "")
         installation = str(payload.get("installation_ref") or "")
         text = json.dumps(payload, ensure_ascii=False, sort_keys=True,
@@ -345,6 +385,13 @@ class GatewayStore:
                 diagnostics = connection.execute(
                     "DELETE FROM diagnostics WHERE installation_ref=?",
                     (installation_ref,)).rowcount
+                connection.execute(
+                    "DELETE FROM seen_sequences WHERE source_instance_id IN"
+                    " (SELECT source_instance_id FROM source_cursors WHERE installation_ref=?)",
+                    (installation_ref,))
+                connection.execute(
+                    "DELETE FROM source_cursors WHERE installation_ref=?",
+                    (installation_ref,))
                 connection.execute(
                     "INSERT INTO installations(installation_ref, product, first_seen,"
                     " last_seen, last_epoch, last_sequence, gap_events, out_of_order, deleted)"
@@ -412,7 +459,7 @@ class GatewayStore:
             installations = connection.execute(
                 "SELECT COUNT(*) AS n FROM installations WHERE deleted=0").fetchone()["n"]
             gaps = connection.execute(
-                "SELECT COALESCE(SUM(gap_events),0) AS n FROM installations").fetchone()["n"]
+                "SELECT COALESCE(SUM(gap_events),0) AS n FROM source_cursors").fetchone()["n"]
             by_product = {row["product"]: row["n"] for row in connection.execute(
                 "SELECT product, COUNT(*) AS n FROM events GROUP BY product")}
         return {
@@ -559,6 +606,14 @@ def make_handler(gateway: TelemetryGateway):
 
 def build_server(gateway: TelemetryGateway, *, host: str = "127.0.0.1",
                  port: int = 0) -> ThreadingHTTPServer:
+    loopback = host in ("127.0.0.1", "localhost", "::1")
+    if not loopback:
+        if not gateway.project_keys:
+            raise ValueError("non-loopback gateway requires at least one project key")
+        if not gateway.admin_token:
+            raise ValueError("non-loopback gateway requires an admin token")
+        if gateway.allow_anonymous:
+            raise ValueError("anonymous ingestion is loopback-only")
     return ThreadingHTTPServer((host, port), make_handler(gateway))
 
 

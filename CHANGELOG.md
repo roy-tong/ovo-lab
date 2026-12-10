@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.18.1 — 2026-12-10
+
+### Fixed
+
+- Gateway deployment checks live in `build_server`; CLI and Python entry points cannot bypass non-loopback key/admin requirements.
+- Sensitive feedback comments and forged `sensitive_acknowledged` booleans are rejected; phone, China ID and bank-card patterns are detected.
+- Feedback/diagnostic duplicate ACKs use the server's `duplicates` field.
+- Source-instance IDs and Gateway cursors are isolated by product and scope; installations no longer mix sequence state.
+- Usage events allocate sequence and write the outbox in one consent-checked transaction; rejected events do not consume sequence numbers.
+- Drop reporting uses a per-event watermark; partial ACK no longer clears unrelated scopes.
+- Revocation and retention clear scope dead letters; products call `shutdown` so local retention runs on exit.
+- Diagnostic upload requires a preview hash, binds consent before hashing, and the Gateway recomputes the hash.
+- Explicit `attempt_id` context is available for product action, MCP tool and job execution.
+
+### Verification
+
+- 671 tests pass, 38 skipped in the isolated release worktree.
 ## 0.18.0 — 2026-12-10
 
 ### Added
