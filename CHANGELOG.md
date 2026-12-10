@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.1 — 2026-12-10
+
+### Added
+
+- Partner launch code (`OVO_PARTNER_CODE` / `--partner-code`) resolves `~/.ovo/telemetry/partners/<code>.json`. The code selects a local signed configuration; it is not an identity or consent proof.
+- `onboard` can write a named partner config directly.
+
+### Verification
+
+- 675 tests pass, 38 skipped.
 ## 0.19.0 — 2026-12-10
 
 ### Added

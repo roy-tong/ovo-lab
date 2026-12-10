@@ -207,6 +207,12 @@
         "null"
       ],
       "minimum": 1
+    },
+    "partner_code": {
+      "type": [
+        "string",
+        "null"
+      ]
     }
   }
 }

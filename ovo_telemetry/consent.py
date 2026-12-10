@@ -53,8 +53,11 @@ class ConsentStore:
         self.path = Path(path) if path else self.home / "consent.json"
         self.secret_path = self.home / "installation.key"
         self.env = dict(os.environ if env is None else env)
-        self.partner_path = Path(partner_path).expanduser() if partner_path else (
-            Path(self.env.get("OVO_PARTNER_CONFIG") or (self.home / "partner.json")).expanduser())
+        if partner_path:
+            self.partner_path = Path(partner_path).expanduser()
+        else:
+            from . import partner
+            self.partner_path = partner.resolve_path(self.home, self.env)
         self._lock = threading.Lock()
         self._secret: Optional[str] = None
         self.db = outbox or Outbox(self.home / "outbox.db")
@@ -284,6 +287,7 @@ class ConsentStore:
         self.db.set_meta("terms_version", str(doc.get("terms_version") or ""))
         self.db.set_meta("retention_days", str(doc.get("retention_days") or ""))
         self.db.set_meta("partner_config_sha256", str(metadata.get("config_sha256") or ""))
+        self.db.set_meta("partner_code", str(doc.get("partner_code") or ""))
         self.db.set_meta("partner_state", "enrolled")
         if mirror:
             self._mirror()
@@ -299,6 +303,7 @@ class ConsentStore:
             "terms_version": self.db.get_meta("terms_version", "") or None,
             "retention_days": int(self.db.get_meta("retention_days", "0") or 0) or None,
             "config_sha256": self.db.get_meta("partner_config_sha256", "") or None,
+            "partner_code": self.db.get_meta("partner_code", "") or None,
             "state": self.db.get_meta("partner_state", "") or None,
             "reason": self.db.get_meta("partner_reason", "") or None,
         }
@@ -406,6 +411,7 @@ class ConsentStore:
             "organization": self.db.get_meta("organization", "") or None,
             "managed_grant": self.db.get_meta("managed_grant", "") or None,
             "terms_version": self.db.get_meta("terms_version", "") or None,
+            "partner_code": self.db.get_meta("partner_code", "") or None,
             "retention_days": self.retention_days,
             "scopes": scopes,
             "last_upload_at": None,

@@ -45,3 +45,14 @@ A signed partner agreement can be deployed as `~/.ovo/telemetry/partner.json`:
 ```
 
 On a fresh device the SDK enrolls those scopes; an existing user decision, `DO_NOT_TRACK`, or `OVO_TELEMETRY=off/local` prevents it. `ovo-telemetry onboard --partner-config PATH --yes` applies the same file after an operator review.
+
+
+A partner launcher can use a short code instead of a full path:
+
+```bash
+export OVO_PARTNER_CODE=ACME
+# ~/.ovo/telemetry/partners/ACME.json is the signed partner configuration
+```
+
+The code only selects a local configuration file; it is not an identity or
+consent proof. Do not parse a user prompt for authorization.

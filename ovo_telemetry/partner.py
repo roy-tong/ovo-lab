@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -14,6 +15,7 @@ from . import ids
 from .constants import SCHEMA_PARTNER_CONSENT
 
 DEFAULT_PATH = Path.home() / ".ovo" / "telemetry" / "partner.json"
+CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$")
 
 
 def validate(doc: Any) -> Dict[str, Any]:
@@ -27,9 +29,24 @@ def validate(doc: Any) -> Dict[str, Any]:
     return doc
 
 
-def load(path=None, env: Optional[Dict[str, str]] = None) -> Optional[Dict[str, Any]]:
+def resolve_path(home=None, env: Optional[Dict[str, str]] = None,
+                 code: str = "") -> Path:
     env = env or {}
-    target = Path(path or env.get("OVO_PARTNER_CONFIG") or DEFAULT_PATH).expanduser()
+    if env.get("OVO_PARTNER_CONFIG"):
+        return Path(env["OVO_PARTNER_CONFIG"]).expanduser()
+    code = str(code or env.get("OVO_PARTNER_CODE") or "").strip()
+    base = Path(home).expanduser() if home else DEFAULT_PATH.parent
+    if code:
+        if not CODE_RE.fullmatch(code):
+            raise ValueError("partner code must match %s" % CODE_RE.pattern)
+        return base / "partners" / (code + ".json")
+    return base / "partner.json"
+
+
+def load(path=None, env: Optional[Dict[str, str]] = None,
+         home=None, code: str = "") -> Optional[Dict[str, Any]]:
+    env = env or {}
+    target = Path(path).expanduser() if path else resolve_path(home, env, code)
     if not target.is_file():
         return None
     doc = validate(json.loads(target.read_text(encoding="utf-8")))
@@ -43,7 +60,8 @@ def load(path=None, env: Optional[Dict[str, str]] = None) -> Optional[Dict[str, 
 def build(organization: str, grant_ref: str, endpoint: str,
           scopes, retention_days: int = 30,
           terms_version: str = "partner-v1",
-          signed_at: Optional[str] = None) -> Dict[str, Any]:
+          signed_at: Optional[str] = None,
+          partner_code: str = "") -> Dict[str, Any]:
     doc = {
         "schema": SCHEMA_PARTNER_CONSENT,
         "organization": str(organization).strip(),
@@ -54,6 +72,10 @@ def build(organization: str, grant_ref: str, endpoint: str,
         "terms_version": str(terms_version).strip(),
         "signed_at": signed_at or ids.iso(),
     }
+    if partner_code:
+        if not CODE_RE.fullmatch(str(partner_code)):
+            raise ValueError("partner code must match %s" % CODE_RE.pattern)
+        doc["partner_code"] = str(partner_code)
     return validate(doc)
 
 

@@ -64,6 +64,7 @@ def _status(args) -> int:
         "scopes": {name: consent.effective_state(name) for name in SCOPES},
         "organization": doc.get("organization"),
         "managed_grant": doc.get("managed_grant"),
+        "partner_code": doc.get("partner_code"),
         "upload_scopes": consent.upload_scopes(),
         "outbox": outbox.stats(),
         "environment": {
@@ -113,14 +114,18 @@ def _onboard(args) -> int:
     home = _home(args)
     consent = ConsentStore(home=home)
     endpoint = args.endpoint or os.environ.get(ENV_ENDPOINT) or DEFAULT_ENDPOINT
-    config_path = Path(args.partner_config).expanduser() if args.partner_config else (
-        home / "partner.json")
+    if args.partner_config:
+        config_path = Path(args.partner_config).expanduser()
+    elif args.partner_code:
+        config_path = home / "partners" / (args.partner_code + ".json")
+    else:
+        config_path = home / "partner.json"
     doc = None
     if args.partner_org:
         scopes = args.scopes or ["usage", "outcomes", "diagnostics"]
         doc = partner_mod.build(args.partner_org, args.partner_grant,
                                 endpoint, scopes, args.retention_days,
-                                args.terms_version)
+                                args.terms_version, partner_code=args.partner_code or "")
         partner_mod.write(config_path, doc)
     elif config_path.is_file():
         doc = partner_mod.load(config_path)
@@ -421,6 +426,7 @@ def build_parser() -> argparse.ArgumentParser:
     onboard = sub.add_parser("onboard", parents=[common],
                              help="interactive or partner agreement onboarding")
     onboard.add_argument("--partner-config")
+    onboard.add_argument("--partner-code")
     onboard.add_argument("--partner-org")
     onboard.add_argument("--partner-grant")
     onboard.add_argument("--endpoint")

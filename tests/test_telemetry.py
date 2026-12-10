@@ -199,6 +199,17 @@ class ConsentAtomicityTest(unittest.TestCase):
         self.assertEqual("off", reopened.state("usage"))
         self.assertFalse(reopened.can_upload("usage"))
 
+    def test_partner_code_resolves_a_named_config(self):
+        home = temp_home()
+        from ovo_telemetry import partner
+        doc = partner.build("ACME", "pilot-acme", "https://telemetry.example",
+                            ["usage"], 30, "partner-v1", partner_code="ACME")
+        partner.write(Path(home) / "partners" / "ACME.json", doc)
+        consent = ConsentStore(home=home, env={"OVO_PARTNER_CODE": "ACME"})
+        self.assertEqual("ACME", consent.partner()["organization"])
+        self.assertEqual("ACME", consent.partner()["partner_code"])
+        self.assertTrue(consent.can_upload("usage"))
+
     def test_partner_config_cannot_override_dnt(self):
         home = temp_home()
         from ovo_telemetry import partner
