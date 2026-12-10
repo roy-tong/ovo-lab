@@ -142,6 +142,25 @@ class ConsentAtomicityTest(unittest.TestCase):
                                 payload={"v": 1}, consent_revision=old_revision)
         self.assertEqual("consent_changed", result["status"])
 
+    def test_org_enrollment_is_an_explicit_grant(self):
+        home = temp_home()
+        consent = ConsentStore(home=home, env={"OVO_TELEMETRY_ALLOW_INSECURE": "1"})
+        result = consent.enroll_org("OVO Lab dogfood", "pilot-1",
+                                    "http://127.0.0.1:9",
+                                    ["usage", "outcomes", "diagnostics"])
+        self.assertEqual("OVO Lab dogfood", result["organization"])
+        self.assertTrue(consent.can_upload("usage"))
+        self.assertTrue(consent.can_upload("outcomes"))
+        self.assertEqual("off", consent.state("feedback"))
+        doc = consent.document()
+        self.assertEqual("OVO Lab dogfood", doc["organization"])
+        self.assertEqual([], model.validate_document(doc, "telemetry_consent"))
+
+    def test_org_enrollment_cannot_bypass_dnt(self):
+        consent = ConsentStore(home=temp_home(), env={"DO_NOT_TRACK": "1"})
+        with self.assertRaises(Exception):
+            consent.enroll_org("OVO Lab", "pilot-1", "https://telemetry.example")
+
     def test_disable_is_atomic_and_clears_pending(self):
         home = temp_home()
         client = make_client("askovo", "2.35.0", home)
@@ -393,6 +412,18 @@ class CliTest(unittest.TestCase):
         merged.update(env or {})
         return subprocess.run([sys.executable, "-m", "ovo_telemetry"] + list(args),
                               cwd=ROOT, text=True, capture_output=True, env=merged)
+
+    def test_enroll_requires_confirmation(self):
+        home = temp_home()
+        env = {"OVO_TELEMETRY_HOME": home, "OVO_TELEMETRY_ALLOW_INSECURE": "1"}
+        result = self.run_cli("enroll", "--org", "OVO Lab", "--grant", "pilot-1",
+                              "--endpoint", "http://127.0.0.1:9", "--json", env=env)
+        self.assertEqual(2, result.returncode)
+        result = self.run_cli("enroll", "--org", "OVO Lab", "--grant", "pilot-1",
+                              "--endpoint", "http://127.0.0.1:9", "--confirm",
+                              "--json", env=env)
+        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
+        self.assertTrue(json.loads(result.stdout)["ok"])
 
     def test_status_enable_disable_and_feedback_default(self):
         home = temp_home()

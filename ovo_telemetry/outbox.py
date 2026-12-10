@@ -171,10 +171,22 @@ class Outbox:
                  row["created_at"], row["acked_at"], row["last_error"], 0))
         connection.execute("DROP TABLE events_v1")
 
+    def get_meta(self, key: str, default: str = "") -> str:
+        return self._meta_get(key, default)
+
+    def set_meta(self, key: str, value: str) -> None:
+        self._meta_set(key, value)
+
     def _meta_get(self, key: str, default: str = "") -> str:
         with self._connect() as connection:
             row = connection.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
         return row["value"] if row else default
+
+    def _meta_set(self, key: str, value: str) -> None:
+        with self._connect() as connection:
+            connection.execute(
+                "INSERT INTO meta(key, value) VALUES (?, ?)"
+                " ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, str(value)))
 
     def _source_secret(self) -> str:
         return self._meta_get("source_secret")

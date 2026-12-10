@@ -62,6 +62,8 @@ def _status(args) -> int:
         "remote_enabled": consent.remote_enabled,
         "endpoint": consent.endpoint or None,
         "scopes": {name: consent.effective_state(name) for name in SCOPES},
+        "organization": doc.get("organization"),
+        "managed_grant": doc.get("managed_grant"),
         "upload_scopes": consent.upload_scopes(),
         "outbox": outbox.stats(),
         "environment": {
@@ -103,6 +105,27 @@ def _disable(args) -> int:
         return 2
     _print({"ok": True, "scope": args.scope or "all",
             "remote_enabled": consent.remote_enabled}, args.json)
+    return 0
+
+
+def _enroll(args) -> int:
+    home = _home(args)
+    consent = ConsentStore(home=home)
+    endpoint = args.endpoint or os.environ.get(ENV_ENDPOINT) or DEFAULT_ENDPOINT
+    scopes = args.scope or ["usage", "outcomes", "diagnostics"]
+    if not args.confirm:
+        _print({"ok": False, "error": "confirmation_required",
+                "organization": args.org, "grant_ref": args.grant,
+                "scopes": scopes, "endpoint": endpoint,
+                "hint": "re-run with --confirm after the organization has approved this grant"},
+               args.json)
+        return 2
+    try:
+        result = consent.enroll_org(args.org, args.grant, endpoint, scopes)
+    except ConsentError as error:
+        _print({"ok": False, "error": str(error)}, args.json)
+        return 2
+    _print({"ok": True, **result}, args.json)
     return 0
 
 
@@ -321,6 +344,16 @@ def build_parser() -> argparse.ArgumentParser:
                              help="revoke one scope or all upload")
     disable.add_argument("--scope", choices=SCOPES)
     disable.set_defaults(func=_disable)
+
+    enroll = sub.add_parser("enroll", parents=[common],
+                            help="organization-level consent for an internal team or signed pilot")
+    enroll.add_argument("--org", required=True)
+    enroll.add_argument("--grant", required=True,
+                        help="organization's approval reference")
+    enroll.add_argument("--endpoint", help="HTTPS ingestion endpoint")
+    enroll.add_argument("--scope", action="append", choices=SCOPES)
+    enroll.add_argument("--confirm", action="store_true")
+    enroll.set_defaults(func=_enroll)
 
     inspect = sub.add_parser("inspect", parents=[common], help="read local events")
     inspect.add_argument("--limit", type=int, default=50)

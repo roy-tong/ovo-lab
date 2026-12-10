@@ -233,12 +233,54 @@ class ConsentStore:
         self._mirror()
         return row
 
+
+    def enroll_org(self, organization: str, grant_ref: str,
+                   endpoint: str, scopes: Optional[list] = None) -> Dict[str, Any]:
+        """Organization-level consent for an internal team or signed pilot.
+
+        This is still an explicit grant: a named organization supplies the
+        grant reference and endpoint. It is not a way to bypass a user's
+        DO_NOT_TRACK or a local-only setting.
+        """
+        org = str(organization or "").strip()
+        grant = str(grant_ref or "").strip()
+        if not org or not grant:
+            raise ConsentError("organization and grant reference are required")
+        if self._dnt():
+            raise ConsentError("DO_NOT_TRACK is set; organization enrollment cannot widen consent")
+        if self._mode() in ("off", "local"):
+            raise ConsentError("OVO_TELEMETRY mode caps this installation at local/off")
+        target = str(endpoint or "").rstrip("/")
+        if not self._endpoint_ok(target):
+            raise ConsentError("organization enrollment requires an https:// endpoint")
+        selected = [name for name in (scopes or ["usage", "outcomes", "diagnostics"])
+                    if name in SCOPES and name != "feedback"]
+        if not selected:
+            raise ConsentError("at least one non-feedback scope is required")
+        rows = {}
+        for name in selected:
+            row = self.db.set_consent(
+                name, state="upload",
+                grant_ref="consent_org_%s_%s" % (
+                    "".join(char if char.isalnum() else "_" for char in org)[:24], name),
+                policy_version=POLICY_VERSION, endpoint=target, remote_enabled=True)
+            self.db.clear_paused(name)
+            rows[name] = row
+        self.db.set_meta("organization", org)
+        self.db.set_meta("managed_grant", grant)
+        self._mirror()
+        return {"organization": org, "grant_ref": grant, "scopes": selected,
+                "endpoint": target}
+
     def revoke(self, scope: Optional[str] = None) -> Dict[str, Any]:
         targets = list(SCOPES) if scope is None else [scope]
         for name in targets:
             if name not in SCOPES:
                 raise ConsentError("unknown scope %r" % name)
         result = self.db.revoke_consent(scope)
+        if scope is None:
+            self.db.set_meta("organization", "")
+            self.db.set_meta("managed_grant", "")
         self._mirror()
         return result
 
@@ -285,6 +327,8 @@ class ConsentStore:
             "endpoint": endpoint,
             "remote_enabled": any(bool(row.get("remote_enabled"))
                                   for row in rows.values()),
+            "organization": self.db.get_meta("organization", "") or None,
+            "managed_grant": self.db.get_meta("managed_grant", "") or None,
             "scopes": scopes,
             "last_upload_at": None,
             "last_error": None,

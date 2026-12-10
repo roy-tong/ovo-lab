@@ -182,6 +182,18 @@
     },
     "audience": {
       "const": "global"
+    },
+    "organization": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "managed_grant": {
+      "type": [
+        "string",
+        "null"
+      ]
     }
   }
 }

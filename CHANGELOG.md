@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.18.0 — 2026-12-10
+
+### Added
+
+- `ovo-telemetry enroll --org ORG --grant REF --endpoint URL --confirm` records an explicit organization-level grant for internal teams and signed pilots. It enables `usage`, `outcomes` and `diagnostics` upload while leaving `feedback` as a separate per-event grant.
+- `status` exposes the organization and grant reference; `disable` still revokes and purges atomically.
+- Revised collection standard: verifiable consent first; coverage is raised by lowering friction, not by bypassing consent.
+
+### Verification
+
+- 662 tests pass, 38 skipped in the isolated release worktree.
 ## 0.17.1 — 2026-12-10
 
 ### Added
