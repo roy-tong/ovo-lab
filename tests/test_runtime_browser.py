@@ -115,6 +115,44 @@ class BrowserRuntimeTest(unittest.TestCase):
         self.assertEqual("ovo-test", seen["body"]["session"])
         self.assertEqual("tabs", seen["body"]["command"])
 
+    def test_post_json_command_uses_growovo_payload_and_does_not_retry_4xx(self):
+        import urllib.error
+
+        seen = {}
+        calls = {"count": 0}
+
+        class FakeResp(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def opener(req, timeout=30):
+            calls["count"] += 1
+            seen["body"] = json.loads(req.data.decode("utf-8"))
+            return FakeResp(b'{"ok": true, "data": {"tabs": [1]}}')
+
+        result = browser.post_json_command(
+            "http://127.0.0.1:10086/command", "growovo", "list_tabs",
+            {"tabId": 1}, opener=opener)
+        self.assertEqual([1], result["data"]["tabs"])
+        self.assertEqual({"action": "list_tabs", "args": {"tabId": 1}, "session": "growovo"},
+                         seen["body"])
+        self.assertEqual(1, calls["count"])
+
+        def bad_opener(req, timeout=30):
+            calls["count"] += 1
+            raise urllib.error.HTTPError(
+                req.full_url, 400, "bad", None,
+                io.BytesIO(b'{"ok": false, "error": {"code": "bad_request"}}'))
+
+        result = browser.post_json_command(
+            "http://127.0.0.1:10086/command", "growovo", "list_tabs", {},
+            retries=3, opener=bad_opener)
+        self.assertEqual("bad_request", result["error"]["code"])
+        self.assertEqual(2, calls["count"])
+
 
 if __name__ == "__main__":
     unittest.main()

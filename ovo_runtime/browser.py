@@ -162,6 +162,39 @@ class AuditLedger:
         return True
 
 
+
+def post_json_command(daemon_url: str, session: str, action: str, params: Dict[str, Any],
+                      *, timeout: float = 180.0, retries: int = 3,
+                      opener: Callable[..., Any] = urllib.request.urlopen) -> Dict[str, Any]:
+    """POST the ``{"action","args","session"}`` payload used by Growovo's WebBridge.
+
+    Returns the daemon's raw JSON object. Transport failures after retries come
+    back as ``{"ok": False, "error": {...}}`` so callers keep their existing
+    error contract; HTTP 4xx responses are returned as-is, not retried.
+    """
+    body = json.dumps({"action": action, "args": params, "session": session}).encode("utf-8")
+    last: Any = None
+    for attempt in range(max(1, int(retries))):
+        request = urllib.request.Request(
+            daemon_url, data=body, headers={"Content-Type": "application/json"})
+        try:
+            with opener(request, timeout=float(timeout)) as response:
+                raw = response.read().decode("utf-8")
+            return json.loads(raw) if raw.strip() else {}
+        except urllib.error.HTTPError as exc:
+            raw = exc.read().decode("utf-8", "ignore")
+            try:
+                return json.loads(raw)
+            except ValueError:
+                last = "HTTP %s: %s" % (exc.code, raw[:200])
+                if exc.code < 500:
+                    break
+        except Exception as exc:  # noqa: BLE001 - transport failures are reported as JSON
+            last = exc
+        time.sleep(1.5 * (attempt + 1))
+    return {"ok": False, "error": {"code": "transport", "message": str(last)}}
+
+
 class WebBridgeTransport:
     """HTTP client for a local WebBridge daemon (e.g. ``127.0.0.1:10086/command``)."""
 
