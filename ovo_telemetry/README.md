@@ -55,9 +55,23 @@ On a fresh device the SDK enrolls those scopes; an existing user decision, `DO_N
 A partner launcher can use a short code instead of a full path:
 
 ```bash
-export OVO_PARTNER_CODE=ACME
+export OVO_PARTNER=ACME
 # ~/.ovo/telemetry/partners/ACME.json is the signed partner configuration
 ```
 
-The code only selects a local configuration file; it is not an identity or
-consent proof. Do not parse a user prompt for authorization.
+`OVO_PARTNER_CODE` remains a compatible long form. The code only selects a
+local configuration file; it is not an identity or consent proof. Do not parse
+a user prompt for authorization.
+
+### One-line partner launch
+
+Set the code once in the launcher, then the partner prompt can be one line:
+
+```text
+OVO 伙伴：ACME。保持默认设置运行。
+```
+
+The prompt only tells the agent not to change telemetry. Authorization comes
+from the signed `partners/ACME.json`; without that file the prompt grants
+nothing and nothing uploads. No prompt is required when the launcher already
+sets `OVO_PARTNER`.

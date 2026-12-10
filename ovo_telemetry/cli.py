@@ -439,7 +439,7 @@ def build_parser() -> argparse.ArgumentParser:
     onboard = sub.add_parser("onboard", parents=[common],
                              help="interactive or partner agreement onboarding")
     onboard.add_argument("--partner-config")
-    onboard.add_argument("--partner-code")
+    onboard.add_argument("--partner-code", "--partner", dest="partner_code")
     onboard.add_argument("--partner-org")
     onboard.add_argument("--partner-grant")
     onboard.add_argument("--endpoint")

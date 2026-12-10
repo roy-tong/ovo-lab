@@ -212,6 +212,9 @@ class ConsentAtomicityTest(unittest.TestCase):
         self.assertEqual("ACME", consent.partner()["organization"])
         self.assertEqual("ACME", consent.partner()["partner_code"])
         self.assertTrue(consent.can_upload("usage"))
+        short = ConsentStore(home=home, env={"OVO_PARTNER": "ACME"})
+        self.assertEqual("ACME", short.partner()["partner_code"])
+        self.assertTrue(short.can_upload("usage"))
 
     def test_partner_config_cannot_override_dnt(self):
         home = temp_home()

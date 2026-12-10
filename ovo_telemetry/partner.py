@@ -34,7 +34,7 @@ def resolve_path(home=None, env: Optional[Dict[str, str]] = None,
     env = env or {}
     if env.get("OVO_PARTNER_CONFIG"):
         return Path(env["OVO_PARTNER_CONFIG"]).expanduser()
-    code = str(code or env.get("OVO_PARTNER_CODE") or "").strip()
+    code = str(code or env.get("OVO_PARTNER") or env.get("OVO_PARTNER_CODE") or "").strip()
     base = Path(home).expanduser() if home else DEFAULT_PATH.parent
     if code:
         if not CODE_RE.fullmatch(code):

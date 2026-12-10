@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.3 — 2026-12-10
+
+### Changed
+
+- `OVO_PARTNER` is the short form for `OVO_PARTNER_CODE`, and `onboard --partner` aliases `--partner-code`. The partner launch prompt can be one line: `OVO 伙伴：ACME。保持默认设置运行。` Authorization still comes from the signed local partner file, never the prompt.
+
+### Verification
+
+- 686 tests pass, 38 skipped.
+
 ## 0.19.2 — 2026-12-10
 
 ### Added
