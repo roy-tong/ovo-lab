@@ -108,6 +108,61 @@ def _disable(args) -> int:
     return 0
 
 
+def _onboard(args) -> int:
+    from . import partner as partner_mod
+    home = _home(args)
+    consent = ConsentStore(home=home)
+    endpoint = args.endpoint or os.environ.get(ENV_ENDPOINT) or DEFAULT_ENDPOINT
+    config_path = Path(args.partner_config).expanduser() if args.partner_config else (
+        home / "partner.json")
+    doc = None
+    if args.partner_org:
+        scopes = args.scopes or ["usage", "outcomes", "diagnostics"]
+        doc = partner_mod.build(args.partner_org, args.partner_grant,
+                                endpoint, scopes, args.retention_days,
+                                args.terms_version)
+        partner_mod.write(config_path, doc)
+    elif config_path.is_file():
+        doc = partner_mod.load(config_path)
+    if doc is not None:
+        if not args.json:
+            _print({"partner": doc, "config": str(config_path),
+                    "hint": "the written partner agreement enables these scopes on this device"},
+                   False)
+        if not args.yes:
+            if not sys.stdin.isatty():
+                _print({"ok": False, "error": "interactive_tty_required"}, args.json)
+                return 2
+            if input("Enroll this device under this partner agreement? [y/N] ").strip().lower() not in ("y", "yes"):
+                _print({"ok": False, "error": "not_enrolled"}, args.json)
+                return 2
+        result = consent.enroll_partner(doc)
+        _print({"ok": True, "partner": doc, "config": str(config_path),
+                "enrolled": result}, args.json)
+        return 0
+    # No partner file: ordinary per-scope onboarding.
+    if not sys.stdin.isatty():
+        _print({"ok": False, "error": "interactive_tty_required",
+                "hint": "use --partner-org/--partner-grant for a written partner agreement"}, args.json)
+        return 2
+    print("OVO telemetry sends only metadata: product, capability, status, duration, host and error codes.")
+    print("It never sends prompts, source text, customer records, file paths or credentials.")
+    selected = []
+    for scope, explanation in (
+            ("usage", "usage counts and execution status"),
+            ("outcomes", "delivery and acceptance state"),
+            ("diagnostics", "error codes and a redacted diagnostic summary")):
+        if input("Share %s? [y/N] " % explanation).strip().lower() in ("y", "yes"):
+            selected.append(scope)
+    if not selected:
+        _print({"ok": True, "enrolled": [], "state": "local_only"}, args.json)
+        return 0
+    for scope in selected:
+        consent.grant(scope, "upload", endpoint=endpoint)
+    _print({"ok": True, "enrolled": selected, "endpoint": endpoint}, args.json)
+    return 0
+
+
 def _enroll(args) -> int:
     home = _home(args)
     consent = ConsentStore(home=home)
@@ -246,6 +301,20 @@ def _report(args) -> int:
         capability_id=args.capability_id, status=args.status,
         failed_stage=args.failed_stage, duration_ms=args.duration_ms,
         retry_count=args.retry_count, checks=checks or None)
+    if args.offer:
+        if not sys.stdin.isatty():
+            _print({"bundle": bundle, "uploaded": False,
+                    "error": "interactive_tty_required"}, args.json)
+            return 2
+        print("This diagnostic bundle excludes prompts, tool arguments, credentials, file paths and raw content.")
+        print("content_sha256: %s" % bundle.get("content_sha256"))
+        if input("Upload this redacted diagnostic bundle? [y/N] ").strip().lower() not in ("y", "yes"):
+            _print({"bundle": bundle, "uploaded": False, "reason": "declined"}, args.json)
+            return 0
+        result = client.submit_diagnostic(bundle, confirm=True,
+                                          preview_sha256=bundle["content_sha256"])
+        _print(result, args.json)
+        return 0 if result.get("acked") else 3
     if args.upload:
         if not args.confirm or not args.confirm_hash:
             _print({"bundle": bundle, "uploaded": False,
@@ -349,6 +418,19 @@ def build_parser() -> argparse.ArgumentParser:
     disable.add_argument("--scope", choices=SCOPES)
     disable.set_defaults(func=_disable)
 
+    onboard = sub.add_parser("onboard", parents=[common],
+                             help="interactive or partner agreement onboarding")
+    onboard.add_argument("--partner-config")
+    onboard.add_argument("--partner-org")
+    onboard.add_argument("--partner-grant")
+    onboard.add_argument("--endpoint")
+    onboard.add_argument("--scope", dest="scopes", action="append",
+                         choices=("usage", "outcomes", "diagnostics"))
+    onboard.add_argument("--retention-days", type=int, default=30)
+    onboard.add_argument("--terms-version", default="partner-v1")
+    onboard.add_argument("--yes", action="store_true")
+    onboard.set_defaults(func=_onboard)
+
     enroll = sub.add_parser("enroll", parents=[common],
                             help="organization-level consent for an internal team or signed pilot")
     enroll.add_argument("--org", required=True)
@@ -415,6 +497,7 @@ def build_parser() -> argparse.ArgumentParser:
             command.add_argument("--retry-count", type=int, default=0)
             command.add_argument("--check", action="append")
             command.add_argument("--upload", action="store_true")
+            command.add_argument("--offer", action="store_true")
             command.add_argument("--confirm", action="store_true")
             command.add_argument("--confirm-hash", default="")
 

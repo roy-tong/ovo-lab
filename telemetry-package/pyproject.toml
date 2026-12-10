@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ovo-telemetry"
-version = "0.18.1"
+version = "0.19.0"
 description = "OVO telemetry SDK: event contract, consent, local outbox, transport and ingestion gateway"
 readme = "README.md"
 requires-python = ">=3.9"

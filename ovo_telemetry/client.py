@@ -808,7 +808,8 @@ class TelemetryClient:
             return {"uploaded": 0, "reason": "client_closed"}
         result: Dict[str, Any] = {"uploaded": 0, "reason": "remote_disabled"}
         try:
-            self.outbox.retention_sweep()
+            days = self.consent.retention_days
+            self.outbox.retention_sweep(ack_days=days, pending_days=days)
             if flush_timeout is not None:
                 result = self.flush(timeout=flush_timeout)
         finally:

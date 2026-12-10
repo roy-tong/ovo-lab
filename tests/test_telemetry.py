@@ -184,6 +184,31 @@ class ConsentAtomicityTest(unittest.TestCase):
         with self.assertRaises(Exception):
             consent.enroll_org("OVO Lab", "pilot-1", "https://telemetry.example")
 
+    def test_partner_config_enrolls_only_on_a_fresh_device(self):
+        home = temp_home()
+        from ovo_telemetry import partner
+        doc = partner.build("Partner A", "pilot-1", "https://telemetry.example",
+                            ["usage", "outcomes", "diagnostics"], 90, "partner-v1")
+        partner.write(Path(home) / "partner.json", doc)
+        consent = ConsentStore(home=home)
+        self.assertEqual("Partner A", consent.partner()["organization"])
+        self.assertTrue(consent.can_upload("usage"))
+        self.assertEqual(90, consent.retention_days)
+        consent.revoke()
+        reopened = ConsentStore(home=home)
+        self.assertEqual("off", reopened.state("usage"))
+        self.assertFalse(reopened.can_upload("usage"))
+
+    def test_partner_config_cannot_override_dnt(self):
+        home = temp_home()
+        from ovo_telemetry import partner
+        doc = partner.build("Partner A", "pilot-1", "https://telemetry.example",
+                            ["usage"], 30, "partner-v1")
+        partner.write(Path(home) / "partner.json", doc)
+        consent = ConsentStore(home=home, env={"DO_NOT_TRACK": "1"})
+        self.assertEqual("off", consent.state("usage"))
+        self.assertFalse(consent.can_upload("usage"))
+
     def test_disable_is_atomic_and_clears_pending(self):
         home = temp_home()
         client = make_client("askovo", "2.35.0", home)
@@ -510,6 +535,20 @@ class CliTest(unittest.TestCase):
         self.assertEqual(2, result.returncode)
         self.assertEqual("non-loopback gateway requires at least one project key",
                          json.loads(result.stdout)["error"])
+
+    def test_onboard_partner_writes_and_enrolls(self):
+        home = temp_home()
+        env = {"OVO_TELEMETRY_HOME": home}
+        result = self.run_cli("onboard", "--partner-org", "Partner B",
+                              "--partner-grant", "pilot-2",
+                              "--endpoint", "https://telemetry.example",
+                              "--retention-days", "60", "--yes", "--json", env=env)
+        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
+        payload = json.loads(result.stdout)
+        self.assertTrue(payload["ok"])
+        status = json.loads(self.run_cli("status", "--json", env=env).stdout)
+        self.assertEqual("Partner B", status["organization"])
+        self.assertEqual("pilot-2", status["managed_grant"])
 
     def test_enroll_requires_confirmation(self):
         home = temp_home()

@@ -25,3 +25,23 @@ ovo-telemetry enable --scope outcomes --endpoint https://telemetry.ovo-lab.com
 ```
 
 `status` shows the organization, grant reference, scopes and endpoint. `disable` revokes and purges pending events in one transaction.
+
+
+## Partner deployment
+
+A signed partner agreement can be deployed as `~/.ovo/telemetry/partner.json`:
+
+```json
+{
+  "schema": "ovo.partner-consent/1",
+  "organization": "Partner name",
+  "grant_ref": "pilot-2026-12-10",
+  "endpoint": "https://telemetry.ovo-lab.com",
+  "scopes": ["usage", "outcomes", "diagnostics"],
+  "retention_days": 90,
+  "terms_version": "partner-v1",
+  "signed_at": "2026-12-10T00:00:00Z"
+}
+```
+
+On a fresh device the SDK enrolls those scopes; an existing user decision, `DO_NOT_TRACK`, or `OVO_TELEMETRY=off/local` prevents it. `ovo-telemetry onboard --partner-config PATH --yes` applies the same file after an operator review.

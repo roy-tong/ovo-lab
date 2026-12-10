@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ovo.partner-consent/1",
+  "title": "OVO partner consent configuration",
+  "description": "A written partner agreement represented as a deployment file. It is only applied when the local consent database has no user decision, and DO_NOT_TRACK / OVO_TELEMETRY=off/local still prevent enrollment.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "organization", "grant_ref", "endpoint", "scopes", "retention_days", "terms_version", "signed_at"],
+  "properties": {
+    "schema": {"const": "ovo.partner-consent/1"},
+    "organization": {"type": "string", "minLength": 1},
+    "grant_ref": {"type": "string", "minLength": 4},
+    "endpoint": {"type": "string", "pattern": "^https://"},
+    "scopes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "enum": ["usage", "outcomes", "diagnostics"]}
+    },
+    "retention_days": {"type": "integer", "minimum": 1},
+    "terms_version": {"type": "string", "minLength": 1},
+    "signed_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"}
+  }
+}

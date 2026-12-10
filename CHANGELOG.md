@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.19.0 — 2026-12-10
+
+### Added
+
+- `ovo-telemetry onboard` supports a written partner agreement (`--partner-org`, `--partner-grant`, `--endpoint`, `--retention-days`, `--terms-version`) and an interactive per-scope path.
+- A partner config at `~/.ovo/telemetry/partner.json` (or `OVO_PARTNER_CONFIG`) enrolls usage, outcomes and diagnostics on a fresh device. `DO_NOT_TRACK`, `OVO_TELEMETRY=off/local` and an existing local decision still win.
+- Partner retention days are applied to local retention sweeps.
+- `ovo-telemetry report --offer` previews a redacted diagnostic bundle and asks for explicit TTY confirmation before upload.
+
+### Verification
+
+- 674 tests pass, 38 skipped in the isolated release worktree.
 ## 0.18.1 — 2026-12-10
 
 ### Fixed

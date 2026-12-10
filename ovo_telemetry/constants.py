@@ -12,6 +12,7 @@ SCHEMA_TELEMETRY_BATCH = "ovo.telemetry-batch/1"
 SCHEMA_TELEMETRY_CONSENT = "ovo.telemetry-consent/1"
 SCHEMA_FEEDBACK_EVENT = "ovo.feedback-event/1"
 SCHEMA_DIAGNOSTIC_BUNDLE = "ovo.diagnostic-bundle/1"
+SCHEMA_PARTNER_CONSENT = "ovo.partner-consent/1"
 
 PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo")
 SCOPES = ("usage", "diagnostics", "outcomes", "feedback")

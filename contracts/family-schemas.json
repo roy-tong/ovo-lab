@@ -21,7 +21,7 @@
   "counts": {
     "product-local": 378,
     "module": 84,
-    "schema": 35
+    "schema": 36
   },
   "schemas": {
     "agent360.active-cloud-audit/1": {
@@ -2130,6 +2130,11 @@
     "vidovo.job-recovery/1": {
       "owner": "vidovo",
       "status": "product-local"
+    },
+    "ovo.partner-consent/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "partner-consent.schema.json"
     }
   }
 }

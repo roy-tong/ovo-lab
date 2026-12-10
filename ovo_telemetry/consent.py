@@ -47,12 +47,14 @@ def _default_rows() -> Dict[str, Dict[str, Any]]:
 
 class ConsentStore:
     def __init__(self, path=None, home=None, env: Optional[Dict[str, str]] = None,
-                 outbox: Optional[Outbox] = None):
+                 outbox: Optional[Outbox] = None, partner_path=None):
         self.home = Path(home) if home else Path(
             os.environ.get("OVO_TELEMETRY_HOME") or DEFAULT_HOME)
         self.path = Path(path) if path else self.home / "consent.json"
         self.secret_path = self.home / "installation.key"
         self.env = dict(os.environ if env is None else env)
+        self.partner_path = Path(partner_path).expanduser() if partner_path else (
+            Path(self.env.get("OVO_PARTNER_CONFIG") or (self.home / "partner.json")).expanduser())
         self._lock = threading.Lock()
         self._secret: Optional[str] = None
         self.db = outbox or Outbox(self.home / "outbox.db")
@@ -64,6 +66,19 @@ class ConsentStore:
         if existing:
             self._mirror()
             return
+        partner = self._partner_doc()
+        if partner is not None:
+            if self._dnt() or self._mode() in ("off", "local"):
+                self.db.set_meta("partner_state", "suppressed")
+                self.db.set_meta("partner_reason", "DO_NOT_TRACK or OVO_TELEMETRY narrowed capture")
+            else:
+                try:
+                    self.enroll_partner(partner, mirror=False)
+                    self._mirror()
+                    return
+                except ConsentError as error:
+                    self.db.set_meta("partner_state", "suppressed")
+                    self.db.set_meta("partner_reason", str(error))
         rows = _default_rows()
         if self.path.is_file():
             try:
@@ -234,6 +249,67 @@ class ConsentStore:
         return row
 
 
+    def _partner_doc(self) -> Optional[Dict[str, Any]]:
+        if not self.partner_path.is_file():
+            return None
+        try:
+            from . import partner
+            return partner.load(self.partner_path, self.env)
+        except (OSError, ValueError):
+            return None
+
+    def enroll_partner(self, doc: Dict[str, Any], *, mirror: bool = True) -> Dict[str, Any]:
+        from . import partner
+        metadata = {key: doc.get(key) for key in ("config_sha256", "config_path")
+                    if doc.get(key)}
+        doc = partner.validate({key: value for key, value in doc.items()
+                                if key not in ("config_sha256", "config_path")})
+        if self._dnt() or self._mode() in ("off", "local"):
+            raise ConsentError("partner enrollment is suppressed by DO_NOT_TRACK/local-only")
+        endpoint = str(doc["endpoint"]).rstrip("/")
+        if not self._endpoint_ok(endpoint):
+            raise ConsentError("partner endpoint must be https://")
+        org = str(doc["organization"]).strip()
+        for scope in doc.get("scopes") or []:
+            if scope == "feedback":
+                continue
+            self.db.set_consent(
+                scope, state="upload",
+                grant_ref="consent_org_%s_%s" % (
+                    "".join(char if char.isalnum() else "_" for char in org)[:24], scope),
+                policy_version=POLICY_VERSION, endpoint=endpoint, remote_enabled=True)
+            self.db.clear_paused(scope)
+        self.db.set_meta("organization", org)
+        self.db.set_meta("managed_grant", str(doc["grant_ref"]))
+        self.db.set_meta("terms_version", str(doc.get("terms_version") or ""))
+        self.db.set_meta("retention_days", str(doc.get("retention_days") or ""))
+        self.db.set_meta("partner_config_sha256", str(metadata.get("config_sha256") or ""))
+        self.db.set_meta("partner_state", "enrolled")
+        if mirror:
+            self._mirror()
+        return {"organization": org, "grant_ref": doc["grant_ref"],
+                "scopes": doc.get("scopes") or [], "endpoint": endpoint,
+                "retention_days": doc.get("retention_days"),
+                "terms_version": doc.get("terms_version")}
+
+    def partner(self) -> Dict[str, Any]:
+        return {
+            "organization": self.db.get_meta("organization", "") or None,
+            "grant_ref": self.db.get_meta("managed_grant", "") or None,
+            "terms_version": self.db.get_meta("terms_version", "") or None,
+            "retention_days": int(self.db.get_meta("retention_days", "0") or 0) or None,
+            "config_sha256": self.db.get_meta("partner_config_sha256", "") or None,
+            "state": self.db.get_meta("partner_state", "") or None,
+            "reason": self.db.get_meta("partner_reason", "") or None,
+        }
+
+    @property
+    def retention_days(self) -> int:
+        try:
+            return int(self.db.get_meta("retention_days", "0") or 0) or 14
+        except ValueError:
+            return 14
+
     def enroll_org(self, organization: str, grant_ref: str,
                    endpoint: str, scopes: Optional[list] = None) -> Dict[str, Any]:
         """Organization-level consent for an internal team or signed pilot.
@@ -329,6 +405,8 @@ class ConsentStore:
                                   for row in rows.values()),
             "organization": self.db.get_meta("organization", "") or None,
             "managed_grant": self.db.get_meta("managed_grant", "") or None,
+            "terms_version": self.db.get_meta("terms_version", "") or None,
+            "retention_days": self.retention_days,
             "scopes": scopes,
             "last_upload_at": None,
             "last_error": None,

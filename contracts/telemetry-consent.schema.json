@@ -194,6 +194,19 @@
         "string",
         "null"
       ]
+    },
+    "terms_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "retention_days": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
     }
   }
 }

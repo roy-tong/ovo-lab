@@ -44,6 +44,7 @@ TELEMETRY_BATCH_SCHEMA = "ovo.telemetry-batch/1"
 TELEMETRY_CONSENT_SCHEMA = "ovo.telemetry-consent/1"
 FEEDBACK_EVENT_SCHEMA = "ovo.feedback-event/1"
 DIAGNOSTIC_BUNDLE_SCHEMA = "ovo.diagnostic-bundle/1"
+PARTNER_CONSENT_SCHEMA = "ovo.partner-consent/1"
 
 KIND_BY_SCHEMA = {
     TASK_SCHEMA: "task",
@@ -65,6 +66,7 @@ KIND_BY_SCHEMA = {
     TELEMETRY_CONSENT_SCHEMA: "telemetry_consent",
     FEEDBACK_EVENT_SCHEMA: "feedback_event",
     DIAGNOSTIC_BUNDLE_SCHEMA: "diagnostic_bundle",
+    PARTNER_CONSENT_SCHEMA: "partner_consent",
 }
 SCHEMA_BY_KIND = {kind: schema for schema, kind in KIND_BY_SCHEMA.items()}
 
@@ -88,6 +90,7 @@ SCHEMA_FILES = {
     "telemetry_consent": "telemetry-consent.schema.json",
     "feedback_event": "feedback-event.schema.json",
     "diagnostic_bundle": "diagnostic-bundle.schema.json",
+    "partner_consent": "partner-consent.schema.json",
 }
 
 VERDICTS = ("PASS", "FAIL", "UNPROVEN", "NOT_APPLICABLE")
@@ -1119,6 +1122,16 @@ def validate_diagnostic_bundle(doc: Dict[str, Any]) -> List[Dict[str, str]]:
     return errors
 
 
+def validate_partner_consent(doc: Dict[str, Any]) -> List[Dict[str, str]]:
+    errors = _schema_errors(doc, "partner_consent")
+    if doc.get("schema") != PARTNER_CONSENT_SCHEMA:
+        return errors
+    if "feedback" in (doc.get("scopes") or []):
+        errors.append(_error("FEEDBACK_NOT_ENROLLED", "scopes",
+                             "feedback requires a separate per-event grant"))
+    return errors
+
+
 VALIDATORS = {
     "task": validate_task_contract,
     "trace": validate_execution_trace,
@@ -1139,6 +1152,7 @@ VALIDATORS = {
     "telemetry_consent": validate_telemetry_consent,
     "feedback_event": validate_feedback_event,
     "diagnostic_bundle": validate_diagnostic_bundle,
+    "partner_consent": validate_partner_consent,
 }
 
 
