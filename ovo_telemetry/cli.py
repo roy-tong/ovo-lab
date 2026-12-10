@@ -247,8 +247,21 @@ def _feedback(args) -> int:
     client = _client(args)
     confirmation = args.confirmation
     method = ""
-    token = ""
-    if confirmation in ("user_confirmed", "independently_verified"):
+    ticket = None
+    if comment and not args.confirm:
+        _print({"ok": False, "state": "preview",
+                "comment": comment,
+                "hint": "re-run with --confirm to submit this comment",
+                "privacy": "评论是唯一允许上传的用户原文；请先确认没有敏感信息。"},
+               args.json)
+        return 2
+    if confirmation == "independently_verified":
+        _print({"ok": False, "error": "independent_verification_unavailable",
+                "hint": "no independent verifier is wired in; use user_confirmed "
+                        "or agent_reported"},
+               args.json)
+        return 3
+    if confirmation == "user_confirmed":
         if not args.user_confirmed:
             _print({"ok": False, "error": "human_confirmation_required",
                     "hint": "user-confirmed feedback needs --user-confirmed on a real TTY"},
@@ -265,25 +278,25 @@ def _feedback(args) -> int:
         if typed != phrase:
             _print({"ok": False, "error": "confirmation_phrase_mismatch"}, args.json)
             return 3
-        payload = {"product": args.product, "category": args.category,
-                   "rating": args.rating, "comment": comment,
-                   "task_id": args.task_id or "", "run_id": args.run_id or ""}
-        token = client.consent.feedback_token(payload)
+        challenge = client.request_feedback_challenge(
+            args.category, args.rating, comment=comment,
+            task_id=args.task_id, run_id=args.run_id)
+        if not challenge.get("ok"):
+            _print({"ok": False, "error": "confirmation_challenge_required",
+                    "detail": challenge.get("reason"),
+                    "hint": "user-confirmed feedback needs a live Gateway; "
+                            "offline runs can submit agent_reported feedback"},
+                   args.json)
+            return 3
+        ticket = challenge
         method = "tty_phrase"
-    if comment and not args.confirm:
-        _print({"ok": False, "state": "preview",
-                "comment": comment,
-                "hint": "re-run with --confirm to submit this comment",
-                "privacy": "评论是唯一允许上传的用户原文；请先确认没有敏感信息。"},
-               args.json)
-        return 2
     result = client.feedback(
         args.category, args.rating, confirmation=confirmation,
         comment=comment, task_id=args.task_id, run_id=args.run_id,
         scenario_id=args.scenario_id, capability_id=args.capability_id,
         error_code=args.error_code, stage=args.stage,
-        confirmation_token=token, confirmation_method=method,
-        allow_sensitive=args.allow_sensitive)
+        confirmation_method=method, allow_sensitive=args.allow_sensitive,
+        confirmation_ticket=ticket)
     _print(result, args.json)
     if result.get("reason") == "sensitive_comment":
         return 3

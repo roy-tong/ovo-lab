@@ -27,7 +27,12 @@ ovo-telemetry enable --scope outcomes --endpoint https://telemetry.ovo-lab.com
 `status` shows the organization, grant reference, scopes and endpoint. `disable` revokes and purges pending events in one transaction.
 
 
-## Partner deployment
+## Distribution
+
+`ovo-lab` is the only Python distribution that owns the `ovo_telemetry`
+package and the `ovo-telemetry` console script. Product extras depend on
+`ovo-lab`; do not install a second distribution that ships the same module.
+
 
 A signed partner agreement can be deployed as `~/.ovo/telemetry/partner.json`:
 

@@ -18,7 +18,7 @@ This repository is the shared acceptance layer for OVO Lab. It is not a product 
 - `publish` must not copy raw inputs. Only `synthetic` or explicitly authorized `public-redacted` bundles may be published.
 - Product semantics stay in the product repositories. This repository only fixes the shared shape.
 - Do not commit credentials, cookies, private DMs, raw customer bills or unredacted personal data.
-- Telemetry consent: verifiable consent first; coverage is raised by lowering friction, not by bypassing it. `ovo-telemetry enroll --org ORG --grant REF --confirm` is the explicit organization path for internal teams and signed pilots; `DO_NOT_TRACK` and `OVO_TELEMETRY=local/off` still win. Never relabel `agent_reported` as `user_confirmed`.
+- Telemetry consent: verifiable consent first; coverage is raised by lowering friction, not by bypassing it. `ovo-telemetry enroll --org ORG --grant REF --confirm` is the explicit organization path for internal teams and signed pilots; `DO_NOT_TRACK` and `OVO_TELEMETRY=local/off` still win. Never relabel `agent_reported` as `user_confirmed`. `server_verified` means a one-time Gateway challenge completed, not that a human typed the phrase; only a separate verifier may produce `independent`. `ovo-lab` is the sole distribution that owns the `ovo_telemetry` package.
 
 ## Before pushing
 

@@ -7,6 +7,8 @@ import sys
 import tempfile
 import threading
 import unittest
+import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ovo_acceptance import model, schema_registry
@@ -14,6 +16,7 @@ from ovo_telemetry import (
     ConsentStore, GatewayStore, Outbox, TelemetryClient, TelemetryGateway,
     build_server, privacy,
 )
+from ovo_telemetry import feedback as feedback_module
 from ovo_telemetry.transport import HttpTransport
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -428,6 +431,227 @@ class GatewayTest(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+
+class FeedbackChallengeTest(unittest.TestCase):
+    def setUp(self):
+        self.store = GatewayStore(Path(temp_home()) / "gateway.db")
+        self.gateway = TelemetryGateway(self.store, allow_anonymous=True)
+        self.server = build_server(self.gateway)
+        self.port = self.server.server_address[1]
+        self.endpoint = "http://127.0.0.1:%d" % self.port
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.home = temp_home()
+        self.client = TelemetryClient(
+            "growovo", "1.15.2", home=self.home, auto_flush=False,
+            env={"OVO_TELEMETRY_ALLOW_INSECURE": "1"},
+            transport=HttpTransport(self.endpoint, allow_insecure=True))
+        self.client.consent.grant("feedback", "upload", endpoint=self.endpoint)
+        self.installation = self.client.consent.installation_ref()
+
+    def tearDown(self):
+        try:
+            self.client.shutdown()
+        finally:
+            self.server.shutdown()
+            self.server.server_close()
+
+    def _rows(self, sql, args=()):
+        with self.store._connect() as connection:
+            return connection.execute(sql, args).fetchall()
+
+    def _payload(self, event_id, ticket=None, token=None):
+        payload = {
+            "schema": "ovo.feedback-event/1",
+            "event_id": event_id,
+            "occurred_at": "2026-12-10T00:00:00Z",
+            "product": "growovo",
+            "product_version": "1.15.2",
+            "category": "quality",
+            "rating": 4,
+            "confirmation": "user_confirmed",
+            "confirmation_evidence": "server_verified",
+            "confirmation_method": "tty_phrase",
+            "identity": {
+                "installation_ref": self.installation,
+                "session_id": "ses_abcd",
+                "invocation_id": "inv_abcd",
+                "task_id": None,
+                "run_id": None,
+                "trace_id": "b" * 32,
+            },
+            "context": {"scenario_id": None, "capability_id": None,
+                        "error_code": None, "error_fingerprint": None,
+                        "stage": None, "delivery_state": None},
+            "consent": {"grant_ref": "consent_xxxx", "scope": "feedback",
+                        "policy_version": "1"},
+        }
+        if ticket is not None:
+            payload["confirmation_challenge_id"] = ticket["challenge_id"]
+            payload["confirmation_nonce"] = ticket["nonce"]
+            payload["confirmation_token"] = token or feedback_module.confirmation_token(
+                ticket["secret"], ticket["challenge_id"], ticket["nonce"],
+                ticket["payload_sha256"])
+        return payload
+
+    def _dispatch(self, payload):
+        return self.gateway.dispatch("POST", "/v1/feedback", {},
+                                     json.dumps(payload).encode("utf-8"))
+
+    def test_client_ticket_is_accepted_and_bound(self):
+        ticket = self.client.request_feedback_challenge("quality", 4)
+        self.assertTrue(ticket.get("ok"), ticket)
+        result = self.client.feedback(
+            "quality", 4, confirmation="user_confirmed",
+            confirmation_method="tty_phrase", confirmation_ticket=ticket)
+        self.assertTrue(result["recorded"], result)
+        self.client.flush(timeout=2)
+        rows = self._rows("SELECT payload FROM feedback")
+        self.assertEqual(1, len(rows))
+        event = json.loads(rows[0]["payload"])
+        self.assertEqual("server_verified", event["confirmation_evidence"])
+        self.assertEqual(ticket["challenge_id"], event["confirmation_challenge_id"])
+        self.assertEqual(64, len(event["confirmation_token"]))
+
+    def test_challenge_is_one_time(self):
+        challenge = self.client.request_feedback_challenge("quality", 4)
+        token = feedback_module.confirmation_token(
+            challenge["secret"], challenge["challenge_id"], challenge["nonce"],
+            challenge["payload_sha256"])
+        first = self._payload(str(uuid.uuid4()), challenge, token)
+        status, body = self._dispatch(first)
+        self.assertEqual(200, status, body)
+        second = self._payload(str(uuid.uuid4()), challenge, token)
+        status, body = self._dispatch(second)
+        self.assertEqual(422, status)
+        self.assertEqual("CONFIRMATION_INVALID", body["error"])
+
+    def test_forged_server_verified_is_rejected(self):
+        forged = self._payload(str(uuid.uuid4()))
+        forged["confirmation_challenge_id"] = "ch_" + "a" * 32
+        forged["confirmation_nonce"] = "b" * 32
+        forged["confirmation_token"] = "c" * 64
+        status, body = self._dispatch(forged)
+        self.assertEqual(422, status)
+        self.assertEqual("CONFIRMATION_INVALID", body["error"])
+
+    def test_client_declared_user_confirmation_is_downgraded(self):
+        payload = self._payload(str(uuid.uuid4()))
+        payload.pop("confirmation_evidence")
+        payload["confirmation"] = "user_confirmed"
+        status, body = self._dispatch(payload)
+        self.assertEqual(200, status, body)
+        rows = self._rows("SELECT payload FROM feedback")
+        stored = json.loads(rows[0]["payload"])
+        self.assertEqual("client_declared", stored["confirmation_evidence"])
+
+    def test_independent_claim_is_downgraded(self):
+        challenge = self.client.request_feedback_challenge("quality", 4)
+        token = feedback_module.confirmation_token(
+            challenge["secret"], challenge["challenge_id"], challenge["nonce"],
+            challenge["payload_sha256"])
+        payload = self._payload(str(uuid.uuid4()), challenge, token)
+        payload["confirmation"] = "independently_verified"
+        status, body = self._dispatch(payload)
+        self.assertEqual(200, status, body)
+        stored = json.loads(self._rows("SELECT payload FROM feedback")[0]["payload"])
+        self.assertEqual("user_confirmed", stored["confirmation"])
+        self.assertEqual("server_verified", stored["confirmation_evidence"])
+
+    def test_duplicate_feedback_retry_acknowledges(self):
+        challenge = self.client.request_feedback_challenge("quality", 4)
+        token = feedback_module.confirmation_token(
+            challenge["secret"], challenge["challenge_id"], challenge["nonce"],
+            challenge["payload_sha256"])
+        payload = self._payload(str(uuid.uuid4()), challenge, token)
+        status, body = self._dispatch(payload)
+        self.assertEqual(200, status, body)
+        status, body = self._dispatch(payload)
+        self.assertEqual(200, status, body)
+        self.assertEqual([], body["accepted"])
+        self.assertEqual([payload["event_id"]], body["duplicates"])
+
+    def test_challenge_endpoint_rejects_tampered_hash(self):
+        request = {"product": "growovo", "category": "quality", "rating": 4,
+                   "comment": "", "task_id": "", "run_id": "",
+                   "installation_ref": self.installation,
+                   "payload_sha256": "0" * 64}
+        status, body = self.gateway.dispatch(
+            "POST", "/v1/feedback/challenge", {},
+            json.dumps(request).encode("utf-8"))
+        self.assertEqual(422, status)
+        self.assertEqual("PAYLOAD_HASH_MISMATCH", body["error"])
+
+    def test_expired_challenge_is_rejected(self):
+        challenge = self.client.request_feedback_challenge("quality", 4)
+        expired = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat().replace(
+            "+00:00", "Z")
+        with self.store._connect() as connection:
+            connection.execute(
+                "UPDATE feedback_challenges SET expires_at=? WHERE challenge_id=?",
+                (expired, challenge["challenge_id"]))
+        token = feedback_module.confirmation_token(
+            challenge["secret"], challenge["challenge_id"], challenge["nonce"],
+            challenge["payload_sha256"])
+        status, body = self._dispatch(
+            self._payload(str(uuid.uuid4()), challenge, token))
+        self.assertEqual(422, status)
+        self.assertEqual("CONFIRMATION_INVALID", body["error"])
+
+    def test_delete_installation_clears_challenges(self):
+        self.client.request_feedback_challenge("quality", 4)
+        self.assertGreaterEqual(len(self._rows(
+            "SELECT 1 FROM feedback_challenges WHERE installation_ref=?",
+            (self.installation,))), 1)
+        self.store.delete_installation(self.installation)
+        self.assertEqual([], self._rows(
+            "SELECT 1 FROM feedback_challenges WHERE installation_ref=?",
+            (self.installation,)))
+
+    def test_purge_removes_metadata_and_expired_challenges(self):
+        old = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat().replace(
+            "+00:00", "Z")
+        expired = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat().replace(
+            "+00:00", "Z")
+        source_id = "src_" + "a" * 32
+        with self.store._connect() as connection:
+            connection.execute(
+                "INSERT INTO batches(batch_id, product, received_at, event_count,"
+                " accepted, duplicates, rejected, sequence_gap)"
+                " VALUES ('old-batch', 'growovo', ?, 1, 1, 0, 0, 0)", (old,))
+            connection.execute(
+                "INSERT INTO source_cursors(source_instance_id, installation_ref,"
+                " product, scope, epoch, last_sequence, gap_events, out_of_order,"
+                " updated_at) VALUES (?, ?, 'growovo', 'usage', 'e1', 3, 0, 0, ?)",
+                (source_id, self.installation, old))
+            connection.execute(
+                "INSERT INTO seen_sequences(source_instance_id, sequence) VALUES (?, 1)",
+                (source_id,))
+            connection.execute(
+                "INSERT INTO installations(installation_ref, product, first_seen,"
+                " last_seen, last_epoch, last_sequence, gap_events, out_of_order, deleted)"
+                " VALUES ('ir_" + "c" * 32 + "', '', ?, ?, '', 9, 2, 1, 0)",
+                (old, old))
+            connection.execute(
+                "INSERT INTO feedback_challenges(challenge_id, installation_ref,"
+                " payload_sha256, nonce, secret, expires_at, used)"
+                " VALUES ('ch_old', ?, ?, 'b' * 32, 'c' * 64, ?, 0)",
+                (self.installation, "a" * 64, expired))
+        result = self.store.purge_retention(raw_days=1)
+        self.assertEqual(1, result["batches_deleted"])
+        self.assertEqual(1, result["cursors_deleted"])
+        self.assertEqual(1, result["challenges_deleted"])
+        self.assertEqual(1, result["installations_deleted"])
+        self.assertEqual([], self._rows(
+            "SELECT 1 FROM seen_sequences WHERE source_instance_id=?", (source_id,)))
+        self.assertEqual([], self._rows("SELECT 1 FROM batches WHERE batch_id='old-batch'"))
+
+    def test_client_refuses_independent_verification(self):
+        result = self.client.feedback(
+            "quality", 4, confirmation="independently_verified",
+            confirmation_method="tty_phrase", confirmation_token="x")
+        self.assertEqual("independent_verification_unavailable", result["reason"])
 
 
 class OutboxReliabilityTest(unittest.TestCase):

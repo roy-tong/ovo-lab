@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ovo.feedback-challenge/1",
+  "title": "OVO Feedback Confirmation Challenge",
+  "description": "One-time server challenge that binds a user-confirmed feedback payload to a live Gateway round-trip. The secret is delivered over TLS and consumed once; this schema is not a human-verification credential.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "challenge_id",
+    "nonce",
+    "secret",
+    "expires_at",
+    "payload_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ovo.feedback-challenge/1"
+    },
+    "challenge_id": {
+      "type": "string",
+      "pattern": "^ch_[0-9a-f]{16,64}$"
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16,64}$"
+    },
+    "secret": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "expires_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "payload_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

@@ -233,30 +233,9 @@ jobs:
           # already published; the artifact hashes are what users verify.
           skip-existing: true
 
-  telemetry-package:
-    runs-on: ubuntu-latest
-    needs: verify
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: "3.11"
-      - name: Build standalone ovo-telemetry distribution
-        run: |
-          python3 -m pip install --upgrade build
-          cd telemetry-package
-          python3 -m build
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: telemetry-dist
-          path: telemetry-package/dist/*
-          if-no-files-found: error
-
   github-release:
     runs-on: ubuntu-latest
-    needs: [verify, telemetry-package]
+    needs: [verify]
     permissions:
       contents: write
     steps:
@@ -264,10 +243,6 @@ jobs:
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
-        with:
-          name: telemetry-dist
-          path: telemetry-dist
       - name: Create or update the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -278,4 +253,3 @@ jobs:
           else
             gh release create "$TAG" --title "ovo-lab $TAG" --generate-notes --verify-tag
           fi
-          gh release upload "$TAG" telemetry-dist/* --clobber

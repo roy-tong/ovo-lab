@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "ovo.feedback-event/1",
   "title": "OVO user feedback event",
-  "description": "A feedback record with an explicit confirmation level. Agent-reported content is never labelled user-confirmed; only user_confirmed or independently_verified may enter adoption metrics. The optional comment is the only user-authored free text the family accepts, it is uploaded only under an explicit feedback grant, and the client shows it before upload.",
+  "description": "A feedback record with an explicit confirmation level. Agent-reported content is never labelled user-confirmed. `confirmation_evidence` records how the claim was supported: `client_declared`, `server_verified` (one-time Gateway challenge bound to this payload), or `independent` (a separate verifier; the SDK does not produce it). Only user_confirmed or independently_verified may enter adoption metrics, and consumers must read the evidence level rather than the claim alone. The optional comment is the only user-authored free text the family accepts, it is uploaded only under an explicit feedback grant, and the client shows it before upload.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -215,6 +215,27 @@
       ]
     },
     "confirmation_token_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "confirmation_challenge_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^ch_[0-9a-f]{16,64}$"
+    },
+    "confirmation_nonce": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{16,64}$"
+    },
+    "confirmation_token": {
       "type": [
         "string",
         "null"

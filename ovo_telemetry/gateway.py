@@ -17,6 +17,7 @@ import re
 import sqlite3
 import threading
 import time
+import uuid
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -31,6 +32,9 @@ from .constants import (
 
 ACK_SCHEMA = "ovo.telemetry-ack/1"
 ERROR_SCHEMA = "ovo.telemetry-error/1"
+
+FEEDBACK_CHALLENGE_TTL_SECONDS = 300
+FEEDBACK_CHALLENGE_LIMIT = 8
 
 
 def _now() -> str:
@@ -285,8 +289,97 @@ class GatewayStore:
             (now, installation))
         return max(0, gap - previous_gap)
 
+    def create_feedback_challenge(self, installation_ref: str,
+                                  payload_hash: str) -> Tuple[int, Dict[str, Any]]:
+        """Issue a one-time challenge bound to one feedback payload.
+
+        This is a liveness/replay control, not a human-verification credential:
+        the caller must still complete the round-trip inside the TTL.
+        """
+        if not re.fullmatch(r"ir_[0-9a-f]{16,64}", str(installation_ref or "")):
+            return 400, {"schema": ERROR_SCHEMA, "error": "INVALID_INSTALLATION"}
+        if not re.fullmatch(r"[0-9a-f]{64}", str(payload_hash or "")):
+            return 400, {"schema": ERROR_SCHEMA, "error": "INVALID_PAYLOAD_HASH"}
+        now = datetime.now(timezone.utc)
+        now_text = now.isoformat().replace("+00:00", "Z")
+        expires_at = (now + timedelta(seconds=FEEDBACK_CHALLENGE_TTL_SECONDS)).isoformat().replace(
+            "+00:00", "Z")
+        with self._lock:
+            with self._connect() as connection:
+                row = connection.execute(
+                    "SELECT deleted FROM installations WHERE installation_ref=?",
+                    (installation_ref,)).fetchone()
+                if row is not None and row["deleted"]:
+                    return 403, {"schema": ERROR_SCHEMA, "error": "INSTALLATION_DELETED"}
+                pending = connection.execute(
+                    "SELECT COUNT(*) AS n FROM feedback_challenges"
+                    " WHERE installation_ref=? AND used=0 AND expires_at>?",
+                    (installation_ref, now_text)).fetchone()["n"]
+                if int(pending or 0) >= FEEDBACK_CHALLENGE_LIMIT:
+                    return 429, {"schema": ERROR_SCHEMA, "error": "TOO_MANY_CHALLENGES"}
+                connection.execute(
+                    "DELETE FROM feedback_challenges WHERE expires_at<=?", (now_text,))
+                challenge_id = "ch_" + uuid.uuid4().hex
+                nonce = uuid.uuid4().hex
+                secret = uuid.uuid4().hex + uuid.uuid4().hex
+                connection.execute(
+                    "INSERT INTO feedback_challenges(challenge_id, installation_ref,"
+                    " payload_sha256, nonce, secret, expires_at, used)"
+                    " VALUES (?, ?, ?, ?, ?, ?, 0)",
+                    (challenge_id, installation_ref, payload_hash, nonce, secret,
+                     expires_at))
+        return 200, {"schema": "ovo.feedback-challenge/1", "challenge_id": challenge_id,
+                     "nonce": nonce, "secret": secret, "expires_at": expires_at,
+                     "payload_sha256": payload_hash}
+
+    def verify_feedback_challenge(self, challenge_id: str, payload_hash: str,
+                                  nonce: str, token: str) -> bool:
+        from . import feedback as feedback_mod
+        if not re.fullmatch(r"ch_[0-9a-f]{16,64}", str(challenge_id or "")):
+            return False
+        now = datetime.now(timezone.utc)
+        with self._lock:
+            with self._connect() as connection:
+                row = connection.execute(
+                    "SELECT * FROM feedback_challenges WHERE challenge_id=?",
+                    (challenge_id,)).fetchone()
+                if row is None or int(row["used"] or 0):
+                    return False
+                try:
+                    expires = datetime.fromisoformat(
+                        str(row["expires_at"]).replace("Z", "+00:00"))
+                except ValueError:
+                    return False
+                if expires < now:
+                    return False
+                if str(row["payload_sha256"]) != str(payload_hash or ""):
+                    return False
+                if str(row["nonce"]) != str(nonce or ""):
+                    return False
+                if not feedback_mod.verify(str(row["secret"]), challenge_id,
+                                           str(nonce or ""), str(payload_hash or ""),
+                                           str(token or "")):
+                    return False
+                updated = connection.execute(
+                    "UPDATE feedback_challenges SET used=1"
+                    " WHERE challenge_id=? AND used=0", (challenge_id,)).rowcount
+        return updated == 1
+
+    @staticmethod
+    def _feedback_binding(payload: Dict[str, Any]) -> Dict[str, Any]:
+        identity = payload.get("identity") or {}
+        return {
+            "product": payload.get("product"),
+            "category": payload.get("category"),
+            "rating": payload.get("rating"),
+            "comment": payload.get("comment") or "",
+            "task_id": identity.get("task_id"),
+            "run_id": identity.get("run_id"),
+        }
+
     def ingest_feedback(self, payload: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
         from ovo_acceptance import model
+        from . import feedback as feedback_mod
         errors = model.validate_document(payload, "feedback_event")
         if errors:
             return 422, {"schema": ERROR_SCHEMA, "error": "INVALID_FEEDBACK",
@@ -296,38 +389,72 @@ class GatewayStore:
             # A client-declared acknowledgement is not a trusted authorization.
             return 422, {"schema": ERROR_SCHEMA, "error": "SENSITIVE_CONTENT",
                          "details": issues[:5]}
-        if payload.get("confirmation_evidence") == "server_verified":
-            return 422, {"schema": ERROR_SCHEMA, "error": "CONFIRMATION_UNVERIFIED"}
-        if payload.get("confirmation") in ("user_confirmed", "independently_verified"):
+        # Independent verification is a separate trust path that this Gateway
+        # does not run. A client that claims it is downgraded, never trusted.
+        if payload.get("confirmation") == "independently_verified":
+            payload["confirmation"] = "user_confirmed"
+        server_verified = (
+            payload.get("confirmation_evidence") == "server_verified"
+            and payload.get("confirmation") == "user_confirmed")
+        if not server_verified:
             payload["confirmation_evidence"] = "client_declared"
         event_id = str(payload.get("event_id") or "")
         installation = str((payload.get("identity") or {}).get("installation_ref") or "")
         text = json.dumps(payload, ensure_ascii=False, sort_keys=True,
                           separators=(",", ":"))
+
+        def existing_row():
+            with self._connect() as connection:
+                return connection.execute(
+                    "SELECT payload FROM feedback WHERE event_id=?", (event_id,)).fetchone()
+
+        # Duplicate ACK must win over challenge verification: a retried request
+        # carries a ticket whose challenge was already consumed by the first
+        # successful insert.
+        existing = existing_row()
+        if existing is not None:
+            if existing["payload"] == text:
+                return 200, {"schema": ACK_SCHEMA, "accepted": [],
+                             "duplicates": [event_id], "received_at": _now()}
+            return 409, {"schema": ERROR_SCHEMA, "error": "IDENTITY_CONFLICT"}
+
+        if server_verified:
+            binding_hash = feedback_mod.payload_sha256(self._feedback_binding(payload))
+            if not self.verify_feedback_challenge(
+                    str(payload.get("confirmation_challenge_id") or ""),
+                    binding_hash,
+                    str(payload.get("confirmation_nonce") or ""),
+                    str(payload.get("confirmation_token") or "")):
+                # A concurrent insert may have won between the two checks.
+                existing = existing_row()
+                if existing is not None and existing["payload"] == text:
+                    return 200, {"schema": ACK_SCHEMA, "accepted": [],
+                                 "duplicates": [event_id], "received_at": _now()}
+                return 422, {"schema": ERROR_SCHEMA, "error": "CONFIRMATION_INVALID"}
+
         with self._lock:
             with self._connect() as connection:
-                existing = connection.execute(
-                    "SELECT payload FROM feedback WHERE event_id=?", (event_id,)).fetchone()
-                if existing is not None:
-                    if existing["payload"] == text:
-                        return 200, {"schema": ACK_SCHEMA, "accepted": [],
-                                     "duplicates": [event_id], "received_at": _now()}
-                    return 409, {"schema": ERROR_SCHEMA, "error": "IDENTITY_CONFLICT"}
-                if connection.execute("SELECT deleted FROM installations WHERE installation_ref=?",
-                                      (installation,)).fetchone() is not None:
-                    deleted = connection.execute(
-                        "SELECT deleted FROM installations WHERE installation_ref=?",
-                        (installation,)).fetchone()["deleted"]
-                    if deleted:
-                        return 403, {"schema": ERROR_SCHEMA, "error": "INSTALLATION_DELETED"}
-                connection.execute(
-                    "INSERT INTO feedback(event_id, product, installation_ref, category,"
-                    " confirmation, rating, received_at, payload)"
+                deleted = connection.execute(
+                    "SELECT deleted FROM installations WHERE installation_ref=?",
+                    (installation,)).fetchone()
+                if deleted is not None and deleted["deleted"]:
+                    return 403, {"schema": ERROR_SCHEMA, "error": "INSTALLATION_DELETED"}
+                inserted = connection.execute(
+                    "INSERT OR IGNORE INTO feedback(event_id, product, installation_ref,"
+                    " category, confirmation, rating, received_at, payload)"
                     " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                     (event_id, str(payload.get("product") or ""), installation,
                      str(payload.get("category") or ""),
                      str(payload.get("confirmation") or ""),
-                     int(payload.get("rating") or 0), _now(), text))
+                     int(payload.get("rating") or 0), _now(), text)).rowcount
+                if inserted == 0:
+                    existing = connection.execute(
+                        "SELECT payload FROM feedback WHERE event_id=?",
+                        (event_id,)).fetchone()
+                    if existing is not None and existing["payload"] == text:
+                        return 200, {"schema": ACK_SCHEMA, "accepted": [],
+                                     "duplicates": [event_id], "received_at": _now()}
+                    return 409, {"schema": ERROR_SCHEMA, "error": "IDENTITY_CONFLICT"}
         return 200, {"schema": ACK_SCHEMA, "accepted": [event_id],
                      "duplicates": [], "received_at": _now()}
 
@@ -393,6 +520,9 @@ class GatewayStore:
                     "DELETE FROM source_cursors WHERE installation_ref=?",
                     (installation_ref,))
                 connection.execute(
+                    "DELETE FROM feedback_challenges WHERE installation_ref=?",
+                    (installation_ref,))
+                connection.execute(
                     "INSERT INTO installations(installation_ref, product, first_seen,"
                     " last_seen, last_epoch, last_sequence, gap_events, out_of_order, deleted)"
                     " VALUES (?, '', ?, ?, '', 0, 0, 0, 1)"
@@ -413,6 +543,7 @@ class GatewayStore:
     def purge_retention(self, *, raw_days: int = GATEWAY_RAW_RETENTION_DAYS,
                         feedback_days: int = GATEWAY_FEEDBACK_RETENTION_DAYS) -> Dict[str, int]:
         now = datetime.now(timezone.utc)
+        now_text = now.isoformat().replace("+00:00", "Z")
         raw_cutoff = (now - timedelta(days=raw_days)).isoformat().replace("+00:00", "Z")
         feedback_cutoff = (now - timedelta(days=feedback_days)).isoformat().replace("+00:00", "Z")
         with self._lock:
@@ -423,10 +554,34 @@ class GatewayStore:
                     "DELETE FROM diagnostics WHERE received_at<?", (raw_cutoff,)).rowcount
                 feedback = connection.execute(
                     "DELETE FROM feedback WHERE received_at<?", (feedback_cutoff,)).rowcount
-                dead = connection.execute(
-                    "DELETE FROM dead_events WHERE moved_at<?", (raw_cutoff,)).rowcount
+                batches = connection.execute(
+                    "DELETE FROM batches WHERE received_at<?", (raw_cutoff,)).rowcount
+                challenges = connection.execute(
+                    "DELETE FROM feedback_challenges WHERE expires_at<=?",
+                    (now_text,)).rowcount
+                old_sources = connection.execute(
+                    "SELECT source_instance_id FROM source_cursors WHERE updated_at<?",
+                    (raw_cutoff,)).fetchall()
+                for row in old_sources:
+                    connection.execute(
+                        "DELETE FROM seen_sequences WHERE source_instance_id=?",
+                        (row["source_instance_id"],))
+                cursors = connection.execute(
+                    "DELETE FROM source_cursors WHERE updated_at<?", (raw_cutoff,)).rowcount
+                # Keep deletion tombstones; drop stale device metadata that no
+                # longer carries replay protection. Legacy per-product sequence
+                # columns are cleared so they cannot resurface as shared state.
+                installations = connection.execute(
+                    "DELETE FROM installations WHERE deleted=0 AND last_seen<?",
+                    (raw_cutoff,)).rowcount
+                connection.execute(
+                    "UPDATE installations SET last_epoch='', last_sequence=0,"
+                    " gap_events=0, out_of_order=0 WHERE deleted=1")
         return {"events_deleted": events, "diagnostics_deleted": diagnostics,
-                "feedback_deleted": feedback, "dead_deleted": dead,
+                "feedback_deleted": feedback,
+                "batches_deleted": batches, "cursors_deleted": cursors,
+                "challenges_deleted": challenges,
+                "installations_deleted": installations,
                 "raw_cutoff": raw_cutoff, "feedback_cutoff": feedback_cutoff}
 
     # ----------------------------------------------------------------- state
@@ -556,6 +711,18 @@ class TelemetryGateway:
                 return 400, {"schema": ERROR_SCHEMA, "error": "INVALID_JSON"}
             if not isinstance(payload, dict):
                 return 400, {"schema": ERROR_SCHEMA, "error": "INVALID_BODY"}
+            if path == "/v1/feedback/challenge":
+                from . import feedback as feedback_mod
+                try:
+                    expected = feedback_mod.payload_sha256(payload)
+                except (TypeError, ValueError):
+                    return 422, {"schema": ERROR_SCHEMA,
+                                 "error": "INVALID_FEEDBACK_BINDING"}
+                if payload.get("payload_sha256") != expected:
+                    return 422, {"schema": ERROR_SCHEMA,
+                                 "error": "PAYLOAD_HASH_MISMATCH"}
+                return self.store.create_feedback_challenge(
+                    str(payload.get("installation_ref") or ""), expected)
             if path == "/v1/telemetry/batches":
                 return self.store.ingest_batch(payload)
             if path == "/v1/feedback":

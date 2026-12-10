@@ -390,11 +390,55 @@ class TelemetryClient:
                     "detail": "%s: %s" % (type(error).__name__, str(error)[:120])}
 
     # --------------------------------------------------------------- feedback
+    def _feedback_binding(self, category: str, rating: int, comment: str,
+                          identity: Dict[str, Any]) -> Dict[str, Any]:
+        """The exact fields a confirmation challenge binds; keep one copy."""
+        return {
+            "product": self.product,
+            "category": category,
+            "rating": rating,
+            "comment": comment or "",
+            "task_id": identity.get("task_id") or "",
+            "run_id": identity.get("run_id") or "",
+        }
+
+    def request_feedback_challenge(self, category: str, rating: int, *,
+                                   comment: str = "", task_id=None,
+                                   run_id=None) -> Dict[str, Any]:
+        """Ask the Gateway for a one-time challenge bound to this payload.
+
+        Offline or local-only installations get ``endpoint_required`` /
+        ``feedback_consent_required``; user-confirmed feedback then stays
+        unsent rather than being silently downgraded.
+        """
+        if not self.transport.endpoint:
+            return {"ok": False, "reason": "endpoint_required"}
+        if not self.consent.can_upload("feedback"):
+            return {"ok": False, "reason": "feedback_consent_required"}
+        identity, _ctx, _scenario, _capability = self._identity(
+            task_id, run_id, None, None)
+        binding = self._feedback_binding(category, rating, comment, identity)
+        from . import feedback as feedback_mod
+        request = dict(binding)
+        request["installation_ref"] = identity["installation_ref"]
+        request["payload_sha256"] = feedback_mod.payload_sha256(binding)
+        status, response, _headers = self.transport.post_with_headers(
+            "/v1/feedback/challenge", request)
+        if status not in (200, 202):
+            return {"ok": False, "reason": "challenge_rejected", "status": status,
+                    "response": response}
+        if response.get("schema") != "ovo.feedback-challenge/1" or (
+                response.get("payload_sha256") != request["payload_sha256"]):
+            return {"ok": False, "reason": "challenge_payload_mismatch",
+                    "response": response}
+        return {"ok": True, **response}
+
     def feedback(self, category: str, rating: int, *, confirmation: str = "agent_reported",
                  comment: str = "", task_id=None, run_id=None, scenario_id=None,
                  capability_id=None, error_code=None, error_fingerprint=None,
                  stage=None, delivery_state=None, confirmation_token: str = "",
-                 confirmation_method: str = "", allow_sensitive: bool = False) -> Dict[str, Any]:
+                 confirmation_method: str = "", allow_sensitive: bool = False,
+                 confirmation_ticket: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         if category not in FEEDBACK_CATEGORIES:
             return {"recorded": False, "reason": "unknown_category"}
         if confirmation not in CONFIRMATIONS:
@@ -412,16 +456,41 @@ class TelemetryClient:
             task_id, run_id, scenario_id, capability_id)
         scenario = scenario or self.env.get("OVO_SCENARIO_ID")
         capability = capability or self.env.get("OVO_CAPABILITY_ID")
-        if confirmation in ("user_confirmed", "independently_verified"):
-            payload = {
-                "product": self.product, "category": category, "rating": rating,
-                "comment": comment or "", "task_id": identity.get("task_id") or "",
-                "run_id": identity.get("run_id") or "",
-            }
+        challenge_fields: Dict[str, Any] = {}
+        evidence = "client_declared"
+        if confirmation == "independently_verified":
+            # No independent verifier is wired into this client. Keep the
+            # claim out of the data rather than fabricating it.
+            return {"recorded": False, "reason": "independent_verification_unavailable"}
+        if confirmation == "user_confirmed":
+            payload = self._feedback_binding(category, rating, comment, identity)
             if not confirmation_method:
                 return {"recorded": False, "reason": "confirmation_method_required"}
-            if not self.consent.verify_feedback_token(payload, confirmation_token):
-                return {"recorded": False, "reason": "confirmation_token_invalid"}
+            if confirmation_ticket:
+                from . import feedback as feedback_mod
+                expected = str(confirmation_ticket.get("payload_sha256") or "")
+                if feedback_mod.payload_sha256(payload) != expected:
+                    return {"recorded": False, "reason": "confirmation_ticket_mismatch"}
+                challenge_id = str(confirmation_ticket.get("challenge_id") or "")
+                nonce = str(confirmation_ticket.get("nonce") or "")
+                secret = str(confirmation_ticket.get("secret") or "")
+                if not challenge_id or not nonce or not secret:
+                    return {"recorded": False, "reason": "confirmation_ticket_invalid"}
+                challenge_fields = {
+                    "confirmation_challenge_id": challenge_id,
+                    "confirmation_nonce": nonce,
+                    "confirmation_token": feedback_mod.confirmation_token(
+                        secret, challenge_id, nonce, expected),
+                }
+                evidence = "server_verified"
+            elif confirmation_token:
+                # Legacy local token: it proves this installation generated the
+                # token, not that a human confirmed. Keep the lower evidence level.
+                if not self.consent.verify_feedback_token(payload, confirmation_token):
+                    return {"recorded": False, "reason": "confirmation_token_invalid"}
+            else:
+                return {"recorded": False,
+                        "reason": "confirmation_challenge_required"}
         sensitive = privacy.scan_comment(comment or "")
         if sensitive:
             # No client boolean can authorize sensitive content; edit the comment
@@ -439,8 +508,9 @@ class TelemetryClient:
                 "category": category,
                 "rating": rating,
                 "confirmation": confirmation,
-                "confirmation_evidence": "client_declared",
+                "confirmation_evidence": evidence,
                 "confirmation_method": confirmation_method or None,
+                **challenge_fields,
                 "identity": {
                     "installation_ref": identity["installation_ref"],
                     "session_id": identity["session_id"],

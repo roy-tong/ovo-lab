@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, Tuple
 
-SDK_VERSION = "1.1.0"
+SDK_VERSION = "1.2.0"
 POLICY_VERSION = "1"
 
 SCHEMA_CAPABILITY_USAGE = "ovo.capability-usage/2"

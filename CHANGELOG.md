@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.19.2 — 2026-12-10
+
+### Added
+
+- `user_confirmed` feedback can complete a one-time Gateway challenge (`/v1/feedback/challenge`). The Gateway verifies the payload binding, TTL and one-time use; the event carries `confirmation_evidence: server_verified`.
+- `ovo.feedback-challenge/1` is registered in the family schema registry.
+
+### Changed
+
+- `independently_verified` is not fabricated by the SDK or CLI. Without a separate verifier the Gateway downgrades the claim, and the CLI refuses it.
+- The client protocol version advances to `1.2.0` for the challenge handshake.
+- Gateway retention clears expired challenges, old batches, source cursors/sequences and stale installation metadata while keeping deletion tombstones.
+- `ovo-lab` is the only distribution that owns `ovo_telemetry`; the duplicate `telemetry-package/` distribution and its release job are removed.
+
+### Fixed
+
+- Gateway `purge_retention` no longer references a non-existent `dead_events` table; local dead-letter retention remains in the Outbox.
+- Duplicate feedback retries are acknowledged before challenge verification, so a consumed challenge does not turn an idempotent retry into an error.
+
+### Verification
+
+- 686 tests pass, 38 skipped.
+
 ## 0.19.1 — 2026-12-10
 
 ### Added
