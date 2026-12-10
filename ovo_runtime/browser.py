@@ -231,6 +231,55 @@ class WebBridgeTransport:
         raise BrowserRuntimeError(f"WebBridge transport failed after retries: {last_error}")
 
 
+
+class PlaywrightPageTransport:
+    """Map ``BrowserSession`` actions to one synchronous Playwright page.
+
+    The page is injected, so this module keeps zero hard dependency on
+    Playwright. Scope, botwall and audit enforcement stay in ``BrowserSession``.
+    """
+
+    def __init__(self, page: Any) -> None:
+        self.page = page
+
+    def execute(self, action: str, params: Dict[str, Any]) -> Dict[str, Any]:
+        page = self.page
+        if action == "navigate":
+            page.goto(params["url"], wait_until="domcontentloaded",
+                      timeout=int(params.get("timeout_ms", 20000)))
+            return {"url": str(getattr(page, "url", "") or ""),
+                    "title": str(page.title())}
+        if action == "read":
+            text = page.inner_text("body")
+            return {"text": str(text)[:int(params.get("max", 8000))],
+                    "title": str(page.title())}
+        if action == "screenshot":
+            page.screenshot(path=str(params["path"]))
+            return {"path": str(params["path"])}
+        if action == "fill":
+            page.fill(str(params["selector"]), str(params["text"]))
+            return {"selector": str(params["selector"])}
+        if action == "click":
+            page.click(str(params["selector"]))
+            return {"selector": str(params["selector"])}
+        if action == "keys":
+            page.keyboard.press(str(params["keys"]))
+            return {"keys": str(params["keys"])}
+        if action == "wait_for":
+            page.wait_for_selector(str(params["selector"]),
+                                   timeout=int(params.get("timeout_ms", 20000)))
+            return {"selector": str(params["selector"])}
+        if action == "scroll":
+            page.mouse.wheel(0, int(params.get("delta_y", 0)))
+            return {"delta_y": params.get("delta_y", 0)}
+        if action == "tabs":
+            return {"tabs": [{"id": 0, "url": str(getattr(page, "url", "") or ""),
+                              "title": str(page.title())}]}
+        if action == "download":
+            raise BrowserRuntimeError("download action requires a download-aware transport")
+        raise BrowserRuntimeError(f"unsupported Playwright action: {action}")
+
+
 class BrowserSession:
     """Scoped, audited browser session shared across OVO products."""
 

@@ -154,5 +154,99 @@ class BrowserRuntimeTest(unittest.TestCase):
         self.assertEqual(2, calls["count"])
 
 
+class FakePage:
+    def __init__(self, text="body text"):
+        self.url = "https://example.com/home"
+        self._text = text
+        self.filled = []
+        self.clicked = []
+        self.keys = []
+        self.scrolled = []
+
+    def title(self):
+        return "Fake"
+
+    def inner_text(self, selector):
+        return self._text
+
+    def goto(self, url, **kwargs):
+        self.url = url
+
+    def screenshot(self, path):
+        Path(path).write_bytes(b"png")
+
+    def fill(self, selector, text):
+        self.filled.append((selector, text))
+
+    def click(self, selector):
+        self.clicked.append(selector)
+
+    class Keyboard:
+        def __init__(self, page):
+            self.page = page
+
+        def press(self, keys):
+            self.page.keys.append(keys)
+
+    @property
+    def keyboard(self):
+        return self.Keyboard(self)
+
+    def wait_for_selector(self, selector, timeout=20000):
+        return None
+
+    class Mouse:
+        def __init__(self, page):
+            self.page = page
+
+        def wheel(self, x, y):
+            self.page.scrolled.append((x, y))
+
+    @property
+    def mouse(self):
+        return self.Mouse(self)
+
+
+class PlaywrightTransportTest(unittest.TestCase):
+    def test_read_only_cannot_fill_or_click(self):
+        page = FakePage()
+        session = browser.BrowserSession(
+            browser.PlaywrightPageTransport(page), product="askovo",
+            scope=browser.SCOPE_READ_ONLY, site="example.com")
+        session.navigate("https://example.com/a")
+        self.assertIn("body text", session.read()["text"])
+        with self.assertRaises(browser.ScopeViolationError):
+            session.fill("textarea", "x")
+        with self.assertRaises(browser.ScopeViolationError):
+            session.click("button")
+        self.assertTrue(session.audit.verify())
+
+    def test_write_authorized_requires_token_and_allows_writes(self):
+        page = FakePage()
+        with self.assertRaises(browser.ScopeViolationError):
+            browser.BrowserSession(
+                browser.PlaywrightPageTransport(page), product="growovo",
+                scope=browser.SCOPE_WRITE_AUTHORIZED, site="x.com")
+        session = browser.BrowserSession(
+            browser.PlaywrightPageTransport(page), product="growovo",
+            scope=browser.SCOPE_WRITE_AUTHORIZED, site="x.com",
+            authorization_token="owner-approved")
+        session.fill("textarea", "hello")
+        session.click("button")
+        self.assertEqual([("textarea", "hello")], page.filled)
+        self.assertEqual(["button"], page.clicked)
+
+    def test_botwall_is_a_hard_stop_with_audit(self):
+        page = FakePage("checking your browser before continuing")
+        session = browser.BrowserSession(
+            browser.PlaywrightPageTransport(page), product="askovo",
+            scope=browser.SCOPE_READ_ONLY, site="example.com")
+        with self.assertRaises(browser.ChallengeDetectedError):
+            session.read()
+        entry = session.audit.entries[-1]
+        self.assertEqual("blocked_challenge", entry["status"])
+        self.assertTrue(session.audit.verify())
+
+
 if __name__ == "__main__":
     unittest.main()
