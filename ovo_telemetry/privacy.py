@@ -32,6 +32,9 @@ PII_PATTERNS = (
     ("url", re.compile(r"https?://", re.IGNORECASE)),
     ("posix_path", re.compile(r"(^|\s)/(Users|home|var|tmp|private|opt|mnt|Volumes)/")),
     ("windows_path", re.compile(r"[A-Za-z]:\\|\\Users\\", re.IGNORECASE)),
+    ("secret", re.compile(r"(sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|"
+                          r"AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._-]{12,})")),
+    ("ip_address", re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")),
 )
 
 _CODE_RE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -126,3 +129,35 @@ def redact_error_text(text: str, limit: int = 120) -> str:
     cleaned = re.sub(r"\s+", " ", str(text or "")).strip()
     cleaned = _CODE_RE.sub("_", cleaned)
     return cleaned[:limit] or "unknown"
+
+
+def scan_comment(text: str) -> List[Dict[str, str]]:
+    """Detect sensitive content in a user-authored comment before upload."""
+    issues: List[Dict[str, str]] = []
+    for name, pattern in PII_PATTERNS:
+        if pattern.search(str(text or "")):
+            issues.append({"code": "PII_" + name.upper(), "path": "comment"})
+    return issues
+
+
+def scan_upload_payload(doc: Any, *, allow_comment: bool = True) -> List[Dict[str, str]]:
+    """Server-side scan: closed fields plus value patterns, no trust in client."""
+    issues = scan_document(doc, allow_user_content=allow_comment)
+    if isinstance(doc, dict) and isinstance(doc.get("comment"), str):
+        issues.extend(scan_comment(doc["comment"]))
+    # A client-side declaration is not proof: reject explicit raw-content keys.
+    def walk(value, path="", parent=""):
+        if isinstance(value, dict):
+            for key, item in value.items():
+                child = path + "." + str(key) if path else str(key)
+                name = str(key).lower()
+                if parent != "privacy" and name in (
+                        "raw", "prompt", "messages", "tool_arguments", "credentials",
+                        "file_paths", "file_path"):
+                    issues.append({"code": "RAW_CONTENT", "path": child})
+                walk(item, child, name)
+        elif isinstance(value, list):
+            for index, item in enumerate(value):
+                walk(item, "%s[%d]" % (path, index))
+    walk(doc)
+    return issues

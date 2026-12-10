@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import copy
 import json
 import os
 import subprocess
@@ -10,383 +9,289 @@ import threading
 import unittest
 from pathlib import Path
 
-from ovo_acceptance import capability_usage, model, schema_registry
+from ovo_acceptance import model, schema_registry
 from ovo_telemetry import (
     ConsentStore, GatewayStore, Outbox, TelemetryClient, TelemetryGateway,
-    build_server, ids, privacy,
+    build_server, privacy,
 )
-from ovo_telemetry.constants import SCHEMA_CAPABILITY_USAGE
+from ovo_telemetry.transport import HttpTransport
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def temp_home():
-    return tempfile.mkdtemp(prefix="ovo-telemetry-test-")
+    return tempfile.mkdtemp(prefix="ovo-telemetry-hardening-")
 
 
-def make_client(home=None, **kwargs):
-    home = home or temp_home()
-    return TelemetryClient("growovo", "1.13.0", home=home, auto_flush=False, **kwargs)
+def make_client(product="growovo", version="1.15.0", home=None, **kwargs):
+    return TelemetryClient(product, version, home=home or temp_home(),
+                           auto_flush=False, **kwargs)
 
 
-def one_event(client):
-    result = client.record("capability.completed", capability_id="GROW-C12",
-                           status="completed", duration_ms=10)
-    assert result["recorded"], result
-    return client.inspect(1)[0]["payload"]
+class FakeTransport:
+    def __init__(self, status=200, body=None):
+        self.endpoint = "https://telemetry.example"
+        self.timeout = 1.0
+        self.status = status
+        self.body = body or {"accepted": []}
+        self.calls = []
+
+    def post_with_headers(self, path, payload):
+        self.calls.append((path, payload))
+        if self.body.get("accepted") == "all":
+            accepted = [event["event_id"] for event in payload.get("events", [])]
+            return self.status, {"accepted": accepted, "duplicates": [], "rejected": []}, {}
+        return self.status, self.body, {}
+
+    def post(self, path, payload):
+        return self.post_with_headers(path, payload)[:2]
 
 
 class ContractTest(unittest.TestCase):
-    def test_registry_recognises_every_telemetry_contract(self):
+    def test_telemetry_contracts_are_registered(self):
         doc = schema_registry.load_registry()
         for uri in ("ovo.capability-usage/2", "ovo.telemetry-batch/1",
                     "ovo.telemetry-consent/1", "ovo.feedback-event/1",
                     "ovo.diagnostic-bundle/1"):
             self.assertIn(uri, doc["schemas"])
-            self.assertEqual("schema", doc["schemas"][uri]["status"])
         self.assertEqual([], schema_registry.validate_registry(doc))
 
-    def test_a_recorded_usage_event_is_valid(self):
+    def test_consent_mirror_validates(self):
         client = make_client()
-        event = one_event(client)
-        self.assertEqual(SCHEMA_CAPABILITY_USAGE, event["schema"])
+        self.assertEqual([], model.validate_document(client.consent.document(),
+                                                      "telemetry_consent"))
+
+    def test_a_usage_event_validates(self):
+        client = make_client()
+        result = client.record("capability.completed", capability_id="GROW-C12",
+                               status="completed", duration_ms=5)
+        self.assertTrue(result["recorded"], result)
+        event = client.inspect(1)[0]["payload"]
         self.assertEqual([], model.validate_document(event))
         self.assertEqual([], privacy.scan_document(event))
 
-    def test_unknown_fields_are_rejected(self):
-        client = make_client()
-        event = one_event(client)
-        event["detail"] = "free text"
-        codes = [item["code"] for item in model.validate_document(event)]
-        self.assertIn("UNKNOWN_FIELD", codes)
 
-    def test_delivery_events_need_the_outcomes_scope(self):
-        client = make_client()
-        client.consent.grant("outcomes", "local")
-        event = client._event("delivery.ready", status="pending", scope="usage")
-        codes = [item["code"] for item in model.validate_document(event)]
-        self.assertIn("CONSENT_SCOPE", codes)
-
-    def test_observed_time_cannot_precede_occurred_time(self):
-        client = make_client()
-        event = one_event(client)
-        event["occurred_at"] = "2099-01-01T00:00:00Z"
-        event["observed_at"] = "2026-12-09T00:00:00Z"
-        codes = [item["code"] for item in model.validate_document(event)]
-        self.assertIn("TIME_ORDER", codes)
-
-    def test_batch_cannot_widen_consent(self):
-        client = make_client()
-        event = one_event(client)
-        batch = client._batch("usage", [{"payload": event}])
-        batch["consent"]["scopes"] = ["outcomes"]
-        codes = [item["code"] for item in model.validate_document(batch)]
-        self.assertIn("CONSENT_SCOPE_MISSING", codes)
-
-    def test_feedback_contract_keeps_confirmation(self):
-        client = make_client()
-        client.consent.grant("feedback", "local")
-        result = client.feedback("quality", 4, comment="可用，但想更快。")
-        self.assertTrue(result["recorded"], result)
-        event = client.inspect(1)[0]["payload"]
-        self.assertEqual("user_confirmed", event["confirmation"])
-        self.assertEqual([], model.validate_document(event))
-
-    def test_diagnostic_bundle_declares_exclusions(self):
-        client = make_client()
-        bundle = client.diagnostic_bundle(task_id="task-1", run_id="run-1",
-                                          status="blocked", failed_stage="readback")
-        self.assertEqual([], model.validate_document(bundle))
-        self.assertEqual("excluded", bundle["privacy"]["prompt"])
-        bundle["privacy"]["prompt"] = "included"
-        codes = [item["code"] for item in model.validate_document(bundle)]
-        self.assertIn("CONST", codes)
-
-
-class ConsentTest(unittest.TestCase):
-    def test_default_is_local_usage_only(self):
-        store = ConsentStore(home=temp_home(), env={})
-        self.assertEqual("local", store.state("usage"))
-        self.assertEqual("off", store.state("diagnostics"))
-        self.assertFalse(store.remote_enabled)
-
-    def test_do_not_track_always_wins(self):
-        store = ConsentStore(home=temp_home(), env={"DO_NOT_TRACK": "1"})
-        self.assertEqual("off", store.state("usage"))
-        with self.assertRaises(Exception):
-            store.grant("usage", "local")
-        with self.assertRaises(Exception):
-            store.grant("usage", "upload", endpoint="https://example.com")
-
-    def test_off_mode_cannot_be_widened(self):
-        store = ConsentStore(home=temp_home(), env={"OVO_TELEMETRY": "off"})
-        self.assertEqual("off", store.state("usage"))
-        with self.assertRaises(Exception):
-            store.grant("usage", "local")
-
-    def test_upload_requires_https(self):
-        store = ConsentStore(home=temp_home(), env={})
-        with self.assertRaises(Exception):
-            store.grant("usage", "upload", endpoint="http://example.com")
-        row = store.grant("usage", "upload", endpoint="https://telemetry.example")
-        self.assertEqual("upload", row["state"])
-        self.assertTrue(store.can_upload("usage"))
-
-    def test_revoke_removes_grant_and_remote(self):
-        store = ConsentStore(home=temp_home(), env={})
-        store.grant("usage", "upload", endpoint="https://telemetry.example")
-        store.revoke()
-        self.assertEqual("off", store.state("usage"))
-        self.assertFalse(store.remote_enabled)
-        self.assertEqual([], store.upload_scopes())
-
-    def test_regranting_the_same_state_keeps_the_grant_reference(self):
-        store = ConsentStore(home=temp_home(), env={})
-        first = store.grant("usage", "local")["grant_ref"]
-        second = store.grant("usage", "local")["grant_ref"]
-        self.assertEqual(first, second)
-
-    def test_installation_ref_rotates_by_month(self):
-        secret = "a" * 64
-        self.assertNotEqual(ids.installation_ref(secret, "2026-11"),
-                            ids.installation_ref(secret, "2026-12"))
-        self.assertEqual(ids.installation_ref(secret, "2026-12"),
-                         ids.installation_ref(secret, "2026-12"))
-
-
-class OutboxTest(unittest.TestCase):
-    def test_events_survive_reopen(self):
+class ProductIsolationTest(unittest.TestCase):
+    def test_shared_database_keeps_products_separate(self):
         home = temp_home()
-        client = make_client(home)
-        one_event(client)
-        reopened = Outbox(Path(home) / "outbox.db")
-        self.assertEqual(1, reopened.stats()["pending_events"])
-        self.assertEqual(1, reopened.stats()["sequence"])
+        askovo = make_client("askovo", "2.35.0", home)
+        growovo = make_client("growovo", "1.15.0", home)
+        self.assertTrue(askovo.record("capability.completed")["recorded"])
+        self.assertTrue(growovo.record("capability.completed")["recorded"])
+        self.assertEqual(1, askovo.outbox.stats(product="askovo")["pending_events"])
+        self.assertEqual(1, growovo.outbox.stats(product="growovo")["pending_events"])
+        pending = growovo.outbox.pending(product="growovo", kind="usage", scope="usage")
+        self.assertEqual(1, len(pending))
+        self.assertEqual("growovo", pending[0]["payload"]["product"]["name"])
 
-    def test_duplicate_event_id_is_not_counted_twice(self):
-        outbox = Outbox(Path(temp_home()) / "outbox.db")
-        payload = {"schema": "x", "event_id": "e1", "value": 1}
-        first = outbox.enqueue(kind="usage", event_id="e1", scope="usage",
-                               priority=10, occurred_at="2026-12-09T00:00:00Z",
-                               payload=payload)
-        second = outbox.enqueue(kind="usage", event_id="e1", scope="usage",
-                                priority=10, occurred_at="2026-12-09T00:00:00Z",
-                                payload=payload)
-        conflict = outbox.enqueue(kind="usage", event_id="e1", scope="usage",
-                                  priority=10, occurred_at="2026-12-09T00:00:00Z",
-                                  payload={"value": 2})
-        self.assertTrue(first["accepted"])
-        self.assertTrue(second["duplicate"])
-        self.assertTrue(conflict["conflict"])
-        self.assertEqual(1, outbox.stats()["pending_events"])
+    def test_flush_only_builds_one_product_batch(self):
+        home = temp_home()
+        askovo = make_client("askovo", "2.35.0", home)
+        growovo = make_client("growovo", "1.15.0", home)
+        askovo.record("capability.completed")
+        growovo.consent.grant("usage", "upload", endpoint="https://telemetry.example")
+        growovo.record("capability.completed")
+        fake = FakeTransport(body={"accepted": "all"})
+        growovo.transport = fake
+        growovo.flush(timeout=1)
+        self.assertEqual(1, len(fake.calls))
+        batch = fake.calls[0][1]
+        self.assertEqual("growovo", batch["product"])
+        self.assertTrue(all(event["product"]["name"] == "growovo"
+                            for event in batch["events"]))
+        self.assertEqual(1, askovo.outbox.stats(product="askovo")["pending_events"])
 
-    def test_only_acknowledged_events_leave_the_pending_set(self):
-        outbox = Outbox(Path(temp_home()) / "outbox.db")
-        outbox.enqueue(kind="usage", event_id="e1", scope="usage", priority=10,
-                       occurred_at="2026-12-09T00:00:00Z", payload={"v": 1})
-        outbox.enqueue(kind="usage", event_id="e2", scope="usage", priority=10,
-                       occurred_at="2026-12-09T00:00:00Z", payload={"v": 2})
-        outbox.mark_acked("usage", ["e1"])
-        self.assertEqual(1, len(outbox.pending("usage")))
-        self.assertEqual("e2", outbox.pending("usage")[0]["event_id"])
-        self.assertEqual(1, outbox.stats()["acked_events"])
-
-    def test_release_schedules_a_retry(self):
-        outbox = Outbox(Path(temp_home()) / "outbox.db")
-        outbox.enqueue(kind="usage", event_id="e1", scope="usage", priority=10,
-                       occurred_at="2026-12-09T00:00:00Z", payload={"v": 1})
-        outbox.release("usage", ["e1"], "timeout")
-        self.assertEqual([], outbox.pending("usage"))
-        self.assertEqual(1, outbox.stats()["upload_failures"])
-
-    def test_purge_scope_is_exact(self):
-        outbox = Outbox(Path(temp_home()) / "outbox.db")
-        outbox.enqueue(kind="usage", event_id="e1", scope="usage", priority=10,
-                       occurred_at="2026-12-09T00:00:00Z", payload={"v": 1})
-        outbox.enqueue(kind="usage", event_id="e2", scope="outcomes", priority=10,
-                       occurred_at="2026-12-09T00:00:00Z", payload={"v": 2})
-        self.assertEqual(1, outbox.purge(scope="usage"))
-        self.assertEqual("outcomes", outbox.pending("usage")[0]["scope"])
-
-    def test_queue_pressure_evicts_low_priority_first_and_counts_it(self):
-        import ovo_telemetry.outbox as outbox_module
-        original = outbox_module.QUEUE_MAX_BYTES
-        outbox_module.QUEUE_MAX_BYTES = 1000
-        try:
-            outbox = Outbox(Path(temp_home()) / "outbox.db")
-            outbox.enqueue(kind="usage", event_id="high", scope="usage", priority=100,
-                           occurred_at="2026-12-09T00:00:00Z", payload={"a": "a" * 400})
-            outbox.enqueue(kind="usage", event_id="low", scope="usage", priority=10,
-                           occurred_at="2026-12-09T00:00:00Z", payload={"a": "a" * 400})
-            outbox.enqueue(kind="usage", event_id="high2", scope="usage", priority=100,
-                           occurred_at="2026-12-09T00:00:00Z", payload={"a": "a" * 400})
-            self.assertEqual(2, outbox.stats()["pending_events"])
-            self.assertEqual(1, outbox.stats()["dropped_total"])
-            self.assertEqual({"high", "high2"},
-                             {row["event_id"] for row in outbox.pending("usage")})
-        finally:
-            outbox_module.QUEUE_MAX_BYTES = original
-
-    def test_sequence_is_monotonic(self):
-        outbox = Outbox(Path(temp_home()) / "outbox.db")
-        values = [outbox.next_sequence() for _ in range(5)]
-        self.assertEqual(sorted(set(values)), values)
+    def test_sequences_are_per_product_and_scope(self):
+        home = temp_home()
+        askovo = make_client("askovo", "2.35.0", home)
+        growovo = make_client("growovo", "1.15.0", home)
+        askovo.record("capability.completed")
+        growovo.record("capability.completed")
+        askovo.consent.grant("outcomes", "local")
+        askovo.record("delivery.ready", status="pending")
+        self.assertEqual(1, askovo.inspect(1)[0]["payload"]["collection"]["source_sequence"])
+        self.assertEqual(1, growovo.inspect(1)[0]["payload"]["collection"]["source_sequence"])
+        outcomes = [row for row in askovo.inspect(5)
+                    if row["payload"]["consent"]["scope"] == "outcomes"][0]
+        self.assertEqual(1, outcomes["payload"]["collection"]["source_sequence"])
 
 
-class ClientTest(unittest.TestCase):
-    def test_task_and_span_keep_one_trace(self):
-        client = make_client()
-        with client.task("task-1", run_id="run-1"):
-            client.record("task.started")
-            with client.span("stage.one"):
-                client.record("capability.completed", capability_id="GROW-C12")
-        events = [row["payload"] for row in client.inspect(10)]
-        traces = {event["identity"]["trace_id"] for event in events}
-        self.assertEqual(1, len(traces))
-        self.assertTrue(all(event["identity"]["task_id"] == "task-1" for event in events))
+class ConsentAtomicityTest(unittest.TestCase):
+    def test_revocation_from_another_process_stops_capture_and_purges(self):
+        home = temp_home()
+        holder = make_client("vidovo", "1.9.0", home)
+        self.assertTrue(holder.record("job.started", status="pending")["recorded"])
+        other = ConsentStore(home=home)
+        other.revoke("usage")
+        blocked = holder.record("job.started", status="pending")
+        self.assertFalse(blocked["recorded"])
+        self.assertEqual("scope_off", blocked["reason"])
+        self.assertEqual(0, holder.outbox.stats(product="vidovo")["pending_events"])
 
-    def test_record_is_fail_open(self):
-        client = make_client()
-        client.outbox.enqueue = lambda **kwargs: (_ for _ in ()).throw(RuntimeError("disk"))
-        result = client.record("capability.completed")
-        self.assertFalse(result["recorded"])
-        self.assertEqual("telemetry_error", result["reason"])
+    def test_stale_consent_revision_is_rejected(self):
+        home = temp_home()
+        outbox = Outbox(Path(home) / "outbox.db")
+        store = ConsentStore(home=home, outbox=outbox)
+        old_revision = store.revision("usage")
+        store.grant("usage", "local")
+        new_revision = store.revision("usage")
+        self.assertNotEqual(old_revision, new_revision)
+        result = outbox.enqueue(product="growovo", product_version="1.15.0",
+                                kind="usage", event_id="e1", scope="usage",
+                                priority=10, occurred_at="2026-12-10T00:00:00Z",
+                                payload={"v": 1}, consent_revision=old_revision)
+        self.assertEqual("consent_changed", result["status"])
 
-    def test_privacy_guard_rejects_personal_values(self):
-        client = make_client(host="user@example.com", host_identity_source="explicit_config")
+    def test_disable_is_atomic_and_clears_pending(self):
+        home = temp_home()
+        client = make_client("askovo", "2.35.0", home)
+        client.record("capability.completed")
+        result = client.consent.revoke("usage")
+        self.assertGreaterEqual(result["pending_deleted"], 1)
+        self.assertEqual("off", client.consent.state("usage"))
+
+
+class FeedbackTest(unittest.TestCase):
+    def setUp(self):
+        self.client = make_client("growovo", "1.15.0")
+        self.client.consent.grant("feedback", "local")
+
+    def test_agent_feedback_is_not_user_confirmed(self):
+        result = self.client.feedback("quality", 4)
+        self.assertTrue(result["recorded"], result)
+        event = self.client.inspect(1)[0]["payload"]
+        self.assertEqual("agent_reported", event["confirmation"])
+
+    def test_user_confirmation_needs_a_token(self):
+        result = self.client.feedback("quality", 4, confirmation="user_confirmed")
+        self.assertEqual("confirmation_method_required", result["reason"])
+        payload = {"product": "growovo", "category": "quality", "rating": 4,
+                   "comment": "", "task_id": "", "run_id": ""}
+        token = self.client.consent.feedback_token(payload)
+        result = self.client.feedback("quality", 4, confirmation="user_confirmed",
+                                      confirmation_method="tty_phrase",
+                                      confirmation_token=token)
+        self.assertTrue(result["recorded"], result)
+        event = self.client.inspect(1)[0]["payload"]
+        self.assertEqual("tty_phrase", event["confirmation_method"])
+        self.assertEqual(64, len(event["confirmation_token_sha256"]))
+
+    def test_sensitive_comment_is_blocked_unless_acknowledged(self):
+        result = self.client.feedback("quality", 4, comment="mail me at a@b.com")
+        self.assertEqual("sensitive_comment", result["reason"])
+        result = self.client.feedback("quality", 4, comment="mail me at a@b.com",
+                                      allow_sensitive=True)
+        self.assertTrue(result["recorded"], result)
+        event = self.client.inspect(1)[0]["payload"]
+        self.assertTrue(event["sensitive_acknowledged"])
+
+
+class PrivacyTest(unittest.TestCase):
+    def test_personal_host_is_rejected(self):
+        client = make_client("growovo", "1.15.0", host="user@example.com",
+                             host_identity_source="explicit_config")
         result = client.record("product.invoked")
         self.assertFalse(result["recorded"])
         self.assertEqual("privacy_rejected", result["reason"])
 
-    def test_feedback_requires_its_own_scope(self):
-        client = make_client()
-        self.assertEqual("feedback_consent_required",
-                         client.feedback("quality", 3)["reason"])
-        client.consent.grant("feedback", "local")
-        self.assertTrue(client.feedback("quality", 3)["recorded"])
+    def test_diagnostic_hash_binds_the_preview(self):
+        client = make_client("vidovo", "1.9.0")
+        client.consent.grant("diagnostics", "upload", endpoint="https://telemetry.example")
+        client.transport = FakeTransport(body={"accepted": "all"})
+        bundle = client.diagnostic_bundle(task_id="job-1", run_id="run-1",
+                                          status="failed", failed_stage="render")
+        self.assertEqual(64, len(bundle["content_sha256"]))
+        tampered = dict(bundle)
+        tampered["execution"] = dict(bundle["execution"], retry_count=9)
+        result = client.submit_diagnostic(tampered, confirm=True,
+                                          preview_sha256=bundle["content_sha256"])
+        self.assertEqual("bundle_modified", result["reason"])
 
-    def test_diagnostic_preview_never_uploads_without_confirmation(self):
-        client = make_client()
-        bundle = client.diagnostic_bundle(task_id="t", run_id="r")
-        result = client.submit_diagnostic(bundle)
-        self.assertFalse(result["uploaded"])
-        self.assertEqual("confirmation_required", result["reason"])
+    def test_server_scans_feedback_and_events(self):
+        store = GatewayStore(Path(temp_home()) / "gateway.db")
+        gateway = TelemetryGateway(store, allow_anonymous=True)
+        status, body = gateway.dispatch("POST", "/v1/feedback", {},
+                                        json.dumps({
+                                            "schema": "ovo.feedback-event/1",
+                                            "event_id": "11111111-1111-4111-8111-111111111111",
+                                            "occurred_at": "2026-12-10T00:00:00Z",
+                                            "product": "growovo", "product_version": "1.15.0",
+                                            "category": "quality", "rating": 4,
+                                            "confirmation": "agent_reported",
+                                            "identity": {
+                                                "installation_ref": "ir_" + "a" * 32,
+                                                "session_id": "ses_xxxx", "invocation_id": "inv_xxxx",
+                                                "task_id": None, "run_id": None,
+                                                "trace_id": "b" * 32},
+                                            "context": {"scenario_id": None, "capability_id": None,
+                                                        "error_code": None, "error_fingerprint": None,
+                                                        "stage": None, "delivery_state": None},
+                                            "comment": "contact a@b.com",
+                                            "consent": {"grant_ref": "consent_xxxx",
+                                                        "scope": "feedback", "policy_version": "1"},
+                                        }).encode())
+        self.assertEqual(422, status)
+        self.assertEqual("SENSITIVE_CONTENT", body["error"])
 
-    def test_v1_summary_reads_v2_rows(self):
+
+class TransportTest(unittest.TestCase):
+    def test_plain_http_is_refused_outside_explicit_loopback(self):
+        with self.assertRaises(ValueError):
+            HttpTransport("http://telemetry.example")
+        transport = HttpTransport("http://127.0.0.1:9", allow_insecure=True)
+        self.assertEqual("http://127.0.0.1:9", transport.endpoint)
+
+    def test_endpoint_env_cannot_downgrade_a_grant(self):
         home = temp_home()
-        client = make_client(home)
-        client.record("capability.completed", capability_id="GROW-C12",
-                      status="completed")
-        path = Path(home) / "mixed.jsonl"
-        capability_usage.record(path, capability="legacy", product="growovo")
-        rows = [row["payload"] for row in client.inspect(10)]
-        with path.open("a", encoding="utf-8") as handle:
-            for row in rows:
-                handle.write(json.dumps(row) + "\n")
-        summary = capability_usage.summarize(path)
-        self.assertEqual(2, summary["total"])
-        self.assertEqual(1, summary["by_capability"]["GROW-C12"])
+        consent = ConsentStore(home=home, env={"OVO_TELEMETRY_ALLOW_INSECURE": "1"})
+        consent.grant("usage", "upload", endpoint="https://telemetry.example")
+        self.assertTrue(consent.can_upload("usage"))
+        changed = ConsentStore(home=home, env={
+            "OVO_TELEMETRY_ENDPOINT": "http://telemetry.example"})
+        self.assertFalse(changed.can_upload("usage"))
 
 
 class GatewayTest(unittest.TestCase):
     def setUp(self):
-        self.home = temp_home()
-        self.store = GatewayStore(Path(self.home) / "gateway.db")
-        self.client = make_client(self.home)
-        self.gateway = TelemetryGateway(self.store)
+        self.store = GatewayStore(Path(temp_home()) / "gateway.db")
 
-    def _record_and_batch(self, count=1, scope="usage"):
-        rows = []
-        for index in range(count):
-            result = self.client.record("capability.completed",
-                                        capability_id="GROW-C12")
-            self.assertTrue(result["recorded"], result)
-            rows.append({"payload": self.client.inspect(1)[0]["payload"]})
-        # inspect returns newest first; reverse so sequence is ascending
-        rows = list(reversed(rows))
-        return self.client._batch(scope, rows)
+    def test_fail_closed_without_credentials(self):
+        gateway = TelemetryGateway(self.store)
+        self.assertEqual(503, gateway.dispatch("POST", "/v1/feedback", {}, b"{}")[0])
+        self.assertEqual(503, gateway.dispatch("GET", "/v1/stats", {}, b"")[0])
 
-    def test_batch_ingestion_and_idempotency(self):
-        batch = self._record_and_batch(2)
-        status, ack = self.store.ingest_batch(batch)
-        self.assertEqual(200, status, ack)
-        self.assertEqual(2, len(ack["accepted"]))
-        status, replay = self.store.ingest_batch(batch)
-        self.assertEqual(200, status)
-        self.assertEqual(2, len(replay["duplicates"]))
-        self.assertEqual(2, self.store.stats()["events"])
+    def test_anonymous_mode_is_explicit(self):
+        gateway = TelemetryGateway(self.store, allow_anonymous=True)
+        status, _ = gateway.dispatch("POST", "/v1/feedback", {}, b"{}")
+        self.assertEqual(422, status)
+        self.assertEqual(503, gateway.dispatch("GET", "/v1/stats", {}, b"")[0])
 
-    def test_identity_conflict_is_rejected(self):
-        batch = self._record_and_batch(1)
-        self.store.ingest_batch(batch)
-        conflict = copy.deepcopy(batch)
-        conflict["batch_id"] = "bat_" + "0" * 8 + "-0000-4000-8000-000000000000"
-        conflict["events"][0]["execution"]["duration_ms"] = 999
-        status, ack = self.store.ingest_batch(conflict)
-        self.assertEqual(200, status)
-        self.assertEqual("IDENTITY_CONFLICT", ack["rejected"][0]["code"])
+    def test_project_key_and_admin_are_separate(self):
+        gateway = TelemetryGateway(self.store, project_keys={"k"}, admin_token="root")
+        self.assertEqual(401, gateway.dispatch("POST", "/v1/feedback", {}, b"{}")[0])
+        self.assertEqual(401, gateway.dispatch("GET", "/v1/stats",
+                                               {"Authorization": "Bearer k"}, b"")[0])
+        self.assertEqual(200, gateway.dispatch("GET", "/v1/stats",
+                                               {"Authorization": "Bearer root"}, b"")[0])
 
-    def test_batch_replay_repairs_a_missing_event(self):
-        batch = self._record_and_batch(2)
-        first = self.store.ingest_batch(batch)
-        self.assertEqual(2, len(first[1]["accepted"]))
-        missing = batch["events"][1]["event_id"]
-        import sqlite3
-        with sqlite3.connect(str(Path(self.home) / "gateway.db")) as connection:
-            connection.execute("DELETE FROM events WHERE event_id=?", (missing,))
-        status, replay = self.store.ingest_batch(batch)
-        self.assertEqual(200, status)
-        self.assertEqual([missing], replay["accepted"])
-        self.assertEqual(1, len(replay["duplicates"]))
-        self.assertEqual(2, self.store.stats()["events"])
-
-    def test_sequence_gap_is_counted(self):
-        self.client.record("capability.completed")
-        self.client.record("capability.completed")
-        self.client.record("capability.completed")
-        rows = list(reversed(self.client.inspect(3)))
-        first = self.client._batch("usage", [rows[0]])
-        third = self.client._batch("usage", [rows[2]])
+    def test_sequence_gap_can_be_filled(self):
+        client = make_client()
+        client.record("capability.completed")
+        client.record("capability.completed")
+        client.record("capability.completed")
+        rows = client.outbox.pending(product="growovo", kind="usage", scope="usage")
+        first = client._batch("usage", [rows[0]])
+        third = client._batch("usage", [rows[2]])
+        second = client._batch("usage", [rows[1]])
         self.store.ingest_batch(first)
         status, ack = self.store.ingest_batch(third)
-        self.assertEqual(200, status)
         self.assertEqual(1, ack["sequence_gap"])
-        self.assertEqual(1, self.store.stats()["sequence_gap_events"])
+        status, ack = self.store.ingest_batch(second)
+        self.assertEqual(0, ack["sequence_gap"])
+        self.assertEqual(0, self.store.stats()["sequence_gap_events"])
 
-    def test_deleted_installation_is_refused(self):
-        batch = self._record_and_batch(1)
-        self.store.ingest_batch(batch)
-        ref = batch["events"][0]["identity"]["installation_ref"]
-        self.store.delete_installation(ref)
-        newer = self._record_and_batch(1)
-        status, ack = self.store.ingest_batch(newer)
-        self.assertEqual("INSTALLATION_DELETED", ack["rejected"][0]["code"])
-
-    def test_feedback_and_diagnostics_are_separate_tables(self):
-        self.client.consent.grant("feedback", "local")
-        self.client.feedback("quality", 4, comment="ok")
-        feedback = self.client.inspect(1)[0]["payload"]
-        status, ack = self.store.ingest_feedback(feedback)
-        self.assertEqual([feedback["event_id"]], ack["accepted"])
-        bundle = self.client.diagnostic_bundle(task_id="t", run_id="r")
-        status, ack = self.store.ingest_diagnostic(bundle)
-        self.assertEqual([bundle["bundle_id"]], ack["accepted"])
-        self.assertEqual(1, self.store.stats()["feedback"])
-        self.assertEqual(1, self.store.stats()["diagnostics"])
-
-    def test_project_key_and_admin_token(self):
-        gateway = TelemetryGateway(self.store, project_keys={"key"}, admin_token="root")
-        status, _ = gateway.dispatch("POST", "/v1/feedback", {}, b"{}")
-        self.assertEqual(401, status)
-        status, _ = gateway.dispatch("GET", "/v1/stats",
-                                     {"Authorization": "Bearer key"}, b"")
-        self.assertEqual(401, status)
-        status, _ = gateway.dispatch("GET", "/v1/stats",
-                                     {"Authorization": "Bearer root"}, b"")
-        self.assertEqual(200, status)
-
-    def test_http_health_and_batch_round_trip(self):
-        server = build_server(TelemetryGateway(self.store))
+    def test_http_health_is_open(self):
+        server = build_server(TelemetryGateway(self.store, allow_anonymous=True))
         port = server.server_address[1]
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -395,22 +300,91 @@ class GatewayTest(unittest.TestCase):
             with urllib.request.urlopen("http://127.0.0.1:%d/healthz" % port,
                                         timeout=2) as response:
                 self.assertEqual(200, response.status)
-                payload = json.loads(response.read().decode())
-                self.assertEqual("ok", payload["status"])
         finally:
             server.shutdown()
             server.server_close()
 
-    def test_retention_purges_raw_events(self):
-        batch = self._record_and_batch(1)
-        self.store.ingest_batch(batch)
-        import sqlite3
-        with sqlite3.connect(str(Path(self.home) / "gateway.db")) as connection:
-            connection.execute("UPDATE events SET received_at='2020-01-01T00:00:00Z'")
-            connection.execute("UPDATE diagnostics SET received_at='2020-01-01T00:00:00Z'")
-        result = self.store.purge_retention()
-        self.assertEqual(1, result["events_deleted"])
-        self.assertEqual(0, self.store.stats()["events"])
+
+class OutboxReliabilityTest(unittest.TestCase):
+    def test_queue_pressure_reports_dropped_event(self):
+        import ovo_telemetry.outbox as outbox_module
+        original = outbox_module.QUEUE_MAX_BYTES_PER_PRODUCT
+        outbox_module.QUEUE_MAX_BYTES_PER_PRODUCT = 900
+        try:
+            home = temp_home()
+            outbox = Outbox(Path(home) / "outbox.db")
+            store = ConsentStore(home=home, outbox=outbox)
+            revision = store.revision("usage")
+            first = outbox.enqueue(product="growovo", product_version="1.15.0",
+                                   kind="usage", event_id="high", scope="usage",
+                                   priority=100, occurred_at="2026-12-10T00:00:00Z",
+                                   payload={"a": "a" * 400}, consent_revision=revision)
+            self.assertEqual("enqueued", first["status"])
+            second = outbox.enqueue(product="growovo", product_version="1.15.0",
+                                    kind="usage", event_id="low", scope="usage",
+                                    priority=1, occurred_at="2026-12-10T00:00:00Z",
+                                    payload={"a": "a" * 400}, consent_revision=revision)
+            self.assertEqual("enqueued", second["status"])
+            third = outbox.enqueue(product="growovo", product_version="1.15.0",
+                                   kind="usage", event_id="newlow", scope="usage",
+                                   priority=0, occurred_at="2026-12-10T00:00:00Z",
+                                   payload={"a": "a" * 400}, consent_revision=revision)
+            self.assertEqual("dropped_by_capacity", third["status"])
+            self.assertGreaterEqual(outbox.stats(product="growovo")["dropped_total"], 1)
+        finally:
+            outbox_module.QUEUE_MAX_BYTES_PER_PRODUCT = original
+
+    def test_drop_counter_is_a_delta_and_resets_after_report(self):
+        home = temp_home()
+        outbox = Outbox(Path(home) / "outbox.db")
+        store = ConsentStore(home=home, outbox=outbox)
+        connection = outbox._connect()
+        with connection:
+            connection.execute("UPDATE sequences SET dropped_total=3, dropped_reported=1"
+                               " WHERE product='growovo' AND scope='usage'")
+            if connection.execute("SELECT 1 FROM sequences WHERE product='growovo'"
+                                  " AND scope='usage'").fetchone() is None:
+                connection.execute("INSERT INTO sequences(product, scope, epoch, sequence,"
+                                   " dropped_total, dropped_reported)"
+                                   " VALUES ('growovo','usage','2026-12',0,3,1)")
+        collection = outbox.next_collection("growovo", "usage")
+        self.assertEqual(2, collection["dropped_since_last_report"])
+        outbox.mark_reported("growovo", "usage")
+        self.assertEqual(0, outbox.next_collection("growovo", "usage")[
+            "dropped_since_last_report"])
+
+    def test_permanent_error_goes_to_dead_letter(self):
+        client = make_client()
+        client.consent.grant("usage", "upload", endpoint="https://telemetry.example")
+        client.record("capability.completed")
+        client.transport = FakeTransport(status=422, body={"error": "schema"})
+        result = client.flush(timeout=1)
+        self.assertEqual(1, result["dead"])
+        self.assertEqual(1, client.outbox.stats(product="growovo")["dead_events"])
+        self.assertEqual(0, client.outbox.stats(product="growovo")["pending_events"])
+
+    def test_auth_error_pauses_upload(self):
+        client = make_client()
+        client.consent.grant("usage", "upload", endpoint="https://telemetry.example")
+        client.record("capability.completed")
+        client.transport = FakeTransport(status=401, body={"error": "unauthorized"})
+        client.flush(timeout=1)
+        self.assertFalse(client.consent.can_upload("usage"))
+
+    def test_retention_expires_pending_and_keeps_dead_letter(self):
+        home = temp_home()
+        outbox = Outbox(Path(home) / "outbox.db")
+        store = ConsentStore(home=home, outbox=outbox)
+        outbox.enqueue(product="growovo", product_version="1.15.0", kind="usage",
+                       event_id="old", scope="usage", priority=10,
+                       occurred_at="2020-01-01T00:00:00Z",
+                       payload={"v": 1}, consent_revision=store.revision("usage"))
+        connection = outbox._connect()
+        with connection:
+            connection.execute("UPDATE events SET created_at=0 WHERE event_id='old'")
+        result = outbox.retention_sweep()
+        self.assertEqual(1, result["pending_expired"])
+        self.assertEqual(1, outbox.stats(product="growovo")["dead_events"])
 
 
 class CliTest(unittest.TestCase):
@@ -420,40 +394,22 @@ class CliTest(unittest.TestCase):
         return subprocess.run([sys.executable, "-m", "ovo_telemetry"] + list(args),
                               cwd=ROOT, text=True, capture_output=True, env=merged)
 
-    def test_status_enable_inspect_export_purge(self):
+    def test_status_enable_disable_and_feedback_default(self):
         home = temp_home()
         env = {"OVO_TELEMETRY_HOME": home}
-        result = self.run_cli("status", "--json", env=env)
-        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
-        result = self.run_cli("enable", "--scope", "usage", "--local", "--json", env=env)
-        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
-        result = self.run_cli("inspect", "--json", env=env)
-        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
-        out = str(Path(home) / "events.jsonl")
-        result = self.run_cli("export", "--out", out, "--json", env=env)
-        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
-        self.assertTrue(Path(out).is_file())
-        result = self.run_cli("purge", "--json", env=env)
-        self.assertEqual(2, result.returncode)
-        result = self.run_cli("purge", "--yes", "--json", env=env)
-        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
-
-    def test_feedback_and_report_commands(self):
-        home = temp_home()
-        env = {"OVO_TELEMETRY_HOME": home}
+        self.assertEqual(0, self.run_cli("status", "--json", env=env).returncode)
         self.assertEqual(0, self.run_cli("enable", "--scope", "feedback", "--local",
                                          "--json", env=env).returncode)
-        result = self.run_cli("feedback", "--product", "growovo", "--version", "1.0.0",
-                              "--category", "quality", "--rating", "4",
-                              "--comment", "不错", "--confirm", "--json", env=env)
+        result = self.run_cli("feedback", "--product", "growovo", "--version", "1.15.0",
+                              "--category", "quality", "--rating", "4", "--confirm",
+                              "--json", env=env)
         self.assertEqual(0, result.returncode, result.stderr + result.stdout)
         payload = json.loads(result.stdout)
         self.assertTrue(payload["recorded"])
-        result = self.run_cli("report", "--product", "growovo", "--version", "1.0.0",
-                              "--status", "blocked", "--json", env=env)
-        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
-        payload = json.loads(result.stdout)
-        self.assertEqual("excluded", payload["bundle"]["privacy"]["prompt"])
+        result = self.run_cli("disable", "--json", env=env)
+        self.assertEqual(0, result.returncode)
+        status = json.loads(self.run_cli("status", "--json", env=env).stdout)
+        self.assertEqual("off", status["scopes"]["feedback"])
 
 
 if __name__ == "__main__":

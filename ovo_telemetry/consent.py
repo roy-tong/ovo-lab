@@ -1,16 +1,14 @@
-"""Per-scope consent with a strict precedence order and real revocation.
+"""Consent authority backed by the same SQLite database as the outbox.
 
-The on-device file is the grant ledger. Environment settings can only narrow
-what it allows: ``DO_NOT_TRACK`` wins over everything, ``OVO_TELEMETRY=off``
-turns every scope off, ``OVO_TELEMETRY=local`` caps all scopes at local and
-``OVO_TELEMETRY=on`` never invents a grant that is not in the file.
-
-Scopes are separate because usage counts, diagnostics, delivery outcomes and
-user feedback carry different privacy weight. Default is local capture for
-usage only; nothing is uploaded until a user grants that scope explicitly.
+The JSON file is a readable mirror only. Revocation updates the consent row and
+deletes that scope's pending events inside one ``BEGIN IMMEDIATE`` transaction,
+so a long-running process cannot keep uploading with a stale in-memory grant.
+Environment settings can only narrow the file/database decision.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import os
 import threading
@@ -28,6 +26,7 @@ from .constants import (
     SCOPES,
     SCHEMA_TELEMETRY_CONSENT,
 )
+from .outbox import Outbox
 
 TRUTHY = {"1", "true", "yes", "on", "enabled"}
 
@@ -36,82 +35,67 @@ class ConsentError(ValueError):
     """Raised when a grant would widen a setting the user has narrowed."""
 
 
-def _default_state() -> Dict[str, Any]:
+def _default_rows() -> Dict[str, Dict[str, Any]]:
     grant = "consent_local_" + uuid.uuid4().hex
     return {
-        "schema": SCHEMA_TELEMETRY_CONSENT,
-        "installation_ref": "",
-        "updated_at": ids.iso(),
-        "policy_version": POLICY_VERSION,
-        "endpoint": None,
-        "remote_enabled": False,
-        "scopes": {
-            "usage": {"state": "local", "grant_ref": grant, "updated_at": ids.iso()},
-            "diagnostics": {"state": "off", "grant_ref": None, "updated_at": None},
-            "outcomes": {"state": "off", "grant_ref": None, "updated_at": None},
-            "feedback": {"state": "off", "grant_ref": None, "updated_at": None},
-        },
-        "last_upload_at": None,
-        "last_error": None,
+        "usage": {"state": "local", "grant_ref": grant},
+        "diagnostics": {"state": "off", "grant_ref": None},
+        "outcomes": {"state": "off", "grant_ref": None},
+        "feedback": {"state": "off", "grant_ref": None},
     }
 
 
 class ConsentStore:
-    def __init__(self, path=None, home=None, env: Optional[Dict[str, str]] = None):
-        self.home = Path(home) if home else Path(os.environ.get("OVO_TELEMETRY_HOME") or DEFAULT_HOME)
+    def __init__(self, path=None, home=None, env: Optional[Dict[str, str]] = None,
+                 outbox: Optional[Outbox] = None):
+        self.home = Path(home) if home else Path(
+            os.environ.get("OVO_TELEMETRY_HOME") or DEFAULT_HOME)
         self.path = Path(path) if path else self.home / "consent.json"
         self.secret_path = self.home / "installation.key"
         self.env = dict(os.environ if env is None else env)
         self._lock = threading.Lock()
-        self._doc: Dict[str, Any] = {}
         self._secret: Optional[str] = None
-        self._load()
+        self.db = outbox or Outbox(self.home / "outbox.db")
+        self._ensure_rows()
 
-    # ------------------------------------------------------------------ load
-    def _load(self) -> None:
+    # ------------------------------------------------------------- migration
+    def _ensure_rows(self) -> None:
+        existing = self.db.all_consent()
+        if existing:
+            self._mirror()
+            return
+        rows = _default_rows()
         if self.path.is_file():
             try:
                 doc = json.loads(self.path.read_text(encoding="utf-8"))
-            except (OSError, ValueError) as exc:
-                raise ConsentError("cannot read consent file %s: %s" % (self.path, exc))
-            if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_TELEMETRY_CONSENT:
-                raise ConsentError("consent file %s has an unknown schema" % self.path)
-            self._doc = doc
-            self._repair_grants()
-            return
-        doc = _default_state()
-        try:
-            doc["installation_ref"] = self.installation_ref()
-        except (OSError, ValueError):
-            doc["installation_ref"] = "ir_" + "0" * 32
-        self._doc = doc
-        self._save()
+                for name in SCOPES:
+                    row = (doc.get("scopes") or {}).get(name) or {}
+                    if row.get("state") in ("off", "local", "upload"):
+                        rows[name] = {"state": row["state"],
+                                      "grant_ref": row.get("grant_ref")}
+            except (OSError, ValueError):
+                pass
+        endpoint = str(self.env.get(ENV_ENDPOINT) or "").rstrip("/") or None
+        remote = any(row["state"] == "upload" for row in rows.values())
+        if endpoint and not endpoint.startswith("https://") and not self._loopback(endpoint):
+            endpoint = None
+            remote = False
+        for name, row in rows.items():
+            if row["state"] == "upload" and not endpoint:
+                row["state"] = "local"
+            self.db.set_consent(name, state=row["state"], grant_ref=row["grant_ref"],
+                                policy_version=POLICY_VERSION, endpoint=endpoint,
+                                remote_enabled=remote and row["state"] == "upload")
+        self._mirror()
 
-    def _repair_grants(self) -> None:
-        """Give local/upload scopes a stable grant ref; never silently widen."""
-        changed = False
-        for name in SCOPES:
-            row = self._doc.get("scopes", {}).get(name)
-            if not isinstance(row, dict):
-                self._doc.setdefault("scopes", {})[name] = {
-                    "state": "off", "grant_ref": None, "updated_at": None}
-                changed = True
-                continue
-            if row.get("state") in ("local", "upload") and not row.get("grant_ref"):
-                row["grant_ref"] = "consent_local_" + uuid.uuid4().hex
-                row["updated_at"] = ids.iso()
-                changed = True
-        if changed:
-            self._doc["updated_at"] = ids.iso()
-            self._save()
-
-    def _save(self) -> None:
+    def _mirror(self) -> None:
+        doc = self.document()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         temporary = self.path.with_suffix(".json.%s.tmp" % uuid.uuid4().hex)
-        text = json.dumps(self._doc, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
         fd = os.open(str(temporary), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         try:
-            os.write(fd, text.encode("utf-8"))
+            os.write(fd, (json.dumps(doc, ensure_ascii=False, sort_keys=True,
+                                     indent=2) + "\n").encode("utf-8"))
             os.fsync(fd)
         finally:
             os.close(fd)
@@ -135,11 +119,23 @@ class ConsentStore:
             return "on"
         return "default"
 
+    @staticmethod
+    def _loopback(endpoint: str) -> bool:
+        return endpoint.startswith("http://127.0.0.1") or endpoint.startswith("http://localhost")
+
+    def _allow_insecure(self) -> bool:
+        return str(self.env.get("OVO_TELEMETRY_ALLOW_INSECURE", "")).lower() in TRUTHY
+
+    def _endpoint_ok(self, endpoint: str) -> bool:
+        if endpoint.startswith("https://"):
+            return True
+        return self._allow_insecure() and self._loopback(endpoint)
+
     def effective_state(self, scope: str) -> str:
-        """The scope state after environment narrowing, never widening."""
         if scope not in SCOPES:
             raise ConsentError("unknown scope %r" % scope)
-        state = str((self._doc.get("scopes", {}).get(scope) or {}).get("state") or "off")
+        row = self.db.get_consent(scope) or {}
+        state = str(row.get("state") or "off")
         if self._dnt() or self._mode() == "off":
             return "off"
         if self._mode() == "local":
@@ -150,40 +146,65 @@ class ConsentStore:
         return self.effective_state(scope) in ("local", "upload")
 
     def can_upload(self, scope: str) -> bool:
-        return (self.effective_state(scope) == "upload"
-                and self.remote_enabled and bool(self.endpoint))
+        row = self.db.get_consent(scope) or {}
+        if self.effective_state(scope) != "upload":
+            return False
+        if not row.get("remote_enabled") or not row.get("endpoint"):
+            return False
+        if self.db.paused(scope):
+            return False
+        stored = str(row["endpoint"]).rstrip("/")
+        env_endpoint = str(self.env.get(ENV_ENDPOINT) or "").rstrip("/")
+        if env_endpoint and env_endpoint != stored:
+            # An endpoint change is a grant-target change, not a silent swap.
+            return False
+        return self._endpoint_ok(stored)
 
-    # ------------------------------------------------------------------ state
     @property
     def remote_enabled(self) -> bool:
         if self._dnt() or self._mode() in ("off", "local"):
             return False
-        return bool(self._doc.get("remote_enabled"))
+        return any(bool((row or {}).get("remote_enabled"))
+                   for row in self.db.all_consent().values())
 
     @property
     def endpoint(self) -> str:
-        return str(self.env.get(ENV_ENDPOINT) or self._doc.get("endpoint") or "").rstrip("/")
+        env_endpoint = str(self.env.get(ENV_ENDPOINT) or "").rstrip("/")
+        if env_endpoint:
+            return env_endpoint if self._endpoint_ok(env_endpoint) else ""
+        row = next((row for row in self.db.all_consent().values()
+                    if row.get("endpoint")), None)
+        return str(row["endpoint"]).rstrip("/") if row else ""
+
+    @property
+    def stored_endpoint(self) -> str:
+        row = next((row for row in self.db.all_consent().values()
+                    if row.get("endpoint")), None)
+        return str(row["endpoint"]).rstrip("/") if row else ""
 
     @property
     def policy_version(self) -> str:
-        return str(self._doc.get("policy_version") or POLICY_VERSION)
+        row = next(iter(self.db.all_consent().values()), None)
+        return str((row or {}).get("policy_version") or POLICY_VERSION)
 
     def installation_ref(self) -> str:
-        epoch = ids.sequence_epoch()
         if self._secret is None:
             self.home.mkdir(parents=True, exist_ok=True)
             self._secret = ids.read_or_create_secret(self.secret_path)
-        return ids.installation_ref(self._secret, epoch)
+        return ids.installation_ref(self._secret, ids.sequence_epoch())
 
     def grant_ref(self, scope: str) -> str:
-        row = self._doc.get("scopes", {}).get(scope) or {}
-        return str(row.get("grant_ref") or "")
+        return str((self.db.get_consent(scope) or {}).get("grant_ref") or "")
+
+    def revision(self, scope: str) -> int:
+        return self.db.consent_revision(scope)
 
     def state(self, scope: str) -> str:
         return self.effective_state(scope)
 
     # ---------------------------------------------------------------- updates
-    def grant(self, scope: str, state: str = "upload", endpoint: Optional[str] = None) -> Dict[str, Any]:
+    def grant(self, scope: str, state: str = "upload",
+              endpoint: Optional[str] = None) -> Dict[str, Any]:
         if scope not in SCOPES:
             raise ConsentError("unknown scope %r" % scope)
         if state not in ("off", "local", "upload"):
@@ -192,63 +213,100 @@ class ConsentStore:
             raise ConsentError("DO_NOT_TRACK is set; consent cannot be widened")
         if self._mode() == "off":
             raise ConsentError("OVO_TELEMETRY=off; consent cannot be widened")
+        current = self.db.get_consent(scope) or {}
+        target_endpoint = str(endpoint or current.get("endpoint") or self.stored_endpoint
+                              or "").rstrip("/")
         if state == "upload":
             if self._mode() == "local":
                 raise ConsentError("OVO_TELEMETRY=local caps this scope at local")
-            target = str(endpoint or self.endpoint or "").rstrip("/")
-            loopback = (target.startswith("http://127.0.0.1")
-                        or target.startswith("http://localhost"))
-            insecure_ok = str(self.env.get("OVO_TELEMETRY_ALLOW_INSECURE", "")).lower() in TRUTHY
-            if not target.startswith("https://") and not (loopback and insecure_ok):
+            if not self._endpoint_ok(target_endpoint):
                 raise ConsentError("upload consent requires an https:// endpoint")
-            self._doc["endpoint"] = target
-            self._doc["remote_enabled"] = True
-        row = self._doc["scopes"][scope]
-        if row.get("state") != state or not row.get("grant_ref"):
-            row["grant_ref"] = "consent_" + uuid.uuid4().hex if state != "off" else None
-        row["state"] = state
-        row["updated_at"] = ids.iso()
-        self._doc["updated_at"] = ids.iso()
-        self._save()
-        return dict(row)
+        grant_ref = current.get("grant_ref")
+        if state == "off" or not grant_ref or state != current.get("state"):
+            grant_ref = "consent_" + uuid.uuid4().hex if state != "off" else None
+        remote = state == "upload"
+        row = self.db.set_consent(
+            scope, state=state, grant_ref=grant_ref, policy_version=POLICY_VERSION,
+            endpoint=target_endpoint if state == "upload" else current.get("endpoint"),
+            remote_enabled=remote)
+        self.db.clear_paused(scope)
+        self._mirror()
+        return row
 
     def revoke(self, scope: Optional[str] = None) -> Dict[str, Any]:
         targets = list(SCOPES) if scope is None else [scope]
         for name in targets:
             if name not in SCOPES:
                 raise ConsentError("unknown scope %r" % name)
-            row = self._doc["scopes"][name]
-            row["state"] = "off"
-            row["grant_ref"] = None
-            row["updated_at"] = ids.iso()
-        if scope is None:
-            self._doc["remote_enabled"] = False
-        else:
-            self._doc["remote_enabled"] = any(
-                (self._doc["scopes"][name] or {}).get("state") == "upload" for name in SCOPES)
-        self._doc["updated_at"] = ids.iso()
-        self._save()
-        return self.document()
+        result = self.db.revoke_consent(scope)
+        self._mirror()
+        return result
 
     def set_endpoint(self, endpoint: Optional[str]) -> None:
-        self._doc["endpoint"] = str(endpoint).rstrip("/") if endpoint else None
-        self._doc["updated_at"] = ids.iso()
-        self._save()
+        if endpoint and not self._endpoint_ok(endpoint):
+            raise ConsentError("endpoint must be https:// (or explicit loopback test mode)")
+        for scope in SCOPES:
+            row = self.db.get_consent(scope) or {}
+            if row.get("state") == "upload":
+                self.db.set_consent(scope, state=row["state"],
+                                    grant_ref=row.get("grant_ref"),
+                                    policy_version=POLICY_VERSION,
+                                    endpoint=endpoint,
+                                    remote_enabled=bool(endpoint))
+        self._mirror()
+
+    def pause_upload(self, scope: str, reason: str) -> None:
+        self.db.set_paused(scope, reason)
+
+    def resume_upload(self, scope: str) -> None:
+        self.db.clear_paused(scope)
 
     def record_upload(self, error: str = "") -> None:
-        self._doc["last_upload_at"] = ids.iso()
-        self._doc["last_error"] = error or None
-        self._doc["updated_at"] = ids.iso()
-        self._save()
+        self._mirror()
 
     def document(self) -> Dict[str, Any]:
-        doc = json.loads(json.dumps(self._doc))
-        doc["installation_ref"] = self.installation_ref()
-        doc["updated_at"] = doc.get("updated_at") or ids.iso()
-        return doc
+        rows = self.db.all_consent()
+        scopes = {}
+        for name in SCOPES:
+            row = rows.get(name) or {}
+            scopes[name] = {
+                "state": str(row.get("state") or "off"),
+                "grant_ref": row.get("grant_ref"),
+                "updated_at": row.get("updated_at"),
+            }
+        endpoint = next((row.get("endpoint") for row in rows.values()
+                         if row.get("endpoint")), None)
+        return {
+            "schema": SCHEMA_TELEMETRY_CONSENT,
+            "audience": "global",
+            "installation_ref": self.installation_ref(),
+            "updated_at": ids.iso(),
+            "policy_version": POLICY_VERSION,
+            "endpoint": endpoint,
+            "remote_enabled": any(bool(row.get("remote_enabled"))
+                                  for row in rows.values()),
+            "scopes": scopes,
+            "last_upload_at": None,
+            "last_error": None,
+        }
 
     def upload_scopes(self) -> list:
         return [scope for scope in SCOPES if self.can_upload(scope)]
 
     def capture_scopes(self) -> list:
         return [scope for scope in SCOPES if self.can_capture(scope)]
+
+    # ------------------------------------------------------- feedback tokens
+    def _secret_bytes(self) -> bytes:
+        if self._secret is None:
+            self.installation_ref()
+        return bytes.fromhex(self._secret or "")
+
+    def feedback_token(self, payload: Dict[str, Any]) -> str:
+        body = json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                          separators=(",", ":")).encode("utf-8")
+        return hmac.new(self._secret_bytes(), body, hashlib.sha256).hexdigest()
+
+    def verify_feedback_token(self, payload: Dict[str, Any], token: str) -> bool:
+        expected = self.feedback_token(payload)
+        return bool(token) and hmac.compare_digest(expected, str(token))

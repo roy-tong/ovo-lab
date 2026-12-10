@@ -1,31 +1,39 @@
-"""SQLite WAL outbox: the reliability boundary for short-lived processes.
+"""SQLite WAL local state: per-product outbox, sequences, drops and consent.
 
-A CLI can exit 50 ms after the user's task, often offline. An in-memory queue
-would lose that event, so every accepted event is committed to SQLite before
-the call returns. Only a server acknowledgement removes an event from the
-pending set; a successful HTTP status is not enough.
+One database per installation, but every row is partitioned by product and
+data scope. A batch can only contain one product, sequences are per product and
+scope, and a revocation transaction updates consent and deletes that scope's
+pending events under one ``BEGIN IMMEDIATE`` boundary.
 
-Queue pressure is explicit: terminal and delivery events have the highest
-priority, step diagnostics go first, every forced drop increments a counter that
-the next batch reports, and the client never silently loses data.
+The database is the authority for consent state. ``consent.json`` is only a
+human-readable mirror, not an atomicity boundary.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
+import os
 import random
+import secrets
 import sqlite3
 import threading
 import time
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
-from .constants import QUEUE_MAX_BYTES, RETENTION_DAYS
+from .constants import QUEUE_MAX_BYTES, QUEUE_MAX_BYTES_PER_PRODUCT, RETENTION_DAYS
 
 KINDS = ("usage", "feedback", "diagnostic")
+MAX_ATTEMPTS = 8
 
 
 class OutboxError(RuntimeError):
     pass
+
+
+def _json(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 class Outbox:
@@ -42,16 +50,21 @@ class Outbox:
         connection.execute("PRAGMA journal_mode=WAL")
         connection.execute("PRAGMA synchronous=NORMAL")
         connection.execute("PRAGMA busy_timeout=5000")
+        connection.execute("PRAGMA foreign_keys=ON")
         return connection
 
     def _migrate(self) -> None:
         with self._connect() as connection:
+            existing = connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='events'").fetchone()
+            if existing:
+                columns = {row["name"] for row in connection.execute("PRAGMA table_info(events)")}
+                if "product" not in columns:
+                    self._migrate_v1(connection)
             connection.executescript("""
-                CREATE TABLE IF NOT EXISTS meta (
-                    key TEXT PRIMARY KEY,
-                    value TEXT NOT NULL
-                );
                 CREATE TABLE IF NOT EXISTS events (
+                    product TEXT NOT NULL,
+                    product_version TEXT NOT NULL,
                     kind TEXT NOT NULL,
                     event_id TEXT NOT NULL,
                     scope TEXT NOT NULL,
@@ -65,86 +78,218 @@ class Outbox:
                     created_at REAL NOT NULL,
                     acked_at REAL,
                     last_error TEXT,
-                    PRIMARY KEY (kind, event_id)
+                    consent_revision INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (product, kind, event_id)
                 );
                 CREATE INDEX IF NOT EXISTS events_pending
-                    ON events(kind, state, priority DESC, created_at ASC);
-                CREATE INDEX IF NOT EXISTS events_scope
-                    ON events(scope, state);
+                    ON events(product, kind, state, scope, priority DESC, created_at ASC);
+                CREATE TABLE IF NOT EXISTS dead_events (
+                    product TEXT NOT NULL,
+                    product_version TEXT NOT NULL,
+                    kind TEXT NOT NULL,
+                    event_id TEXT NOT NULL,
+                    scope TEXT NOT NULL,
+                    payload TEXT NOT NULL,
+                    error_code TEXT NOT NULL,
+                    attempts INTEGER NOT NULL,
+                    created_at REAL NOT NULL,
+                    moved_at REAL NOT NULL,
+                    PRIMARY KEY (product, kind, event_id)
+                );
+                CREATE TABLE IF NOT EXISTS sequences (
+                    product TEXT NOT NULL,
+                    scope TEXT NOT NULL,
+                    epoch TEXT NOT NULL,
+                    sequence INTEGER NOT NULL DEFAULT 0,
+                    dropped_total INTEGER NOT NULL DEFAULT 0,
+                    dropped_reported INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (product, scope)
+                );
+                CREATE TABLE IF NOT EXISTS consent (
+                    scope TEXT PRIMARY KEY,
+                    state TEXT NOT NULL,
+                    grant_ref TEXT,
+                    updated_at TEXT,
+                    policy_version TEXT NOT NULL,
+                    endpoint TEXT,
+                    remote_enabled INTEGER NOT NULL DEFAULT 0,
+                    revision INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS seen_sequences (
+                    source_instance_id TEXT NOT NULL,
+                    sequence INTEGER NOT NULL,
+                    PRIMARY KEY (source_instance_id, sequence)
+                );
+                CREATE TABLE IF NOT EXISTS meta (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                );
             """)
-            defaults = {
-                "source_instance_id": "",
-                "sequence_epoch": "",
-                "sequence": "0",
-                "dropped_total": "0",
-                "privacy_rejections": "0",
-                "upload_failures": "0",
-                "acked_total": "0",
-            }
+            defaults = {"source_secret": secrets.token_hex(32), "schema": "2"}
             for key, value in defaults.items():
                 connection.execute("INSERT OR IGNORE INTO meta(key, value) VALUES (?, ?)",
                                    (key, value))
-            row = connection.execute(
-                "SELECT value FROM meta WHERE key='source_instance_id'").fetchone()
-            if not row or not row["value"]:
-                from .ids import new_source_instance_id, sequence_epoch
-                connection.execute("UPDATE meta SET value=? WHERE key='source_instance_id'",
-                                   (new_source_instance_id(),))
-                connection.execute("UPDATE meta SET value=? WHERE key='sequence_epoch'",
-                                   (sequence_epoch(),))
+
+    def _migrate_v1(self, connection: sqlite3.Connection) -> None:
+        connection.execute("ALTER TABLE events RENAME TO events_v1")
+        connection.execute("""
+            CREATE TABLE events (
+                product TEXT NOT NULL,
+                product_version TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                event_id TEXT NOT NULL,
+                scope TEXT NOT NULL,
+                priority INTEGER NOT NULL,
+                occurred_at TEXT NOT NULL,
+                bytes INTEGER NOT NULL,
+                payload TEXT NOT NULL,
+                state TEXT NOT NULL DEFAULT 'pending',
+                attempts INTEGER NOT NULL DEFAULT 0,
+                next_attempt_at REAL NOT NULL DEFAULT 0,
+                created_at REAL NOT NULL,
+                acked_at REAL,
+                last_error TEXT,
+                consent_revision INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (product, kind, event_id)
+            )
+        """)
+        for row in connection.execute("SELECT * FROM events_v1").fetchall():
+            try:
+                payload = json.loads(row["payload"])
+            except ValueError:
+                payload = {}
+            product = str((payload.get("product") or {}).get("name") or "unknown")
+            version = str((payload.get("product") or {}).get("version") or "0.0.0")
+            connection.execute(
+                "INSERT OR IGNORE INTO events(product, product_version, kind, event_id,"
+                " scope, priority, occurred_at, bytes, payload, state, attempts,"
+                " next_attempt_at, created_at, acked_at, last_error, consent_revision)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (product, version, row["kind"], row["event_id"], row["scope"],
+                 row["priority"], row["occurred_at"], row["bytes"], row["payload"],
+                 row["state"], row["attempts"], row["next_attempt_at"],
+                 row["created_at"], row["acked_at"], row["last_error"], 0))
+        connection.execute("DROP TABLE events_v1")
 
     def _meta_get(self, key: str, default: str = "") -> str:
         with self._connect() as connection:
             row = connection.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
         return row["value"] if row else default
 
-    def _meta_set(self, key: str, value: str) -> None:
+    def _source_secret(self) -> str:
+        return self._meta_get("source_secret")
+
+    def source_instance_id(self, product: str, epoch: str) -> str:
+        secret = bytes.fromhex(self._source_secret())
+        digest = hmac.new(secret, ("%s|%s" % (product, epoch)).encode(),
+                          hashlib.sha256).hexdigest()
+        return "si_" + digest[:32]
+
+    # -------------------------------------------------------------- consent
+    def get_consent(self, scope: str) -> Optional[Dict[str, Any]]:
         with self._connect() as connection:
-            connection.execute(
-                "INSERT INTO meta(key, value) VALUES (?, ?) "
-                "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-                (key, str(value)))
+            row = connection.execute("SELECT * FROM consent WHERE scope=?", (scope,)).fetchone()
+        return dict(row) if row else None
 
-    def _bump(self, key: str, amount: int = 1) -> None:
+    def all_consent(self) -> Dict[str, Dict[str, Any]]:
         with self._connect() as connection:
-            connection.execute(
-                "UPDATE meta SET value = CAST(CAST(value AS INTEGER) + ? AS TEXT) WHERE key=?",
-                (amount, key))
+            return {row["scope"]: dict(row) for row in connection.execute("SELECT * FROM consent")}
 
-    @property
-    def source_instance_id(self) -> str:
-        return self._meta_get("source_instance_id")
+    def consent_revision(self, scope: str) -> int:
+        row = self.get_consent(scope)
+        return int(row["revision"]) if row else 0
 
-    def sequence_epoch(self) -> str:
-        return self._meta_get("sequence_epoch")
+    def set_consent(self, scope: str, *, state: str, grant_ref: Optional[str],
+                    policy_version: str, endpoint: Optional[str],
+                    remote_enabled: bool): 
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        with self._lock:
+            with self._connect() as connection:
+                connection.execute(
+                    "INSERT INTO consent(scope, state, grant_ref, updated_at, policy_version,"
+                    " endpoint, remote_enabled, revision) VALUES (?, ?, ?, ?, ?, ?, ?, 1)"
+                    " ON CONFLICT(scope) DO UPDATE SET state=excluded.state,"
+                    " grant_ref=excluded.grant_ref, updated_at=excluded.updated_at,"
+                    " policy_version=excluded.policy_version, endpoint=excluded.endpoint,"
+                    " remote_enabled=excluded.remote_enabled, revision=revision+1",
+                    (scope, state, grant_ref, now, policy_version, endpoint,
+                     1 if remote_enabled else 0))
+        return self.get_consent(scope) or {}
 
-    def next_collection(self) -> Dict[str, Any]:
-        """One transaction for sequence, epoch, source id and dropped count."""
+    def revoke_consent(self, scope: Optional[str] = None) -> Dict[str, Any]:
+        """Atomically set scope(s) off and delete their pending events."""
+        scopes = [scope] if scope else ["usage", "diagnostics", "outcomes", "feedback"]
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        with self._lock:
+            connection = self._connect()
+            try:
+                connection.execute("BEGIN IMMEDIATE")
+                deleted = 0
+                for name in scopes:
+                    deleted += connection.execute(
+                        "DELETE FROM events WHERE scope=? AND state='pending'", (name,)).rowcount
+                    connection.execute(
+                        "INSERT INTO consent(scope, state, grant_ref, updated_at, policy_version,"
+                        " endpoint, remote_enabled, revision) VALUES (?, 'off', NULL, ?, '1',"
+                        " NULL, 0, 1) ON CONFLICT(scope) DO UPDATE SET state='off',"
+                        " grant_ref=NULL, updated_at=excluded.updated_at, revision=revision+1",
+                        (name, now))
+                connection.commit()
+            except Exception:
+                connection.rollback()
+                raise
+            finally:
+                connection.close()
+        return {"scopes": scopes, "pending_deleted": deleted}
+
+    def set_paused(self, scope: str, reason: str) -> None:
+        with self._connect() as connection:
+            connection.execute("INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)",
+                               ("pause:" + scope, reason))
+
+    def clear_paused(self, scope: str) -> None:
+        with self._connect() as connection:
+            connection.execute("DELETE FROM meta WHERE key=?", ("pause:" + scope,))
+
+    def paused(self, scope: str) -> str:
+        return self._meta_get("pause:" + scope, "")
+
+    # -------------------------------------------------------------- sequences
+    def next_collection(self, product: str, scope: str) -> Dict[str, Any]:
+        """One transaction for per-product/scope sequence and drop delta."""
         from .ids import sequence_epoch
         with self._lock:
             connection = self._connect()
             try:
                 connection.execute("BEGIN IMMEDIATE")
-                rows = {row["key"]: row["value"] for row in connection.execute(
-                    "SELECT key, value FROM meta WHERE key IN"
-                    " ('source_instance_id','sequence_epoch','sequence','dropped_total')")}
-                current = sequence_epoch()
-                epoch = rows.get("sequence_epoch", "")
-                if epoch != current:
+                epoch = sequence_epoch()
+                row = connection.execute(
+                    "SELECT * FROM sequences WHERE product=? AND scope=?",
+                    (product, scope)).fetchone()
+                if row is None or row["epoch"] != epoch:
                     sequence = 1
-                    epoch = current
+                    dropped_total = int(row["dropped_total"]) if row else 0
+                    dropped_reported = int(row["dropped_reported"]) if row else 0
+                    connection.execute(
+                        "INSERT INTO sequences(product, scope, epoch, sequence,"
+                        " dropped_total, dropped_reported) VALUES (?, ?, ?, 1, ?, ?)"
+                        " ON CONFLICT(product, scope) DO UPDATE SET epoch=excluded.epoch,"
+                        " sequence=1, dropped_total=excluded.dropped_total,"
+                        " dropped_reported=excluded.dropped_reported",
+                        (product, scope, epoch, dropped_total, dropped_reported))
                 else:
-                    sequence = int(rows.get("sequence", "0") or 0) + 1
-                connection.execute("UPDATE meta SET value=? WHERE key='sequence_epoch'",
-                                   (epoch,))
-                connection.execute("UPDATE meta SET value=? WHERE key='sequence'",
-                                   (str(sequence),))
+                    sequence = int(row["sequence"]) + 1
+                    dropped_total = int(row["dropped_total"])
+                    dropped_reported = int(row["dropped_reported"])
+                    connection.execute(
+                        "UPDATE sequences SET sequence=? WHERE product=? AND scope=?",
+                        (sequence, product, scope))
                 connection.commit()
                 return {
-                    "source_instance_id": rows.get("source_instance_id", ""),
+                    "source_instance_id": self.source_instance_id(product, epoch),
                     "source_sequence": sequence,
                     "sequence_epoch": epoch,
-                    "dropped_since_last_report": int(rows.get("dropped_total", "0") or 0),
+                    "dropped_since_last_report": max(0, dropped_total - dropped_reported),
                 }
             except Exception:
                 connection.rollback()
@@ -152,103 +297,113 @@ class Outbox:
             finally:
                 connection.close()
 
-    def next_sequence(self) -> int:
-        """Monotonic per source instance; a new month starts a new epoch at 1."""
-        from .ids import sequence_epoch
+    def mark_reported(self, product: str, scope: str) -> None:
+        with self._connect() as connection:
+            connection.execute(
+                "UPDATE sequences SET dropped_reported=dropped_total"
+                " WHERE product=? AND scope=?", (product, scope))
+
+    # -------------------------------------------------------------- enqueue
+    def enqueue(self, *, product: str, product_version: str, kind: str,
+                event_id: str, scope: str, priority: int, occurred_at: str,
+                payload: Dict[str, Any], consent_revision: int = 0) -> Dict[str, Any]:
+        if kind not in KINDS:
+            return {"accepted": False, "status": "unknown_kind"}
+        text = _json(payload)
+        size = len(text.encode("utf-8"))
+        if size > 64 * 1024:
+            return {"accepted": False, "status": "event_too_large"}
+        now = time.time()
         with self._lock:
             connection = self._connect()
             try:
                 connection.execute("BEGIN IMMEDIATE")
-                row = connection.execute(
-                    "SELECT value FROM meta WHERE key='sequence_epoch'").fetchone()
-                epoch = row["value"] if row else ""
-                current = sequence_epoch()
-                if epoch != current:
-                    sequence = 1
-                    connection.execute("UPDATE meta SET value=? WHERE key='sequence_epoch'",
-                                       (current,))
-                else:
-                    row = connection.execute(
-                        "SELECT value FROM meta WHERE key='sequence'").fetchone()
-                    sequence = int(row["value"] if row else 0) + 1
-                connection.execute("UPDATE meta SET value=? WHERE key='sequence'",
-                                   (str(sequence),))
+                consent = connection.execute(
+                    "SELECT * FROM consent WHERE scope=?", (scope,)).fetchone()
+                if consent is None or consent["state"] == "off":
+                    connection.rollback()
+                    return {"accepted": False, "status": "consent_off"}
+                if consent_revision and int(consent["revision"]) != int(consent_revision):
+                    connection.rollback()
+                    return {"accepted": False, "status": "consent_changed"}
+                cursor = connection.execute(
+                    "INSERT OR IGNORE INTO events"
+                    "(product, product_version, kind, event_id, scope, priority,"
+                    " occurred_at, bytes, payload, state, attempts, next_attempt_at,"
+                    " created_at, consent_revision)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, ?, ?)",
+                    (product, product_version, kind, event_id, scope, int(priority),
+                     occurred_at, size, text, now, int(consent_revision)))
+                if cursor.rowcount == 0:
+                    existing = connection.execute(
+                        "SELECT payload FROM events WHERE product=? AND kind=? AND event_id=?",
+                        (product, kind, event_id)).fetchone()
+                    same = existing is not None and existing["payload"] == text
+                    connection.rollback()
+                    return {"accepted": False, "status": "duplicate",
+                            "conflict": not same}
+                evicted = self._enforce_cap(connection, product)
+                still_there = connection.execute(
+                    "SELECT 1 FROM events WHERE product=? AND kind=? AND event_id=?",
+                    (product, kind, event_id)).fetchone()
                 connection.commit()
-                return sequence
+                if still_there is None:
+                    return {"accepted": False, "status": "dropped_by_capacity",
+                            "evicted": evicted}
+                return {"accepted": True, "status": "enqueued", "bytes": size,
+                        "evicted": evicted}
             except Exception:
                 connection.rollback()
                 raise
             finally:
                 connection.close()
 
-    # -------------------------------------------------------------- enqueue
-    def enqueue(self, *, kind: str, event_id: str, scope: str, priority: int,
-                occurred_at: str, payload: Dict[str, Any]) -> Dict[str, Any]:
-        if kind not in KINDS:
-            return {"accepted": False, "reason": "unknown_kind"}
-        text = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-        size = len(text.encode("utf-8"))
-        if size > 64 * 1024:
-            return {"accepted": False, "reason": "event_too_large"}
-        now = time.time()
-        with self._lock:
-            with self._connect() as connection:
-                cursor = connection.execute(
-                    "INSERT OR IGNORE INTO events"
-                    "(kind, event_id, scope, priority, occurred_at, bytes, payload,"
-                    " state, attempts, next_attempt_at, created_at)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, ?)",
-                    (kind, event_id, scope, int(priority), occurred_at, size, text, now))
-                inserted = cursor.rowcount > 0
-                if not inserted:
-                    existing = connection.execute(
-                        "SELECT payload FROM events WHERE kind=? AND event_id=?",
-                        (kind, event_id)).fetchone()
-                    same = existing is not None and existing["payload"] == text
-                    return {"accepted": False, "duplicate": True,
-                            "conflict": not same, "reason": "duplicate"}
-                dropped = self._enforce_cap(connection)
-        return {"accepted": True, "bytes": size, "evicted": dropped}
+    def _enforce_cap(self, connection: sqlite3.Connection, product: str) -> int:
+        def total(where: str, args: tuple) -> int:
+            row = connection.execute(
+                "SELECT COALESCE(SUM(bytes),0) AS n FROM events WHERE state='pending' "
+                + where, args).fetchone()
+            return int(row["n"] or 0)
 
-    def _enforce_cap(self, connection: sqlite3.Connection) -> int:
-        row = connection.execute(
-            "SELECT COALESCE(SUM(bytes), 0) AS total FROM events WHERE state='pending'"
-        ).fetchone()
-        total = int(row["total"] if row else 0)
-        if total <= QUEUE_MAX_BYTES:
-            return 0
         evicted = 0
-        candidates = connection.execute(
-            "SELECT kind, event_id, bytes FROM events WHERE state='pending'"
-            " ORDER BY priority ASC, created_at ASC").fetchall()
-        for item in candidates:
-            if total <= QUEUE_MAX_BYTES:
-                break
-            connection.execute("DELETE FROM events WHERE kind=? AND event_id=?",
-                               (item["kind"], item["event_id"]))
-            total -= int(item["bytes"])
-            evicted += 1
-        if evicted:
-            connection.execute(
-                "UPDATE meta SET value = CAST(CAST(value AS INTEGER) + ? AS TEXT)"
-                " WHERE key='dropped_total'", (evicted,))
+        for limit, where, args in (
+                (QUEUE_MAX_BYTES_PER_PRODUCT, "AND product=?", (product,)),
+                (QUEUE_MAX_BYTES, "", ())):
+            current = total(where, args)
+            if current <= limit:
+                continue
+            candidates = connection.execute(
+                "SELECT product, kind, event_id, scope, bytes FROM events"
+                " WHERE state='pending' " + where +
+                " ORDER BY priority ASC, created_at ASC", args).fetchall()
+            for item in candidates:
+                if current <= limit:
+                    break
+                connection.execute(
+                    "DELETE FROM events WHERE product=? AND kind=? AND event_id=?",
+                    (item["product"], item["kind"], item["event_id"]))
+                from .ids import sequence_epoch
+                connection.execute(
+                    "INSERT INTO sequences(product, scope, epoch, sequence,"
+                    " dropped_total, dropped_reported) VALUES (?, ?, ?, 0, 1, 0)"
+                    " ON CONFLICT(product, scope) DO UPDATE SET"
+                    " dropped_total=dropped_total+1",
+                    (item["product"], item["scope"], sequence_epoch()))
+                current -= int(item["bytes"])
+                evicted += 1
         return evicted
 
     # -------------------------------------------------------------- read/write
-    def pending(self, kind: str, *, limit: int = 50, max_bytes: int = 64 * 1024,
-                now: Optional[float] = None,
-                scope: Optional[str] = None) -> List[Dict[str, Any]]:
+    def pending(self, *, product: str, kind: str, scope: str,
+                limit: int = 50, max_bytes: int = 64 * 1024,
+                now: Optional[float] = None) -> List[Dict[str, Any]]:
         now = time.time() if now is None else now
-        query = ("SELECT * FROM events WHERE kind=? AND state='pending'"
-                 " AND next_attempt_at<=?")
-        values: List[Any] = [kind, now]
-        if scope:
-            query += " AND scope=?"
-            values.append(scope)
-        query += " ORDER BY priority DESC, created_at ASC LIMIT ?"
-        values.append(int(limit))
         with self._connect() as connection:
-            rows = connection.execute(query, values).fetchall()
+            rows = connection.execute(
+                "SELECT * FROM events WHERE product=? AND kind=? AND scope=?"
+                " AND state='pending' AND next_attempt_at<=?"
+                " ORDER BY priority DESC, created_at ASC LIMIT ?",
+                (product, kind, scope, now, int(limit))).fetchall()
         selected: List[Dict[str, Any]] = []
         total = 0
         for row in rows:
@@ -263,41 +418,28 @@ class Outbox:
             total += int(row["bytes"])
         return selected
 
-    def due_kinds(self, now: Optional[float] = None) -> List[str]:
-        now = time.time() if now is None else now
-        with self._connect() as connection:
-            rows = connection.execute(
-                "SELECT DISTINCT kind FROM events WHERE state='pending' AND next_attempt_at<=?",
-                (now,)).fetchall()
-        return [row["kind"] for row in rows]
-
-    def delete_ids(self, kind: str, event_ids: Iterable[str]) -> int:
-        values = [str(value) for value in event_ids]
-        if not values:
-            return 0
-        marks = ",".join("?" for _ in values)
-        with self._connect() as connection:
-            cursor = connection.execute(
-                "DELETE FROM events WHERE kind=? AND event_id IN (%s)" % marks,
-                [kind] + values)
-            return cursor.rowcount
-
-    def mark_acked(self, kind: str, event_ids: Iterable[str]) -> int:
+    def mark_acked(self, product: str, kind: str, event_ids: Iterable[str]) -> int:
         values = [str(value) for value in event_ids]
         if not values:
             return 0
         marks = ",".join("?" for _ in values)
         now = time.time()
         with self._connect() as connection:
+            scopes = {row["scope"] for row in connection.execute(
+                "SELECT DISTINCT scope FROM events WHERE product=? AND kind=?"
+                " AND event_id IN (%s)" % marks, [product, kind] + values)}
             cursor = connection.execute(
-                "UPDATE events SET state='acked', acked_at=? WHERE kind=? AND event_id IN (%s)"
-                % marks, [now, kind] + values)
-            updated = cursor.rowcount
-        if updated:
-            self._bump("acked_total", updated)
-        return updated
+                "UPDATE events SET state='acked', acked_at=?"
+                " WHERE product=? AND kind=? AND event_id IN (%s)" % marks,
+                [now, product, kind] + values)
+            for scope in scopes:
+                connection.execute(
+                    "UPDATE sequences SET dropped_reported=dropped_total"
+                    " WHERE product=? AND scope=?", (product, scope))
+            return cursor.rowcount
 
-    def release(self, kind: str, event_ids: Iterable[str], error: str = "") -> int:
+    def release(self, product: str, kind: str, event_ids: Iterable[str],
+                error: str = "") -> int:
         values = [str(value) for value in event_ids]
         if not values:
             return 0
@@ -307,94 +449,209 @@ class Outbox:
             with self._connect() as connection:
                 for event_id in values:
                     row = connection.execute(
-                        "SELECT attempts FROM events WHERE kind=? AND event_id=?",
-                        (kind, event_id)).fetchone()
+                        "SELECT attempts FROM events WHERE product=? AND kind=? AND event_id=?",
+                        (product, kind, event_id)).fetchone()
                     if row is None:
                         continue
                     attempts = int(row["attempts"]) + 1
+                    if attempts >= MAX_ATTEMPTS:
+                        self._move_to_dead(connection, product, kind, event_id,
+                                           "MAX_ATTEMPTS", attempts)
+                        released += 1
+                        continue
                     backoff = min(300.0, float(2 ** min(attempts, 8)))
                     delay = backoff + random.uniform(0, max(0.1, backoff * 0.25))
                     connection.execute(
                         "UPDATE events SET attempts=?, next_attempt_at=?, last_error=?"
-                        " WHERE kind=? AND event_id=?",
-                        (attempts, now + delay, str(error)[:200], kind, event_id))
+                        " WHERE product=? AND kind=? AND event_id=?",
+                        (attempts, now + delay, str(error)[:200], product, kind, event_id))
                     released += 1
-        if released:
-            self._bump("upload_failures", released)
         return released
 
-    def purge(self, *, scope: Optional[str] = None, include_acked: bool = True,
-              everything: bool = False) -> int:
-        clauses = []
-        values: List[Any] = []
+    def _move_to_dead(self, connection: sqlite3.Connection, product: str, kind: str,
+                      event_id: str, error_code: str, attempts: int) -> None:
+        row = connection.execute(
+            "SELECT * FROM events WHERE product=? AND kind=? AND event_id=?",
+            (product, kind, event_id)).fetchone()
+        if row is None:
+            return
+        connection.execute(
+            "INSERT OR REPLACE INTO dead_events(product, product_version, kind, event_id,"
+            " scope, payload, error_code, attempts, created_at, moved_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (row["product"], row["product_version"], row["kind"], row["event_id"],
+             row["scope"], row["payload"], error_code, attempts, row["created_at"], time.time()))
+        from .ids import sequence_epoch
+        connection.execute(
+            "INSERT INTO sequences(product, scope, epoch, sequence, dropped_total,"
+            " dropped_reported) VALUES (?, ?, ?, 0, 1, 0)"
+            " ON CONFLICT(product, scope) DO UPDATE SET dropped_total=dropped_total+1",
+            (product, row["scope"], sequence_epoch()))
+        connection.execute("DELETE FROM events WHERE product=? AND kind=? AND event_id=?",
+                           (product, kind, event_id))
+
+    def move_to_dead(self, product: str, kind: str, event_ids: Iterable[str],
+                     error_code: str) -> int:
+        count = 0
+        with self._connect() as connection:
+            for event_id in [str(value) for value in event_ids]:
+                row = connection.execute(
+                    "SELECT attempts FROM events WHERE product=? AND kind=? AND event_id=?",
+                    (product, kind, event_id)).fetchone()
+                self._move_to_dead(connection, product, kind, event_id, error_code,
+                                   int(row["attempts"]) + 1 if row else 0)
+                count += 1
+        return count
+
+    def delete_ids(self, product: str, kind: str, event_ids: Iterable[str]) -> int:
+        values = [str(value) for value in event_ids]
+        if not values:
+            return 0
+        marks = ",".join("?" for _ in values)
+        with self._connect() as connection:
+            return connection.execute(
+                "DELETE FROM events WHERE product=? AND kind=? AND event_id IN (%s)" % marks,
+                [product, kind] + values).rowcount
+
+    def purge(self, *, product: Optional[str] = None, scope: Optional[str] = None,
+              include_acked: bool = True, everything: bool = False,
+              include_dead: bool = False) -> int:
+        clauses, values = [], []
         if everything:
             pass
-        elif scope:
-            clauses.append("scope=?")
-            values.append(scope)
-        if not everything and not include_acked:
-            clauses.append("state='pending'")
+        else:
+            if product:
+                clauses.append("product=?")
+                values.append(product)
+            if scope:
+                clauses.append("scope=?")
+                values.append(scope)
+            if not include_acked:
+                clauses.append("state='pending'")
         query = "DELETE FROM events"
         if clauses:
             query += " WHERE " + " AND ".join(clauses)
         with self._connect() as connection:
-            cursor = connection.execute(query, values)
-            return cursor.rowcount
+            count = connection.execute(query, values).rowcount
+            if everything or include_dead:
+                dead_query = "DELETE FROM dead_events"
+                dead_values = []
+                if not everything and product:
+                    dead_query += " WHERE product=?"
+                    dead_values.append(product)
+                count += connection.execute(dead_query, dead_values).rowcount
+            return count
 
-    def purge_acked_older_than(self, days: int = RETENTION_DAYS) -> int:
-        cutoff = time.time() - days * 86400
+    def retention_sweep(self, *, ack_days: int = RETENTION_DAYS,
+                        pending_days: int = RETENTION_DAYS) -> Dict[str, int]:
+        ack_cutoff = time.time() - ack_days * 86400
+        pending_cutoff = time.time() - pending_days * 86400
+        expired = 0
         with self._connect() as connection:
-            cursor = connection.execute(
-                "DELETE FROM events WHERE state='acked' AND acked_at IS NOT NULL AND acked_at<?",
-                (cutoff,))
-            return cursor.rowcount
+            rows = connection.execute(
+                "SELECT product, kind, event_id, scope, attempts FROM events"
+                " WHERE state='pending' AND created_at<?", (pending_cutoff,)).fetchall()
+            for row in rows:
+                self._move_to_dead(connection, row["product"], row["kind"],
+                                   row["event_id"], "EXPIRED_PENDING",
+                                   int(row["attempts"]))
+                from .ids import sequence_epoch
+                connection.execute(
+                    "INSERT INTO sequences(product, scope, epoch, sequence, dropped_total,"
+                    " dropped_reported) VALUES (?, ?, ?, 0, 1, 0)"
+                    " ON CONFLICT(product, scope) DO UPDATE SET dropped_total=dropped_total+1",
+                    (row["product"], row["scope"], sequence_epoch()))
+                expired += 1
+            acked = connection.execute(
+                "DELETE FROM events WHERE state='acked' AND acked_at<?",
+                (ack_cutoff,)).rowcount
+        return {"acked_deleted": acked, "pending_expired": expired}
 
-    def inspect(self, *, limit: int = 100, include_acked: bool = False) -> List[Dict[str, Any]]:
-        query = "SELECT * FROM events"
+    def inspect(self, *, product: Optional[str] = None, limit: int = 100,
+                include_acked: bool = False, include_dead: bool = False) -> List[Dict[str, Any]]:
+        query = "SELECT * FROM events WHERE 1=1"
+        values: List[Any] = []
+        if product:
+            query += " AND product=?"
+            values.append(product)
         if not include_acked:
-            query += " WHERE state='pending'"
+            query += " AND state='pending'"
         query += " ORDER BY created_at DESC LIMIT ?"
+        values.append(int(limit))
         with self._connect() as connection:
-            rows = connection.execute(query, (int(limit),)).fetchall()
-        output = []
-        for row in rows:
-            item = dict(row)
-            try:
-                item["payload"] = json.loads(item["payload"])
-            except ValueError:
-                item["payload"] = None
-            item.pop("bytes", None)
-            output.append(item)
+            rows = connection.execute(query, values).fetchall()
+            output = []
+            for row in rows:
+                item = dict(row)
+                try:
+                    item["payload"] = json.loads(item["payload"])
+                except ValueError:
+                    item["payload"] = None
+                item.pop("bytes", None)
+                output.append(item)
+            if include_dead:
+                dead_query = "SELECT * FROM dead_events"
+                dead_values: List[Any] = []
+                if product:
+                    dead_query += " WHERE product=?"
+                    dead_values.append(product)
+                dead_query += " ORDER BY moved_at DESC LIMIT ?"
+                dead_values.append(int(limit))
+                for row in connection.execute(dead_query, dead_values):
+                    item = dict(row)
+                    item["payload"] = json.loads(item["payload"])
+                    item["state"] = "dead"
+                    item.pop("bytes", None)
+                    output.append(item)
         return output
 
-    def record_privacy_rejection(self, count: int = 1) -> None:
-        self._bump("privacy_rejections", count)
-
-    def stats(self) -> Dict[str, Any]:
+    def stats(self, *, product: Optional[str] = None) -> Dict[str, Any]:
+        where = " WHERE product=?" if product else ""
+        args = (product,) if product else ()
         with self._connect() as connection:
             pending = connection.execute(
                 "SELECT COUNT(*) AS n, COALESCE(SUM(bytes),0) AS b FROM events"
-                " WHERE state='pending'").fetchone()
+                " WHERE state='pending'" + (" AND product=?" if product else ""), args).fetchone()
             acked = connection.execute(
-                "SELECT COUNT(*) AS n FROM events WHERE state='acked'").fetchone()
+                "SELECT COUNT(*) AS n FROM events WHERE state='acked'"
+                + (" AND product=?" if product else ""), args).fetchone()
+            dead = connection.execute(
+                "SELECT COUNT(*) AS n FROM dead_events" + where, args).fetchone()
             by_kind = {row["kind"]: row["n"] for row in connection.execute(
-                "SELECT kind, COUNT(*) AS n FROM events WHERE state='pending' GROUP BY kind")}
-            oldest = connection.execute(
-                "SELECT MIN(created_at) AS t FROM events WHERE state='pending'").fetchone()
+                "SELECT kind, COUNT(*) AS n FROM events WHERE state='pending'"
+                + (" AND product=?" if product else "") + " GROUP BY kind", args)}
+            sequence = connection.execute(
+                "SELECT COALESCE(MAX(sequence),0) AS n FROM sequences"
+                + (" WHERE product=?" if product else ""), args).fetchone()
+            dropped = connection.execute(
+                "SELECT COALESCE(SUM(dropped_total),0) AS n FROM sequences"
+                + (" WHERE product=?" if product else ""), args).fetchone()
         return {
             "schema": "ovo.telemetry-outbox-stats/1",
-            "source_instance_id": self.source_instance_id,
-            "sequence_epoch": self.sequence_epoch(),
-            "sequence": int(self._meta_get("sequence", "0")),
+            "product": product or "all",
             "pending_events": int(pending["n"] or 0),
             "pending_bytes": int(pending["b"] or 0),
             "acked_events": int(acked["n"] or 0),
+            "dead_events": int(dead["n"] or 0),
             "pending_by_kind": by_kind,
-            "dropped_total": int(self._meta_get("dropped_total", "0")),
-            "privacy_rejections": int(self._meta_get("privacy_rejections", "0")),
-            "upload_failures": int(self._meta_get("upload_failures", "0")),
-            "acked_total": int(self._meta_get("acked_total", "0")),
-            "oldest_pending_at": oldest["t"] if oldest and oldest["t"] else None,
+            "sequence": int(sequence["n"] or 0),
+            "dropped_total": int(dropped["n"] or 0),
+            "privacy_rejections": int(self._meta_get("privacy_rejections", "0") or 0),
             "queue_max_bytes": QUEUE_MAX_BYTES,
+            "queue_max_bytes_per_product": QUEUE_MAX_BYTES_PER_PRODUCT,
             "retention_days": RETENTION_DAYS,
         }
+
+    def record_privacy_rejection(self, count: int = 1) -> None:
+        with self._connect() as connection:
+            connection.execute(
+                "INSERT INTO meta(key, value) VALUES ('privacy_rejections', ?)"
+                " ON CONFLICT(key) DO UPDATE SET value=CAST(CAST(value AS INTEGER)+? AS TEXT)",
+                (str(int(count)), int(count)))
+
+    def sequence_epoch(self) -> str:
+        from .ids import sequence_epoch
+        return sequence_epoch()
+
+    def close(self) -> None:
+        return None

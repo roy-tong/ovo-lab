@@ -6,6 +6,8 @@ reason and leaves the task result untouched. Context is held in a
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import platform
 import sys
@@ -81,11 +83,15 @@ class TelemetryClient:
         self.product = product
         self.version = str(version or "0.0.0")
         self.home = Path(home or self.env.get("OVO_TELEMETRY_HOME") or DEFAULT_HOME)
-        self.consent = consent or ConsentStore(home=self.home, env=self.env)
         self.outbox = outbox or Outbox(self.home / "outbox.db")
-        endpoint = str(self.env.get(ENV_ENDPOINT) or self.consent.endpoint or "").rstrip("/")
+        self.consent = consent or ConsentStore(home=self.home, env=self.env,
+                                               outbox=self.outbox)
+        endpoint = str(self.env.get(ENV_ENDPOINT) or self.consent.stored_endpoint or "").rstrip("/")
         project_key = str(self.env.get(ENV_PROJECT_KEY) or "")
-        self.transport = transport or HttpTransport(endpoint, project_key=project_key)
+        allow_insecure = str(self.env.get("OVO_TELEMETRY_ALLOW_INSECURE", "")).lower() in (
+            "1", "true", "yes", "on")
+        self.transport = transport or HttpTransport(
+            endpoint, project_key=project_key, allow_insecure=allow_insecure)
         self.session_id = ids.new_session_id()
         self.invocation_id = ids.new_invocation_id()
         self._root_trace_id = ids.new_trace_id()
@@ -245,6 +251,8 @@ class TelemetryClient:
             raise ValueError("unknown execution status %r" % status)
         identity, ctx, scenario, capability = self._identity(
             task_id, run_id, scenario_id, capability_id)
+        scenario = scenario or self.env.get("OVO_SCENARIO_ID")
+        capability = capability or self.env.get("OVO_CAPABILITY_ID")
         cleaned, reason = self._clean_details(details)
         if reason:
             raise ValueError(reason)
@@ -263,7 +271,7 @@ class TelemetryClient:
                     error_code, (cleaned or {}).get("stage_id", ""), product_event or "")
         if fallback_code:
             fallback_code = privacy.sanitize_code(fallback_code, fallback="fallback")
-        collection = self.outbox.next_collection()
+        collection = self.outbox.next_collection(self.product, scope)
         event = {
             "schema": SCHEMA_CAPABILITY_USAGE,
             "event_id": ids.new_event_id(),
@@ -328,26 +336,38 @@ class TelemetryClient:
                 return {"recorded": False, "reason": "privacy_rejected",
                         "issues": issues[:5]}
             result = self.outbox.enqueue(
-                kind="usage", event_id=event["event_id"], scope=scope,
+                product=self.product, product_version=self.version, kind="usage",
+                event_id=event["event_id"], scope=scope,
                 priority=PRIORITY.get(event_type, 30), occurred_at=event["occurred_at"],
-                payload=event)
+                payload=event, consent_revision=self.consent.revision(scope))
             if not result.get("accepted"):
-                return {"recorded": False, "reason": result.get("reason", "not_accepted"),
-                        "duplicate": result.get("duplicate", False)}
-            if self._auto_flush and result.get("evicted") == 0:
-                stats = self.outbox.stats()
-                if int(stats.get("pending_events", 0)) >= BATCH_MAX_EVENTS:
+                reason = {"dropped_by_capacity": "queue_full",
+                          "consent_changed": "consent_changed",
+                          "consent_off": "scope_off",
+                          "duplicate": "duplicate"}.get(result.get("status"),
+                                                        result.get("status", "not_accepted"))
+                return {"recorded": False, "reason": reason,
+                        "duplicate": result.get("status") == "duplicate",
+                        "conflict": result.get("conflict", False)}
+            if self._auto_flush:
+                stats = self.outbox.stats(product=self.product)
+                pending = int(stats.get("pending_events", 0))
+                if pending >= BATCH_MAX_EVENTS or (
+                        pending and time.time() - self._last_flush > 30
+                        and self.consent.upload_scopes()):
                     self.flush(timeout=0.2)
-            return {"recorded": True, "event_id": event["event_id"]}
+            return {"recorded": True, "event_id": event["event_id"],
+                    "status": result.get("status", "enqueued")}
         except Exception as error:  # fail-open: telemetry never breaks the task
             return {"recorded": False, "reason": "telemetry_error",
                     "detail": "%s: %s" % (type(error).__name__, str(error)[:120])}
 
     # --------------------------------------------------------------- feedback
-    def feedback(self, category: str, rating: int, *, confirmation: str = "user_confirmed",
+    def feedback(self, category: str, rating: int, *, confirmation: str = "agent_reported",
                  comment: str = "", task_id=None, run_id=None, scenario_id=None,
                  capability_id=None, error_code=None, error_fingerprint=None,
-                 stage=None, delivery_state=None) -> Dict[str, Any]:
+                 stage=None, delivery_state=None, confirmation_token: str = "",
+                 confirmation_method: str = "", allow_sensitive: bool = False) -> Dict[str, Any]:
         if category not in FEEDBACK_CATEGORIES:
             return {"recorded": False, "reason": "unknown_category"}
         if confirmation not in CONFIRMATIONS:
@@ -361,9 +381,26 @@ class TelemetryClient:
         grant_ref = self.consent.grant_ref("feedback")
         if not grant_ref:
             return {"recorded": False, "reason": "feedback_consent_required"}
+        identity, _ctx, scenario, capability = self._identity(
+            task_id, run_id, scenario_id, capability_id)
+        scenario = scenario or self.env.get("OVO_SCENARIO_ID")
+        capability = capability or self.env.get("OVO_CAPABILITY_ID")
+        if confirmation in ("user_confirmed", "independently_verified"):
+            payload = {
+                "product": self.product, "category": category, "rating": rating,
+                "comment": comment or "", "task_id": identity.get("task_id") or "",
+                "run_id": identity.get("run_id") or "",
+            }
+            if not confirmation_method:
+                return {"recorded": False, "reason": "confirmation_method_required"}
+            if not self.consent.verify_feedback_token(payload, confirmation_token):
+                return {"recorded": False, "reason": "confirmation_token_invalid"}
+        sensitive = privacy.scan_comment(comment or "")
+        if sensitive and not allow_sensitive:
+            return {"recorded": False, "reason": "sensitive_comment",
+                    "issues": sensitive[:5],
+                    "hint": "review the comment; re-submit with allow_sensitive=true only if intended"}
         try:
-            identity, _ctx, scenario, capability = self._identity(
-                task_id, run_id, scenario_id, capability_id)
             event = {
                 "schema": SCHEMA_FEEDBACK_EVENT,
                 "event_id": ids.new_event_id(),
@@ -373,6 +410,7 @@ class TelemetryClient:
                 "category": category,
                 "rating": rating,
                 "confirmation": confirmation,
+                "confirmation_method": confirmation_method or None,
                 "identity": {
                     "installation_ref": identity["installation_ref"],
                     "session_id": identity["session_id"],
@@ -400,6 +438,10 @@ class TelemetryClient:
             }
             if comment:
                 event["comment"] = comment
+                event["sensitive_acknowledged"] = bool(sensitive and allow_sensitive)
+            if confirmation_token:
+                event["confirmation_token_sha256"] = hashlib.sha256(
+                    confirmation_token.encode("utf-8")).hexdigest()
             from ovo_acceptance import model
             errors = model.validate_document(event, "feedback_event")
             if errors:
@@ -409,10 +451,12 @@ class TelemetryClient:
                 self.outbox.record_privacy_rejection()
                 return {"recorded": False, "reason": "privacy_rejected", "issues": issues[:5]}
             result = self.outbox.enqueue(
-                kind="feedback", event_id=event["event_id"], scope="feedback",
-                priority=100, occurred_at=event["occurred_at"], payload=event)
+                product=self.product, product_version=self.version, kind="feedback",
+                event_id=event["event_id"], scope="feedback", priority=100,
+                occurred_at=event["occurred_at"], payload=event,
+                consent_revision=self.consent.revision("feedback"))
             if not result.get("accepted"):
-                return {"recorded": False, "reason": result.get("reason", "not_accepted")}
+                return {"recorded": False, "reason": result.get("status", "not_accepted")}
             if self.consent.can_upload("feedback"):
                 self.flush(timeout=0.5)
             return {"recorded": True, "event_id": event["event_id"]}
@@ -439,6 +483,12 @@ class TelemetryClient:
                 if detail else None,
             })
         return cleaned or [{"name": "outbox_open", "status": "pass", "detail_code": None}]
+
+    @staticmethod
+    def _document_sha256(doc: Dict[str, Any]) -> str:
+        body = {key: value for key, value in doc.items() if key != "content_sha256"}
+        return hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True,
+                                        separators=(",", ":")).encode("utf-8")).hexdigest()
 
     def diagnostic_bundle(self, *, task_id=None, run_id=None, scenario_id=None,
                           capability_id=None, status="unknown", failed_stage=None,
@@ -488,15 +538,30 @@ class TelemetryClient:
                 "policy_version": self.consent.policy_version,
             },
         }
+        bundle["content_sha256"] = self._document_sha256(bundle)
         return bundle
 
-    def submit_diagnostic(self, bundle: Dict[str, Any], *, confirm: bool = False) -> Dict[str, Any]:
+    def submit_diagnostic(self, bundle: Dict[str, Any], *, confirm: bool = False,
+                          preview_sha256: str = "") -> Dict[str, Any]:
         if not confirm:
             return {"uploaded": False, "reason": "confirmation_required", "bundle": bundle}
         if not self.consent.can_upload("diagnostics"):
             return {"uploaded": False, "reason": "diagnostics_consent_required", "bundle": bundle}
         try:
             bundle = dict(bundle)
+            actual = self._document_sha256(bundle)
+            if bundle.get("content_sha256") and bundle["content_sha256"] != actual:
+                return {"uploaded": False, "reason": "bundle_modified",
+                        "expected": bundle["content_sha256"], "actual": actual}
+            if preview_sha256 and preview_sha256 != actual:
+                return {"uploaded": False, "reason": "preview_hash_mismatch",
+                        "expected": preview_sha256, "actual": actual}
+            issues = privacy.scan_document(bundle)
+            if issues:
+                self.outbox.record_privacy_rejection()
+                return {"uploaded": False, "reason": "privacy_rejected",
+                        "issues": issues[:5]}
+            bundle["content_sha256"] = actual
             bundle["consent"] = {
                 "grant_ref": self.consent.grant_ref("diagnostics"),
                 "scope": "diagnostics",
@@ -507,11 +572,15 @@ class TelemetryClient:
             if errors:
                 return {"uploaded": False, "reason": "contract_invalid", "errors": errors[:5]}
             result = self.outbox.enqueue(
-                kind="diagnostic", event_id=bundle["bundle_id"], scope="diagnostics",
-                priority=100, occurred_at=bundle["created_at"], payload=bundle)
+                product=self.product, product_version=self.version, kind="diagnostic",
+                event_id=bundle["bundle_id"], scope="diagnostics", priority=100,
+                occurred_at=bundle["created_at"], payload=bundle,
+                consent_revision=self.consent.revision("diagnostics"))
             if not result.get("accepted"):
-                return {"uploaded": False, "reason": result.get("reason", "not_accepted")}
-            return self.flush(timeout=0.5)
+                return {"uploaded": False, "reason": result.get("status", "not_accepted")}
+            result = self.flush(timeout=0.5)
+            result["content_sha256"] = actual
+            return result
         except Exception as error:
             return {"uploaded": False, "reason": "telemetry_error",
                     "detail": "%s: %s" % (type(error).__name__, str(error)[:120])}
@@ -524,8 +593,11 @@ class TelemetryClient:
             "batch_id": ids.new_batch_id(),
             "product": self.product,
             "product_version": self.version,
-            "source_instance_id": self.outbox.source_instance_id,
-            "sequence_epoch": self.outbox.sequence_epoch(),
+            "source_instance_id": (rows[0]["payload"].get("collection", {}).get(
+                "source_instance_id") if rows else self.outbox.source_instance_id(
+                    self.product, self.outbox.sequence_epoch())),
+            "sequence_epoch": (rows[0]["payload"].get("collection", {}).get(
+                "sequence_epoch") if rows else self.outbox.sequence_epoch()),
             "consent": {
                 "grant_ref": self.consent.grant_ref(scope),
                 "scopes": [scope],
@@ -541,57 +613,81 @@ class TelemetryClient:
                      timeout: float) -> Dict[str, Any]:
         from ovo_acceptance import model
         ids_to_ack: List[str] = []
-        ids_to_drop: List[str] = []
+        ids_to_dead: List[str] = []
         errors: List[Dict[str, Any]] = []
+        paused = False
         if kind == "usage":
             batch = self._batch(scope, rows)
             errors_found = model.validate_document(batch, "telemetry_batch")
             if errors_found:
-                self.outbox.delete_ids(kind, [row["event_id"] for row in rows])
+                self.outbox.move_to_dead(self.product, kind,
+                                         [row["event_id"] for row in rows],
+                                         "BATCH_INVALID")
                 self.outbox.record_privacy_rejection(len(rows))
-                return {"acked": 0, "dropped": len(rows), "errors": errors_found[:3]}
-            status, body = self.transport.post("/v1/telemetry/batches", batch)
+                return {"acked": 0, "dead": len(rows), "errors": errors_found[:3]}
+            status, body, headers = self.transport.post_with_headers(
+                "/v1/telemetry/batches", batch)
             if status in (200, 202):
                 accepted = [str(value) for value in body.get("accepted") or []]
                 duplicates = [str(value) for value in body.get("duplicates") or []]
                 rejected = body.get("rejected") or []
                 if not accepted and not duplicates and not rejected:
-                    self.outbox.release(kind, [row["event_id"] for row in rows],
-                                        "ack_missing")
-                    return {"acked": 0, "dropped": 0,
-                            "errors": [{"code": "ACK_MISSING"}]}
+                    self.outbox.release(self.product, kind,
+                                        [row["event_id"] for row in rows], "ack_missing")
+                    return {"acked": 0, "dead": 0, "errors": [{"code": "ACK_MISSING"}]}
                 ids_to_ack = accepted + duplicates
                 for item in rejected:
                     if isinstance(item, dict) and item.get("event_id"):
-                        ids_to_drop.append(str(item["event_id"]))
+                        ids_to_dead.append(str(item["event_id"]))
                         errors.append({"code": str(item.get("code") or "REJECTED")})
-                remaining = {row["event_id"] for row in rows} - set(ids_to_ack) - set(ids_to_drop)
+                remaining = {row["event_id"] for row in rows} - set(ids_to_ack) - set(ids_to_dead)
                 if remaining:
-                    self.outbox.release(kind, sorted(remaining), "not_in_ack")
+                    self.outbox.release(self.product, kind, sorted(remaining), "not_in_ack")
+            elif status in (401, 403):
+                self.consent.pause_upload(scope, "HTTP_%s" % status)
+                self.outbox.release(self.product, kind,
+                                    [row["event_id"] for row in rows], "AUTH_%s" % status)
+                paused = True
+            elif status in (404, 422):
+                self.outbox.move_to_dead(self.product, kind,
+                                         [row["event_id"] for row in rows],
+                                         "HTTP_%s" % status)
+                ids_to_dead = [row["event_id"] for row in rows]
+                errors.append({"code": "HTTP_%s" % status})
             else:
-                self.outbox.release(kind, [row["event_id"] for row in rows],
+                self.outbox.release(self.product, kind,
+                                    [row["event_id"] for row in rows],
                                     str(body.get("error") or status))
-                return {"acked": 0, "dropped": 0,
-                        "errors": [{"code": "HTTP_%s" % status}]}
+                errors.append({"code": "HTTP_%s" % status})
         else:
             path = "/v1/feedback" if kind == "feedback" else "/v1/diagnostics"
             for row in rows:
-                status, body = self.transport.post(path, row["payload"])
+                status, body, _headers = self.transport.post_with_headers(
+                    path, row["payload"])
                 if status in (200, 202) and (body.get("accepted") or body.get("duplicate")
                                              or body.get("status") in ("accepted", "duplicate")):
                     ids_to_ack.append(row["event_id"])
+                elif status in (401, 403):
+                    self.consent.pause_upload(scope, "HTTP_%s" % status)
+                    self.outbox.release(self.product, kind, [row["event_id"]],
+                                        "AUTH_%s" % status)
+                    paused = True
+                elif status in (404, 422):
+                    self.outbox.move_to_dead(self.product, kind, [row["event_id"]],
+                                             "HTTP_%s" % status)
+                    ids_to_dead.append(row["event_id"])
+                    errors.append({"code": "HTTP_%s" % status})
                 elif status in (200, 202):
-                    self.outbox.release(kind, [row["event_id"]], "ack_missing")
+                    self.outbox.release(self.product, kind, [row["event_id"]], "ack_missing")
                     errors.append({"code": "ACK_MISSING"})
                 else:
-                    self.outbox.release(kind, [row["event_id"]],
+                    self.outbox.release(self.product, kind, [row["event_id"]],
                                         str(body.get("error") or status))
                     errors.append({"code": "HTTP_%s" % status})
         if ids_to_ack:
-            self.outbox.mark_acked(kind, ids_to_ack)
-        if ids_to_drop:
-            self.outbox.delete_ids(kind, ids_to_drop)
-        return {"acked": len(ids_to_ack), "dropped": len(ids_to_drop), "errors": errors}
+            self.outbox.mark_acked(self.product, kind, ids_to_ack)
+        return {"acked": len(ids_to_ack), "dead": len(ids_to_dead),
+                "paused": paused, "errors": errors}
 
     def flush(self, timeout: Optional[float] = None) -> Dict[str, Any]:
         if self._closed:
@@ -604,31 +700,38 @@ class TelemetryClient:
                 self.transport.timeout = min(float(old_timeout), max(0.05, float(timeout)))
             except (TypeError, ValueError):
                 pass
-        uploaded = acked = dropped = 0
+        uploaded = acked = dead = 0
         errors: List[Dict[str, Any]] = []
         try:
             for kind, scope in (("usage", "usage"), ("usage", "outcomes"),
                                 ("feedback", "feedback"), ("diagnostic", "diagnostics")):
                 if not self.consent.can_upload(scope):
                     continue
-                grant = self.consent.grant_ref(scope)
-                rows = self.outbox.pending(kind, limit=BATCH_MAX_EVENTS,
-                                           max_bytes=BATCH_MAX_BYTES, scope=scope)
+                rows = self.outbox.pending(product=self.product, kind=kind,
+                                           scope=scope, limit=BATCH_MAX_EVENTS,
+                                           max_bytes=BATCH_MAX_BYTES)
                 if not rows:
                     continue
+                revision = self.consent.revision(scope)
                 stale = [row for row in rows
-                         if (row["payload"].get("consent") or {}).get("grant_ref") != grant]
+                         if int(row.get("consent_revision") or 0) not in (0, revision)]
                 current = [row for row in rows if row not in stale]
                 if stale:
-                    self.outbox.delete_ids(kind, [row["event_id"] for row in stale])
+                    self.outbox.delete_ids(self.product, kind,
+                                           [row["event_id"] for row in stale])
                 if not current:
                     continue
                 result = self._upload_rows(kind, scope, current, timeout or 1.0)
                 acked += int(result.get("acked", 0))
-                dropped += int(result.get("dropped", 0))
+                dead += int(result.get("dead", 0))
                 errors.extend(result.get("errors", []))
                 if result.get("acked"):
                     uploaded += 1
+                if result.get("paused"):
+                    errors.append({"code": "UPLOAD_PAUSED", "scope": scope})
+            if acked:
+                for scope in ("usage", "outcomes", "feedback", "diagnostics"):
+                    self.outbox.mark_reported(self.product, scope)
             self.consent.record_upload("; ".join(item.get("code", "") for item in errors[:3]))
         finally:
             if timeout is not None and old_timeout is not None:
@@ -637,12 +740,12 @@ class TelemetryClient:
                 except (TypeError, ValueError):
                     pass
             self._last_flush = time.time()
-        return {"uploaded": uploaded, "acked": acked, "dropped": dropped,
+        return {"uploaded": uploaded, "acked": acked, "dead": dead,
                 "errors": errors[:5], "reason": "" if acked else "nothing_acked"}
 
     # ------------------------------------------------------------------ state
     def status(self) -> Dict[str, Any]:
-        stats = self.outbox.stats()
+        stats = self.outbox.stats(product=self.product)
         return {
             "schema": "ovo.telemetry-status/1",
             "product": self.product,
@@ -658,17 +761,22 @@ class TelemetryClient:
             "boundary": "本地记录不是业务结果；只有服务器 ACK 才清空队列，未回传不等于已送达。",
         }
 
-    def inspect(self, limit: int = 100, include_acked: bool = False) -> List[Dict[str, Any]]:
-        return self.outbox.inspect(limit=limit, include_acked=include_acked)
+    def inspect(self, limit: int = 100, include_acked: bool = False,
+                include_dead: bool = False) -> List[Dict[str, Any]]:
+        return self.outbox.inspect(product=self.product, limit=limit,
+                                   include_acked=include_acked,
+                                   include_dead=include_dead)
 
     def purge(self) -> int:
-        return self.outbox.purge(everything=True)
+        return self.outbox.purge(product=self.product, everything=True,
+                                 include_dead=True)
 
     def shutdown(self, flush_timeout: Optional[float] = 0.5) -> Dict[str, Any]:
         if self._closed:
             return {"uploaded": 0, "reason": "client_closed"}
         result: Dict[str, Any] = {"uploaded": 0, "reason": "remote_disabled"}
         try:
+            self.outbox.retention_sweep()
             if flush_timeout is not None:
                 result = self.flush(timeout=flush_timeout)
         finally:

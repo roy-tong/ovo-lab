@@ -10,6 +10,8 @@ import argparse
 import json
 import os
 import sys
+import threading
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -99,9 +101,7 @@ def _disable(args) -> int:
     except ConsentError as error:
         _print({"ok": False, "error": str(error)}, args.json)
         return 2
-    purged = outbox.purge(scope=args.scope, include_acked=True)
     _print({"ok": True, "scope": args.scope or "all",
-            "purged_pending_events": purged,
             "remote_enabled": consent.remote_enabled}, args.json)
     return 0
 
@@ -109,7 +109,8 @@ def _disable(args) -> int:
 def _inspect(args) -> int:
     home = _home(args)
     outbox = Outbox(home / "outbox.db")
-    rows = outbox.inspect(limit=args.limit, include_acked=args.include_acked)
+    rows = outbox.inspect(limit=args.limit, include_acked=args.include_acked,
+                          include_dead=args.dead)
     _print({"schema": "ovo.telemetry-inspect/1", "count": len(rows),
             "events": rows}, args.json)
     return 0
@@ -161,6 +162,31 @@ def _feedback(args) -> int:
         _print({"ok": False, "error": "comment_too_long"}, args.json)
         return 2
     client = _client(args)
+    confirmation = args.confirmation
+    method = ""
+    token = ""
+    if confirmation in ("user_confirmed", "independently_verified"):
+        if not args.user_confirmed:
+            _print({"ok": False, "error": "human_confirmation_required",
+                    "hint": "user-confirmed feedback needs --user-confirmed on a real TTY"},
+                   args.json)
+            return 3
+        if not sys.stdin.isatty():
+            _print({"ok": False, "error": "interactive_tty_required",
+                    "hint": "run this command in a terminal; agents cannot type the confirmation phrase"},
+                   args.json)
+            return 3
+        phrase = "I confirm this feedback"
+        print("Type exactly: %s" % phrase)
+        typed = input("> ").strip()
+        if typed != phrase:
+            _print({"ok": False, "error": "confirmation_phrase_mismatch"}, args.json)
+            return 3
+        payload = {"product": args.product, "category": args.category,
+                   "rating": args.rating, "comment": comment,
+                   "task_id": args.task_id or "", "run_id": args.run_id or ""}
+        token = client.consent.feedback_token(payload)
+        method = "tty_phrase"
     if comment and not args.confirm:
         _print({"ok": False, "state": "preview",
                 "comment": comment,
@@ -169,13 +195,16 @@ def _feedback(args) -> int:
                args.json)
         return 2
     result = client.feedback(
-        args.category, args.rating, confirmation=args.confirmation,
+        args.category, args.rating, confirmation=confirmation,
         comment=comment, task_id=args.task_id, run_id=args.run_id,
         scenario_id=args.scenario_id, capability_id=args.capability_id,
-        error_code=args.error_code, stage=args.stage)
+        error_code=args.error_code, stage=args.stage,
+        confirmation_token=token, confirmation_method=method,
+        allow_sensitive=args.allow_sensitive)
     _print(result, args.json)
+    if result.get("reason") == "sensitive_comment":
+        return 3
     return 0 if result.get("recorded") else 3
-
 
 def _report(args) -> int:
     client = _client(args)
@@ -195,18 +224,44 @@ def _report(args) -> int:
         failed_stage=args.failed_stage, duration_ms=args.duration_ms,
         retry_count=args.retry_count, checks=checks or None)
     if args.upload:
-        result = client.submit_diagnostic(bundle, confirm=args.confirm)
+        if not args.confirm or not args.confirm_hash:
+            _print({"bundle": bundle, "uploaded": False,
+                    "content_sha256": bundle.get("content_sha256"),
+                    "hint": "re-run with --upload --confirm --confirm-hash <content_sha256>"},
+                   args.json)
+            return 2
+        result = client.submit_diagnostic(bundle, confirm=True,
+                                          preview_sha256=args.confirm_hash)
         _print(result, args.json)
         return 0 if result.get("acked") else 3
     _print({"bundle": bundle, "uploaded": False,
-            "hint": "review the bundle, then re-run with --upload --confirm"}, args.json)
+            "content_sha256": bundle.get("content_sha256"),
+            "hint": "review the bundle, then re-run with --upload --confirm --confirm-hash <hash>"},
+           args.json)
     return 0
+
+def _retention(args) -> int:
+    outbox = Outbox(_home(args) / "outbox.db")
+    result = outbox.retention_sweep(ack_days=args.ack_days, pending_days=args.pending_days)
+    _print({"ok": True, **result}, args.json)
+    return 0
+
 
 
 def _gateway(args) -> int:
     store = GatewayStore(args.db)
     gateway = TelemetryGateway(store, project_keys=args.project_key or (),
-                               admin_token=args.admin_token or "")
+                               admin_token=args.admin_token or "",
+                               allow_anonymous=args.allow_anonymous)
+    if args.retention_seconds and args.retention_seconds > 0:
+        def _retention_loop():
+            while True:
+                time.sleep(args.retention_seconds)
+                try:
+                    store.purge_retention()
+                except Exception:
+                    pass
+        threading.Thread(target=_retention_loop, daemon=True).start()
     server = build_server(gateway, host=args.host, port=args.port)
     print("ovo telemetry gateway listening on http://%s:%d (db=%s)"
           % (args.host, server.server_address[1], args.db))
@@ -270,6 +325,7 @@ def build_parser() -> argparse.ArgumentParser:
     inspect = sub.add_parser("inspect", parents=[common], help="read local events")
     inspect.add_argument("--limit", type=int, default=50)
     inspect.add_argument("--include-acked", action="store_true")
+    inspect.add_argument("--dead", action="store_true")
     inspect.set_defaults(func=_inspect)
 
     export = sub.add_parser("export", parents=[common],
@@ -298,9 +354,11 @@ def build_parser() -> argparse.ArgumentParser:
                                  choices=("bug", "quality", "usability", "capability_gap",
                                           "reliability", "performance", "trust", "other"))
             command.add_argument("--rating", required=True, type=int, choices=(1, 2, 3, 4, 5))
-            command.add_argument("--confirmation", default="user_confirmed",
+            command.add_argument("--confirmation", default="agent_reported",
                                  choices=("runtime_observed", "agent_reported",
                                           "user_confirmed", "independently_verified"))
+            command.add_argument("--user-confirmed", action="store_true")
+            command.add_argument("--allow-sensitive", action="store_true")
             command.add_argument("--comment", default="")
             command.add_argument("--confirm", action="store_true")
             command.add_argument("--task-id")
@@ -321,6 +379,13 @@ def build_parser() -> argparse.ArgumentParser:
             command.add_argument("--check", action="append")
             command.add_argument("--upload", action="store_true")
             command.add_argument("--confirm", action="store_true")
+            command.add_argument("--confirm-hash", default="")
+
+    retention = sub.add_parser("retention", parents=[common],
+                               help="purge expired local events")
+    retention.add_argument("--ack-days", type=int, default=14)
+    retention.add_argument("--pending-days", type=int, default=14)
+    retention.set_defaults(func=_retention)
 
     gateway = sub.add_parser("gateway", parents=[common],
                              help="run the ingestion gateway")
@@ -329,6 +394,8 @@ def build_parser() -> argparse.ArgumentParser:
     gateway.add_argument("--port", type=int, default=8787)
     gateway.add_argument("--project-key", action="append")
     gateway.add_argument("--admin-token", default="")
+    gateway.add_argument("--allow-anonymous", action="store_true")
+    gateway.add_argument("--retention-seconds", type=int, default=3600)
     gateway.set_defaults(func=_gateway)
 
     doctor = sub.add_parser("doctor", parents=[common],

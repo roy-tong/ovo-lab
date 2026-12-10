@@ -15,12 +15,13 @@ import json
 import re
 import sqlite3
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from . import ids
+from . import ids, privacy
 from .constants import (
     GATEWAY_FEEDBACK_RETENTION_DAYS,
     GATEWAY_MAX_BODY_BYTES,
@@ -106,6 +107,11 @@ class GatewayStore:
                     out_of_order INTEGER NOT NULL DEFAULT 0,
                     deleted INTEGER NOT NULL DEFAULT 0
                 );
+                CREATE TABLE IF NOT EXISTS seen_sequences (
+                    source_instance_id TEXT NOT NULL,
+                    sequence INTEGER NOT NULL,
+                    PRIMARY KEY (source_instance_id, sequence)
+                );
                 CREATE TABLE IF NOT EXISTS deletions (
                     installation_ref TEXT PRIMARY KEY,
                     requested_at TEXT NOT NULL,
@@ -144,8 +150,15 @@ class GatewayStore:
                     if event_errors:
                         rejected.append({"event_id": event_id, "code": "INVALID_EVENT"})
                         continue
+                    if privacy.scan_upload_payload(event):
+                        rejected.append({"event_id": event_id, "code": "PRIVACY_REJECTED"})
+                        continue
                     if (event.get("product") or {}).get("name") != product:
                         rejected.append({"event_id": event_id, "code": "PRODUCT_MISMATCH"})
+                        continue
+                    if str((event.get("collection") or {}).get("source_instance_id") or "") != str(
+                            payload.get("source_instance_id") or ""):
+                        rejected.append({"event_id": event_id, "code": "SOURCE_MISMATCH"})
                         continue
                     grant = str((event.get("consent") or {}).get("grant_ref") or "")
                     batch_grant = str((payload.get("consent") or {}).get("grant_ref") or "")
@@ -177,8 +190,10 @@ class GatewayStore:
                     collection = event.get("collection") or {}
                     sequence = int(collection.get("source_sequence") or 0)
                     epoch = str(collection.get("sequence_epoch") or "")
-                    gap += self._track_sequence(connection, installation, product,
-                                                epoch, sequence, received)
+                    gap += self._track_sequence(
+                        connection, installation, product,
+                        str(collection.get("source_instance_id") or ""),
+                        epoch, sequence, received)
                     connection.execute(
                         "INSERT INTO events(event_id, product, event_type, occurred_at,"
                         " received_at, installation_ref, source_instance_id, source_sequence,"
@@ -205,31 +220,33 @@ class GatewayStore:
                      "sequence_gap": gap, "received_at": received}
 
     def _track_sequence(self, connection: sqlite3.Connection, installation: str,
-                        product: str, epoch: str, sequence: int, now: str) -> int:
+                        product: str, source_instance_id: str, epoch: str,
+                        sequence: int, now: str) -> int:
+        """Count net new gaps from actually seen sequences, not one jump."""
         row = connection.execute(
             "SELECT * FROM installations WHERE installation_ref=?", (installation,)).fetchone()
+        previous_gap = int(row["gap_events"]) if row else 0
+        connection.execute(
+            "INSERT OR IGNORE INTO seen_sequences(source_instance_id, sequence) VALUES (?, ?)",
+            (source_instance_id, sequence))
+        seen = connection.execute(
+            "SELECT COUNT(*) AS n, COALESCE(MAX(sequence),0) AS m FROM seen_sequences"
+            " WHERE source_instance_id=?", (source_instance_id,)).fetchone()
+        count, maximum = int(seen["n"]), int(seen["m"])
+        gap = max(0, maximum - count)
+        out_of_order = 1 if row is not None and sequence < int(row["last_sequence"] or 0) else 0
         if row is None:
             connection.execute(
                 "INSERT INTO installations(installation_ref, product, first_seen, last_seen,"
                 " last_epoch, last_sequence, gap_events, out_of_order, deleted)"
-                " VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0)",
-                (installation, product, now, now, epoch, sequence))
-            return 0
-        if row["deleted"]:
-            return 0
-        last_epoch = str(row["last_epoch"] or "")
-        last_sequence = int(row["last_sequence"] or 0)
-        gap = 0
-        if epoch != last_epoch:
-            last_sequence = 0
-        if sequence > last_sequence + 1:
-            gap = sequence - last_sequence - 1
-        out_of_order = 1 if sequence <= last_sequence else 0
-        connection.execute(
-            "UPDATE installations SET last_seen=?, last_epoch=?, last_sequence=?,"
-            " gap_events=gap_events+?, out_of_order=out_of_order+? WHERE installation_ref=?",
-            (now, epoch, max(sequence, last_sequence), gap, out_of_order, installation))
-        return gap
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)",
+                (installation, product, now, now, epoch, maximum, gap, out_of_order))
+        else:
+            connection.execute(
+                "UPDATE installations SET last_seen=?, last_epoch=?, last_sequence=?,"
+                " gap_events=?, out_of_order=out_of_order+? WHERE installation_ref=?",
+                (now, epoch, maximum, gap, out_of_order, installation))
+        return max(0, gap - previous_gap)
 
     def ingest_feedback(self, payload: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
         from ovo_acceptance import model
@@ -237,6 +254,10 @@ class GatewayStore:
         if errors:
             return 422, {"schema": ERROR_SCHEMA, "error": "INVALID_FEEDBACK",
                          "details": errors[:10]}
+        issues = privacy.scan_upload_payload(payload)
+        if issues and not payload.get("sensitive_acknowledged"):
+            return 422, {"schema": ERROR_SCHEMA, "error": "SENSITIVE_CONTENT",
+                         "details": issues[:5]}
         event_id = str(payload.get("event_id") or "")
         installation = str((payload.get("identity") or {}).get("installation_ref") or "")
         text = json.dumps(payload, ensure_ascii=False, sort_keys=True,
@@ -274,6 +295,10 @@ class GatewayStore:
         if errors:
             return 422, {"schema": ERROR_SCHEMA, "error": "INVALID_DIAGNOSTIC",
                          "details": errors[:10]}
+        issues = privacy.scan_upload_payload(payload)
+        if issues:
+            return 422, {"schema": ERROR_SCHEMA, "error": "PRIVACY_REJECTED",
+                         "details": issues[:5]}
         bundle_id = str(payload.get("bundle_id") or "")
         installation = str(payload.get("installation_ref") or "")
         text = json.dumps(payload, ensure_ascii=False, sort_keys=True,
@@ -344,9 +369,11 @@ class GatewayStore:
                     "DELETE FROM diagnostics WHERE received_at<?", (raw_cutoff,)).rowcount
                 feedback = connection.execute(
                     "DELETE FROM feedback WHERE received_at<?", (feedback_cutoff,)).rowcount
+                dead = connection.execute(
+                    "DELETE FROM dead_events WHERE moved_at<?", (raw_cutoff,)).rowcount
         return {"events_deleted": events, "diagnostics_deleted": diagnostics,
-                "feedback_deleted": feedback, "raw_cutoff": raw_cutoff,
-                "feedback_cutoff": feedback_cutoff}
+                "feedback_deleted": feedback, "dead_deleted": dead,
+                "raw_cutoff": raw_cutoff, "feedback_cutoff": feedback_cutoff}
 
     # ----------------------------------------------------------------- state
     def stats(self) -> Dict[str, Any]:
@@ -391,24 +418,40 @@ class GatewayStore:
 
 class TelemetryGateway:
     def __init__(self, store: GatewayStore, *, project_keys: Iterable[str] = (),
-                 admin_token: str = ""):
+                 admin_token: str = "", allow_anonymous: bool = False,
+                 rate_limit_per_minute: int = 240):
         self.store = store
         self.project_keys = {str(value) for value in project_keys if value}
         self.admin_token = admin_token or ""
+        self.allow_anonymous = bool(allow_anonymous)
+        self.rate_limit = int(rate_limit_per_minute)
+        self._rate: Dict[str, list] = {}
+
+    def _token(self, headers: Dict[str, str]) -> str:
+        header = headers.get("authorization") or headers.get("Authorization") or ""
+        return header[7:].strip() if header.lower().startswith("bearer ") else ""
 
     def _authorized(self, headers: Dict[str, str]) -> bool:
         if not self.project_keys:
-            return True
-        header = headers.get("authorization") or headers.get("Authorization") or ""
-        token = header[7:].strip() if header.lower().startswith("bearer ") else ""
-        return token in self.project_keys
+            return self.allow_anonymous
+        return self._token(headers) in self.project_keys
 
     def _admin(self, headers: Dict[str, str]) -> bool:
         if not self.admin_token:
+            return False
+        return self._token(headers) == self.admin_token
+
+    def _rate_ok(self, key: str) -> bool:
+        if self.rate_limit <= 0:
             return True
-        header = headers.get("authorization") or headers.get("Authorization") or ""
-        token = header[7:].strip() if header.lower().startswith("bearer ") else ""
-        return token == self.admin_token
+        now = time.time()
+        bucket = [stamp for stamp in self._rate.get(key, []) if now - stamp < 60]
+        if len(bucket) >= self.rate_limit:
+            self._rate[key] = bucket
+            return False
+        bucket.append(now)
+        self._rate[key] = bucket
+        return True
 
     def dispatch(self, method: str, path: str, headers: Dict[str, str],
                  body: bytes) -> Tuple[int, Dict[str, Any]]:
@@ -416,10 +459,14 @@ class TelemetryGateway:
             if method == "GET" and path == "/healthz":
                 return 200, {"schema": "ovo.telemetry-health/1", "status": "ok"}
             if method == "GET" and path == "/v1/stats":
+                if not self.admin_token:
+                    return 503, {"schema": ERROR_SCHEMA, "error": "ADMIN_DISABLED"}
                 if not self._admin(headers):
                     return 401, {"schema": ERROR_SCHEMA, "error": "ADMIN_REQUIRED"}
                 return 200, self.store.stats()
             if method == "DELETE" and path.startswith("/v1/installations/"):
+                if not self.admin_token:
+                    return 503, {"schema": ERROR_SCHEMA, "error": "ADMIN_DISABLED"}
                 if not self._admin(headers):
                     return 401, {"schema": ERROR_SCHEMA, "error": "ADMIN_REQUIRED"}
                 ref = path.rsplit("/", 1)[-1].strip()
@@ -430,8 +477,12 @@ class TelemetryGateway:
                 return 405, {"schema": ERROR_SCHEMA, "error": "METHOD_NOT_ALLOWED"}
             if len(body) > GATEWAY_MAX_BODY_BYTES:
                 return 413, {"schema": ERROR_SCHEMA, "error": "BODY_TOO_LARGE"}
+            if not self.project_keys and not self.allow_anonymous:
+                return 503, {"schema": ERROR_SCHEMA, "error": "INGESTION_DISABLED"}
             if not self._authorized(headers):
                 return 401, {"schema": ERROR_SCHEMA, "error": "PROJECT_KEY_REQUIRED"}
+            if not self._rate_ok(self._token(headers) or "anonymous"):
+                return 429, {"schema": ERROR_SCHEMA, "error": "RATE_LIMITED"}
             try:
                 payload = json.loads(body.decode("utf-8")) if body else {}
             except (ValueError, UnicodeDecodeError):
@@ -492,10 +543,15 @@ def build_server(gateway: TelemetryGateway, *, host: str = "127.0.0.1",
 
 
 def run_gateway(db_path, *, host: str = "127.0.0.1", port: int = 8787,
-                project_keys: Iterable[str] = (), admin_token: str = "") -> None:
+                project_keys: Iterable[str] = (), admin_token: str = "",
+                allow_anonymous: bool = False) -> None:
+    loopback = host in ("127.0.0.1", "localhost", "::1")
+    if not loopback and (not project_keys or not admin_token):
+        raise ValueError("non-loopback gateway requires project keys and an admin token")
     server = build_server(TelemetryGateway(GatewayStore(db_path),
                                            project_keys=project_keys,
-                                           admin_token=admin_token),
+                                           admin_token=admin_token,
+                                           allow_anonymous=allow_anonymous),
                           host=host, port=port)
     try:
         server.serve_forever()

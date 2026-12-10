@@ -19,7 +19,9 @@
     "consent"
   ],
   "properties": {
-    "schema": {"const": "ovo.feedback-event/1"},
+    "schema": {
+      "const": "ovo.feedback-event/1"
+    },
     "event_id": {
       "type": "string",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
@@ -28,53 +30,199 @@
       "type": "string",
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
     },
-    "product": {"type": "string", "enum": ["askovo", "growovo", "verovo", "folovo", "vidovo"]},
-    "product_version": {"type": "string", "minLength": 1},
+    "product": {
+      "type": "string",
+      "enum": [
+        "askovo",
+        "growovo",
+        "verovo",
+        "folovo",
+        "vidovo"
+      ]
+    },
+    "product_version": {
+      "type": "string",
+      "minLength": 1
+    },
     "category": {
       "type": "string",
-      "enum": ["bug", "quality", "usability", "capability_gap", "reliability", "performance", "trust", "other"]
+      "enum": [
+        "bug",
+        "quality",
+        "usability",
+        "capability_gap",
+        "reliability",
+        "performance",
+        "trust",
+        "other"
+      ]
     },
-    "rating": {"type": "integer", "enum": [1, 2, 3, 4, 5]},
+    "rating": {
+      "type": "integer",
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
     "confirmation": {
       "type": "string",
-      "enum": ["runtime_observed", "agent_reported", "user_confirmed", "independently_verified"]
+      "enum": [
+        "runtime_observed",
+        "agent_reported",
+        "user_confirmed",
+        "independently_verified"
+      ]
     },
     "identity": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["installation_ref", "session_id", "invocation_id", "task_id", "run_id", "trace_id"],
+      "required": [
+        "installation_ref",
+        "session_id",
+        "invocation_id",
+        "task_id",
+        "run_id",
+        "trace_id"
+      ],
       "properties": {
-        "installation_ref": {"type": "string", "pattern": "^ir_[0-9a-f]{16,64}$"},
-        "session_id": {"type": "string", "pattern": "^ses_[0-9A-Za-z._-]{4,64}$"},
-        "invocation_id": {"type": "string", "pattern": "^inv_[0-9A-Za-z._-]{4,64}$"},
-        "task_id": {"type": ["string", "null"], "pattern": "^[0-9A-Za-z._:-]{1,96}$"},
-        "run_id": {"type": ["string", "null"], "pattern": "^[0-9A-Za-z._:-]{1,96}$"},
-        "trace_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"}
+        "installation_ref": {
+          "type": "string",
+          "pattern": "^ir_[0-9a-f]{16,64}$"
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[0-9A-Za-z._-]{4,64}$"
+        },
+        "invocation_id": {
+          "type": "string",
+          "pattern": "^inv_[0-9A-Za-z._-]{4,64}$"
+        },
+        "task_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9A-Za-z._:-]{1,96}$"
+        },
+        "run_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9A-Za-z._:-]{1,96}$"
+        },
+        "trace_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        }
       }
     },
     "context": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["scenario_id", "capability_id", "error_code", "error_fingerprint", "stage", "delivery_state"],
+      "required": [
+        "scenario_id",
+        "capability_id",
+        "error_code",
+        "error_fingerprint",
+        "stage",
+        "delivery_state"
+      ],
       "properties": {
-        "scenario_id": {"type": ["string", "null"], "pattern": "^([AGVFD]-S[0-9]{2}|LAB-S[0-9]{2})$"},
-        "capability_id": {"type": ["string", "null"], "pattern": "^[A-Z][A-Z0-9-]{1,32}$"},
-        "error_code": {"type": ["string", "null"], "pattern": "^[A-Za-z][A-Za-z0-9._-]{0,63}$"},
-        "error_fingerprint": {"type": ["string", "null"], "pattern": "^[0-9a-f]{16,64}$"},
-        "stage": {"type": ["string", "null"], "pattern": "^[A-Za-z][A-Za-z0-9._-]{0,63}$"},
-        "delivery_state": {"type": ["string", "null"], "pattern": "^[a-z][a-z0-9._-]{0,63}$"}
+        "scenario_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^([AGVFD]-S[0-9]{2}|LAB-S[0-9]{2})$"
+        },
+        "capability_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Z][A-Z0-9-]{1,32}$"
+        },
+        "error_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Za-z][A-Za-z0-9._-]{0,63}$"
+        },
+        "error_fingerprint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{16,64}$"
+        },
+        "stage": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Za-z][A-Za-z0-9._-]{0,63}$"
+        },
+        "delivery_state": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z][a-z0-9._-]{0,63}$"
+        }
       }
     },
-    "comment": {"type": "string", "minLength": 1},
+    "comment": {
+      "type": "string",
+      "minLength": 1
+    },
     "consent": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["grant_ref", "scope", "policy_version"],
+      "required": [
+        "grant_ref",
+        "scope",
+        "policy_version"
+      ],
       "properties": {
-        "grant_ref": {"type": "string", "pattern": "^consent_[0-9A-Za-z._-]{4,64}$"},
-        "scope": {"const": "feedback"},
-        "policy_version": {"type": "string", "minLength": 1}
+        "grant_ref": {
+          "type": "string",
+          "pattern": "^consent_[0-9A-Za-z._-]{4,64}$"
+        },
+        "scope": {
+          "const": "feedback"
+        },
+        "policy_version": {
+          "type": "string",
+          "minLength": 1
+        }
       }
+    },
+    "confirmation_method": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "tty_phrase",
+        "signed_ui",
+        "agent_tool",
+        null
+      ]
+    },
+    "confirmation_token_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "sensitive_acknowledged": {
+      "type": "boolean"
     }
   }
 }

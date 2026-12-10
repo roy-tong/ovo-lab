@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.17.0 — 2026-12-10
+
+### Fixed
+
+- Outbox rows are partitioned by product; flush builds a single-product batch and sequences are per product and scope.
+- The gateway is fail-closed: no project key disables ingestion, no admin token disables stats/deletion, non-loopback binding requires both.
+- Transport enforces HTTPS in the constructor and before every request; an environment endpoint cannot downgrade a stored grant.
+- Consent is authoritative in SQLite. Revocation updates the consent revision and deletes that scope's pending events in one transaction; stale enqueue revisions are rejected.
+- Feedback defaults to `agent_reported`; `user_confirmed` needs a signed token generated from a real TTY phrase. Agent booleans cannot promote themselves.
+- Comments and diagnostics are scanned for email, URL, secret, IP and path patterns; diagnostic uploads must match the preview hash.
+- Queue eviction returns `dropped_by_capacity` when the new event itself was evicted; permanent 4xx errors move to a dead-letter table; local retention expires pending rows.
+
+### Added
+
+- Per-product/per-scope sequence, monthly source-instance rotation, drop deltas, DLQ inspection, retention sweep and a background gateway retention worker.
+- Product `telemetry` extras require `ovo-lab>=0.17.0` so the SDK is not a silent no-op.
+
+### Verification
+
+- `python3 -m unittest discover -s tests`: 645 tests, 36 skipped in the isolated release worktree.
 ## 0.16.1 — 2026-12-10
 
 ### Fixed
