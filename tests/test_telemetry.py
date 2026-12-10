@@ -75,6 +75,28 @@ class ContractTest(unittest.TestCase):
         self.assertEqual(rows[0]["payload"]["identity"]["attempt_id"],
                          rows[1]["payload"]["identity"]["attempt_id"])
 
+    def test_three_attempts_share_a_task_but_not_an_attempt(self):
+        client = make_client()
+        task_id = "task_" + "a" * 16
+        attempts = ["att_" + char * 24 for char in ("a", "b", "c")]
+        with client.task(task_id=task_id, run_id="run_" + "d" * 16):
+            for index, attempt in enumerate(attempts):
+                with client.attempt(attempt):
+                    client.record("capability.invoked", capability_id="GROW-C12")
+                    client.record("capability.failed" if index == 1
+                                  else "capability.completed",
+                                  capability_id="GROW-C12")
+        rows = [row["payload"] for row in client.inspect(10)]
+        self.assertEqual(6, len(rows))
+        self.assertEqual({task_id}, {row["identity"]["task_id"] for row in rows})
+        for index, attempt in enumerate(attempts):
+            events = [row for row in rows if row["identity"]["attempt_id"] == attempt]
+            self.assertEqual(2, len(events), "attempt %s was merged or split" % attempt)
+            terminal = "capability.failed" if index == 1 else "capability.completed"
+            self.assertEqual({"capability.invoked", terminal},
+                             {row["event_type"] for row in events})
+        self.assertEqual(3, len({row["identity"]["attempt_id"] for row in rows}))
+
     def test_a_usage_event_validates(self):
         client = make_client()
         result = client.record("capability.completed", capability_id="GROW-C12",
