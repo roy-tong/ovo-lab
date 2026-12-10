@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.19.5 — 2026-12-10
+
+### Fixed
+
+- Opaque confirmation fields (`confirmation_challenge_id`, `confirmation_nonce`, `confirmation_token`) are exempt from value-based PII scanning. A random 64-character HMAC could otherwise match the China mobile pattern and reject its own valid feedback.
+
+### Added
+
+- A three-attempt, one-task telemetry test pins distinct `attempt_id` pairing across `capability.invoked` / `completed` / `failed`.
+
+### Verification
+
+- 688 tests pass, 38 skipped.
+
 ## 0.19.4 — 2026-12-10
 
 ### Fixed

@@ -300,6 +300,14 @@ class FeedbackTest(unittest.TestCase):
 
 
 class PrivacyTest(unittest.TestCase):
+    def test_opaque_confirmation_fields_are_not_scanned_as_pii(self):
+        token = "13812345678" + "0" * 53
+        self.assertEqual(64, len(token))
+        doc = {"confirmation_token": token, "confirmation_nonce": "b" * 32,
+               "confirmation_challenge_id": "ch_" + "a" * 32}
+        self.assertEqual([], privacy.scan_document(doc))
+        self.assertEqual([], privacy.scan_upload_payload(doc))
+
     def test_personal_host_is_rejected(self):
         client = make_client("growovo", "1.15.0", host="user@example.com",
                              host_identity_source="explicit_config")

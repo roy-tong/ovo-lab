@@ -33,6 +33,7 @@ IDENTIFIER_KEYS = frozenset({
     "installation_ref", "session_id", "invocation_id", "task_id", "run_id",
     "trace_id", "span_id", "parent_span_id", "attempt_id", "source_instance_id",
     "drop_report_id", "error_fingerprint", "confirmation_token_sha256",
+    "confirmation_challenge_id", "confirmation_nonce", "confirmation_token",
     "content_sha256", "source_hash", "artifact_sha256", "sha256",
     "receipt_id", "acceptance_id", "contract_id", "deliverable_id", "subject_id",
 })
