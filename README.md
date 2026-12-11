@@ -1,6 +1,18 @@
 # ovo-lab
 
-**Agent 说完成了，只是一项待验证的声明。**
+**An agent saying "done" is only an unverified claim. / Agent 说完成了，只是一项待验证的声明。**
+
+> **English Quickstart (10-Second Offline Proof Verification):**
+> Open-source acceptance & proof layer (`ovo.proof/1`, `ovo.acceptance-bundle/1`) evaluating agent task contracts, execution traces, artifact SHA-256 digests, and external receipts into 5 explicit verdicts: `PASS / FAIL / UNCHECKED / INDETERMINATE / EXPIRED`. Includes a byte-identical Rust + WASM verifier ([try in browser](https://roy-tong.github.io/ovo/verify/en.html)).
+> ```bash
+> pip install ovo-lab
+> git clone https://github.com/roy-tong/ovo-lab && cd ovo-lab
+> python3 -m ovo_acceptance bundle examples/valid-bundle.json --json      # -> PASS
+> python3 -m ovo_acceptance bundle examples/unproven-bundle.json --json   # -> BLOCKED (d2: UNPROVEN)
+> ```
+> **Building an agent eval harness, proof interchange, or audit layer?** Inspect [`ovo_acceptance/proof.py`](ovo_acceptance/proof.py) & [`verdicts.py`](ovo_acceptance/verdicts.py), **[open an issue](https://github.com/roy-tong/ovo-lab/issues/new)** to compare schemas/fixtures, or **⭐ Star** to bookmark.
+
+---
 
 OVO Lab 的开源交付验收层：把一次 Agent 任务整理成可携带的 Proof Bundle，校验任务合同、执行轨迹、证据、产物哈希与重放清单，用 `PASS / FAIL / UNCHECKED / INDETERMINATE / EXPIRED` 五态给出结论。
 
