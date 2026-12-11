@@ -10,7 +10,7 @@
 > python3 -m ovo_acceptance bundle examples/valid-bundle.json --json      # -> PASS
 > python3 -m ovo_acceptance bundle examples/unproven-bundle.json --json   # -> BLOCKED (d2: UNPROVEN)
 > ```
-> **Building an agent eval harness, proof interchange, or audit layer?** Inspect [`ovo_acceptance/proof.py`](ovo_acceptance/proof.py) & [`verdicts.py`](verdicts.py), **[open an issue](https://github.com/roy-tong/ovo-lab/issues/new)** to compare schemas/fixtures, or **⭐ Star** to bookmark.
+> **Building an agent eval harness, proof interchange, or audit layer?** Inspect [`ovo_acceptance/proof.py`](ovo_acceptance/proof.py) & [`verdicts.py`](ovo_acceptance/verdicts.py), **[open an issue](https://github.com/roy-tong/ovo-lab/issues/new)** to compare schemas/fixtures, or **⭐ Star** to bookmark.
 
 ---
 
