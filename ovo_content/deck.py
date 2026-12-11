@@ -37,7 +37,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ovo_acceptance.verdicts import aggregate
 
-from . import boundary, language
+from . import boundary, deck_hygiene, language
 
 SCHEMA = "ovo.deck-review/1"
 
@@ -189,7 +189,7 @@ def validate_document(doc: Any) -> List[str]:
     """Structural check of a review document before anything is reviewed."""
     if not isinstance(doc, dict):
         return ["document must be an object"]
-    errors: List[str] = []
+    errors: List[str] = list(deck_hygiene.check_schema_aliases(doc))
     if doc.get("schema") != SCHEMA:
         errors.append("schema must be %s" % SCHEMA)
     if doc.get("mode") not in (None, "brief", "creative"):
@@ -1196,8 +1196,7 @@ def review(doc: Dict[str, Any]) -> Dict[str, Any]:
     findings.extend(_review_duplicate_arguments(pages))
     findings.extend(_review_narrative(doc, pages))
     findings.extend(_review_visual(pages))
-    findings.extend(boundary.review_pages(pages))
-    findings.extend(language.review_pages(pages))
+    findings.extend(boundary.review_pages(pages) + language.review_pages(pages) + deck_hygiene.review_hygiene(doc, pages))
     errors = [item for item in findings if item["severity"] == "error"]
     dimensions = checked_dimensions(doc, pages)
     core = CREATIVE_CORE if doc.get("mode") == "creative" else ("text_budget",)

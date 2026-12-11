@@ -618,7 +618,7 @@
       "catalog": "private-scenarios-2026-12-02",
       "scenario_id": "LAB-S07",
       "product": "family",
-      "title": "更新 My Voice 后重新生成不同产品的输出",
+      "title": "更新 My Taste 后重新生成不同产品的输出",
       "source": "benchmarks-private/registry/scenarios-private.json"
     },
     {

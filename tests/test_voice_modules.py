@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""S-02: discover My Voice modules without loading the whole skill."""
+"""S-02: discover My Taste modules without loading the whole skill."""
 import hashlib
 import tempfile
 import unittest
@@ -14,7 +14,7 @@ class VoiceModuleDiscoveryTest(unittest.TestCase):
     def test_manifest_declares_independent_versioned_modules_and_entries(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
-            manifest = {"schema": "my-voice.modules/1", "version": "3.0.0", "modules": {}}
+            manifest = {"schema": "my-taste.modules/1", "version": "3.0.0", "modules": {}}
             for name in voice_modules.MODULES:
                 module_dir = home / "modules" / name
                 module_dir.mkdir(parents=True)
@@ -30,6 +30,18 @@ class VoiceModuleDiscoveryTest(unittest.TestCase):
         self.assertEqual("3.0.0", got["version"])
         self.assertEqual("1.0.0", got["modules"]["creative_direction"]["version"])
         self.assertEqual("creative_direction", loaded.strip())
+
+    def test_discovers_previous_manifest_from_existing_configuration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            manifest_bytes, _, _ = self._record_fixture(home)
+            path = home / "manifest.json"
+            historical_manifest = manifest_bytes.replace(b"my-taste.modules/1", b"my-voice.modules/1")
+            path.write_bytes(historical_manifest)
+            with mock.patch.dict("os.environ", {"MYVOICE_HOME": str(home)}, clear=True):
+                record = voice_modules.load_module_record("creative_direction")
+            self.assertEqual("actual creative direction\n", record["text"])
+            self.assertEqual(historical_manifest, path.read_bytes())
 
     def test_manifest_is_required_instead_of_guessing_from_filenames(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -48,7 +60,7 @@ class VoiceModuleDiscoveryTest(unittest.TestCase):
         executable.parent.mkdir()
         executable.write_text("# actual renderer\n", encoding="utf-8")
         manifest = {
-            "schema": "my-voice.modules/1", "version": "8.1.2",
+            "schema": "my-taste.modules/1", "version": "8.1.2",
             "modules": {"creative_direction": {
                 "version": "3.4.5", "entry": "unconventional/direction.txt",
                 "inputs": ["task"], "outputs": ["contract"],
@@ -123,7 +135,7 @@ class VoiceModuleDiscoveryTest(unittest.TestCase):
             home.mkdir()
             (root / "outside.md").write_text("outside", encoding="utf-8")
             (home / "manifest.json").write_text(json.dumps({
-                "schema": "my-voice.modules/1", "version": "1",
+                "schema": "my-taste.modules/1", "version": "1",
                 "modules": {"creative_direction": {
                     "version": "1", "entry": "../outside.md", "inputs": [], "outputs": [],
                 }},
@@ -141,7 +153,7 @@ class VoiceModuleDiscoveryTest(unittest.TestCase):
             (home / "module.md").write_text("inside", encoding="utf-8")
             (root / "outside.py").write_text("outside", encoding="utf-8")
             (home / "manifest.json").write_text(json.dumps({
-                "schema": "my-voice.modules/1", "version": "1",
+                "schema": "my-taste.modules/1", "version": "1",
                 "modules": {"document_renderer": {
                     "version": "1", "entry": "module.md", "inputs": [], "outputs": [],
                     "executables": ["../outside.py"],

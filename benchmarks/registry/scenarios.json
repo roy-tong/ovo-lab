@@ -1995,7 +1995,7 @@
     {
       "scenario_id": "LAB-S07",
       "product": "family",
-      "title": "更新 My Voice 后重新生成不同产品的输出",
+      "title": "更新 My Taste 后重新生成不同产品的输出",
       "capability_ids": [
         "LAB-C07"
       ],

@@ -1,7 +1,7 @@
 """Unified bounded read-only acquisition runtime emitting ``ovo.acquisition-record/1``.
 
-Consolidates generic webpage extraction, RSS/Atom parsing, Hacker News Algolia
-queries and public Reddit JSON reads so Askovo, Folovo and Growovo do not each
+Consolidates generic webpage extraction, JSON GET/POST fetches, RSS/Atom parsing
+and Hacker News Algolia queries so Askovo, Folovo and Growovo do not each
 maintain duplicate HTTP/scraping code for the same public platforms.
 """
 from __future__ import annotations
@@ -11,10 +11,11 @@ import json
 import re
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from ovo_content import acquisition as _contract
 
@@ -23,6 +24,7 @@ _SCRIPT_STYLE_RE = re.compile(r"<(script|style|noscript)[^>]*>.*?</\1>", re.I | 
 _TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
 _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
+_DEFAULT_RETRY_STATUSES = (429, 500, 502, 503, 504)
 
 
 class HostRateLimiter:
@@ -54,35 +56,100 @@ def extract_html_text(raw_html: str) -> Dict[str, str]:
     return {"title": title, "text": text}
 
 
-def _http_get(url: str, *, opener: Callable[..., Any] = urllib.request.urlopen,
-              timeout: int = 20, max_bytes: int = 5 * 1024 * 1024,
-              limiter: Optional[HostRateLimiter] = None) -> Dict[str, Any]:
-    parsed = urllib.parse.urlparse(url)
+def _decode_body(body: bytes, content_type: str) -> str:
+    charset = "utf-8"
+    for part in str(content_type or "").split(";")[1:]:
+        key, _, value = part.strip().partition("=")
+        if key.lower() == "charset" and value:
+            charset = value.strip(" \"'")
+            break
+    try:
+        return body.decode(charset, errors="replace")
+    except LookupError:
+        return body.decode("utf-8", errors="replace")
+
+
+def _http_request(url: str, *, method: str = "GET", body: Optional[bytes] = None,
+                  headers: Optional[Dict[str, str]] = None,
+                  user_agent: str = USER_AGENT,
+                  opener: Callable[..., Any] = urllib.request.urlopen,
+                  timeout: int = 20, max_bytes: int = 5 * 1024 * 1024,
+                  retries: int = 0, backoff_seconds: float = 1.0,
+                  retry_statuses: Sequence[int] = _DEFAULT_RETRY_STATUSES,
+                  limiter: Optional[HostRateLimiter] = None) -> Dict[str, Any]:
+    parsed = urllib.parse.urlparse(str(url or ""))
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         raise ValueError("only absolute HTTP(S) URLs are allowed")
-    if limiter is not None:
-        limiter.wait(url)
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with opener(request, timeout=timeout) as response:
-        body = response.read(max_bytes + 1)
-        if len(body) > max_bytes:
-            raise ValueError("acquisition response exceeds max_bytes")
-        headers = getattr(response, "headers", {}) or {}
-        content_type = str(headers.get("Content-Type") or "text/plain")
-        final_url = str(response.geturl() if hasattr(response, "geturl") else url)
-    return {
-        "url": final_url,
-        "content_type": content_type,
-        "text": body.decode("utf-8", errors="replace"),
-    }
+    req_headers: Dict[str, str] = {"User-Agent": str(user_agent or USER_AGENT)}
+    for key, val in (headers or {}).items():
+        req_headers[str(key)] = str(val)
+    attempts = max(1, int(retries) + 1)
+    for attempt in range(attempts):
+        if limiter is not None:
+            limiter.wait(url)
+        request = urllib.request.Request(
+            str(url), data=body, headers=req_headers, method=str(method or "GET").upper(),
+        )
+        try:
+            with opener(request, timeout=timeout) as response:
+                raw = response.read(max_bytes + 1)
+                if len(raw) > max_bytes:
+                    raise ValueError("acquisition response exceeds max_bytes")
+                resp_headers = getattr(response, "headers", {}) or {}
+                content_type = str(resp_headers.get("Content-Type") or "text/plain")
+                final_url = str(response.geturl() if hasattr(response, "geturl") else url)
+                status = int(getattr(response, "status", 200) or 200)
+            return {
+                "url": final_url,
+                "status": status,
+                "content_type": content_type,
+                "text": _decode_body(raw, content_type),
+                "bytes": raw,
+            }
+        except urllib.error.HTTPError as exc:
+            if attempt + 1 < attempts and exc.code in retry_statuses:
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                try:
+                    delay = float(retry_after) if retry_after else float(backoff_seconds) * (2 ** attempt)
+                except ValueError:
+                    delay = float(backoff_seconds) * (2 ** attempt)
+                time.sleep(max(0.0, delay))
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError, OSError):
+            if attempt + 1 < attempts:
+                time.sleep(max(0.0, float(backoff_seconds) * (2 ** attempt)))
+                continue
+            raise
+    raise RuntimeError("unreachable")
+
+
+def _http_get(url: str, *, opener: Callable[..., Any] = urllib.request.urlopen,
+              timeout: int = 20, max_bytes: int = 5 * 1024 * 1024,
+              limiter: Optional[HostRateLimiter] = None,
+              headers: Optional[Dict[str, str]] = None,
+              user_agent: str = USER_AGENT,
+              retries: int = 0, backoff_seconds: float = 1.0) -> Dict[str, Any]:
+    return _http_request(
+        url, method="GET", headers=headers, user_agent=user_agent,
+        opener=opener, timeout=timeout, max_bytes=max_bytes,
+        retries=retries, backoff_seconds=backoff_seconds, limiter=limiter,
+    )
 
 
 def fetch_webpage(url: str, *, access_basis: str, source: str = "web",
                   opener: Callable[..., Any] = urllib.request.urlopen,
                   limiter: Optional[HostRateLimiter] = None,
-                  timeout: int = 20) -> Dict[str, Any]:
+                  headers: Optional[Dict[str, str]] = None,
+                  user_agent: str = USER_AGENT,
+                  timeout: int = 20, max_bytes: int = 5 * 1024 * 1024,
+                  retries: int = 0, backoff_seconds: float = 1.0) -> Dict[str, Any]:
     """Fetch a public webpage and return an ``ovo.acquisition-record/1``."""
-    fetched = _http_get(url, opener=opener, timeout=timeout, limiter=limiter)
+    fetched = _http_get(
+        url, opener=opener, timeout=timeout, max_bytes=max_bytes,
+        limiter=limiter, headers=headers, user_agent=user_agent,
+        retries=retries, backoff_seconds=backoff_seconds,
+    )
     parsed = extract_html_text(fetched["text"])
     return _contract.record(
         adapter="ovo_runtime.acquisition.webpage",
@@ -92,27 +159,113 @@ def fetch_webpage(url: str, *, access_basis: str, source: str = "web",
         content=parsed["text"],
         access_basis=access_basis,
         content_type=fetched["content_type"],
-        metadata={"title": parsed["title"]},
+        metadata={"title": parsed["title"], "raw_html": fetched["text"], "status": fetched["status"]},
+    )
+
+
+def fetch_json(url: str, *, access_basis: str = "public_json_api", source: str = "",
+               headers: Optional[Dict[str, str]] = None,
+               user_agent: str = USER_AGENT,
+               opener: Callable[..., Any] = urllib.request.urlopen,
+               limiter: Optional[HostRateLimiter] = None,
+               timeout: int = 20, max_bytes: int = 16 * 1024 * 1024,
+               retries: int = 0, backoff_seconds: float = 1.0) -> Dict[str, Any]:
+    """Fetch a bounded JSON endpoint and return an ``ovo.acquisition-record/1``."""
+    req_headers = {"Accept": "application/json", **(headers or {})}
+    fetched = _http_request(
+        url, method="GET", headers=req_headers, user_agent=user_agent,
+        opener=opener, timeout=timeout, max_bytes=max_bytes,
+        retries=retries, backoff_seconds=backoff_seconds, limiter=limiter,
+    )
+    try:
+        value = json.loads(fetched["text"])
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"invalid JSON acquisition response: {exc}") from exc
+    host = urllib.parse.urlparse(fetched["url"]).netloc
+    return _contract.record(
+        adapter="ovo_runtime.acquisition.json",
+        source=source or host,
+        url=fetched["url"],
+        fetched_at=_contract._fetched_at(),
+        content=fetched["text"],
+        access_basis=access_basis,
+        content_type=fetched["content_type"],
+        metadata={"value": value, "status": fetched["status"]},
+    )
+
+
+def post_json(url: str, payload: Any, *, access_basis: str = "public_json_api",
+              source: str = "", headers: Optional[Dict[str, str]] = None,
+              user_agent: str = USER_AGENT,
+              opener: Callable[..., Any] = urllib.request.urlopen,
+              limiter: Optional[HostRateLimiter] = None,
+              timeout: int = 20, max_bytes: int = 16 * 1024 * 1024,
+              retries: int = 0, backoff_seconds: float = 1.0) -> Dict[str, Any]:
+    """POST JSON to an approved read-only query API and return ``ovo.acquisition-record/1``."""
+    body = json.dumps(payload).encode("utf-8")
+    req_headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        **(headers or {}),
+    }
+    fetched = _http_request(
+        url, method="POST", body=body, headers=req_headers, user_agent=user_agent,
+        opener=opener, timeout=timeout, max_bytes=max_bytes,
+        retries=retries, backoff_seconds=backoff_seconds, limiter=limiter,
+    )
+    try:
+        value = json.loads(fetched["text"])
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"invalid JSON acquisition response: {exc}") from exc
+    host = urllib.parse.urlparse(fetched["url"]).netloc
+    return _contract.record(
+        adapter="ovo_runtime.acquisition.json_post",
+        source=source or host,
+        url=fetched["url"],
+        fetched_at=_contract._fetched_at(),
+        content=fetched["text"],
+        access_basis=access_basis,
+        content_type=fetched["content_type"],
+        metadata={"value": value, "status": fetched["status"]},
     )
 
 
 def fetch_hn_search(query: str, *, access_basis: str = "hn_algolia_public_api",
                     limit: int = 20, sort_by_date: bool = False,
+                    tags: str = "story", page: int = 0,
+                    numeric_filters: str = "",
+                    user_agent: str = USER_AGENT,
                     opener: Callable[..., Any] = urllib.request.urlopen,
-                    limiter: Optional[HostRateLimiter] = None) -> List[Dict[str, Any]]:
+                    limiter: Optional[HostRateLimiter] = None,
+                    timeout: int = 20) -> List[Dict[str, Any]]:
     """Query Hacker News Algolia public API and emit normalized acquisition records."""
-    encoded = urllib.parse.urlencode({"query": query, "tags": "story", "hitsPerPage": max(1, min(int(limit), 100))})
+    params: Dict[str, Any] = {
+        "query": query,
+        "tags": str(tags or "story"),
+        "hitsPerPage": max(1, min(int(limit), 100)),
+    }
+    if int(page) > 0:
+        params["page"] = int(page)
+    if str(numeric_filters or "").strip():
+        params["numericFilters"] = str(numeric_filters).strip()
+    encoded = urllib.parse.urlencode(params)
     route = "search_by_date" if sort_by_date else "search"
     endpoint = f"https://hn.algolia.com/api/v1/{route}?{encoded}"
-    fetched = _http_get(endpoint, opener=opener, limiter=limiter)
+    fetched = _http_get(
+        endpoint, opener=opener, limiter=limiter, timeout=timeout, user_agent=user_agent,
+    )
     data = json.loads(fetched["text"])
     records: List[Dict[str, Any]] = []
     for hit in data.get("hits") or []:
         oid = str(hit.get("objectID") or "")
         url = str(hit.get("url") or f"https://news.ycombinator.com/item?id={oid}")
-        title = str(hit.get("title") or "")
+        title = str(hit.get("title") or hit.get("story_title") or "")
         story_text = str(hit.get("story_text") or "")
-        content = f"{title}\n{story_text}".strip()
+        comment_text = str(hit.get("comment_text") or "")
+        if comment_text:
+            content = extract_html_text(comment_text)["text"]
+        else:
+            content = f"{title}\n{story_text}".strip()
         records.append(_contract.record(
             adapter="ovo_runtime.acquisition.hn",
             source="hacker_news",
@@ -124,10 +277,17 @@ def fetch_hn_search(query: str, *, access_basis: str = "hn_algolia_public_api",
             metadata={
                 "object_id": oid,
                 "title": title,
+                "story_title": str(hit.get("story_title") or ""),
+                "story_id": hit.get("story_id"),
+                "parent_id": hit.get("parent_id"),
                 "author": str(hit.get("author") or ""),
                 "points": int(hit.get("points") or 0),
                 "num_comments": int(hit.get("num_comments") or 0),
                 "created_at": str(hit.get("created_at") or ""),
+                "created_at_i": hit.get("created_at_i"),
+                "comment_text": comment_text,
+                "story_text": story_text,
+                "nb_pages": int(data.get("nbPages") or 0),
             },
         ))
     return records
@@ -136,9 +296,10 @@ def fetch_hn_search(query: str, *, access_basis: str = "hn_algolia_public_api",
 def fetch_rss_feed(url: str, *, access_basis: str = "public_rss_feed",
                    source: str = "rss", limit: int = 20,
                    opener: Callable[..., Any] = urllib.request.urlopen,
-                   limiter: Optional[HostRateLimiter] = None) -> List[Dict[str, Any]]:
+                   limiter: Optional[HostRateLimiter] = None,
+                   timeout: int = 20) -> List[Dict[str, Any]]:
     """Parse an RSS 2.0 or Atom feed into ``ovo.acquisition-record/1`` items."""
-    fetched = _http_get(url, opener=opener, limiter=limiter)
+    fetched = _http_get(url, opener=opener, limiter=limiter, timeout=timeout)
     root = ET.fromstring(fetched["text"])
     records: List[Dict[str, Any]] = []
     items = root.findall(".//item") or root.findall(".//{http://www.w3.org/2005/Atom}entry")

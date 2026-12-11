@@ -176,6 +176,21 @@ class ProductTelemetry:
         return text if text and len(text) <= 96 and all(
             char.isalnum() or char in "._:-" for char in text) else None
 
+    def bucket(self, value) -> str:
+        try:
+            number = int(value)
+        except (TypeError, ValueError):
+            return "0"
+        if number <= 0:
+            return "0"
+        if number < 10:
+            return "1-9"
+        if number < 100:
+            return "10-99"
+        if number < 1000:
+            return "100-999"
+        return "1000+"
+
     def _flush_on_exit(self) -> None:
         try:
             current = self.client()
@@ -197,4 +212,5 @@ class ProductTelemetry:
             "span": self.span,
             "flush": self.flush,
             "safe_id": self.safe_id,
+            "bucket": self.bucket,
         }

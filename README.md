@@ -360,7 +360,7 @@ manifest = runtime_manifest.build("askovo", "v2.29.0", [model], {"name": "kimi-c
 
 `build(product, release, modules, host, capabilities=None)` 另记当前 PID、Python 可执行文件、实现/版本/平台、宿主身份与显式能力观察。`skill_discovered` 不会升级成 `skill_loaded`；没有实际加载证据时后者为 `null`。Askovo、Growovo、Verovo buyer-ledger 的共享校验桥和 Folovo 能力报告只把各自已经加载的共享模块对象传给该接口，不把 Skill 发现当加载证明。
 
-`ovo_content.voice_modules.load_module_record(name, home=None)` 按 My Voice `manifest.json` 加载单个模块的实际 entry 文本，返回 manifest/module 版本、解析后的 entry/executable 路径，以及 manifest、entry 和每个 executable 的完整 `sha256:` 哈希。manifest 只读取一次，解析和哈希使用同一份 bytes，避免两次读取之间版本漂移。entry 与 executable 都必须解析到 My Voice home 内的实际文件，路径逃逸会被拒绝。原有 `load_module()` 继续只返回文本并保留旧发现/错误行为。
+`ovo_content.voice_modules.load_module_record(name, home=None)` 按 My Taste `manifest.json` 加载单个模块的实际 entry 文本，返回 manifest/module 版本、解析后的 entry/executable 路径，以及 manifest、entry 和每个 executable 的完整 `sha256:` 哈希。manifest 只读取一次，解析和哈希使用同一份 bytes，避免两次读取之间版本漂移。entry 与 executable 都必须解析到 My Taste home 内的实际文件，路径逃逸会被拒绝。原有 `load_module()` 继续只返回文本并保留旧发现/错误行为。
 
 `.github/workflows/shared-consumers.yml` 先在 `runtime-identity` 的 Python 3.9（Ubuntu 22.04）与 3.11（Ubuntu latest）矩阵运行身份和 CI 契约测试，再构建并安装当前共享 wheel，在源码树外核对实际加载路径、哈希、分发归属/版本和未知 Git 字段。`pinned-release` 固定 Askovo `v2.29.0`、Growovo `v1.7.1`、Verovo `v1.3.1`、Folovo `v0.11.1`；`latest-source` 单独覆盖各产品 `main`。两条轨道都用当前共享 wheel 的安装副本，不用源码树 `PYTHONPATH`；各产品仓库已有 latest-source/latest-shared 全量 CI 保持不变。
 

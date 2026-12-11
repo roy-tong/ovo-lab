@@ -7,7 +7,7 @@
   "capability_ids": [
     "LAB-C07"
   ],
-  "business_goal": "更新 My Voice 后重新生成不同产品的输出：在公开输入上完成场景交付",
+  "business_goal": "更新 My Taste 后重新生成不同产品的输出：在公开输入上完成场景交付",
   "delegation_modes": [
     "delegated"
   ],

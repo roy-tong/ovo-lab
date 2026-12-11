@@ -19,9 +19,9 @@
     "product-local": "产品自用，家族层不校验"
   },
   "counts": {
-    "product-local": 380,
-    "module": 96,
-    "schema": 39
+    "schema": 39,
+    "module": 97,
+    "product-local": 395
   },
   "schemas": {
     "agent360.active-cloud-audit/1": {
@@ -964,7 +964,31 @@
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.composition-qa/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.discovery-pool/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.editorial-benchmark-report/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.editorial-benchmark/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.editorial-input/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.event-graph/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.gold-review-bridge/1": {
       "owner": "org",
       "status": "product-local"
     },
@@ -973,6 +997,26 @@
       "status": "product-local"
     },
     "org.ovolab.vidovo.perceptual-qa/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.scene-graph/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.semantic-preflight/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.sequence-plan/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.shot-critic-set/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.shot-critic/1": {
       "owner": "org",
       "status": "product-local"
     },
@@ -997,6 +1041,10 @@
       "status": "product-local"
     },
     "org.ovolab.vidovo.viewport-evidence/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.vlm-pre-edit/1": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1069,6 +1117,11 @@
       "owner": "family",
       "status": "schema",
       "contract": "content-artifact.schema.json"
+    },
+    "ovo.deck-plan/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_content/deck_plan.py"
     },
     "ovo.deck-review/1": {
       "owner": "family",
@@ -1727,6 +1780,14 @@
       "owner": "uep",
       "status": "product-local"
     },
+    "uep.highres-segment-receipt/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.horizon-leveling/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
     "uep.imu-normalization-report/1": {
       "owner": "uep",
       "status": "product-local"
@@ -1764,6 +1825,10 @@
       "status": "product-local"
     },
     "uep.proof-bundle/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.proxy-sphere-receipt/1": {
       "owner": "uep",
       "status": "product-local"
     },

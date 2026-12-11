@@ -33,11 +33,17 @@ SCOPE_WRITE_AUTHORIZED = "write_authorized"
 VALID_SCOPES = (SCOPE_READ_ONLY, SCOPE_DOWNLOAD_ONLY, SCOPE_WRITE_AUTHORIZED)
 
 SCOPE_ACTIONS: Dict[str, frozenset] = {
-    SCOPE_READ_ONLY: frozenset({"tabs", "navigate", "wait_for", "scroll", "read", "screenshot"}),
-    SCOPE_DOWNLOAD_ONLY: frozenset({"tabs", "navigate", "wait_for", "read", "download", "screenshot"}),
+    SCOPE_READ_ONLY: frozenset({
+        "tabs", "navigate", "wait_for", "scroll", "read", "screenshot",
+        "evaluate", "cdp_call",
+    }),
+    SCOPE_DOWNLOAD_ONLY: frozenset({
+        "tabs", "navigate", "wait_for", "read", "download", "screenshot",
+        "evaluate", "cdp_call",
+    }),
     SCOPE_WRITE_AUTHORIZED: frozenset({
         "tabs", "navigate", "wait_for", "scroll", "read", "download", "screenshot",
-        "fill", "click", "keys", "submit",
+        "fill", "click", "keys", "submit", "evaluate", "cdp_call",
     }),
 }
 
@@ -196,18 +202,37 @@ def post_json_command(daemon_url: str, session: str, action: str, params: Dict[s
 
 
 class WebBridgeTransport:
-    """HTTP client for a local WebBridge daemon (e.g. ``127.0.0.1:10086/command``)."""
+    """HTTP client for a local WebBridge daemon (e.g. ``127.0.0.1:10086/command``).
+
+    Supports both ``wire_format="command"`` (``{"session","command","params"}``)
+    and ``wire_format="action"`` (``{"action","args","session"}``, matching
+    Growovo's WebBridge daemon).
+    """
 
     def __init__(self, daemon_url: Optional[str] = None, session: str = "ovo",
                  *, timeout: float = 30.0, retries: int = 2,
+                 wire_format: str = "command",
                  opener: Callable[..., Any] = urllib.request.urlopen) -> None:
         self.daemon_url = daemon_url or os.environ.get("OVO_BRIDGE_DAEMON") or "http://127.0.0.1:10086/command"
         self.session = session
         self.timeout = float(timeout)
         self.retries = max(0, int(retries))
+        if wire_format not in ("command", "action"):
+            raise ValueError(f"invalid WebBridge wire_format: {wire_format}")
+        self.wire_format = wire_format
         self._opener = opener
 
     def execute(self, action: str, params: Dict[str, Any]) -> Dict[str, Any]:
+        if self.wire_format == "action":
+            wire_action = "cdp" if action == "cdp_call" else action
+            data = post_json_command(
+                self.daemon_url, self.session, wire_action, params,
+                timeout=self.timeout, retries=max(1, self.retries + 1),
+                opener=self._opener,
+            )
+            if isinstance(data, dict) and data.get("ok") is False:
+                raise BrowserRuntimeError(str(data.get("error") or data))
+            return data if isinstance(data, dict) else {"result": data}
         payload = json.dumps({"session": self.session, "command": action, "params": params}).encode("utf-8")
         request = urllib.request.Request(
             self.daemon_url,
@@ -261,8 +286,12 @@ class PlaywrightPageTransport:
             page.fill(str(params["selector"]), str(params["text"]))
             return {"selector": str(params["selector"])}
         if action == "click":
-            page.click(str(params["selector"]))
-            return {"selector": str(params["selector"])}
+            selector = str(params["selector"])
+            if params.get("first") and hasattr(page, "locator"):
+                page.locator(selector).first.click()
+            else:
+                page.click(selector)
+            return {"selector": selector}
         if action == "keys":
             page.keyboard.press(str(params["keys"]))
             return {"keys": str(params["keys"])}
@@ -276,6 +305,22 @@ class PlaywrightPageTransport:
         if action == "tabs":
             return {"tabs": [{"id": 0, "url": str(getattr(page, "url", "") or ""),
                               "title": str(page.title())}]}
+        if action == "evaluate":
+            value = page.evaluate(str(params["script"]))
+            out: Dict[str, Any] = {"value": value}
+            if isinstance(value, dict):
+                if "title" in value:
+                    out["title"] = str(value.get("title") or "")
+                if "text" in value:
+                    out["text"] = str(value.get("text") or "")
+            return out
+        if action == "submit":
+            selector = str(params.get("selector") or "")
+            if selector:
+                page.click(selector)
+            else:
+                page.keyboard.press("Enter")
+            return {"selector": selector}
         if action == "download":
             selector = str(params.get("selector") or "")
             dest = str(params.get("dest") or "")
@@ -338,8 +383,34 @@ class BrowserSession:
         )
         return result
 
-    def navigate(self, url: str, *, tab: Optional[int] = None) -> Dict[str, Any]:
-        return self._run("navigate", {"url": url, **({"tab": tab} if tab is not None else {})}, target=url)
+    def navigate(self, url: str, *, tab: Optional[int] = None,
+                 timeout_ms: Optional[int] = None) -> Dict[str, Any]:
+        params: Dict[str, Any] = {"url": url}
+        if tab is not None:
+            params["tab"] = tab
+        if timeout_ms is not None:
+            params["timeout_ms"] = int(timeout_ms)
+        return self._run("navigate", params, target=url)
+
+    def tabs(self) -> Dict[str, Any]:
+        return self._run("tabs", {})
+
+    def wait_for(self, selector: str, *, timeout_ms: int = 20000,
+                 tab: Optional[int] = None) -> Dict[str, Any]:
+        params: Dict[str, Any] = {"selector": selector, "timeout_ms": int(timeout_ms)}
+        if tab is not None:
+            params["tab"] = tab
+        return self._run("wait_for", params, target=selector)
+
+    def scroll(self, delta_y: int = 0, *, x: int = 0, y: int = 0,
+               tab: Optional[int] = None) -> Dict[str, Any]:
+        params: Dict[str, Any] = {"delta_y": int(delta_y)}
+        if x or y:
+            params["x"] = int(x)
+            params["y"] = int(y)
+        if tab is not None:
+            params["tab"] = tab
+        return self._run("scroll", params)
 
     def read(self, *, tab: Optional[int] = None, max_chars: int = 8000) -> Dict[str, Any]:
         return self._run("read", {"max": int(max_chars), **({"tab": tab} if tab is not None else {})})
@@ -357,8 +428,58 @@ class BrowserSession:
     def fill(self, selector: str, text: str, *, tab: Optional[int] = None) -> Dict[str, Any]:
         return self._run("fill", {"selector": selector, "text": text, **({"tab": tab} if tab is not None else {})}, target=selector)
 
-    def click(self, selector: str, *, tab: Optional[int] = None) -> Dict[str, Any]:
-        return self._run("click", {"selector": selector, **({"tab": tab} if tab is not None else {})}, target=selector)
+    def click(self, selector: str, *, tab: Optional[int] = None,
+              first: bool = False) -> Dict[str, Any]:
+        params: Dict[str, Any] = {"selector": selector}
+        if tab is not None:
+            params["tab"] = tab
+        if first:
+            params["first"] = True
+        return self._run("click", params, target=selector)
+
+    def keys(self, keys: str, *, tab: Optional[int] = None) -> Dict[str, Any]:
+        return self._run("keys", {"keys": keys, **({"tab": tab} if tab is not None else {})}, target=keys)
+
+    def submit(self, selector: str = "", *, tab: Optional[int] = None) -> Dict[str, Any]:
+        params: Dict[str, Any] = {"selector": selector}
+        if tab is not None:
+            params["tab"] = tab
+        return self._run("submit", params, target=selector)
+
+    def evaluate(self, script: str, *, mutating: bool = False,
+                 tab: Optional[int] = None, timeout: Optional[float] = None) -> Dict[str, Any]:
+        if mutating and self.scope != SCOPE_WRITE_AUTHORIZED:
+            self.audit.append(
+                product=self.product, scope=self.scope, site=self.site,
+                action="evaluate", status="denied", detail=f"mutating evaluate forbidden in {self.scope}",
+            )
+            raise ScopeViolationError(f"mutating evaluate is forbidden under scope '{self.scope}'")
+        params: Dict[str, Any] = {"script": script}
+        if tab is not None:
+            params["tab"] = tab
+        if timeout is not None:
+            params["timeout"] = float(timeout)
+        return self._run("evaluate", params)
+
+    def cdp_call(self, method: str, params: Optional[Dict[str, Any]] = None, *,
+                 mutating: bool = False, tab: Optional[int] = None,
+                 timeout: Optional[float] = None) -> Dict[str, Any]:
+        from . import cdp as _cdp
+
+        is_mutating = mutating or not _cdp.is_read_only_cdp_call(method, params)
+        if is_mutating and self.scope != SCOPE_WRITE_AUTHORIZED:
+            self.audit.append(
+                product=self.product, scope=self.scope, site=self.site,
+                action="cdp_call", status="denied", target=method,
+                detail=f"mutating CDP {method} forbidden in {self.scope}",
+            )
+            raise ScopeViolationError(f"CDP method '{method}' is forbidden under scope '{self.scope}'")
+        wire_params: Dict[str, Any] = {"method": method, "params": params or {}}
+        if tab is not None:
+            wire_params["tab"] = tab
+        if timeout is not None:
+            wire_params["timeout"] = float(timeout)
+        return self._run("cdp_call", wire_params, target=method)
 
 
 @contextmanager

@@ -115,6 +115,35 @@ class BrowserRuntimeTest(unittest.TestCase):
         self.assertEqual("ovo-test", seen["body"]["session"])
         self.assertEqual("tabs", seen["body"]["command"])
 
+    def test_webbridge_action_wire_format_and_session_navigate_timeout(self):
+        seen = {}
+
+        class FakeResp(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def opener(req, timeout=30):
+            seen["body"] = json.loads(req.data.decode("utf-8"))
+            return FakeResp(b'{"ok": true, "text": "clean"}')
+
+        wb = browser.WebBridgeTransport(
+            "http://127.0.0.1:10086/command", session="growovo", wire_format="action", opener=opener
+        )
+        session = browser.BrowserSession(
+            wb, product="growovo", scope=browser.SCOPE_READ_ONLY, site="x.com"
+        )
+        session.navigate("https://x.com/home", timeout_ms=15000)
+        self.assertEqual("navigate", seen["body"]["action"])
+        self.assertEqual(15000, seen["body"]["args"]["timeout_ms"])
+        self.assertEqual("growovo", seen["body"]["session"])
+        with self.assertRaises(browser.ScopeViolationError):
+            session.keys("Enter")
+        with self.assertRaises(browser.ScopeViolationError):
+            session.submit("button")
+
     def test_post_json_command_uses_growovo_payload_and_does_not_retry_4xx(self):
         import urllib.error
 

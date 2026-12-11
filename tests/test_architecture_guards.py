@@ -69,12 +69,6 @@ def _iter_prod_files():
 NEW_FILE_LIMIT = 800
 OVERSIZED_BASELINE = {
     'Askovo/skills/askovo/scripts/askovo_mcp.py': 1982,
-    'Askovo/skills/askovo/scripts/askovo_parts/part_000.py': 1024,
-    'Askovo/skills/askovo/scripts/askovo_parts/part_001.py': 1105,
-    'Askovo/skills/askovo/scripts/askovo_parts/part_002.py': 1141,
-    'Askovo/skills/askovo/scripts/askovo_parts/part_003.py': 1169,
-    'Askovo/skills/askovo/scripts/askovo_parts/part_004.py': 1000,
-    'Askovo/skills/askovo/scripts/askovo_parts/part_006.py': 1439,
     'Askovo/skills/askovo/scripts/capture_plan.py': 1131,
     'Askovo/skills/askovo/scripts/capture_review.py': 805,
     'Askovo/skills/askovo/scripts/connectors/cdp_strategy.py': 819,
@@ -89,23 +83,12 @@ OVERSIZED_BASELINE = {
     'Askovo/skills/askovo/scripts/research_loop.py': 2413,
     'Askovo/skills/askovo/scripts/role_catalog.py': 1984,
     'Askovo/skills/askovo/scripts/semantic_candidates.py': 2374,
-    'Askovo/skills/askovo/scripts/sure_engine_parts/part_000.py': 1021,
-    'Askovo/skills/askovo/scripts/sure_engine_parts/part_001.py': 1153,
-    'Askovo/skills/askovo/scripts/sure_engine_parts/part_002.py': 992,
-    'Askovo/skills/askovo/scripts/sure_engine_parts/part_003.py': 1142,
-    'Askovo/skills/askovo/scripts/sure_engine_parts/part_004.py': 1083,
-    'Askovo/skills/askovo/scripts/sure_engine_parts/part_005.py': 1123,
-    'Askovo/skills/askovo/scripts/sure_engine_parts/part_006.py': 1056,
-    'Askovo/skills/askovo/scripts/sure_engine_parts/part_007.py': 1161,
-    'Askovo/skills/askovo/scripts/sure_engine_parts/part_008.py': 1129,
-    'Askovo/skills/askovo/scripts/sure_engine_parts/part_009.py': 1151,
-    'Askovo/skills/askovo/scripts/sure_engine_parts/part_010.py': 1168,
     'Askovo/skills/askovo/scripts/web_surface.py': 1343,
     'Askovo/skills/askovo/scripts/write_integrity.py': 879,
     'Folovo/folovo/cli.py': 1392,
     'Folovo/folovo/delivery.py': 1301,
     'Folovo/folovo/generate.py': 882,
-    'Folovo/folovo/slide_plan.py': 1014,
+    'Folovo/folovo/slide_plan.py': 986,
     'Folovo/folovo/sources.py': 824,
     'Growovo/代码仓库/Growovo/core/bridge/x_engine.py': 963,
     'Growovo/代码仓库/Growovo/core/domains/business/gtm_design.py': 1241,
@@ -118,9 +101,8 @@ OVERSIZED_BASELINE = {
     'Growovo/代码仓库/Growovo/core/domains/channels/platforms.py': 1494,
     'Growovo/代码仓库/Growovo/core/domains/execution/goal_exit.py': 1125,
     'Growovo/代码仓库/Growovo/core/domains/execution/goals.py': 1228,
-    'Growovo/代码仓库/Growovo/core/domains/growth/controlled_learning.py': 1432,
     'Growovo/代码仓库/Growovo/core/domains/growth/grow_runbook.py': 1971,
-    'Growovo/代码仓库/Growovo/core/domains/growth/grow_v2.py': 2699,
+    'Growovo/代码仓库/Growovo/core/domains/growth/grow_v2.py': 2695,
     'Growovo/代码仓库/Growovo/core/domains/growth/outcome_layers.py': 1496,
     'Growovo/代码仓库/Growovo/core/domains/infra/experience.py': 877,
     'Growovo/代码仓库/Growovo/core/domains/interfaces/agent_bridge.py': 1095,
@@ -283,6 +265,37 @@ class ArchitectureGuardsTest(unittest.TestCase):
                     if top in forbidden:
                         violations.append(f"{repo}:{path.relative_to(FAMILY)} imports from {node.module}")
         self.assertEqual([], violations, "禁止产品之间直接 import：\n" + "\n".join(violations))
+
+    def test_grow_v2_has_no_eval_coupling(self):
+        """T2-4: Growovo production grow_v2 must not import eval or learning shims."""
+        path = FAMILY / "Growovo" / "代码仓库" / "Growovo" / "core" / "domains" / "growth" / "grow_v2.py"
+        if not path.is_file():
+            self.skipTest("grow_v2.py not present")
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
+        forbidden = {"ovo_eval", "grow_learning", "controlled_learning"}
+        hits = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    parts = set(alias.name.split("."))
+                    if parts & forbidden:
+                        hits.append(f"line {node.lineno}: import {alias.name}")
+            elif isinstance(node, ast.ImportFrom):
+                mod_parts = set((node.module or "").split("."))
+                imported_names = {a.name for a in node.names}
+                if (mod_parts & forbidden) or (imported_names & forbidden):
+                    hits.append(f"line {node.lineno}: from {node.module} import {', '.join(sorted(imported_names))}")
+        self.assertEqual([], hits, "grow_v2 禁止直接耦合评测/学习模块：\n" + "\n".join(hits))
+
+    def test_askovo_has_no_line_sliced_part_fragments(self):
+        """T4-3: Askovo must stay on semantic askovo/ modules, not sure_engine_parts/askovo_parts."""
+        scripts = FAMILY / "Askovo" / "skills" / "askovo" / "scripts"
+        if not scripts.is_dir():
+            self.skipTest("Askovo scripts dir not present")
+        self.assertFalse((scripts / "sure_engine_parts").exists(), "sure_engine_parts 不得回流")
+        self.assertFalse((scripts / "askovo_parts").exists(), "askovo_parts 不得回流")
+        self.assertTrue((FAMILY / "Askovo" / "askovo" / "chain" / "schema.py").is_file())
+        self.assertTrue((FAMILY / "Askovo" / "askovo" / "chain" / "nodes.py").is_file())
 
 
 if __name__ == "__main__":

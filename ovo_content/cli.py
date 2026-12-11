@@ -8,7 +8,9 @@ import sys
 from pathlib import Path
 from typing import Any, Dict
 
-from . import artifacts, boundary, deck, language, platforms, policy, research, schema, tables, voice
+from . import (artifacts, boundary, deck, deck_hygiene, deck_inspect, design_systems,
+               frontend_compat, language, platforms, policy, research, schema, tables,
+               visual_planner, voice)
 from .contracts import (CONTENT_ARTIFACT_SCHEMA, EFFECTIVE_CONTENT_POLICY_SCHEMA,
                         PLATFORM_PACK_SCHEMA, PLATFORM_RULE_SCHEMA, SCHEMA_FILES,
                         SOURCE_REGISTRY_SCHEMA, VOICE_PROFILE_SCHEMA)
@@ -57,7 +59,41 @@ def _is_review(value: Dict[str, Any]) -> bool:
 
 
 def _cmd_deck(args: argparse.Namespace) -> int:
+    if args.action == "inspect":
+        redline = deck_hygiene.load_redline_policy(args.redline) if getattr(args, "redline", "") else None
+        payload = deck_inspect.inspect_deck(
+            args.file,
+            mode=getattr(args, "mode", "auto"),
+            redline=redline,
+            chrome=getattr(args, "chrome", ""),
+        )
+        result = payload["review"]
+        if args.json:
+            _print(payload)
+        else:
+            print("%s (%s) · %s · %d error / %d warning · %d pages"
+                  % (Path(args.file).name, payload["kind"], result["verdict"],
+                     result["counts"]["error"], result["counts"]["warning"],
+                     result.get("checked", {}).get("pages", 0)))
+            for item in result.get("findings") or []:
+                page = "p%s " % item["page"] if item.get("page") else ""
+                print("- %s[%s] %s%s" % (item["severity"], item["code"], page, item["detail"]))
+        return 0 if result["ok"] else 1
     if args.action == "diff":
+        if Path(args.old).suffix.lower() != ".json" or Path(args.new).suffix.lower() != ".json":
+            result = deck_inspect.diff_decks(args.old, args.new, chrome=getattr(args, "chrome", ""))
+            if args.json:
+                _print(result)
+            else:
+                pc = result["pages"]["counts"]
+                rc = result["review"]["counts"]
+                print("pages %d → %d · added %d · removed %d · moved %d · changed %d"
+                      % (pc["pages_before"], pc["pages_after"], pc["added"], pc["removed"],
+                         pc.get("moved", 0), pc["changed"]))
+                print("review %s → %s · resolved %d · new %d（error %d）"
+                      % (result["review"]["verdict"]["before"], result["review"]["verdict"]["after"],
+                         rc["resolved"], rc["new"], rc["new_errors"]))
+            return 1 if result["review"]["regressions"] else 0
         old, new = _load_json(args.old), _load_json(args.new)
         if _is_review(old) and _is_review(new):
             result = deck.diff_reviews(old, new)
@@ -239,9 +275,16 @@ def build_parser() -> argparse.ArgumentParser:
     deck_review.add_argument("--json", action="store_true")
     deck_review.add_argument("--waivers", default="",
                              help="逐条豁免：{\"waivers\": [{\"id\", \"reason\"}]}；未豁免的 error 仍拦截")
-    deck_diff = deck_sub.add_parser("diff", help="比较两版 deck：新增、删除与改动页")
-    deck_diff.add_argument("old", help="旧版 ovo.deck-review/1 JSON")
-    deck_diff.add_argument("new", help="新版 ovo.deck-review/1 JSON")
+    deck_inspect_cmd = deck_sub.add_parser("inspect", help="直接审查 .html / .pptx / .json deck（含红线与卫生检查）")
+    deck_inspect_cmd.add_argument("file", help=".html / .pptx / .json 文件路径")
+    deck_inspect_cmd.add_argument("--mode", choices=("auto", "brief", "creative"), default="auto")
+    deck_inspect_cmd.add_argument("--redline", default="", help="保密红线词表（JSON 或按行文本）")
+    deck_inspect_cmd.add_argument("--chrome", default="", help="Chrome/Chromium 路径")
+    deck_inspect_cmd.add_argument("--json", action="store_true")
+    deck_diff = deck_sub.add_parser("diff", help="比较两版 deck：新增、删除、移动与回归")
+    deck_diff.add_argument("old", help="旧版 .pptx / .html / .json")
+    deck_diff.add_argument("new", help="新版 .pptx / .html / .json")
+    deck_diff.add_argument("--chrome", default="", help="Chrome/Chromium 路径")
     deck_diff.add_argument("--json", action="store_true")
 
     boundary_cmd = sub.add_parser("boundary", help="检查报告的证据边界是否只出现在文末")
@@ -297,6 +340,27 @@ def build_parser() -> argparse.ArgumentParser:
     schema_sub = schema_cmd.add_subparsers(dest="action", required=True)
     schema_show = schema_sub.add_parser("show")
     schema_show.add_argument("uri", choices=sorted(SCHEMA_FILES))
+
+    themes_cmd = sub.add_parser("themes", help="查看 12 套跨界美学配色与版式体系，或导出视觉画廊 HTML")
+    themes_sub = themes_cmd.add_subparsers(dest="action", required=True)
+    themes_list = themes_sub.add_parser("list")
+    themes_list.add_argument("--json", action="store_true")
+    themes_show = themes_sub.add_parser("showcase")
+    themes_show.add_argument("--out", required=True, help="输出视觉画廊 HTML 路径")
+
+    compat_cmd = sub.add_parser("compat", help="检查公众号 / HTML / Deck 前端渲染适配")
+    compat_sub = compat_cmd.add_subparsers(dest="action", required=True)
+    compat_check = compat_sub.add_parser("check")
+    compat_check.add_argument("file", help="HTML 文件路径")
+    compat_check.add_argument("--format", dest="fmt", choices=("wechat", "html", "deck"), default="html")
+    compat_check.add_argument("--json", action="store_true")
+
+    vis_cmd = sub.add_parser("visuals", help="按文本章节规划对应配图与视觉素材位")
+    vis_sub = vis_cmd.add_subparsers(dest="action", required=True)
+    vis_plan = vis_sub.add_parser("plan")
+    vis_plan.add_argument("file", help="Markdown 文稿路径")
+    vis_plan.add_argument("--format", dest="fmt", choices=("wechat", "html", "deck"), default="wechat")
+    vis_plan.add_argument("--json", action="store_true")
     return parser
 
 
@@ -328,6 +392,41 @@ def main(argv=None) -> int:
         return _cmd_research(args)
     if args.command == "schema":
         _print(schema.load_schema(args.uri))
+        return 0
+    if args.command == "themes":
+        if args.action == "list":
+            rows = design_systems.list_themes()
+            if args.json:
+                _print(rows)
+            else:
+                for row in rows:
+                    print(f"{row['id']:<22} [{row['polarity']:<5}] {row['name']} | {row['art_style']} ({row['motif']})")
+            return 0
+        out = Path(args.out).expanduser().resolve()
+        design_systems.render_showcase_html(out)
+        print(str(out))
+        return 0
+    if args.command == "compat":
+        res = frontend_compat.audit_html_file(args.file, args.fmt)
+        if args.json:
+            _print(res)
+        else:
+            print("%s (%s) · %d error / %d warning"
+                  % (res["verdict"], res["format"], res["counts"]["error"], res["counts"]["warning"]))
+            for item in res["findings"]:
+                print("- %s[%s] %s" % (item["severity"], item["code"], item["detail"]))
+        return 0 if res["ok"] else 1
+    if args.command == "visuals":
+        text = Path(args.file).read_text(encoding="utf-8")
+        res = visual_planner.plan_visuals_for_document(text, target_format=args.fmt, title=Path(args.file).stem)
+        if args.json:
+            _print(res)
+        else:
+            s = res["summary"]
+            print("format=%s · images=%d · tables=%d · planned=%d · needs_sourcing=%d"
+                  % (res["format"], s["embedded_images"], s["table_sections"], s["planned_slots"], s["needs_sourcing"]))
+            for slot in res["slots"]:
+                print("- %s [%s] %s → %s" % (slot["slot_id"], slot["status"], slot["anchor_heading"], slot["sourcing_brief"]))
         return 0
     parser.error("unknown command")
     return 2

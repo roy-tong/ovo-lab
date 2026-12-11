@@ -1,4 +1,4 @@
-"""Load independently versioned My Voice modules from its manifest."""
+"""Load independently versioned My Taste modules from its manifest."""
 from __future__ import annotations
 
 import hashlib
@@ -8,19 +8,24 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 SCHEMA = "ovo.voice-capabilities/1"
-MANIFEST_SCHEMA = "my-voice.modules/1"
+MANIFEST_SCHEMA = "my-taste.modules/1"
+LEGACY_MANIFEST_SCHEMA = "my-voice.modules/1"
 MODULES = ("voice_profile", "writing_engine", "creative_direction", "document_renderer")
 BOUNDARY = "能力发现不等于已接入；按需加载单个模块，不复制凭据或私人记忆"
 
 
 def _home(home=None) -> Optional[Path]:
-    for value in (home, os.environ.get("OVO_MYVOICE_HOME"),
+    for value in (home, os.environ.get("OVO_MYTASTE_HOME"),
+                  os.environ.get("MYTASTE_HOME"), os.environ.get("OVO_MYVOICE_HOME"),
                   os.environ.get("MYVOICE_HOME")):
         if value:
             path = Path(value).expanduser()
             if path.is_dir():
                 return path
     for candidate in (
+        Path.home() / ".agents" / "skills" / "my-taste",
+        Path.home() / ".config" / "ovo" / "my-taste",
+        Path.home() / ".codex" / "skills" / "my-taste",
         Path.home() / ".agents" / "skills" / "my-voice",
         Path.home() / ".config" / "ovo" / "my-voice",
     ):
@@ -30,20 +35,20 @@ def _home(home=None) -> Optional[Path]:
 
 
 def _manifest_data(data: Any) -> Dict[str, Any]:
-    if not isinstance(data, dict) or data.get("schema") != MANIFEST_SCHEMA:
-        raise ValueError("My Voice manifest schema must be %s" % MANIFEST_SCHEMA)
+    if not isinstance(data, dict) or data.get("schema") not in (MANIFEST_SCHEMA, LEGACY_MANIFEST_SCHEMA):
+        raise ValueError("My Taste manifest schema must be %s" % MANIFEST_SCHEMA)
     if not str(data.get("version") or "").strip():
-        raise ValueError("My Voice manifest version is required")
+        raise ValueError("My Taste manifest version is required")
     modules = data.get("modules")
     if not isinstance(modules, dict):
-        raise ValueError("My Voice manifest modules must be an object")
+        raise ValueError("My Taste manifest modules must be an object")
     return data
 
 
 def _manifest(home: Path) -> Dict[str, Any]:
     path = home / "manifest.json"
     if not path.is_file():
-        raise ValueError("My Voice manifest.json is required")
+        raise ValueError("My Taste manifest.json is required")
     return _manifest_data(json.loads(path.read_bytes()))
 
 
@@ -53,7 +58,7 @@ def _declared_file(home: Path, value: Any, kind: str) -> Path:
     root = home.resolve()
     path = (home / str(value)).resolve()
     if root != path and root not in path.parents:
-        raise ValueError("module %s must stay inside My Voice home" % kind)
+        raise ValueError("module %s must stay inside My Taste home" % kind)
     if not path.is_file():
         raise ValueError("module %s does not exist: %s" % (kind, value))
     return path
@@ -80,7 +85,7 @@ def discover(home=None) -> Dict[str, Any]:
     if root is None:
         return {"schema": SCHEMA, "home": "", "version": "", "modules": {},
                 "available": {name: False for name in MODULES},
-                "missing": list(MODULES), "reason": "My Voice home not found",
+                "missing": list(MODULES), "reason": "My Taste home not found",
                 "boundary": BOUNDARY}
     try:
         manifest = _manifest(root)
@@ -107,16 +112,16 @@ def discover(home=None) -> Dict[str, Any]:
 def load_module_record(name: str, home=None) -> Dict[str, Any]:
     """Load one declared module and bind its text to exact on-disk identities."""
     if name not in MODULES:
-        raise ValueError("unknown My Voice module: %s" % name)
+        raise ValueError("unknown My Taste module: %s" % name)
     root = _home(home)
     if root is None:
-        raise ValueError("My Voice module %s is unavailable: My Voice home not found" % name)
+        raise ValueError("My Taste module %s is unavailable: My Taste home not found" % name)
     manifest_path = root / "manifest.json"
     manifest_bytes = manifest_path.read_bytes()
     manifest = _manifest_data(json.loads(manifest_bytes))
     spec = (manifest.get("modules") or {}).get(name)
     if spec is None:
-        raise ValueError("My Voice module %s is unavailable: not declared" % name)
+        raise ValueError("My Taste module %s is unavailable: not declared" % name)
     entry = _entry(root, spec)
     entry_bytes = entry.read_bytes()
     declarations = spec.get("executables") or []
@@ -148,9 +153,9 @@ def load_module_record(name: str, home=None) -> Dict[str, Any]:
 
 def load_module(name: str, home=None) -> str:
     if name not in MODULES:
-        raise ValueError("unknown My Voice module: %s" % name)
+        raise ValueError("unknown My Taste module: %s" % name)
     found = discover(home)
     if name not in found["modules"]:
-        raise ValueError("My Voice module %s is unavailable: %s" %
+        raise ValueError("My Taste module %s is unavailable: %s" %
                          (name, found.get("reason") or "not declared"))
     return Path(found["modules"][name]["entry"]).read_text(encoding="utf-8")

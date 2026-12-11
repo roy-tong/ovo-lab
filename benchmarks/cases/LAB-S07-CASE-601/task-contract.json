@@ -5,7 +5,7 @@
   "created_at": "2026-12-02T15:00:00+08:00",
   "owner": "ovo_lab",
   "product": "family",
-  "goal": "更新 My Voice 后，重新生成不同产品的输出",
+  "goal": "更新 My Taste 后，重新生成不同产品的输出",
   "inputs": [
     {
       "ref": "inputs/folovo-fol-voice.jsonl",

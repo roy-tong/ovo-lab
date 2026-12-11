@@ -59,6 +59,48 @@ class AcquisitionRuntimeTest(unittest.TestCase):
         self.assertEqual("Note 1", rows[0]["metadata"]["title"])
         self.assertIn("Body", rows[0]["content"])
 
+    def test_fetch_json_post_json_and_hn_comment_pagination(self):
+        seen = []
+
+        def opener(req, timeout=20):
+            seen.append((req.get_method(), req.full_url, req.headers.get("User-agent"), req.data))
+            if "hn.algolia.com" in req.full_url:
+                body = json.dumps({
+                    "nbPages": 3,
+                    "hits": [{
+                        "objectID": "99",
+                        "story_title": "Parent Story",
+                        "story_id": 12,
+                        "parent_id": 12,
+                        "author": "bob",
+                        "comment_text": "<p>Real pain point</p>",
+                        "created_at": "2026-12-10T00:00:00Z",
+                    }],
+                }).encode("utf-8")
+            else:
+                body = json.dumps({"ok": True, "items": [1, 2]}).encode("utf-8")
+            return FakeResponse(body, req.full_url, "application/json")
+
+        rec_get = acquisition.fetch_json(
+            "https://api.example.org/data", access_basis="public_api",
+            user_agent="CustomAgent/1", opener=opener,
+        )
+        self.assertEqual([1, 2], rec_get["metadata"]["value"]["items"])
+        rec_post = acquisition.post_json(
+            "https://api.example.org/query", {"q": "test"},
+            access_basis="public_api", opener=opener,
+        )
+        self.assertTrue(rec_post["metadata"]["value"]["ok"])
+        self.assertEqual("POST", seen[1][0])
+        hn_rows = acquisition.fetch_hn_search(
+            "pain", tags="comment", page=2, numeric_filters="created_at_i>100", opener=opener,
+        )
+        self.assertEqual(1, len(hn_rows))
+        self.assertIn("tags=comment", seen[2][1])
+        self.assertIn("page=2", seen[2][1])
+        self.assertIn("Real pain point", hn_rows[0]["content"])
+        self.assertEqual(3, hn_rows[0]["metadata"]["nb_pages"])
+
 
 if __name__ == "__main__":
     unittest.main()

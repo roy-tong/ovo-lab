@@ -1,6 +1,6 @@
 """Business-language review for OVO reports and decks.
 
-The rules come from My Voice's business-language and report/deck guidance:
+The rules come from My Taste's business-language and report/deck guidance:
 write who does what, for which business result, and put the limitation in one
 place. Technical artefact names and AI filler are flagged because they make a
 business reader translate the sentence before they can judge it.
@@ -362,14 +362,17 @@ def business_contract(kind: str = "report") -> str:
     if kind == "deck":
         return (
             "表达要求：标题写判断，不写「背景/分析/方案/总结」这类主题名；"
-            "一页一个主张，正文只写谁做什么、结果是什么；"
+            "一页一个主张，用简单清晰的大白话写谁做什么、结果是什么，每页控制在 300–450 字内；"
+            "面向决策者坚持单一主口径、严分实测真账与待验证目标、一件事只在一页讲透不重复；"
             "删掉「赋能/助力/打造/闭环/抓手/全链路/端到端/生态/护城河/无缝/一站式/强大/领先」等空话；"
             "不用「基于…通过…实现…」「对于…而言」「在…方面」「进行了…」「实现了…的提升」；"
-            "限制只放在最后一页，不在每页重复。"
+            "少说风险、拒绝免责腔，风险只放收尾 1 页写清「已有解法 + 需支持事项」；优先穿插实拍图与图表。"
         )
     return (
-        "表达要求：先写业务主体和动作，再写业务结果；一个句子讲清一层关系。"
+        "表达要求：用简单清晰、有人味的业务大白话，先写业务主体和动作，再写业务结果；"
+        "专业术语先说人话；面向决策者坚持单一主口径、内容不跨节重复；"
         "删掉「赋能/助力/打造/闭环/抓手/全链路/端到端/生态/护城河/无缝/一站式/强大/领先」等空话；"
         "不用「基于…通过…实现…」「对于…而言」「在…方面」「进行了…」「实现了…的提升」；"
-        "标题写结论，不写主题；内部编号、状态枚举和文件名留在附录。"
+        "标题写结论，不写主题；少说风险、不为免责连铺风险段，风险与限制集中收尾一处写清「已有解法 + 需支持」；"
+        "内部编号、状态枚举和文件名留在附录。"
     )

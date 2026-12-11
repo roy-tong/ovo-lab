@@ -24,10 +24,10 @@ from typing import Any, Dict, List, Optional
 
 from ovo_acceptance import model
 
-from . import (ablation, adapters, attribution, audit, calibration, constants,
-               dashboard, experiment, export, gates, graders, intake, judge,
-               lifecycle, metrics as metrics_mod, model_upgrade, policies,
-               policy_health, registry, report, runner, sandbox, selftest, simulator)
+from . import (ablation, adapters, attribution, audit, calibration, constants, controlled_experiments,
+               dashboard, experiment, export, gates, graders, intake, judge, lifecycle,
+               metrics as metrics_mod, model_upgrade, policies, policy_health, registry, report,
+               runner, sandbox, selftest, simulator)
 
 
 def _print_json(value: Any) -> None:
@@ -604,7 +604,6 @@ def _cmd_model_upgrade(args: argparse.Namespace) -> int:
     return 0
 
 
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ovo-eval",
@@ -853,6 +852,7 @@ def build_parser() -> argparse.ArgumentParser:
     upgrade_parser.add_argument("--task", default="eval-task")
     upgrade_parser.add_argument("--out", default="")
     upgrade_parser.set_defaults(func=_cmd_model_upgrade)
+    controlled_experiments.register_cli(sub)
     return parser
 
 

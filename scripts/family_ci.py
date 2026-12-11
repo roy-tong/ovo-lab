@@ -23,7 +23,8 @@ ASKKOVO = Path(os.environ.get("ASKKOVO_HOME") or (FAMILY / "Askovo"))
 GROWOVO = Path(os.environ.get("GROWOVO_HOME") or (FAMILY / "Growovo/代码仓库/Growovo"))
 VEROVO = Path(os.environ.get("VEROVO_HOME") or (FAMILY / "Verovo/代码仓库/healthcheck"))
 FOLOVO = Path(os.environ.get("FOLOVO_HOME") or (FAMILY / "Folovo"))
-MYVOICE = Path(os.environ.get("MYVOICE_HOME") or (Path.home() / ".agents/skills/my-voice"))
+MYTASTE = Path(os.environ.get("MYTASTE_HOME") or os.environ.get("MYVOICE_HOME")
+               or (Path.home() / ".agents/skills/my-taste"))
 
 
 def run_step(name, argv, cwd, timeout=900, env=None):
@@ -51,8 +52,8 @@ def product_steps(quick=False):
         ("verovo-buyer-ledger", [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
          VEROVO.parent / "buyer-ledger", {"PYTHONPATH": "."}),
         ("folovo-tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests"], FOLOVO, None),
-        ("myvoice-tests", [sys.executable, "-m", "unittest", "discover", "-s", "registry/tests"],
-         MYVOICE, None),
+        ("mytaste-tests", [sys.executable, "-m", "unittest", "discover", "-s", "registry/tests"],
+         MYTASTE, None),
     ]
     if quick:
         return steps[:1]

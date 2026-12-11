@@ -444,7 +444,7 @@
       },
       "askovo.chain_node_statuses": {
         "product": "askovo",
-        "file": "skills/askovo/scripts/sure_engine.py",
+        "file": "askovo/chain/schema.py",
         "symbol": "CHAIN_NODE_STATUSES",
         "kind": "label",
         "values": [
@@ -458,7 +458,7 @@
       },
       "askovo.context_claim_statuses": {
         "product": "askovo",
-        "file": "skills/askovo/scripts/sure_engine.py",
+        "file": "askovo/chain/schema.py",
         "symbol": "CONTEXT_CLAIM_STATUSES",
         "kind": "label",
         "values": [

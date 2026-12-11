@@ -3,7 +3,7 @@
 
 Checks the runtime pieces that most often turn a working development tree into
 a failed external run: Python version, product repos, optional document
-parsers, a browser, the My Voice renderer and free disk. Optional gaps are
+parsers, a browser, the My Taste renderer and free disk. Optional gaps are
 warnings; a missing product repo or unsupported Python is a failure.
 """
 from __future__ import annotations
@@ -50,16 +50,19 @@ def chrome_status() -> dict:
             "detail": "没有 Chrome/Chromium；视觉测量会保持 UNCHECKED"}
 
 
-def myvoice_status() -> dict:
-    home = Path(os.environ.get("FOLOVO_MYVOICE_HOME")
+def mytaste_status() -> dict:
+    home = Path(os.environ.get("FOLOVO_MYTASTE_HOME")
+                or os.environ.get("OVO_MYTASTE_HOME")
+                or os.environ.get("MYTASTE_HOME")
+                or os.environ.get("FOLOVO_MYVOICE_HOME")
                 or os.environ.get("OVO_MYVOICE_HOME")
                 or os.environ.get("MYVOICE_HOME")
-                or (Path.home() / ".agents/skills/my-voice"))
+                or (Path.home() / ".agents/skills/my-taste"))
     manifest = home / "manifest.json"
     tokens = home / "design" / "tokens.json"
     if not manifest.is_file() or not tokens.is_file():
         return {"home": str(home), "level": "warning",
-                "detail": "My Voice 声明式资产不在预期路径；Folovo 使用内置 ovo_content 主题"}
+                "detail": "My Taste 声明式资产不在预期路径；Folovo 使用内置 ovo_content 主题"}
     try:
         version = json.loads(manifest.read_text(encoding="utf-8")).get("version", "")
     except (OSError, ValueError):
@@ -85,7 +88,7 @@ def main() -> int:
     for name in OPTIONAL_MODULES:
         checks.append(dict(check="module:" + name, **module_status(name)))
     checks.append(dict(check="browser", **chrome_status()))
-    checks.append(dict(check="myvoice", **myvoice_status()))
+    checks.append(dict(check="mytaste", **mytaste_status()))
     try:
         usage = shutil.disk_usage(str(FAMILY))
         free_gb = round(usage.free / (1024 ** 3), 2)

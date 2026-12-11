@@ -51,9 +51,9 @@ class CapabilityReportTest(unittest.TestCase):
     def test_fallbacks_are_listed_with_reasons(self) -> None:
         _write(self.path, [
             {"capability": "creative_direction", "status": "fallback",
-             "fallback": "找到 My Voice，但没有 creative_direction 模块"},
+             "fallback": "找到 My Taste，但没有 creative_direction 模块"},
             {"capability": "creative_direction", "status": "fallback",
-             "fallback": "找到 My Voice，但没有 creative_direction 模块"},
+             "fallback": "找到 My Taste，但没有 creative_direction 模块"},
         ])
         entry = capability_report.report([self.path])["capabilities"][0]
         self.assertEqual(len(entry["fallbacks"]), 1)

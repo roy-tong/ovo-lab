@@ -1,9 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.20.0 — 2026-12-11
 
-- Shared runtime sessions (`ovo_runtime.browser`), domain-split Growovo core, Askovo source-fragment split and the storyboard handoff contract.
-- Family guards now ratchet oversized files, check MCP tool budgets and follow moved sources.
+### Added
+
+- Unified deck page contract `ovo.deck-plan/1` (`ovo_content/deck_plan.py`) with deterministic component-to-box compilation, canonical `ovo.deck-review/1` projection, and unified 1600×900 measured HTML stage in `ovo_content/slide_renderer.py`.
+- Shared editorial & design primitives in `ovo_content/` (`deck_hygiene.py`, `deck_inspect.py`, `editorial_contract.py`, `design_systems.py`, `visual_planner.py`, `frontend_compat.py`) and declarative `my-taste` pack support.
+- Shared `ovo_runtime.cdp` loopback RFC6455 CDP transport + scoped `BrowserSession` (`evaluate`, `cdp_call`, `WebBridgeTransport` action wire format) and generalized `ovo_runtime.acquisition` (`fetch_json`, `post_json`, paginated HN comment/story search).
+- Product-agnostic evaluation modules in `ovo_eval/` (`learning_analysis.py`, `controlled_experiments.py`, `ovo-eval growth-exp`) decoupled from Growovo production runtime.
+- Shared `ProductTelemetry` factory (`ovo_telemetry/product.py`) and tightened cross-repo architecture guards (`test_grow_v2_has_no_eval_coupling`, `test_askovo_has_no_line_sliced_part_fragments`, updated `family-schemas.json` & `family-vocabulary.json`).
+
+### Verification
+
+- `ovo-lab` full suite: 803 tests pass (0 failures); `install_check.py`: PASS across all 6 family wheels; `suite_integrity`, `ovo_eval validate/audit/selftest` (166/166), and `history-regression` (12/12): PASS.
 
 ## 0.19.6 — 2026-12-10
 
@@ -307,7 +316,7 @@
 - `python3 -m unittest tests.test_verdict_vocabulary`：16 通过；`python3 -m ovo_acceptance case validate` 通过，`validate_vocabulary(contracts/family-vocabulary.json)` 返回空错误表。
 - Growovo `python3 -m pytest tests/test_policy_lint.py`：7 通过；`mkt cycle policy --lint` 输出 `PASS_WITH_GAP`，退出码 0（授权窗口过期落 warning，不再与配置错误混判）。
 - `python3 scripts/family_ci.py --quick`：PASS。
-- `python3 scripts/family_ci.py --out … --json`（全量 13 步，含新增的 `suite-integrity`）：PASS，696 秒（ovo-lab 46.8s、suite-integrity 6.6s、askovo 330.9s、growovo 262.3s、policy-lint 0.3s、verovo 11.7s、buyer-ledger 14.5s、folovo 12.9s、history 6.9s、eval 三项与 myvoice 合计 2.8s）。上一轮同一套 CI 是 12 步、866 秒。判决词统一前同一套 CI 也跑过一次：472 秒全 PASS。改之前整体 FAIL，唯一红的是 `growovo-tests` 里 `test_policy_lint.test_shipped_policy_is_clean`——装运的 Discord 授权文件在 2026-12-04T07:00 到期后，按挂钟时间调用 `lint()` 就必然报 `EXPIRED_OWNER_ATTESTATION`。测试改成从该文件自己的 `window_start` 取时间点，并新增一条「到期是 warning 不是 error」的断言。
+- `python3 scripts/family_ci.py --out … --json`（全量 13 步，含新增的 `suite-integrity`）：PASS，696 秒（ovo-lab 46.8s、suite-integrity 6.6s、askovo 330.9s、growovo 262.3s、policy-lint 0.3s、verovo 11.7s、buyer-ledger 14.5s、folovo 12.9s、history 6.9s、eval 三项与 mytaste 合计 2.8s）。上一轮同一套 CI 是 12 步、866 秒。判决词统一前同一套 CI 也跑过一次：472 秒全 PASS。改之前整体 FAIL，唯一红的是 `growovo-tests` 里 `test_policy_lint.test_shipped_policy_is_clean`——装运的 Discord 授权文件在 2026-12-04T07:00 到期后，按挂钟时间调用 `lint()` 就必然报 `EXPIRED_OWNER_ATTESTATION`。测试改成从该文件自己的 `window_start` 取时间点，并新增一条「到期是 warning 不是 error」的断言。
 
 ## 0.10.1 — 2026-12-03
 
@@ -324,7 +333,7 @@
 
 ### Added
 
-- **Family CI and release checks.** `scripts/family_ci.py` runs the six product suites, eval asset checks and history regression; `scripts/install_check.py` builds every product wheel and verifies an isolated install; `scripts/preflight.py` checks parsers, browser, My Voice and disk; `scripts/perf_baseline.py` records cold-start timings.
+- **Family CI and release checks.** `scripts/family_ci.py` runs the six product suites, eval asset checks and history regression; `scripts/install_check.py` builds every product wheel and verifies an isolated install; `scripts/preflight.py` checks parsers, browser, My Taste and disk; `scripts/perf_baseline.py` records cold-start timings.
 - **Scenario namespace map.** `contracts/scenario-catalog-map.json` gives every core, private and history scenario a `catalog + scenario_id` identity, so the same `F-S06` label cannot silently mean two different tasks.
 - **Policy and schema admission.** `contracts/family-ports.md` names the four family ports; `tests/test_family_schema_admission.py` and `tests/test_platform_pack_ownership.py` reject unregistered schemas and undeclared rule prefixes.
 - **Enhanced baseline comparison.** Eval plans and metrics now expose `host_plus_external` as the enhanced baseline, with separate `user_increment` and `capability_barrier` comparisons.
@@ -457,7 +466,7 @@
 
 - **Executable shared capabilities.** MarkItDown, Docling and Trafilatura adapters now execute real DOCX/PDF/HTML parsing; binary files are no longer read as UTF-8 before backend selection. Bounded web/RSS/JSON acquisition produces provenance records and is consumed by product runtimes.
 - **Runtime-aware execution selection.** Products keep rank precedence while execution mode filters installation, authorization, platform allowance, health and receipt reliability. Planning candidates remain distinct from executable routes.
-- **Host capability states and My Voice modules.** Folovo joins the compatibility matrix; capabilities separate declared/available/authorized/proven. My Voice loads four independently versioned modules from `manifest.json`, not filename guesses.
+- **Host capability states and My Taste modules.** Folovo joins the compatibility matrix; capabilities separate declared/available/authorized/proven. My Taste loads four independently versioned modules from `manifest.json`, not filename guesses.
 
 ### Fixed
 
@@ -481,7 +490,7 @@
 
 ### Added
 
-- **Content knowledge.** Effective policy semantics (override values, hard rules, CTA tri-state, missing intent, same-layer conflicts), shared document intelligence, acquisition records and source-registry checks, platform execution profiles, My Voice module discovery and renderer discovery.
+- **Content knowledge.** Effective policy semantics (override values, hard rules, CTA tri-state, missing intent, same-layer conflicts), shared document intelligence, acquisition records and source-registry checks, platform execution profiles, My Taste module discovery and renderer discovery.
 - **Acceptance.** Host capability discovery (`host-discover`), capability usage log and report, two-arm experiment statistics, MCP SDK probe and a Python↔Rust verifier consumer test.
 - **Compatibility.** Knowledge-pack version range checks (`ovo_content/compat.py`) and Skill context budget measurement (`ovo_acceptance/skill_context.py`).
 

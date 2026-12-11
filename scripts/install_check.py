@@ -25,8 +25,11 @@ PRODUCTS = (
     ("folovo", Path(os.environ.get("FOLOVO_HOME") or (FAMILY / "Folovo")),
      "folovo", ["folovo", "--version"]),
     ("verovo", Path(os.environ.get("VEROVO_HOME")
-                    or (FAMILY / "Verovo/代码仓库/healthcheck")),
+                    or (FAMILY / "Verovo/代码仓库")),
      "verovo", ["verovo", "--version"]),
+    ("verovo-buyer-ledger", Path(os.environ.get("VEROVO_LEDGER_HOME")
+                                 or (FAMILY / "Verovo/代码仓库/buyer-ledger")),
+     "verovo-buyer-ledger", ["verovo-ledger", "contract"]),
     ("growovo", Path(os.environ.get("GROWOVO_HOME")
                      or (FAMILY / "Growovo/代码仓库/Growovo")),
      "growovo", ["mkt", "--help"]),

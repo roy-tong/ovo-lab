@@ -29,4 +29,4 @@ from .model import (  # noqa: F401
     validate_task_state,
 )
 
-__version__ = "0.19.6"
+__version__ = "0.20.0"

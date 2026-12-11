@@ -4,7 +4,7 @@ Provides a clean default editorial HTML deck shell (1600x900 responsive stage,
 keyboard navigation, hash URLs and ``window.__deckLayout`` metadata) so content
 products such as Folovo can render static HTML decks without depending on
 external executable scripts. Optional declarative theme tokens (for example
-from a user's ``my-voice`` pack) can overlay colors and typography.
+from a user's ``my-taste`` pack) can overlay colors and typography.
 """
 from __future__ import annotations
 
@@ -15,42 +15,21 @@ from html import escape
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from . import design_systems
+
 SCHEMA = "ovo.slide-render-manifest/1"
-DEFAULT_COLORS = {
-    "bg": "#FAFBF9",
-    "surface": "#FFFFFF",
-    "ink": "#182D26",
-    "muted": "#44544A",
-    "accent": "#176B57",
-    "line": "#D8E0DC",
-}
+DEFAULT_COLORS = dict(design_systems.get_theme("executive-editorial")["colors"])
 
 
 def load_theme_colors(theme: str, voice_home: Optional[Path] = None) -> Dict[str, str]:
-    """Return built-in theme colors overlaid with optional declarative tokens.json."""
-    colors = dict(DEFAULT_COLORS)
-    if voice_home is None:
-        return colors
-    token_path = Path(voice_home) / "design" / "tokens.json"
-    if not token_path.is_file():
-        return colors
-    try:
-        tokens = json.loads(token_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return colors
-    palette = tokens.get("color", {}).get("themes", {}).get(theme, {})
-    if isinstance(palette, dict):
-        for key in ("bg", "surface", "ink", "accent", "line"):
-            value = (palette.get(key) or {}).get("$value", "") if isinstance(palette.get(key), dict) else ""
-            if re.fullmatch(r"#[0-9a-fA-F]{6}", str(value)):
-                colors[key] = str(value)
-    return colors
+    """Return curated design-system colors overlaid with optional declarative tokens.json."""
+    return dict(design_systems.get_theme(theme, voice_home)["colors"])
 
 
 
 def render_measured_deck(title: str, css: str, slides: List[Dict[str, Any]],
                     canvas: Dict[str, Any], theme: str = "executive-editorial",
-                    themes_css: str = "") -> str:
+                    themes_css: str = "", *, deck_mode: str = "") -> str:
     """A fixed 16:9 stage: centered, scaled to fit, one page at a time.
 
     The previous shell used ``min-height:100vh`` per slide, so page geometry
@@ -58,69 +37,122 @@ def render_measured_deck(title: str, css: str, slides: List[Dict[str, Any]],
     This one owns the stage: the canvas never reflows, and the host's page
     markup sits inside a bounded box.
 
-    When My Voice is installed, ``themes_css`` carries its named theme tokens;
+    When My Taste is installed, ``themes_css`` carries its named theme tokens;
     otherwise the CSS falls back to neutral dark values. The shell is a host
     fallback, not a second design system.
     """
-    from html import escape
-
     width = int(canvas.get("width") or 1600)
     height = int(canvas.get("height") or 900)
-    theme = str(theme or "executive-editorial")
+    theme = str(theme or "cloud-teal")
+    theme_spec = design_systems.get_theme(theme)
+    default_motif = str(theme_spec.get("motif") or "optical-axis")
+    combined_themes_css = design_systems.theme_css_bundle(theme) + ("\n" + themes_css if themes_css else "")
+    track_names: List[str] = []
+    for slide in slides:
+        tr = str(slide.get("track") or "").strip()
+        if tr and tr != "common" and tr not in track_names:
+            track_names.append(tr)
     sections = "\n".join(
-        '<section class="slide" data-index="%d" data-page-label="%s"%s aria-label="%s">%s</section>'
+        '<section class="slide" data-index="%d" data-page-label="%s" data-motif="%s"%s%s%s aria-label="%s">%s</section>'
         % (index,
            escape(str(slide.get("label") or index), quote=True),
+           escape(str(slide.get("motif") or default_motif), quote=True),
            ' data-theme="%s"' % escape(str(slide.get("theme") or theme)) if slide.get("theme") else "",
+           ' data-track="%s"' % escape(str(slide.get("track") or "").strip(), quote=True) if slide.get("track") else "",
+           ' data-role="%s"' % escape(str(slide.get("role") or "").strip(), quote=True) if slide.get("role") else "",
            escape(str(slide.get("title") or "Slide %d" % index), quote=True),
            slide["html"])
         for index, slide in enumerate(slides, start=1))
-    shell = """<!doctype html><html lang="zh" data-theme="@@THEME@@"><head><meta charset="utf-8">
+    track_bar = ""
+    if track_names:
+        buttons = ['<button type="button" data-track-btn="all" class="is-active">全量</button>']
+        for name in track_names:
+            buttons.append('<button type="button" data-track-btn="%s">%s</button>' % (
+                escape(name, quote=True), escape(name)))
+        buttons.append('<button type="button" data-track-print="1">导出当前 PDF</button>')
+        track_bar = '<div class="deck-track-bar" id="deck-track-bar">' + "".join(buttons) + "</div>"
+    mode_attr = ' data-deck-mode="%s"' % escape(str(deck_mode), quote=True) if deck_mode else ""
+    shell = """<!doctype html><html lang="zh" data-theme="@@THEME@@" data-deck-layout="[]"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>@@TITLE@@</title>
 <style>
 @@THEMES_CSS@@
 html,body{margin:0;height:100%;background:#0d0f0e;color:var(--ink,#f5f3ec);font-family:system-ui,-apple-system,"PingFang SC",sans-serif;overflow:hidden}
 .deck-stage{position:absolute;left:50%;top:50%;width:@@WIDTH@@px;height:@@HEIGHT@@px;transform:translate(-50%,-50%) scale(var(--deck-zoom,1));transform-origin:center center;background:var(--bg,#0d0f0e);overflow:hidden}
 .slide{position:absolute;inset:0;box-sizing:border-box;overflow:hidden;padding:64px 72px;display:none;background:var(--bg,#0d0f0e);color:var(--ink,#f5f3ec)}
+.deck-stage[data-deck-mode="builtin-editorial"] .slide{padding:0}
 .slide[data-active="true"]{display:block}
+.slide[data-track-hidden="true"]{display:none!important}
 .slide[data-theme="light"]{background:#f4f2eb;color:#191e1b}
 .slide[data-theme="dark"]{background:#0d0f0e;color:#f5f3ec}
 .deck-counter{position:fixed;right:18px;bottom:14px;font:12px/1 ui-monospace,monospace;color:#8a918c;pointer-events:none}
+.deck-track-bar{position:fixed;left:18px;bottom:12px;display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:999px;background:rgba(15,18,17,.86);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);z-index:20}
+.deck-track-bar button{border:0;background:transparent;color:#c7cec9;font:12px/1.2 system-ui,sans-serif;padding:5px 10px;border-radius:999px;cursor:pointer}
+.deck-track-bar button.is-active{background:#f4f2eb;color:#111513;font-weight:600}
+html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none!important}
 @@CSS@@
 @page{size:@@WIDTH@@px @@HEIGHT@@px;margin:0}
-@media print{html,body{overflow:visible;background:#fff}.deck-stage{position:static;transform:none;width:auto;height:auto}.slide{display:block!important;position:relative;inset:auto;width:@@WIDTH@@px;height:@@HEIGHT@@px;page-break-after:always}.deck-counter{display:none}}
+@media print{html,body{overflow:visible;background:#fff}.deck-stage{position:static;transform:none;width:auto;height:auto}.slide{display:block!important;position:relative;inset:auto;width:@@WIDTH@@px;height:@@HEIGHT@@px;page-break-after:always}.slide[data-track-hidden="true"]{display:none!important}.deck-counter,.deck-track-bar{display:none!important}}
 </style>
 </head><body>
-<div class="deck-stage" id="deck-stage">
+<div class="deck-stage" id="deck-stage"@@DECK_MODE@@>
 @@SLIDES@@
 </div>
+@@TRACK_BAR@@
 <div class="deck-counter" aria-hidden="true">1 / @@TOTAL@@</div>
 <script>
 (function(){
   var stage=document.getElementById('deck-stage');
   var slides=[].slice.call(stage.querySelectorAll('.slide'));
-  var total=slides.length,current=0;
+  var visible=slides.slice(),current=0;
+  var params=new URLSearchParams(location.search||'');
+  if(params.get('hud')==='0'){document.documentElement.setAttribute('data-hud','0');}
   function fit(){
     var scale=Math.min(window.innerWidth/@@WIDTH@@,window.innerHeight/@@HEIGHT@@);
     document.documentElement.style.setProperty('--deck-zoom',String(scale));
   }
   function show(next){
-    current=Math.max(0,Math.min(total-1,next));
-    slides.forEach(function(slide,index){slide.setAttribute('data-active',index===current?'true':'false');});
+    if(!visible.length){return;}
+    current=Math.max(0,Math.min(visible.length-1,next));
+    slides.forEach(function(slide){slide.setAttribute('data-active','false');});
+    visible[current].setAttribute('data-active','true');
     var counter=document.querySelector('.deck-counter');
-    if(counter){counter.textContent=(current+1)+' / '+total;}
+    if(counter){counter.textContent=(current+1)+' / '+visible.length;}
     try{history.replaceState(null,'',current?'#p='+(current+1):location.pathname+location.search);}catch(error){}
   }
+  function applyTrack(track){
+    visible=[];
+    slides.forEach(function(slide){
+      var tr=(slide.getAttribute('data-track')||'').trim();
+      var keep=(!track||track==='all'||!tr||tr==='common'||tr===track);
+      slide.setAttribute('data-track-hidden',keep?'false':'true');
+      if(keep){visible.push(slide);}
+    });
+    visible.forEach(function(slide,idx){
+      var num=String(idx+1).padStart(2,'0');
+      slide.querySelectorAll('[data-auto-num]').forEach(function(el){el.textContent=num;});
+    });
+    document.querySelectorAll('[data-track-btn]').forEach(function(btn){
+      btn.classList.toggle('is-active',btn.getAttribute('data-track-btn')===(track||'all'));
+    });
+    show(0);
+  }
+  document.querySelectorAll('[data-track-btn]').forEach(function(btn){
+    btn.addEventListener('click',function(){applyTrack(btn.getAttribute('data-track-btn'));});
+  });
+  var printBtn=document.querySelector('[data-track-print]');
+  if(printBtn){printBtn.addEventListener('click',function(){window.print();});}
   window.addEventListener('resize',fit);fit();
   window.addEventListener('keydown',function(event){
     var key=event.key;
     if(key==='ArrowRight'||key==='PageDown'||key===' '){event.preventDefault();show(current+1);}
     else if(key==='ArrowLeft'||key==='PageUp'){event.preventDefault();show(current-1);}
     else if(key==='Home'){show(0);}
-    else if(key==='End'){show(total-1);}
+    else if(key==='End'){show(visible.length-1);}
   });
+  if(params.get('track')){applyTrack(params.get('track'));}
+  var qSlide=parseInt(params.get('slide')||'',10);
   var match=/p=(\\d+)/.exec(location.hash);
-  show(match?parseInt(match[1],10)-1:0);
+  show(qSlide>=1?qSlide-1:(match?parseInt(match[1],10)-1:0));
   function contentRows(root,box){
     var rows=[];
     var elements=root.querySelectorAll('*');
@@ -251,6 +283,8 @@ html,body{margin:0;height:100%;background:#0d0f0e;color:var(--ink,#f5f3ec);font-
     if(element.closest('.chrome-bottom,footer,.footer')){return 'footer';}
     if(element.closest('.chrome-top')){return 'chrome';}
     if(element.closest('.deck-counter,.grid-bg')){return 'decoration';}
+    var declared=(element.getAttribute('data-role')||'').trim();
+    if(declared==='title'||declared==='label'||declared==='metric'||declared==='text'){return declared;}
     return 'text';
   }
   // 读者报的是「左下角两块字压住了」；只有把文字块的位置量出来，
@@ -334,6 +368,11 @@ html,body{margin:0;height:100%;background:#0d0f0e;color:var(--ink,#f5f3ec);font-
         if(image.complete&&image.naturalWidth===0){broken+=1;}
       });
       var overflowed=slide.scrollHeight>slide.clientHeight+2;
+      var titleEl=slide.querySelector('h1,.s-h1,.slide-title');
+      var titlePx=titleEl?Math.round(parseFloat(window.getComputedStyle(titleEl).fontSize)||0)||null:null;
+      var textChars=rows.reduce(function(sum,row){return sum+row.chars;},0);
+      var visibleText=rows.filter(function(r){return r.hasText;}).map(function(r){return (r.element.textContent||'').replace(/\\s+/g,' ').trim();}).join(' ').slice(0,1200);
+      var hasVisual=!!slide.querySelector('img,svg,canvas,video,table');
       // 文字块必须在页面还可见时量；display 恢复成 none 后再量，全部是 0。
       var pageBlocks=textBlocks(slide,box,width,height);
       slide.style.display=previous;
@@ -341,7 +380,12 @@ html,body{margin:0;height:100%;background:#0d0f0e;color:var(--ink,#f5f3ec);font-
         index:index+1,
         label:pageLabel(slide,index),
         theme:slideTheme(slide),
+        track:(slide.getAttribute('data-track')||'').trim()||null,
         items:countItems(slide),
+        text_chars:textChars,
+        text:visibleText,
+        has_visual:hasVisual,
+        title_font_px:titlePx,
         top:frame?+(frame.top/height).toFixed(3):null,
         bottom:frame?+(frame.bottom/height).toFixed(3):null,
         left:frame?+(frame.left/width).toFixed(3):null,
@@ -375,101 +419,52 @@ html,body{margin:0;height:100%;background:#0d0f0e;color:var(--ink,#f5f3ec);font-
 </body></html>"""
     for token, value in (("@@TITLE@@", escape(title or "Folovo Creative Deck")),
                          ("@@WIDTH@@", str(width)), ("@@HEIGHT@@", str(height)),
-                         ("@@THEME@@", escape(theme)), ("@@THEMES_CSS@@", themes_css),
+                         ("@@THEME@@", escape(theme)), ("@@THEMES_CSS@@", combined_themes_css),
                          ("@@CSS@@", css), ("@@SLIDES@@", sections),
+                         ("@@TRACK_BAR@@", track_bar),
+                         ("@@DECK_MODE@@", mode_attr),
                          ("@@TOTAL@@", str(len(slides)))):
         shell = shell.replace(token, value)
     return shell
 
 
 def render_html_deck(title: str, slides: List[Dict[str, Any]], *,
-                     theme: str = "executive-editorial",
+                     theme: str = "cloud-teal",
                      colors: Optional[Dict[str, str]] = None,
-                     out_path: Optional[Path] = None) -> Dict[str, Any]:
-    """Render a self-contained 1600x900 static HTML deck from slide fragments."""
-    palette = dict(DEFAULT_COLORS)
+                     out_path: Optional[Path] = None,
+                     canvas: Optional[Dict[str, Any]] = None,
+                     css: str = "") -> Dict[str, Any]:
+    """Render a self-contained measured 1600x900 static HTML deck from slide fragments."""
+    theme_spec = design_systems.get_theme(theme)
+    palette = dict(theme_spec["colors"])
     if colors:
         palette.update({k: v for k, v in colors.items() if isinstance(v, str) and v})
-    sections = []
+    motif = str(theme_spec.get("motif") or "optical-axis")
+    normalized_slides: List[Dict[str, Any]] = []
     for idx, slide in enumerate(slides, 1):
-        slide_theme = escape(str(slide.get("theme") or theme))
-        inner = str(slide.get("html") or "")
-        sections.append(
-            f'<section class="slide" data-slide="{idx}" data-theme="{slide_theme}">'
-            f'<div class="stage">{inner}</div></section>'
-        )
-    html_doc = f"""<!doctype html>
-<html lang="zh-CN" data-theme="{escape(theme)}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{escape(title)}</title>
-<style>
-:root {{
-  --slide-w: 1600px;
-  --slide-h: 900px;
-  --bg: {escape(palette["bg"])};
-  --ink: {escape(palette["ink"])};
-  --accent: {escape(palette["accent"])};
-  --line: {escape(palette["line"])};
-  --font-sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
-}}
-* {{ box-sizing: border-box; }}
-html, body {{
-  margin: 0; padding: 0; background: #141916; color: var(--ink);
-  font-family: var(--font-sans); min-height: 100vh;
-}}
-main.deck {{
-  display: flex; flex-direction: column; align-items: center; gap: 28px;
-  padding: 28px 16px 56px;
-}}
-.slide {{
-  width: min(96vw, var(--slide-w));
-  aspect-ratio: 16 / 9;
-  position: relative;
-  overflow: hidden;
-  border-radius: 4px;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
-  background: var(--bg);
-}}
-.stage {{
-  position: absolute; top: 0; left: 0;
-  width: var(--slide-w); height: var(--slide-h);
-  transform-origin: top left;
-}}
-@media print {{
-  html, body {{ background: var(--bg); }}
-  main.deck {{ padding: 0; gap: 0; }}
-  .slide {{ width: var(--slide-w); height: var(--slide-h); box-shadow: none; break-after: page; }}
-}}
-</style>
-</head>
-<body>
-<main class="deck" data-deck-layout="builtin-editorial">
-{"".join(sections)}
-</main>
-<script>
-(function () {{
-  function scaleStages() {{
-    document.querySelectorAll('.slide').forEach(function (slide) {{
-      var stage = slide.querySelector('.stage');
-      if (!stage) return;
-      var ratio = slide.clientWidth / 1600;
-      stage.style.transform = 'scale(' + ratio + ')';
-    }});
-  }}
-  window.addEventListener('resize', scaleStages);
-  scaleStages();
-  window.__deckLayout = {{
-    renderer: 'ovo_content.slide_renderer',
-    theme: {json.dumps(theme)},
-    slide_count: {len(slides)}
-  }};
-}})();
-</script>
-</body>
-</html>
-"""
+        entry = dict(slide)
+        entry.setdefault("label", f"{idx:02d}")
+        entry.setdefault("motif", motif)
+        entry.setdefault("theme", theme)
+        entry["html"] = str(slide.get("html") or "")
+        normalized_slides.append(entry)
+    palette_css = (
+        ":root{"
+        f"--bg:{escape(palette['bg'])};--ink:{escape(palette['ink'])};"
+        f"--accent:{escape(palette['accent'])};--line:{escape(palette['line'])};"
+        f"--muted:{escape(palette.get('muted', palette['ink']))};"
+        f"--surface:{escape(palette.get('surface', palette['bg']))};"
+        "}"
+    )
+    combined_css = palette_css + ("\n" + css if css else "")
+    html_doc = render_measured_deck(
+        title,
+        combined_css,
+        normalized_slides,
+        canvas or {"width": 1600, "height": 900},
+        theme=theme,
+        deck_mode="builtin-editorial",
+    )
     digest = "sha256:" + hashlib.sha256(html_doc.encode("utf-8")).hexdigest()
     manifest: Dict[str, Any] = {
         "schema": SCHEMA,

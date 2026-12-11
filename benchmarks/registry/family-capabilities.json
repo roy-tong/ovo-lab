@@ -74,7 +74,7 @@
       "capability_id": "LAB-C07",
       "product": "family",
       "service": "cross_product",
-      "name": "My Voice 共享版本一致性",
+      "name": "My Taste 共享版本一致性",
       "statement": "更新共享 Voice Profile 后，多产品输出保持同一版本与风格。",
       "owner": "family",
       "scenario_ids": [
