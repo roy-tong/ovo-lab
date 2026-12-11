@@ -51,7 +51,7 @@ SCHEMA_CONSTANTS = {
 # 和 `_status()`；把这条显式写出来，比让它"碰巧没找到就跳过"要可靠。
 PRODUCTS = (
     ("Askovo", FAMILY / "Askovo", "skills/askovo/scripts/proof_export.py", True),
-    ("Growovo", FAMILY / "Growovo/代码仓库/Growovo", "core/proof_export.py", True),
+    ("Growovo", FAMILY / "Growovo/代码仓库/Growovo", "core/domains/misc/proof_export.py", True),
     ("Verovo", FAMILY / "Verovo/代码仓库/healthcheck",
      "verovo_healthcheck/proof_export.py", True),
     ("Verovo/buyer-ledger", FAMILY / "Verovo/代码仓库/buyer-ledger",

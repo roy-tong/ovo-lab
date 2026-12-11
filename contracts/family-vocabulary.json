@@ -5,32 +5,76 @@
   "product_identifiers": {
     "askovo": {
       "display": "Askovo",
-      "aliases": ["askovo", "Askovo"]
+      "aliases": [
+        "askovo",
+        "Askovo"
+      ]
     },
     "growovo": {
       "display": "Growovo",
-      "aliases": ["growovo", "Growovo"]
+      "aliases": [
+        "growovo",
+        "Growovo"
+      ]
     },
     "verovo": {
       "display": "Verovo",
-      "aliases": ["verovo", "Verovo", "AgentMeasure", "buyer-ledger"]
+      "aliases": [
+        "verovo",
+        "Verovo",
+        "AgentMeasure",
+        "buyer-ledger"
+      ]
     },
     "folovo": {
       "display": "Folovo",
-      "aliases": ["folovo", "Folovo", "topicovo", "Topicovo"]
+      "aliases": [
+        "folovo",
+        "Folovo",
+        "topicovo",
+        "Topicovo"
+      ]
     },
     "vidovo": {
       "display": "Vidovo",
-      "aliases": ["vidovo", "Vidovo", "agent360", "360agent"]
+      "aliases": [
+        "vidovo",
+        "Vidovo",
+        "agent360",
+        "360agent"
+      ]
     },
     "family": {
       "display": "family",
-      "aliases": ["family", "Cross", "ovo"]
+      "aliases": [
+        "family",
+        "Cross",
+        "ovo"
+      ]
     }
   },
   "lifecycle": {
-    "canonical": ["created", "awaiting_authorization", "ready", "running", "needs_input", "needs_review", "paused", "cancelled", "partial", "delivered", "failed"],
-    "ux": ["NEEDS_INPUT", "READY", "NEEDS_REVIEW", "BLOCKED", "PARTIAL", "DELIVERED"],
+    "canonical": [
+      "created",
+      "awaiting_authorization",
+      "ready",
+      "running",
+      "needs_input",
+      "needs_review",
+      "paused",
+      "cancelled",
+      "partial",
+      "delivered",
+      "failed"
+    ],
+    "ux": [
+      "NEEDS_INPUT",
+      "READY",
+      "NEEDS_REVIEW",
+      "BLOCKED",
+      "PARTIAL",
+      "DELIVERED"
+    ],
     "products": {
       "askovo": {
         "created": "created",
@@ -94,7 +138,15 @@
     }
   },
   "verdicts": {
-    "canonical": ["PASS", "PASS_WITH_GAP", "FAIL", "BLOCKED", "UNPROVEN", "EXPIRED", "NOT_APPLICABLE"],
+    "canonical": [
+      "PASS",
+      "PASS_WITH_GAP",
+      "FAIL",
+      "BLOCKED",
+      "UNPROVEN",
+      "EXPIRED",
+      "NOT_APPLICABLE"
+    ],
     "sources": {
       "acceptance_record": {
         "PASS": "PASS",
@@ -153,144 +205,337 @@
   },
   "evidence": {
     "sources": {
-      "askovo_e_level": ["E0", "E1", "E2", "E3", "E4+", "E4-", "E5"],
-      "acceptance_trust": ["observed", "reported", "derived"],
-      "acceptance_generalization": ["single_case", "repeated", "multi_context"],
-      "verovo_observer_grade": ["self_attested", "affected_party", "third_party_corroborated"]
+      "askovo_e_level": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4+",
+        "E4-",
+        "E5"
+      ],
+      "acceptance_trust": [
+        "observed",
+        "reported",
+        "derived"
+      ],
+      "acceptance_generalization": [
+        "single_case",
+        "repeated",
+        "multi_context"
+      ],
+      "verovo_observer_grade": [
+        "self_attested",
+        "affected_party",
+        "third_party_corroborated"
+      ]
     },
     "note": "These axes are not interchangeable: E-level is source strength, trust is collection mode, observer_grade is who attested."
   },
   "layers": {
-    "case_outcome": ["artifact", "execution", "business", "adoption"],
-    "growovo_outcome": ["L1_execution", "L2_engagement", "L3_activation"],
-    "askovo_states": ["delivery", "outcome", "causal"],
-    "verovo_conclusions": ["financial", "control", "delivery", "value"],
-    "proof_levels": ["P0", "P1", "P2", "P3", "P4"],
+    "case_outcome": [
+      "artifact",
+      "execution",
+      "business",
+      "adoption"
+    ],
+    "growovo_outcome": [
+      "L1_execution",
+      "L2_engagement",
+      "L3_activation"
+    ],
+    "askovo_states": [
+      "delivery",
+      "outcome",
+      "causal"
+    ],
+    "verovo_conclusions": [
+      "financial",
+      "control",
+      "delivery",
+      "value"
+    ],
+    "proof_levels": [
+      "P0",
+      "P1",
+      "P2",
+      "P3",
+      "P4"
+    ],
     "note": "No layer substitutes for another; map explicitly when crossing artifacts."
   },
   "namespaces": {
-    "P0": ["family phase P0 (acceptance layer)", "proof level P0 (execution receipt)", "work-order priority P0", "page/increment P0"],
-    "G": ["VCF gate G1-G6", "Growovo work order G-01..G-16", "review item G-05..G-11", "case id G-LAUNCH-01"],
+    "P0": [
+      "family phase P0 (acceptance layer)",
+      "proof level P0 (execution receipt)",
+      "work-order priority P0",
+      "page/increment P0"
+    ],
+    "G": [
+      "VCF gate G1-G6",
+      "Growovo work order G-01..G-16",
+      "review item G-05..G-11",
+      "case id G-LAUNCH-01"
+    ],
     "note": "Always write the namespace, e.g. 'VCF G3', 'Growovo G-05', 'proof P2'."
   },
   "local_vocabularies": {
     "note": "每个产品自己声明的那套词，按 文件 + 符号 登记。ovo-lab/tests/test_family_vocabulary_coverage.py 会读产品源码、按集合比对：产品改了措辞而这张表没跟，家族测试就失败。这张表因此是契约而不是说明。每个条目必须给 values（源码里的原样取值）、maps_to（取值到家族词的映射）、或 mirrors（这条登记的取值就是 lifecycle.products.<product> 那张表的键）三者之一；kind=verdict 的每个取值必须映射到 verdicts.canonical，kind=state 的映射到 lifecycle.canonical，kind=label 是展示文案或产品内属性，不参与映射。Growovo 的生命周期词已在 lifecycle.products.growovo 登记，这里只收各产品的附加词表。",
-    "roots": {"askovo": "Askovo", "growovo": "Growovo/代码仓库/Growovo", "verovo": "Verovo/代码仓库", "folovo": "Folovo", "vidovo": "Vidovo"},
+    "roots": {
+      "askovo": "Askovo",
+      "growovo": "Growovo/代码仓库/Growovo",
+      "verovo": "Verovo/代码仓库",
+      "folovo": "Folovo",
+      "vidovo": "Vidovo"
+    },
     "entries": {
       "verovo.audit.verdicts": {
-        "product": "verovo", "file": "healthcheck/verovo_healthcheck/audit.py", "symbol": "VERDICTS",
+        "product": "verovo",
+        "file": "healthcheck/verovo_healthcheck/audit.py",
+        "symbol": "VERDICTS",
         "kind": "verdict",
-        "maps_to": {"Launch": "PASS", "Watch": "PASS_WITH_GAP", "Not ready": "BLOCKED"}
+        "maps_to": {
+          "Launch": "PASS",
+          "Watch": "PASS_WITH_GAP",
+          "Not ready": "BLOCKED"
+        }
       },
       "verovo.evidence_review.conclusions": {
-        "product": "verovo", "file": "healthcheck/verovo_healthcheck/evidence_review.py", "symbol": "CONCLUSIONS",
+        "product": "verovo",
+        "file": "healthcheck/verovo_healthcheck/evidence_review.py",
+        "symbol": "CONCLUSIONS",
         "kind": "verdict",
-        "maps_to": {"MATCH": "PASS", "OVERCHARGE": "FAIL", "UNDERCHARGE": "FAIL", "INDETERMINATE": "UNPROVEN", "INSUFFICIENT_EVIDENCE": "UNPROVEN"},
+        "maps_to": {
+          "MATCH": "PASS",
+          "OVERCHARGE": "FAIL",
+          "UNDERCHARGE": "FAIL",
+          "INDETERMINATE": "UNPROVEN",
+          "INSUFFICIENT_EVIDENCE": "UNPROVEN"
+        },
         "note": "INDETERMINATE 与 INSUFFICIENT_EVIDENCE 在家族里同落 UNPROVEN，但在产品内不可互换：前者看过证据仍判不了，后者是证据不足。"
       },
       "verovo.canonical_finance.conclusion_names": {
-        "product": "verovo", "file": "healthcheck/verovo_healthcheck/canonical_finance.py", "symbol": "CONCLUSION_NAMES",
+        "product": "verovo",
+        "file": "healthcheck/verovo_healthcheck/canonical_finance.py",
+        "symbol": "CONCLUSION_NAMES",
         "kind": "label",
-        "values": ["Rule Repriced", "Invoice Reconciled", "Invoice Matched", "Vendor Reconciled", "Buyer Verified", "Delivery Accepted"],
+        "values": [
+          "Rule Repriced",
+          "Invoice Reconciled",
+          "Invoice Matched",
+          "Vendor Reconciled",
+          "Buyer Verified",
+          "Delivery Accepted"
+        ],
         "note": "报表标题，不是判决；不出现在任何判定分支里。"
       },
       "verovo.taxonomy.statuses": {
-        "product": "verovo", "file": "healthcheck/verovo_healthcheck/taxonomy.py", "symbol": "STATUSES",
+        "product": "verovo",
+        "file": "healthcheck/verovo_healthcheck/taxonomy.py",
+        "symbol": "STATUSES",
         "kind": "label",
-        "values": ["active", "watch", "retired"],
+        "values": [
+          "active",
+          "watch",
+          "retired"
+        ],
         "note": "意图分类的生命周期（active/watch/retired），是分类对象的属性，不是任务或判决状态，所以不映射到 lifecycle.canonical。"
       },
       "verovo.pack.verdicts": {
-        "product": "verovo", "file": "healthcheck/verovo_healthcheck/pack.py", "symbol": "PASS, FAIL, UNPROVABLE",
+        "product": "verovo",
+        "file": "healthcheck/verovo_healthcheck/pack.py",
+        "symbol": "PASS, FAIL, UNPROVABLE",
         "kind": "verdict",
-        "maps_to": {"PASS": "PASS", "FAIL": "FAIL", "UNPROVABLE": "UNPROVEN"}
+        "maps_to": {
+          "PASS": "PASS",
+          "FAIL": "FAIL",
+          "UNPROVABLE": "UNPROVEN"
+        }
       },
       "verovo.recovery.status_known": {
-        "product": "verovo", "file": "healthcheck/verovo_healthcheck/recovery.py", "symbol": "STATUS_KNOWN",
+        "product": "verovo",
+        "file": "healthcheck/verovo_healthcheck/recovery.py",
+        "symbol": "STATUS_KNOWN",
         "kind": "label",
-        "values": ["accepted", "credited", "paid", "rejected", "pending"],
+        "values": [
+          "accepted",
+          "credited",
+          "paid",
+          "rejected",
+          "pending"
+        ],
         "note": "争议回款状态；是索赔对象的属性，不是任务的 lifecycle。"
       },
       "verovo.recovery.status_realized": {
-        "product": "verovo", "file": "healthcheck/verovo_healthcheck/recovery.py", "symbol": "STATUS_REALIZED",
+        "product": "verovo",
+        "file": "healthcheck/verovo_healthcheck/recovery.py",
+        "symbol": "STATUS_REALIZED",
         "kind": "label",
-        "values": ["credited", "paid"],
+        "values": [
+          "credited",
+          "paid"
+        ],
         "subset_of": "verovo.recovery.status_known",
         "note": "只有真到账的两个状态，是 status_known 的子集；这条子集关系由守卫比对。"
       },
       "verovo.policy.grades": {
-        "product": "verovo", "file": "healthcheck/verovo_healthcheck/policy.py", "symbol": "GRADES",
+        "product": "verovo",
+        "file": "healthcheck/verovo_healthcheck/policy.py",
+        "symbol": "GRADES",
         "kind": "verdict",
-        "maps_to": {"complies": "PASS", "violates": "FAIL", "outside_policy": "UNPROVEN"},
+        "maps_to": {
+          "complies": "PASS",
+          "violates": "FAIL",
+          "outside_policy": "UNPROVEN"
+        },
         "note": "outside_policy 是'规则没覆盖'，不是通过；家族里落 UNPROVEN。这是四个产品里对规则缺口处理最正确的一段，行为保持不动，只是把取值收进 GRADES 以便比对。"
       },
       "verovo.checks.verdicts": {
-        "product": "verovo", "file": "healthcheck/verovo_healthcheck/checks.py", "symbol": "VERDICTS",
+        "product": "verovo",
+        "file": "healthcheck/verovo_healthcheck/checks.py",
+        "symbol": "VERDICTS",
         "kind": "verdict",
-        "maps_to": {"ok": "PASS", "finding": "FAIL", "unprovable": "UNPROVEN", "info": "NOT_APPLICABLE"}
+        "maps_to": {
+          "ok": "PASS",
+          "finding": "FAIL",
+          "unprovable": "UNPROVEN",
+          "info": "NOT_APPLICABLE"
+        }
       },
       "verovo.runner.run_delegation": {
-        "product": "verovo", "file": "conformance/runners/run_delegation.py", "symbol": "PASS, FAIL",
-        "kind": "verdict", "maps_to": {"PASS": "PASS", "FAIL": "FAIL"}
+        "product": "verovo",
+        "file": "conformance/runners/run_delegation.py",
+        "symbol": "PASS, FAIL",
+        "kind": "verdict",
+        "maps_to": {
+          "PASS": "PASS",
+          "FAIL": "FAIL"
+        }
       },
       "verovo.runner.run_pricing_zero": {
-        "product": "verovo", "file": "conformance/runners/run_pricing_zero.py", "symbol": "PASS",
-        "kind": "verdict", "maps_to": {"PASS": "PASS"}
+        "product": "verovo",
+        "file": "conformance/runners/run_pricing_zero.py",
+        "symbol": "PASS",
+        "kind": "verdict",
+        "maps_to": {
+          "PASS": "PASS"
+        }
       },
       "verovo.runner.run_outcome_audit": {
-        "product": "verovo", "file": "conformance/runners/run_outcome_audit.py", "symbol": "PASS, FAIL, UNPROVABLE",
-        "kind": "verdict", "maps_to": {"PASS": "PASS", "FAIL": "FAIL", "UNPROVABLE": "UNPROVEN"}
+        "product": "verovo",
+        "file": "conformance/runners/run_outcome_audit.py",
+        "symbol": "PASS, FAIL, UNPROVABLE",
+        "kind": "verdict",
+        "maps_to": {
+          "PASS": "PASS",
+          "FAIL": "FAIL",
+          "UNPROVABLE": "UNPROVEN"
+        }
       },
       "verovo.runner.run_sse_usage": {
-        "product": "verovo", "file": "conformance/runners/run_sse_usage.py", "symbol": "PASS, FAIL",
-        "kind": "verdict", "maps_to": {"PASS": "PASS", "FAIL": "FAIL"}
+        "product": "verovo",
+        "file": "conformance/runners/run_sse_usage.py",
+        "symbol": "PASS, FAIL",
+        "kind": "verdict",
+        "maps_to": {
+          "PASS": "PASS",
+          "FAIL": "FAIL"
+        }
       },
       "askovo.chain_node_statuses": {
-        "product": "askovo", "file": "skills/askovo/scripts/sure_engine.py", "symbol": "CHAIN_NODE_STATUSES",
+        "product": "askovo",
+        "file": "skills/askovo/scripts/sure_engine.py",
+        "symbol": "CHAIN_NODE_STATUSES",
         "kind": "label",
-        "values": ["hypothesis", "needs-validation", "validated", "rejected", "deprioritized"],
+        "values": [
+          "hypothesis",
+          "needs-validation",
+          "validated",
+          "rejected",
+          "deprioritized"
+        ],
         "note": "七节点主链上单个节点的验证进度。它和下面的 context_claim_statuses 都在说'验证到哪一步'，取值却不互通——同一概念两套词汇，登记在此以便对照，暂不合并。"
       },
       "askovo.context_claim_statuses": {
-        "product": "askovo", "file": "skills/askovo/scripts/sure_engine.py", "symbol": "CONTEXT_CLAIM_STATUSES",
+        "product": "askovo",
+        "file": "skills/askovo/scripts/sure_engine.py",
+        "symbol": "CONTEXT_CLAIM_STATUSES",
         "kind": "label",
-        "values": ["evidence_supported", "hypothesis", "insufficient_evidence"],
+        "values": [
+          "evidence_supported",
+          "hypothesis",
+          "insufficient_evidence"
+        ],
         "note": "研究上下文里一条 claim 的证据状态。与 chain_node_statuses 的对照：hypothesis↔hypothesis，needs-validation↔insufficient_evidence，validated↔evidence_supported，rejected/deprioritized 在 claim 侧无对应（claim 表达证据强度，不表达结论取舍）。这个对照是人工映射，不写进代码。"
       },
       "askovo.decide.product_states": {
-        "product": "askovo", "file": "skills/askovo/scripts/decide.py", "symbol": "PRODUCT_STATES",
+        "product": "askovo",
+        "file": "skills/askovo/scripts/decide.py",
+        "symbol": "PRODUCT_STATES",
         "kind": "state",
         "mirrors": "askovo",
         "note": "C-01-Lite 的十一个内部状态，正是 lifecycle.products.askovo 的键。用 mirrors 而不是再抄一份 maps_to：这张表就是那份映射的正本，这里只要求源码里的取值集合与它的键相等。"
       },
       "growovo.experiment_export.grades": {
-        "product": "growovo", "file": "core/experiment_export.py", "symbol": "GRADES",
+        "product": "growovo",
+        "file": "core/domains/growth/experiment_export.py",
+        "symbol": "GRADES",
         "kind": "label",
-        "values": ["observed", "reported", "derived", "independently_verified"],
+        "values": [
+          "observed",
+          "reported",
+          "derived",
+          "independently_verified"
+        ],
         "note": "证据强度轴，不是判决。与 evidence.sources.acceptance_trust 的 observed/reported/derived 有三项重合，第 4 项 independently_verified 在家族接受记录里没有对应值——这是家族证据轴的一个缺口，本轮只登记不合并。"
       },
       "verovo.experiment_export.grades": {
-        "product": "verovo", "file": "healthcheck/verovo_healthcheck/experiment_export.py", "symbol": "GRADES",
+        "product": "verovo",
+        "file": "healthcheck/verovo_healthcheck/experiment_export.py",
+        "symbol": "GRADES",
         "kind": "label",
-        "values": ["observed", "reported", "derived", "independently_verified"],
+        "values": [
+          "observed",
+          "reported",
+          "derived",
+          "independently_verified"
+        ],
         "note": "与 growovo.experiment_export.grades 逐字相同（同一份实验契约的两侧实现），同样多出 independently_verified。"
       },
       "growovo.business_observations.grades": {
-        "product": "growovo", "file": "core/business_observations.py", "symbol": "GRADES",
+        "product": "growovo",
+        "file": "core/domains/business/business_observations.py",
+        "symbol": "GRADES",
         "kind": "label",
-        "values": ["owner_declared", "observed", "independently_verified"],
+        "values": [
+          "owner_declared",
+          "observed",
+          "independently_verified"
+        ],
         "note": "业务观测的证据强度。owner_declared 是'老板说的'，家族接受记录的 observed/reported/derived 里没有对应取值——同一条证据轴上的第三套写法。"
       },
       "growovo.platform_strategy.grades": {
-        "product": "growovo", "file": "core/platform_strategy.py", "symbol": "GRADES",
+        "product": "growovo",
+        "file": "core/domains/channels/platform_strategy.py",
+        "symbol": "GRADES",
         "kind": "label",
-        "values": ["official", "craft", "lead"],
+        "values": [
+          "official",
+          "craft",
+          "lead"
+        ],
         "note": "平台资料的可信等级（官方文档 / 手工整理 / 线索），是资料来源的属性，不参与判决。"
       },
       "growovo.platform_risk.grades": {
-        "product": "growovo", "file": "core/platform_risk.py", "symbol": "GRADES",
+        "product": "growovo",
+        "file": "core/domains/channels/platform_risk.py",
+        "symbol": "GRADES",
         "kind": "label",
-        "values": ["official", "craft", "lead"],
+        "values": [
+          "official",
+          "craft",
+          "lead"
+        ],
         "note": "与 platform_strategy.grades 取值相同，两处各自声明一份——同一套等级在两个模块里重复，登记在此以便对照，暂不合并。"
       }
     }
