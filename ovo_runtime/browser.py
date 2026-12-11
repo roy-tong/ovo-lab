@@ -239,8 +239,9 @@ class PlaywrightPageTransport:
     Playwright. Scope, botwall and audit enforcement stay in ``BrowserSession``.
     """
 
-    def __init__(self, page: Any) -> None:
+    def __init__(self, page: Any, *, before_save: Optional[Callable[[str], None]] = None) -> None:
         self.page = page
+        self.before_save = before_save
 
     def execute(self, action: str, params: Dict[str, Any]) -> Dict[str, Any]:
         page = self.page
@@ -276,7 +277,18 @@ class PlaywrightPageTransport:
             return {"tabs": [{"id": 0, "url": str(getattr(page, "url", "") or ""),
                               "title": str(page.title())}]}
         if action == "download":
-            raise BrowserRuntimeError("download action requires a download-aware transport")
+            selector = str(params.get("selector") or "")
+            dest = str(params.get("dest") or "")
+            if not selector or not dest:
+                raise BrowserRuntimeError("download requires selector and dest")
+            with page.expect_download(timeout=int(params.get("timeout_ms", 30000))) as pending:
+                page.click(selector)
+            download = pending.value
+            if self.before_save is not None:
+                self.before_save(str(getattr(download, "url", "") or ""))
+            download.save_as(dest)
+            return {"path": dest, "url": str(getattr(download, "url", "") or ""),
+                    "suggested": str(getattr(download, "suggested_filename", "") or "")}
         raise BrowserRuntimeError(f"unsupported Playwright action: {action}")
 
 
@@ -335,8 +347,12 @@ class BrowserSession:
     def screenshot(self, path: str, *, tab: Optional[int] = None) -> Dict[str, Any]:
         return self._run("screenshot", {"path": path, **({"tab": tab} if tab is not None else {})}, target=path)
 
-    def download(self, url: str, dest: str) -> Dict[str, Any]:
-        return self._run("download", {"url": url, "dest": dest}, target=url)
+    def download(self, url: str, dest: str, *, selector: str = "",
+                 timeout_ms: int = 30000) -> Dict[str, Any]:
+        params: Dict[str, Any] = {"url": url, "dest": dest, "timeout_ms": int(timeout_ms)}
+        if selector:
+            params["selector"] = selector
+        return self._run("download", params, target=url)
 
     def fill(self, selector: str, text: str, *, tab: Optional[int] = None) -> Dict[str, Any]:
         return self._run("fill", {"selector": selector, "text": text, **({"tab": tab} if tab is not None else {})}, target=selector)

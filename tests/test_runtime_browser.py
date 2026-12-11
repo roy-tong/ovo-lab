@@ -206,6 +206,28 @@ class FakePage:
     def mouse(self):
         return self.Mouse(self)
 
+    def expect_download(self, timeout=30000):
+        page = self
+
+        class Download:
+            url = "https://example.com/receipt.csv"
+            suggested_filename = "receipt.csv"
+
+            def save_as(self, path):
+                Path(path).write_bytes(b"csv")
+
+        class Pending:
+            def __init__(self):
+                self.value = Download()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        return Pending()
+
 
 class PlaywrightTransportTest(unittest.TestCase):
     def test_read_only_cannot_fill_or_click(self):
@@ -235,6 +257,22 @@ class PlaywrightTransportTest(unittest.TestCase):
         session.click("button")
         self.assertEqual([("textarea", "hello")], page.filled)
         self.assertEqual(["button"], page.clicked)
+
+    def test_download_only_saves_the_file_and_cannot_write(self):
+        import tempfile
+
+        page = FakePage()
+        session = browser.BrowserSession(
+            browser.PlaywrightPageTransport(page), product="verovo",
+            scope=browser.SCOPE_DOWNLOAD_ONLY, site="example.com")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "receipt.csv"
+            result = session.download("#receipt", str(target), selector="#receipt")
+            self.assertEqual(b"csv", target.read_bytes())
+            self.assertEqual("receipt.csv", result["suggested"])
+        with self.assertRaises(browser.ScopeViolationError):
+            session.fill("textarea", "x")
+        self.assertTrue(session.audit.verify())
 
     def test_botwall_is_a_hard_stop_with_audit(self):
         page = FakePage("checking your browser before continuing")
