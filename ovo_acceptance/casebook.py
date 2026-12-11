@@ -1013,15 +1013,15 @@ def main(argv=None):
     incidents_parser = sub.add_parser("incidents")
     incidents_parser.add_argument("--out")
     index_parser = sub.add_parser("index")
-    index_parser.add_argument("--kimi-root", default="/Users/tongxiarui/.kimi-code/sessions")
-    index_parser.add_argument("--zcode-digest-root", default="/Users/tongxiarui/.zcode/tmp/memory-review")
-    index_parser.add_argument("--zcode-db", default="/Users/tongxiarui/.zcode/cli/db/db.sqlite")
+    index_parser.add_argument("--kimi-root", default=os.environ.get("OVO_KIMI_ROOT") or str(Path.home() / ".kimi-code/sessions"))
+    index_parser.add_argument("--zcode-digest-root", default=os.environ.get("OVO_ZCODE_DIGEST_ROOT") or str(Path.home() / ".zcode/tmp/memory-review"))
+    index_parser.add_argument("--zcode-db", default=os.environ.get("OVO_ZCODE_DB") or str(Path.home() / ".zcode/cli/db/db.sqlite"))
     index_parser.add_argument("--claude-root", default=str(Path.home() / ".claude/projects"))
     index_parser.add_argument("--codex-root", default=str(Path.home() / ".codex"))
     index_parser.add_argument("--dsh-root", default=str(Path.home() / ".dsh/sessions"))
     index_parser.add_argument(
         "--dsh-archive-root",
-        default=str(Path.home() / "Documents/AI 工作台/codex/tools/deepseek-harness/history/session-archives/dsh-session-archives"))
+        default=os.environ.get("OVO_DSH_ARCHIVE_ROOT") or str(Path.home() / ".dsh/session-archives"))
     index_parser.add_argument(
         "--kimi-work-root",
         default=str(Path.home() / "Library/Application Support/kimi-desktop/kimi-agent"))

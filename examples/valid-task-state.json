@@ -1,0 +1,31 @@
+{
+  "schema": "ovo.task-state/1",
+  "task_id": "task-example-001",
+  "product": "family",
+  "contract_ref": "examples/valid-task-contract.json",
+  "contract_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "idempotency_key": "example-run",
+  "workspace_id": "example",
+  "status": "running",
+  "created_at": "2026-12-09T00:00:00Z",
+  "updated_at": "2026-12-09T00:00:00Z",
+  "owner": "example-owner",
+  "goal": "Produce a verified task result",
+  "runs": [
+    {
+      "run_id": "run-example-001",
+      "attempt": 1,
+      "status": "running",
+      "started_at": "2026-12-09T00:00:00Z",
+      "external_effect": false
+    }
+  ],
+  "checkpoints": [],
+  "events_ref": "events.jsonl",
+  "last_event_hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "next_actor": "product",
+  "next_required_action": "collect",
+  "blocked_reason_code": "",
+  "has_pending_external_effect": false,
+  "artifact_refs": []
+}

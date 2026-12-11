@@ -998,6 +998,100 @@ pub fn validate_experiment_contract(doc: &Value) -> Vec<Finding> {
     errors
 }
 
+fn validate_task_state(doc: &Value) -> Vec<Finding> {
+    let mut errors = schema_errors(doc, "task_state");
+    if !eq_text(doc.get("schema"), contracts::TASK_STATE_SCHEMA) {
+        return errors;
+    }
+
+    let mut run_ids = HashSet::new();
+    let mut attempts = HashSet::new();
+    let mut duplicate_run = false;
+    let mut duplicate_attempt = false;
+    if let Some(runs) = doc.get("runs").and_then(Value::as_array) {
+        for run in runs.iter().filter(|run| run.is_object()) {
+            duplicate_run |= !run_ids.insert(text_of(run.get("run_id")));
+            if let Some(attempt) = run.get("attempt").and_then(Value::as_number) {
+                if attempt.is_i64() || attempt.is_u64() {
+                    duplicate_attempt |= !attempts.insert(attempt.to_string());
+                }
+            }
+        }
+    }
+    if duplicate_run {
+        errors.push(error(
+            "DUPLICATE_RUN",
+            "runs.run_id",
+            "run_id values must be unique within a task",
+        ));
+    }
+    if duplicate_attempt {
+        errors.push(error(
+            "DUPLICATE_ATTEMPT",
+            "runs.attempt",
+            "attempt numbers must be unique within a task",
+        ));
+    }
+    if let Some(checkpoints) = doc.get("checkpoints").and_then(Value::as_array) {
+        for (index, checkpoint) in checkpoints.iter().enumerate() {
+            if checkpoint.is_object() && !run_ids.contains(&text_of(checkpoint.get("run_id"))) {
+                errors.push(error(
+                    "UNKNOWN_RUN",
+                    format!("checkpoints[{index}].run_id"),
+                    "checkpoint must point to a run in this task",
+                ));
+            }
+        }
+    }
+
+    let status = doc.get("status").and_then(Value::as_str);
+    let acceptance = doc.get("acceptance");
+    let acceptance_status = map_get(acceptance, "status").and_then(Value::as_str);
+    let accepted = matches!(acceptance_status, Some("accepted" | "accepted_with_gap"));
+    if accepted && stripped(map_get(acceptance, "decided_by")).is_empty() {
+        errors.push(error(
+            "ACCEPTANCE_WITHOUT_REVIEWER",
+            "acceptance.decided_by",
+            "an accepted delivery needs a named reviewer",
+        ));
+    }
+    if status == Some("delivered") && acceptance_status == Some("rejected") {
+        errors.push(error(
+            "REJECTED_BUT_DELIVERED",
+            "status",
+            "a rejected acceptance cannot leave the task delivered",
+        ));
+    }
+    if let Some(settlement) = doc.get("settlement").and_then(Value::as_object) {
+        if eq_text(settlement.get("status"), "settled") {
+            if !accepted {
+                errors.push(error(
+                    "SETTLEMENT_WITHOUT_ACCEPTANCE",
+                    "settlement.status",
+                    "a settled task needs an accepted delivery",
+                ));
+            }
+            if !settlement.contains_key("amount") || !settlement.contains_key("currency") {
+                errors.push(error(
+                    "SETTLEMENT_INCOMPLETE",
+                    "settlement",
+                    "a settled task needs amount and currency",
+                ));
+            }
+        }
+    }
+    if matches!(status, Some("needs_input" | "needs_review"))
+        && stripped(doc.get("blocked_reason_code")).is_empty()
+    {
+        errors.push(error(
+            "GATE_WITHOUT_REASON",
+            "blocked_reason_code",
+            "a human gate needs a blocked reason code",
+        ));
+    }
+    errors
+}
+
 pub fn validate_task_result(doc: &Value) -> Vec<Finding> {
     let mut errors = schema_errors(doc, "task_result");
     if !eq_text(doc.get("schema"), contracts::TASK_RESULT_SCHEMA) {
@@ -1068,6 +1162,7 @@ pub fn validate_document(doc: &Value, kind: &str) -> Vec<Finding> {
     }
     match resolved {
         "task" => validate_task_contract(doc),
+        "task_state" => validate_task_state(doc),
         "trace" => validate_execution_trace(doc),
         "evidence" => validate_evidence_ledger(doc),
         "acceptance" => validate_acceptance_record(doc),

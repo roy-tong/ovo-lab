@@ -43,6 +43,8 @@ def main() -> int:
     parser.add_argument("--work-dir", default="")
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--strict-deps", action="store_true",
+                        help="把 pip check 的缺失依赖视为失败（默认只报告）")
     args = parser.parse_args()
     work = Path(args.work_dir).expanduser() if args.work_dir else Path(
         tempfile.mkdtemp(prefix="ovo-install-check-"))
@@ -53,6 +55,16 @@ def main() -> int:
     results = []
     try:
         built = {}
+        shared_wheel = None
+        shared_build = run([sys.executable, "-m", "build", "--wheel",
+                            "--outdir", str(wheelhouse), str(ROOT)], timeout=600)
+        candidates = sorted(wheelhouse.glob("ovo_lab-*.whl"))
+        if shared_build.returncode == 0 and candidates:
+            shared_wheel = candidates[-1]
+        else:
+            results.append({"product": "ovo-lab", "status": "build_failed",
+                            "returncode": shared_build.returncode,
+                            "stderr": (shared_build.stderr or shared_build.stdout)[-1200:]})
         for name, repo, package, command in PRODUCTS:
             if not repo.is_dir():
                 results.append({"product": name, "status": "missing_repo", "repo": str(repo)})
@@ -77,9 +89,26 @@ def main() -> int:
                                 "stderr": (created.stderr or created.stdout)[-1200:]})
             else:
                 pip = venv / "bin" / "pip"
+                shared_install = None
+                if shared_wheel is not None:
+                    shared_install = run([str(pip), "install", "--no-index", "--no-deps",
+                                          str(shared_wheel)], timeout=180)
+                    results.append({"product": "ovo-lab",
+                                    "status": "ok" if shared_install.returncode == 0 else "install_failed",
+                                    "wheel": shared_wheel.name,
+                                    "stderr": (shared_install.stderr or shared_install.stdout)[-800:]})
                 install = run([str(pip), "install", "--no-index", "--no-deps",
                                "--find-links", str(wheelhouse)]
                               + [str(path) for path in built.values()], timeout=300)
+                pip_check = run([str(pip), "check"], timeout=120)
+                missing = (pip_check.stdout or pip_check.stderr or "").strip()
+                if missing and args.strict_deps:
+                    results.append({"product": "*", "status": "missing_dependencies",
+                                    "stderr": missing[-1200:]})
+                else:
+                    results.append({"product": "*", "status": "ok",
+                                    "dependency_check": "missing" if missing else "ok",
+                                    "detail": missing[-1200:] or "pip check: no broken requirements"})
                 for name, repo, package, command in PRODUCTS:
                     if name not in built:
                         continue
@@ -113,7 +142,7 @@ def main() -> int:
         "work_dir": str(work),
         "status": "PASS" if results and all(row["status"] == "ok" for row in results) else "FAIL",
         "products": results,
-        "boundary": "只验证 wheel 构建、隔离安装和版本命令；不证明真实任务、外部服务或可选依赖可用。",
+        "boundary": "验证 wheel 构建、隔离安装、共享层 ovo-lab 安装与入口版本命令；外部运行时依赖由 dependency_check 报告（--strict-deps 可阻断），不证明真实任务、外部服务或可选依赖可用。",
     }
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))

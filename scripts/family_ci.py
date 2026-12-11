@@ -23,8 +23,7 @@ ASKKOVO = Path(os.environ.get("ASKKOVO_HOME") or (FAMILY / "Askovo"))
 GROWOVO = Path(os.environ.get("GROWOVO_HOME") or (FAMILY / "Growovo/代码仓库/Growovo"))
 VEROVO = Path(os.environ.get("VEROVO_HOME") or (FAMILY / "Verovo/代码仓库/healthcheck"))
 FOLOVO = Path(os.environ.get("FOLOVO_HOME") or (FAMILY / "Folovo"))
-MYVOICE = Path(os.environ.get("MYVOICE_HOME")
-               or "/Users/tongxiarui/Documents/AI 工作台/05-工具中心/skills/my-voice")
+MYVOICE = Path(os.environ.get("MYVOICE_HOME") or (Path.home() / ".agents/skills/my-voice"))
 
 
 def run_step(name, argv, cwd, timeout=900, env=None):

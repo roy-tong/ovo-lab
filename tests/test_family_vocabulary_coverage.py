@@ -101,9 +101,18 @@ def _module_string_constants(tree: ast.Module):
     return found
 
 
+def _source_trees(path: Path):
+    yield _source(path)
+    parts_dir = path.with_name(path.stem + "_parts")
+    if parts_dir.is_dir():
+        for part in sorted(parts_dir.glob("*.py")):
+            yield _source(part)
+
+
 def _values_for(path: Path, symbol_field: str):
-    tree = _source(path)
-    constants = _module_string_constants(tree)
+    constants = {}
+    for tree in _source_trees(path):
+        constants.update(_module_string_constants(tree))
     symbols = [part.strip() for part in symbol_field.split(",") if part.strip()]
     missing = [symbol for symbol in symbols if symbol not in constants]
     if missing:
@@ -112,6 +121,15 @@ def _values_for(path: Path, symbol_field: str):
     for symbol in symbols:
         values.extend(constants[symbol])
     return values, []
+
+
+def _logical_relative(path: Path, root: Path) -> str:
+    """Attribute a generated source fragment to its facade module."""
+    parts = path.relative_to(root).parts
+    if len(parts) >= 2 and parts[-2].endswith("_parts"):
+        facade = parts[-2][:-6] + ".py"
+        return str(Path(*parts[:-2], facade))
+    return str(path.relative_to(root))
 
 
 def _product_sources(product_root: Path):
@@ -196,9 +214,11 @@ class NewVocabularyMustBeRegisteredTest(unittest.TestCase):
             # 目录在、源码却扫不到，说明根路径写错了；这时继续跑只会安静地通过。
             self.assertTrue(sources, "%s 目录在，但没扫到任何源码：%s" % (product, root))
             for path in sources:
-                relative = str(path.relative_to(root))
+                relative = _logical_relative(path, root)
                 try:
-                    constants = _module_string_constants(_source(path))
+                    constants = {}
+                    for tree in _source_trees(path):
+                        constants.update(_module_string_constants(tree))
                 except SyntaxError:  # pragma: no cover - 语法坏的模块不该由这条守卫报
                     continue
                 for symbol in constants:

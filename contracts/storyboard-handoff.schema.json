@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ovo.storyboard-handoff/1",
+  "title": "Storyboard handoff from Folovo to Vidovo",
+  "description": "Approved text, citations, media and camera intent for one handoff. It carries no footage and no editorial acceptance.",
+  "type": "object",
+  "required": ["schema", "handoff_id", "source", "storyboard", "shots", "approval", "boundary"],
+  "properties": {
+    "schema": {"const": "ovo.storyboard-handoff/1"},
+    "handoff_id": {"type": "string", "minLength": 1},
+    "created_at": {"type": "string", "minLength": 1},
+    "source": {
+      "type": "object",
+      "required": ["product", "project_id", "draft_id", "content_sha256"],
+      "properties": {
+        "product": {"const": "folovo"},
+        "project_id": {"type": "string", "minLength": 1},
+        "draft_id": {"type": "string", "minLength": 1},
+        "content_sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "review_id": {"type": "string"},
+        "source_task_id": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "storyboard": {
+      "type": "object",
+      "required": ["title", "format"],
+      "properties": {
+        "title": {"type": "string", "minLength": 1},
+        "format": {"enum": ["16:9", "9:16", "1:1"]},
+        "logline": {"type": "string"},
+        "duration_seconds": {"type": "number", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["shot_id", "index", "description", "sources"],
+        "properties": {
+          "shot_id": {"type": "string", "minLength": 1},
+          "index": {"type": "integer", "minimum": 1},
+          "description": {"type": "string", "minLength": 1},
+          "camera": {
+            "type": "object",
+            "properties": {
+              "move": {"enum": ["static", "pan", "tilt", "dolly", "orbit", "crane", "handheld", "unknown"]},
+              "yaw_deg": {"type": "number"},
+              "pitch_deg": {"type": "number"},
+              "fov_deg": {"type": "number", "exclusiveMinimum": 0}
+            },
+            "additionalProperties": false
+          },
+          "text_blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["block_id", "text"],
+              "properties": {
+                "block_id": {"type": "string", "minLength": 1},
+                "text": {"type": "string"},
+                "role": {"enum": ["title", "heading", "claim", "quote", "metric", "caption", "boundary"]}
+              },
+              "additionalProperties": false
+            }
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["kind", "src"],
+              "properties": {
+                "kind": {"enum": ["image", "video", "audio", "graphic"]},
+                "src": {"type": "string", "minLength": 1},
+                "sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+              },
+              "additionalProperties": false
+            }
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["ref"],
+              "properties": {
+                "ref": {"type": "string", "minLength": 1},
+                "url": {"type": "string"},
+                "title": {"type": "string"}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "approval": {
+      "type": "object",
+      "required": ["actor", "approved_at", "content_sha256"],
+      "properties": {
+        "actor": {"type": "string", "minLength": 1},
+        "approved_at": {"type": "string", "minLength": 1},
+        "content_sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "review_id": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "boundary": {"type": "string", "minLength": 1}
+  },
+  "additionalProperties": false
+}

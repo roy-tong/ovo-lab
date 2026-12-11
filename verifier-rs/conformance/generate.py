@@ -437,6 +437,12 @@ def build_vectors():
                                    [filename, "--kind", kind],
                                    {filename: _dump(mutated)}))
 
+    task_state_file = "valid-task-state.json"
+    task_state = json.loads((ROOT / "examples" / task_state_file).read_text(encoding="utf-8"))
+    task_state["runs"].append(dict(task_state["runs"][0]))
+    vectors.append(_vector("doc-task-state-duplicate-run-and-attempt", "validate",
+                          [task_state_file], {task_state_file: _dump(task_state)}))
+
     bundle = base_bundle()
     files = {"bundle.json": _dump(bundle)}
     vectors.append(_vector("bundle-valid", "bundle", ["bundle.json"], files))

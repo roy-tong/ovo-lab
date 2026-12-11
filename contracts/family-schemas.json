@@ -1,6 +1,6 @@
 {
   "schema": "ovo.family-schemas/1",
-  "updated_at": "2026-12-10",
+  "updated_at": "2026-12-11",
   "note": "全族的文档类型（schema URI）登记表。ovo-lab/tests/test_schema_registry_coverage.py 会扫描五个产品加共同层的 Python 源码，把里头的每个 schema URI 拿来和这张表比对：代码里出现没登记的 URI 就失败，表里登记了代码里已经不用的 URI 也失败。扫的是代码，不是 example/data/测试里的产物 JSON——生产者才是权威，扫产物会让这张表每次跑分析都过期。状态只有三种：schema（contracts/ 里有 JSON Schema，由 ovo_acceptance 的校验器判）、module（定在 ovo_acceptance 的某个模块里，自带校验函数，没有独立 schema 文件）、product-local（产品自用文档类型，家族层不认识也不校验）。ovo. 前缀只属于前两种：产品自定义的文档必须用自己产品的命名空间。",
   "roots": {
     "family": "ovo-lab",
@@ -19,9 +19,9 @@
     "product-local": "产品自用，家族层不校验"
   },
   "counts": {
-    "product-local": 378,
-    "module": 84,
-    "schema": 37
+    "product-local": 380,
+    "module": 96,
+    "schema": 39
   },
   "schemas": {
     "agent360.active-cloud-audit/1": {
@@ -232,6 +232,10 @@
       "owner": "folovo",
       "status": "product-local"
     },
+    "folovo.compiled-document/1": {
+      "owner": "folovo",
+      "status": "product-local"
+    },
     "folovo.content-coverage/1": {
       "owner": "folovo",
       "status": "product-local"
@@ -269,6 +273,10 @@
       "status": "product-local"
     },
     "folovo.design-request/1": {
+      "owner": "folovo",
+      "status": "product-local"
+    },
+    "folovo.editions-manifest/1": {
       "owner": "folovo",
       "status": "product-local"
     },
@@ -333,6 +341,10 @@
       "status": "product-local"
     },
     "folovo.publication-observation/1": {
+      "owner": "folovo",
+      "status": "product-local"
+    },
+    "folovo.r2p-package/1": {
       "owner": "folovo",
       "status": "product-local"
     },
@@ -1008,10 +1020,20 @@
       "status": "module",
       "module": "ovo_content/acquisition.py"
     },
+    "ovo.adoption-record/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/blind_review.py"
+    },
     "ovo.agent-e2e-run/1": {
       "owner": "family",
       "status": "schema",
       "contract": "agent-e2e-run.schema.json"
+    },
+    "ovo.browser-audit-entry/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_runtime/browser.py"
     },
     "ovo.business-scenario-catalog/1": {
       "owner": "family",
@@ -1072,6 +1094,11 @@
       "owner": "family",
       "status": "schema",
       "contract": "effective-content-policy.schema.json"
+    },
+    "ovo.error-semantics/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_acceptance/error_semantics.py"
     },
     "ovo.escalation-record/1": {
       "owner": "family",
@@ -1283,6 +1310,26 @@
       "status": "module",
       "module": "ovo_eval/registry.py"
     },
+    "ovo.evaluation-mapping/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/blind_review.py"
+    },
+    "ovo.evaluation-report/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/blind_review.py"
+    },
+    "ovo.evaluation-reveal/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/blind_review.py"
+    },
+    "ovo.evaluation-run/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/blind_review.py"
+    },
     "ovo.evidence-ledger/1": {
       "owner": "family",
       "status": "schema",
@@ -1388,6 +1435,11 @@
       "status": "module",
       "module": "ovo_content/compat.py"
     },
+    "ovo.partner-consent/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "partner-consent.schema.json"
+    },
     "ovo.perf-baseline/1": {
       "owner": "family",
       "status": "schema",
@@ -1448,6 +1500,11 @@
       "status": "module",
       "module": "ovo_acceptance/publish.py"
     },
+    "ovo.publication-observation/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/blind_review.py"
+    },
     "ovo.render-profile/1": {
       "owner": "family",
       "status": "module",
@@ -1462,6 +1519,16 @@
       "owner": "family",
       "status": "schema",
       "contract": "result-receipt.schema.json"
+    },
+    "ovo.review-packet/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/blind_review.py"
+    },
+    "ovo.review-submission/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/blind_review.py"
     },
     "ovo.roadmap-coverage/1": {
       "owner": "family",
@@ -1488,6 +1555,11 @@
       "status": "module",
       "module": "ovo_acceptance/skill_context.py"
     },
+    "ovo.slide-render-manifest/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_content/slide_renderer.py"
+    },
     "ovo.source-registry-check/1": {
       "owner": "family",
       "status": "module",
@@ -1497,6 +1569,11 @@
       "owner": "family",
       "status": "schema",
       "contract": "source-registry.schema.json"
+    },
+    "ovo.storyboard-handoff/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "storyboard-handoff.schema.json"
     },
     "ovo.suite-integrity/1": {
       "owner": "family",
@@ -1513,10 +1590,20 @@
       "status": "schema",
       "contract": "task-contract.schema.json"
     },
+    "ovo.task-event/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_acceptance/task_ledger.py"
+    },
     "ovo.task-result/1": {
       "owner": "family",
       "status": "schema",
       "contract": "task-result.schema.json"
+    },
+    "ovo.task-state/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "task-state.schema.json"
     },
     "ovo.task-template/1": {
       "owner": "family",
@@ -2112,10 +2199,6 @@
       "owner": "verovo",
       "status": "product-local"
     },
-    "vidovo.aries-provider-receipt/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
     "vidovo.camera-profile/1": {
       "owner": "vidovo",
       "status": "product-local"
@@ -2135,11 +2218,6 @@
     "vidovo.job-recovery/1": {
       "owner": "vidovo",
       "status": "product-local"
-    },
-    "ovo.partner-consent/1": {
-      "owner": "family",
-      "status": "schema",
-      "contract": "partner-consent.schema.json"
     }
   }
 }

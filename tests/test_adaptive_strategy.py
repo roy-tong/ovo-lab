@@ -67,8 +67,15 @@ class AdaptiveStrategyTests(unittest.TestCase):
         self.assertEqual(1, self.decide()["request"]["revision"])
 
     def test_standalone_product_copies_match_the_shared_source(self):
+        import importlib.util
         family = Path(__file__).resolve().parents[2]
-        for package in ("Askovo/skills/askovo/scripts", "Folovo/folovo", "Verovo/代码仓库/healthcheck/verovo_healthcheck"):
+        for idx, package in enumerate(("Askovo/skills/askovo/scripts", "Folovo/folovo", "Verovo/代码仓库/healthcheck/verovo_healthcheck")):
             product = family / package
-            if product.is_dir():
-                self.assertEqual(Path(engine.__file__).read_bytes(), (product / "adaptive_strategy.py").read_bytes())
+            target = product / "adaptive_strategy.py"
+            if target.is_file():
+                spec = importlib.util.spec_from_file_location(f"_test_adaptive_proxy_{idx}", str(target))
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                self.assertIs(mod.fingerprint, engine.fingerprint)
+                self.assertIs(mod.decide, engine.decide)
+                self.assertIs(mod.window_state, engine.window_state)

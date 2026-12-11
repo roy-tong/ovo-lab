@@ -24,6 +24,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from .task_state import TASK_STATE_SCHEMA, validate_task_state
+
 BUNDLE_SCHEMA = "ovo.acceptance-bundle/1"
 TASK_SCHEMA = "ovo.task-contract/1"
 TRACE_SCHEMA = "ovo.execution-trace/1"
@@ -48,6 +50,7 @@ PARTNER_CONSENT_SCHEMA = "ovo.partner-consent/1"
 
 KIND_BY_SCHEMA = {
     TASK_SCHEMA: "task",
+    TASK_STATE_SCHEMA: "task_state",
     TRACE_SCHEMA: "trace",
     LEDGER_SCHEMA: "evidence",
     ACCEPTANCE_SCHEMA: "acceptance",
@@ -72,6 +75,7 @@ SCHEMA_BY_KIND = {kind: schema for schema, kind in KIND_BY_SCHEMA.items()}
 
 SCHEMA_FILES = {
     "task": "task-contract.schema.json",
+    "task_state": "task-state.schema.json",
     "trace": "execution-trace.schema.json",
     "evidence": "evidence-ledger.schema.json",
     "acceptance": "acceptance-record.schema.json",
@@ -1134,6 +1138,7 @@ def validate_partner_consent(doc: Dict[str, Any]) -> List[Dict[str, str]]:
 
 VALIDATORS = {
     "task": validate_task_contract,
+    "task_state": validate_task_state,
     "trace": validate_execution_trace,
     "evidence": validate_evidence_ledger,
     "acceptance": validate_acceptance_record,
@@ -1461,7 +1466,7 @@ def observation_scope_note(entry: Dict[str, Any]) -> str:
 
 
 __all__ = [
-    "BUNDLE_SCHEMA", "TASK_SCHEMA", "TRACE_SCHEMA", "LEDGER_SCHEMA",
+    "BUNDLE_SCHEMA", "TASK_SCHEMA", "TASK_STATE_SCHEMA", "TRACE_SCHEMA", "LEDGER_SCHEMA",
     "ACCEPTANCE_SCHEMA", "ESCALATION_SCHEMA", "AGENT_E2E_SCHEMA",
     "RESULT_RECEIPT_SCHEMA", "DELEGATED_TASK_SCHEMA", "SERVICE_CAPABILITY_SCHEMA",
     "EXPERIMENT_SCHEMA", "EVAL_SCENARIO_SCHEMA", "EVAL_RUN_SCHEMA", "EVAL_DATASET_SCHEMA",
@@ -1472,7 +1477,7 @@ __all__ = [
     "EVAL_VERDICTS", "USER_ACCEPTANCE", "BUSINESS_OUTCOMES", "EVIDENCE_STATUSES",
     "GATE_STATUSES",
     "AcceptanceError", "load_json", "load_schema", "detect_kind",
-    "validate_task_contract", "validate_execution_trace",
+    "validate_task_contract", "validate_task_state", "validate_execution_trace",
     "validate_evidence_ledger", "validate_acceptance_record",
     "validate_escalation_record", "validate_agent_e2e_run",
     "validate_result_receipt", "validate_delegated_task",

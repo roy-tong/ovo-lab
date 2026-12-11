@@ -22,7 +22,7 @@ def _home(home=None) -> Optional[Path]:
                 return path
     for candidate in (
         Path.home() / ".agents" / "skills" / "my-voice",
-        Path.home() / "Documents" / "AI 工作台" / "05-工具中心" / "skills" / "my-voice",
+        Path.home() / ".config" / "ovo" / "my-voice",
     ):
         if candidate.is_dir():
             return candidate

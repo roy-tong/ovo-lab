@@ -314,7 +314,7 @@ def build_parser() -> argparse.ArgumentParser:
     validate_parser.add_argument("file")
     validate_parser.add_argument(
         "--kind", default="",
-        choices=["", "task", "trace", "evidence", "acceptance", "escalation", "agent_e2e",
+        choices=["", "task", "task_state", "trace", "evidence", "acceptance", "escalation", "agent_e2e",
                  "result_receipt", "delegated_task", "service_capability", "experiment",
                  "eval_scenario", "eval_run", "eval_dataset"],
         help="默认按文档的 schema 字段自动识别")
@@ -454,6 +454,9 @@ def main(argv: List[str] | None = None) -> int:
     if arguments and arguments[0] == "case":
         from . import casebook
         return int(casebook.main(arguments[1:]))
+    if arguments and arguments[0] == "task":
+        from . import task_ledger
+        return int(task_ledger.main(arguments[1:]))
     parser = build_parser()
     args = parser.parse_args(arguments)
     try:

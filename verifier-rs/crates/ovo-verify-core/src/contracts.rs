@@ -1,4 +1,4 @@
-//! The 20 document contracts, embedded at compile time.
+//! The 21 document contracts, embedded at compile time.
 //!
 //! The Python implementation resolves `contracts/*.schema.json` at runtime and
 //! fails when the directory is missing. Embedding removes that failure mode:
@@ -6,6 +6,7 @@
 
 pub const BUNDLE_SCHEMA: &str = "ovo.acceptance-bundle/1";
 pub const TASK_SCHEMA: &str = "ovo.task-contract/1";
+pub const TASK_STATE_SCHEMA: &str = "ovo.task-state/1";
 pub const TRACE_SCHEMA: &str = "ovo.execution-trace/1";
 pub const LEDGER_SCHEMA: &str = "ovo.evidence-ledger/1";
 pub const ACCEPTANCE_SCHEMA: &str = "ovo.acceptance-record/1";
@@ -30,8 +31,9 @@ pub const PROOF_SCHEMA: &str = "ovo.proof/1";
 pub const CHECKS_SCHEMA: &str = "ovo.proof-checks/1";
 pub const REPLAY_SCHEMA: &str = "ovo.replay-manifest/1";
 
-pub const KINDS: [&str; 20] = [
+pub const KINDS: [&str; 21] = [
     "task",
+    "task_state",
     "trace",
     "evidence",
     "acceptance",
@@ -57,6 +59,7 @@ pub const KINDS: [&str; 20] = [
 pub fn schema_id(kind: &str) -> Option<&'static str> {
     Some(match kind {
         "task" => TASK_SCHEMA,
+        "task_state" => TASK_STATE_SCHEMA,
         "trace" => TRACE_SCHEMA,
         "evidence" => LEDGER_SCHEMA,
         "acceptance" => ACCEPTANCE_SCHEMA,
@@ -89,6 +92,7 @@ pub fn kind_of(schema: &str) -> Option<&'static str> {
 }
 
 pub const TASK_JSON: &str = include_str!("../../../../contracts/task-contract.schema.json");
+pub const TASK_STATE_JSON: &str = include_str!("../../../../contracts/task-state.schema.json");
 pub const TRACE_JSON: &str = include_str!("../../../../contracts/execution-trace.schema.json");
 pub const LEDGER_JSON: &str = include_str!("../../../../contracts/evidence-ledger.schema.json");
 pub const ACCEPTANCE_JSON: &str =
@@ -126,6 +130,7 @@ pub const PARTNER_CONSENT_JSON: &str =
 pub fn schema_text(kind: &str) -> Option<&'static str> {
     Some(match kind {
         "task" => TASK_JSON,
+        "task_state" => TASK_STATE_JSON,
         "trace" => TRACE_JSON,
         "evidence" => LEDGER_JSON,
         "acceptance" => ACCEPTANCE_JSON,

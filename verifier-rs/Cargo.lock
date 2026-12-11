@@ -118,7 +118,7 @@ dependencies = [
 
 [[package]]
 name = "ovo-verify-core"
-version = "0.16.1"
+version = "0.19.6"
 dependencies = [
  "regex-lite",
  "serde_json",
@@ -127,7 +127,7 @@ dependencies = [
 
 [[package]]
 name = "ovo-verify-wasm"
-version = "0.16.1"
+version = "0.19.6"
 dependencies = [
  "ovo-verify-core",
  "serde_json",
