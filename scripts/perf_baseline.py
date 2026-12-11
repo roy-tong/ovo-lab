@@ -24,10 +24,6 @@ sys.path.insert(0, str(ROOT))
 ASKKOVO = FAMILY / "Askovo"
 VEROVO = FAMILY / "Verovo/代码仓库/healthcheck"
 GROWOVO = FAMILY / "Growovo/代码仓库/Growovo"
-MYVOICE = Path(os.environ.get("MYVOICE_HOME")
-               or os.environ.get("FOLOVO_MYVOICE_HOME")
-               or (Path.home() / ".agents/skills/my-voice"))
-
 
 def timed(name, units, fn):
     started = time.perf_counter()
@@ -156,19 +152,15 @@ def bench_askovo():
                 "total_ms": round((time.perf_counter() - started) * 1000, 1)}
 
 
-def bench_myvoice():
-    sys.path.insert(0, str(MYVOICE / "registry"))
-    import registry  # noqa: E402
-    import render_deck  # noqa: E402
-    samples = registry.load_samples()
-    base = registry.sample_brief(samples)
-    slides = []
-    for index in range(20):
-        source = dict(base["slides"][index % len(base["slides"])])
-        slides.append(source)
-    brief = dict(base, slides=slides, title="性能基线 20 页")
+def bench_deck_renderer():
+    from ovo_content.slide_renderer import render_html_deck
+
+    slides = [{"theme": "executive-editorial",
+               "html": "<h1>第 %d 页</h1><p>证据、结论与下一步</p>" % index}
+              for index in range(1, 21)]
     started = time.perf_counter()
-    html = render_deck.render_deck(brief)
+    result = render_html_deck("性能基线 20 页", slides)
+    html = result["html"]
     return {"pages": len(slides), "bytes": len(html.encode("utf-8")),
             "render_ms": round((time.perf_counter() - started) * 1000, 1)}
 
@@ -183,7 +175,7 @@ def main() -> int:
         ("verovo-telemetry-2000", "observations", bench_verovo),
         ("growovo-feasibility-7x40", "queued_actions", bench_growovo),
         ("askovo-import-analyze-2000", "records", bench_askovo),
-        ("myvoice-render-20-pages", "pages", bench_myvoice),
+        ("deck-renderer-20-pages", "pages", bench_deck_renderer),
     ]
     results = [timed(name, units, fn) for name, units, fn in cases]
     payload = {

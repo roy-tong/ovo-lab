@@ -13,7 +13,6 @@ import importlib.util
 import json
 import os
 import shutil
-import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -57,24 +56,16 @@ def myvoice_status() -> dict:
                 or os.environ.get("MYVOICE_HOME")
                 or (Path.home() / ".agents/skills/my-voice"))
     manifest = home / "manifest.json"
-    renderer = home / "registry" / "render_deck.py"
-    if not manifest.is_file() or not renderer.is_file():
+    tokens = home / "design" / "tokens.json"
+    if not manifest.is_file() or not tokens.is_file():
         return {"home": str(home), "level": "warning",
-                "detail": "My Voice manifest/renderer 不在预期路径；创意稿会走 host fallback"}
+                "detail": "My Voice 声明式资产不在预期路径；Folovo 使用内置 ovo_content 主题"}
     try:
         version = json.loads(manifest.read_text(encoding="utf-8")).get("version", "")
     except (OSError, ValueError):
         version = ""
-    done = subprocess.run([sys.executable, str(renderer), "--probe"],
-                          capture_output=True, text=True, timeout=30)
-    probe = {}
-    if done.returncode == 0:
-        try:
-            probe = json.loads(done.stdout)
-        except ValueError:
-            probe = {}
-    return {"home": str(home), "version": version, "level": "ok" if probe else "warning",
-            "probe": probe, "detail": "" if probe else (done.stderr or "probe failed")[-300:]}
+    return {"home": str(home), "version": version, "level": "ok",
+            "detail": "声明式口吻/设计令牌；HTML 渲染由 ovo_content.slide_renderer 提供"}
 
 
 def main() -> int:
