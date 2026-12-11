@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -23,7 +24,9 @@ sys.path.insert(0, str(ROOT))
 ASKKOVO = FAMILY / "Askovo"
 VEROVO = FAMILY / "Verovo/代码仓库/healthcheck"
 GROWOVO = FAMILY / "Growovo/代码仓库/Growovo"
-MYVOICE = Path("/Users/tongxiarui/Documents/AI 工作台/05-工具中心/skills/my-voice")
+MYVOICE = Path(os.environ.get("MYVOICE_HOME")
+               or os.environ.get("FOLOVO_MYVOICE_HOME")
+               or (Path.home() / ".agents/skills/my-voice"))
 
 
 def timed(name, units, fn):

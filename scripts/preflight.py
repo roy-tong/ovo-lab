@@ -53,7 +53,9 @@ def chrome_status() -> dict:
 
 def myvoice_status() -> dict:
     home = Path(os.environ.get("FOLOVO_MYVOICE_HOME")
-                or "/Users/tongxiarui/Documents/AI 工作台/05-工具中心/skills/my-voice")
+                or os.environ.get("OVO_MYVOICE_HOME")
+                or os.environ.get("MYVOICE_HOME")
+                or (Path.home() / ".agents/skills/my-voice"))
     manifest = home / "manifest.json"
     renderer = home / "registry" / "render_deck.py"
     if not manifest.is_file() or not renderer.is_file():

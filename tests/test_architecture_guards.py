@@ -24,7 +24,12 @@ PRODUCT_SOURCE_DIRS = {
     "verovo": [FAMILY / "Verovo" / "代码仓库" / "buyer-ledger", FAMILY / "Verovo" / "代码仓库" / "healthcheck"],
     "folovo": [FAMILY / "Folovo" / "folovo"],
     "vidovo": [FAMILY / "Vidovo" / "uep" / "src", FAMILY / "Vidovo" / "360-agent" / "src"],
-    "ovo-lab": [ROOT / "ovo_acceptance", ROOT / "ovo_content", ROOT / "ovo_eval", ROOT / "ovo_telemetry", ROOT / "ovo_runtime"],
+    "ovo-lab": [ROOT / "ovo_acceptance", ROOT / "ovo_content", ROOT / "ovo_eval", ROOT / "ovo_telemetry", ROOT / "ovo_runtime", ROOT / "scripts"],
+}
+
+PRIVATE_PATH_ALLOWLIST = {
+    # One-off data migration: this literal is the old prefix being replaced.
+    "ovo-lab/scripts/repair_eval_data.py",
 }
 
 FORBIDDEN_PERSONAL_MARKERS = (
@@ -142,9 +147,34 @@ OVERSIZED_BASELINE = {
     'ovo-lab/ovo_eval/blind_review.py': 1015,
     'ovo-lab/ovo_eval/cli.py': 869,
     'ovo-lab/ovo_eval/registry.py': 842,
+    'ovo-lab/scripts/build_eval_benchmarks.py': 1224,
+    'ovo-lab/scripts/build_eval_dataset.py': 2802,
+    'ovo-lab/scripts/build_history_cases.py': 912,
+    'ovo-lab/scripts/build_real_requests.py': 821,
 }
 #: Growovo ``core/`` is still one flat directory; the ratchet only prevents growth.
 GROWOVO_CORE_ROOT_BASELINE = 4
+
+
+#: T5-1 MCP surface budget. Folovo is the hard cap (12 high-level tools);
+#: the other products keep their current count as a ratchet and may only shrink.
+MCP_FILES = {
+    "askovo": "Askovo/skills/askovo/scripts/askovo_mcp.py",
+    "growovo": "Growovo/代码仓库/Growovo/mcp_server.py",
+    "verovo": "Verovo/代码仓库/healthcheck/verovo_healthcheck/mcp_server.py",
+    "folovo": "Folovo/folovo/mcp.py",
+}
+MCP_BUDGETS = {"askovo": 46, "growovo": 51, "verovo": 9, "folovo": 12}
+
+
+def _normalized_source(path: Path) -> str:
+    lines = []
+    for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        lines.append(stripped)
+    return "\n".join(lines)
 
 
 class ArchitectureGuardsTest(unittest.TestCase):
@@ -157,6 +187,8 @@ class ArchitectureGuardsTest(unittest.TestCase):
     def test_no_hardcoded_personal_paths_in_production_code(self):
         violations = []
         for repo, path in _iter_prod_files():
+            if str(path.relative_to(FAMILY)) in PRIVATE_PATH_ALLOWLIST:
+                continue
             text = path.read_text(encoding="utf-8", errors="ignore")
             for marker in FORBIDDEN_PERSONAL_MARKERS:
                 if marker in text:
@@ -177,6 +209,31 @@ class ArchitectureGuardsTest(unittest.TestCase):
             if len(repos) >= 2:
                 duplicates.append(f"{digest}: {rows}")
         self.assertEqual([], duplicates, "发现跨仓整文件复制粘贴（请下沉到 ovo-lab）：\n" + "\n".join(duplicates))
+
+    def test_mcp_tool_budget_ratchet(self):
+        for product, relative in MCP_FILES.items():
+            path = FAMILY / relative
+            if not path.is_file():
+                continue
+            count = path.read_text(encoding="utf-8", errors="ignore").count('"name": "')
+            self.assertLessEqual(count, MCP_BUDGETS[product],
+                                 "%s MCP tools grew to %d (budget %d)"
+                                 % (product, count, MCP_BUDGETS[product]))
+        self.assertEqual(12, MCP_BUDGETS["folovo"])
+
+    def test_no_normalized_copy_pasted_large_modules_across_repos(self):
+        by_hash = defaultdict(list)
+        for repo, path in _iter_prod_files():
+            normalized = _normalized_source(path)
+            if len(normalized.splitlines()) <= 100:
+                continue
+            digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
+            by_hash[digest].append((repo, str(path.relative_to(FAMILY))))
+        duplicates = [rows for rows in by_hash.values()
+                      if len({repo for repo, _ in rows}) >= 2]
+        self.assertEqual([], duplicates,
+                         "发现格式无关的近似复制（请下沉到 ovo-lab）：\n%s"
+                         % "\n".join(str(rows) for rows in duplicates))
 
     def test_file_size_ratchet_never_grows(self):
         """T4-2/T4-3: existing oversized files only shrink; new files stay under 800 lines."""

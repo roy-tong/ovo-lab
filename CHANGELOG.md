@@ -1,3 +1,8 @@
+## 0.17.0 — 2026-12-11
+
+- Shared runtime sessions (`ovo_runtime.browser`), domain-split Growovo core, Askovo source-fragment split and the storyboard handoff contract.
+- Family guards now ratchet oversized files, check MCP tool budgets and follow moved sources.
+
 # Changelog
 
 ## 0.15.0 — 2026-12-09
