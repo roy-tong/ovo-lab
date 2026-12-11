@@ -70,6 +70,8 @@ class SiteCheck:
         allow_noindex: set[str] | None = None,
         required_markers: dict[str, tuple[str, ...]] | None = None,
         redirect_pages: set[str] | None = None,
+        require_social_meta: bool = True,
+        check_local_resources: bool = True,
     ) -> None:
         self.site_dir = site_dir.resolve()
         self.site_base = site_base
@@ -83,6 +85,8 @@ class SiteCheck:
         self.allow_noindex = set(ALLOW_NOINDEX if allow_noindex is None else allow_noindex)
         self.required_markers = dict(REQUIRED_MARKERS if required_markers is None else required_markers)
         self.redirect_pages = set(REDIRECT_PAGES if redirect_pages is None else redirect_pages)
+        self.require_social_meta = bool(require_social_meta)
+        self.check_local_resources = bool(check_local_resources)
         self.report = Report()
         self.sitemap = self.site_dir / "sitemap.xml"
         self.info: dict[Path, dict] = {}
@@ -202,12 +206,12 @@ class SiteCheck:
                 self.error(f"{rel}: missing canonical")
             elif canonical != self.url_of(page):
                 self.error(f"{rel}: canonical is {canonical!r}, expected {self.url_of(page)!r}")
-            if not og_title:
+            if self.require_social_meta and not og_title:
                 self.error(f"{rel}: missing og:title")
 
             jsonld_blocks = self.extract(
                 r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', text)
-            if not jsonld_blocks:
+            if self.require_social_meta and not jsonld_blocks:
                 self.error(f"{rel}: missing JSON-LD")
             for index, block in enumerate(jsonld_blocks, 1):
                 try:
@@ -414,7 +418,8 @@ class SiteCheck:
         self.check_pages()
         self.check_links()
         self.check_hreflang()
-        self.check_resources()
+        if self.check_local_resources:
+            self.check_resources()
         self.check_sitemap()
         self.check_review_dates()
         return self.report
@@ -551,16 +556,23 @@ def main(argv: list[str] | None = None, *, site_base: str = SITE_BASE,
          site_dirname: str = SITE_DIRNAME, max_age: int = MAX_REVIEW_AGE_DAYS,
          sitemap_exempt: set[str] | None = None, allow_noindex: set[str] | None = None,
          redirect_pages: set[str] | None = None,
-         required_markers: dict[str, tuple[str, ...]] | None = None) -> int:
+         required_markers: dict[str, tuple[str, ...]] | None = None,
+         repo_root: Path | None = None,
+         require_social_meta: bool = True,
+         check_local_resources: bool = True) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if "--selftest" in argv:
         return selftest()
 
     here = Path(__file__).resolve()
-    repo_root = here.parents[1]
+    if repo_root is None:
+        cwd = Path.cwd()
+        repo_root = cwd if (cwd / site_dirname).is_dir() else here.parents[1]
     check = SiteCheck(repo_root / site_dirname, site_base, repo_root, max_age=max_age,
                       exempt=sitemap_exempt, allow_noindex=allow_noindex,
-                      required_markers=required_markers, redirect_pages=redirect_pages)
+                      required_markers=required_markers, redirect_pages=redirect_pages,
+                      require_social_meta=require_social_meta,
+                      check_local_resources=check_local_resources)
     report = check.run()
     for message in report.warnings:
         print(f"WARN  {message}")
