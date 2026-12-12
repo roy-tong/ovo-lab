@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.1 — 2026-12-12
+
+### Fixed
+
+- Rebuild the shared browser runtime so `BrowserSession` accepts `require_site_lease` / `auto_renew_lease`; Growovo, Askovo, Verovo, Folovo and Vidovo consumers on PyPI no longer fail with an unexpected keyword argument.
+- Register the dynamic-market, product-portfolio and Vidovo IPD schema URIs in the family registry; schema coverage is green.
+- Sync the release manifest, versions.json, README product table and website install pins to Askovo 2.39.0.
+- Raise the Askovo SKILL.md line budget by one line for the dynamic-market and product-portfolio method rows.
+
+### Verification
+
+- 854 tests pass (3 skipped); release manifest, version surfaces and schema coverage pass.
+
 ## 1.1.0 — 2026-12-12
 
 ### Added

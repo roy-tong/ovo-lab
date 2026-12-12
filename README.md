@@ -64,7 +64,7 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 <!--OVO:RELEASE-MANIFEST-->
 | Product | Version | Channel | CLI | MCP (default / full) | Shared Floor |
 | --- | --- | --- | --- | --- | --- |
-| `askovo` | `2.38.0` | stable | `askovo` | 10 (task) / 46 | `ovo-lab>=1.1.0` |
+| `askovo` | `2.39.0` | stable | `askovo` | 10 (task) / 46 | `ovo-lab>=1.1.0` |
 | `growovo` | `1.18.0` | stable | `mkt` | 10 (task) / 50 | `ovo-lab>=1.1.0` |
 | `verovo` | `1.12.0` | stable | `verovo` | 8 (full) / 8 | `ovo-lab>=1.1.0` |
 | `folovo` | `1.1.0` | preview | `folovo` | 12 (full) / 12 | `ovo-lab>=1.1.0` |
