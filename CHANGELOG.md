@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.2 — 2026-12-12
+
+### Fixed
+
+- Keep the Rust verifier package version in parity with `setup.py`; the 1.1.1 release attempt stopped at the Rust parity gate before any GitHub Release or PyPI publish.
+- Re-sync the release manifest and website pins to 1.1.2.
+
+### Verification
+
+- 854 tests pass (3 skipped); release manifest, version surfaces, schema coverage and Rust parity are the gates.
+
 ## 1.1.1 — 2026-12-12
 
 ### Fixed
