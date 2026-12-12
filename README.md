@@ -64,11 +64,11 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 <!--OVO:RELEASE-MANIFEST-->
 | Product | Version | Channel | CLI | MCP (default / full) | Shared Floor |
 | --- | --- | --- | --- | --- | --- |
-| `askovo` | `2.37.0` | stable | `askovo` | 10 (task) / 46 | `ovo-lab>=1.0.0` |
-| `growovo` | `1.17.0` | stable | `mkt` | 10 (task) / 51 | `ovo-lab>=1.0.0` |
-| `verovo` | `1.11.0` | stable | `verovo` | 9 (full) / 9 | `ovo-lab>=1.0.0` |
-| `folovo` | `1.0.0` | preview | `folovo` | 12 (full) / 12 | `ovo-lab>=1.0.0` |
-| `vidovo` | `1.11.0` | preview | `vidovo` | 30 (full) / 30 | `ovo-lab>=1.0.0` |
+| `askovo` | `2.38.0` | stable | `askovo` | 10 (task) / 46 | `ovo-lab>=1.1.0` |
+| `growovo` | `1.18.0` | stable | `mkt` | 10 (task) / 50 | `ovo-lab>=1.1.0` |
+| `verovo` | `1.12.0` | stable | `verovo` | 8 (full) / 8 | `ovo-lab>=1.1.0` |
+| `folovo` | `1.1.0` | preview | `folovo` | 12 (full) / 12 | `ovo-lab>=1.1.0` |
+| `vidovo` | `1.12.0` | preview | `vidovo` | 30 (full) / 30 | `ovo-lab>=1.1.0` |
 <!--/OVO:RELEASE-MANIFEST-->
 
 ## 内容层（ovo_content）
@@ -160,7 +160,7 @@ python3 -m ovo_acceptance adapter --product growovo --out capability.json
 
 凭证固定为 `verification_state=observed`、`causality=not_claimed`：它只说明“这个 bundle 被验证过”，不说明业务成功。能力描述是产品边界的静态表，不是实时能力探测。
 
-**边界**：三个产品目前尚未接入这三份 schema 的适配器；共享层先保证“同一对象可以被同一审阅者解析”，产品内的本地 receipt/run/能力说明仍是各自事实源。下一步要么三仓各加适配层并写契约测试，要么正式把这三份降级为文档模板。
+**边界**：五款产品（Askovo / Growovo / Verovo / Folovo / Vidovo）现均已接入共享 C-01 合同适配器（`contracts.py` 导出 `ovo.task-result/1`、`ovo.delegated-task/1`、`ovo.result-receipt/1`、`ovo.service-capability/1` 及 `ovo.proof/1`）并通过 `tests/test_adapters.py` 跨产品 conformance 校验；各产品内部的状态机与账本仍保留为各自事实源，投影结果不替代真实业务验收。
 
 ## 统一业务结果投影
 
@@ -388,7 +388,7 @@ manifest = runtime_manifest.build("askovo", "v2.29.0", [model], {"name": "kimi-c
 
 `ovo_content.voice_modules.load_module_record(name, home=None)` 按 My Taste `manifest.json` 加载单个模块的实际 entry 文本，返回 manifest/module 版本、解析后的 entry/executable 路径，以及 manifest、entry 和每个 executable 的完整 `sha256:` 哈希。manifest 只读取一次，解析和哈希使用同一份 bytes，避免两次读取之间版本漂移。entry 与 executable 都必须解析到 My Taste home 内的实际文件，路径逃逸会被拒绝。原有 `load_module()` 继续只返回文本并保留旧发现/错误行为。
 
-`.github/workflows/shared-consumers.yml` 先在 `runtime-identity` 的 Python 3.9（Ubuntu 22.04）与 3.11（Ubuntu latest）矩阵运行身份和 CI 契约测试，再构建并安装当前共享 wheel，在源码树外核对实际加载路径、哈希、分发归属/版本和未知 Git 字段。`pinned-release` 固定 Askovo `v2.29.0`、Growovo `v1.7.1`、Verovo `v1.3.1`、Folovo `v0.11.1`；`latest-source` 单独覆盖各产品 `main`。两条轨道都用当前共享 wheel 的安装副本，不用源码树 `PYTHONPATH`；各产品仓库已有 latest-source/latest-shared 全量 CI 保持不变。
+`.github/workflows/shared-consumers.yml` 先在 `runtime-identity` 的 Python 3.9（Ubuntu 22.04）与 3.11（Ubuntu latest）矩阵运行身份和 CI 契约测试，再构建并安装当前共享 wheel，在源码树外核对实际加载路径、哈希、分发归属/版本和未知 Git 字段。`pinned-release` 固定 Askovo `v2.29.0`、Growovo `v1.7.1`、Verovo `v1.3.1`、Folovo `v0.11.1` / `v0.22.0` 与 Vidovo `v1.10.0`；`latest-source` 单独覆盖五款产品 `main`。两条轨道都用当前共享 wheel 的安装副本，不用源码树 `PYTHONPATH`；各产品仓库已有 latest-source/latest-shared 全量 CI 保持不变。
 
 ## 家族词汇映射
 
@@ -406,14 +406,14 @@ python3 -c "from ovo_acceptance import vocabulary as v; print(v.translate_verdic
 
 ## 家族 schema 登记表
 
-`contracts/family-schemas.json`（`ovo.family-schemas/1`）登记四个仓库源码里出现的每一种 schema URI，三种状态：`schema`（`contracts/` 下有 JSON Schema，`contract` 指到文件）、`module`（族级 Python 模块里声明并校验，没有独立 schema 文件）、`product-local`（产品自己的文档类型）。`ovo_acceptance/schema_registry.py` 加载并做结构校验：
+`contracts/family-schemas.json`（`ovo.family-schemas/1`）登记五个产品仓库与共享层源码里出现的每一种 schema URI，三种状态：`schema`（`contracts/` 下有 JSON Schema，`contract` 指到文件）、`module`（族级 Python 模块里声明并校验，没有独立 schema 文件）、`product-local`（产品自己的文档类型）。`ovo_acceptance/schema_registry.py` 加载并做结构校验：
 
 ```bash
 python3 -m ovo_acceptance vocabulary --json   # 词汇表
 python3 -c "from ovo_acceptance import schema_registry as r; d=r.load_registry(); print(len(d['schemas']), d['counts'])"
 ```
 
-当前 389 条：25 条家族契约、74 条族级模块类型、290 条产品内部文档类型。三条方向都有守卫（`tests/test_schema_registry_coverage.py`）：新增 URI 未登记失败、登记了但源码不再使用失败、产品占用 `ovo.` 前缀失败。`counts` 由校验器重算比对。
+当前由 `contracts/family-schemas.json` 动态维护并校验（含家族契约、族级模块类型与五产品内部文档类型，实时计数由上方命令打印）。三条方向都有守卫（`tests/test_schema_registry_coverage.py`）：新增 URI 未登记失败、登记了但源码不再使用失败、产品占用 `ovo.` 前缀失败。`counts` 由校验器重算比对。
 
 它扫的是 **Python 源码**，不是 example/data 里的产物 JSON：生产者才是权威，扫产物的话每加一个样例都要改这张表，它很快会退化成噪声。`tests/`、`data/`、`profiles/`、`90-历史版本/`、`历史副本/`、`临时工作区/` 不参与扫描。产品目录不在时（`ovo-lab` 单独取用）跳过；根目录在、扫描结果却是空的，算失败。
 

@@ -10,8 +10,10 @@ a startable MCP server is not host conformance.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -80,6 +82,8 @@ def _mcp_exchange(command: List[str], *, cwd: Path, env: Dict[str, str],
             "clientInfo": {"name": "ovo-host-conformance", "version": "1"}}},
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {
+            "name": "__ovo_nonexistent_conformance_probe__", "arguments": {}}},
     ]
     request = "\n".join(json.dumps(item) for item in requests) + "\n"
     merged = dict(os.environ)
@@ -91,6 +95,8 @@ def _mcp_exchange(command: List[str], *, cwd: Path, env: Dict[str, str],
         return {"status": "FAIL", "reason": "tools/list timed out"}
     if done.returncode != 0:
         return {"status": "FAIL", "reason": (done.stderr or done.stdout)[-600:]}
+    tools_found = None
+    unknown_rejected = False
     for line in (done.stdout or "").splitlines():
         line = line.strip()
         if not line.startswith("{"):
@@ -102,8 +108,19 @@ def _mcp_exchange(command: List[str], *, cwd: Path, env: Dict[str, str],
         if isinstance(payload, dict) and payload.get("id") == 2:
             tools = (payload.get("result") or {}).get("tools")
             if isinstance(tools, list):
-                return {"status": "PASS", "tool_count": len(tools),
-                        "boundary": "tools/list proves discovery only"}
+                tools_found = tools
+        elif isinstance(payload, dict) and payload.get("id") == 3:
+            err = payload.get("error") or {}
+            res = payload.get("result") or {}
+            if err.get("code") in (-32601, -32602) or res.get("isError") is True:
+                unknown_rejected = True
+    if tools_found is not None:
+        return {
+            "status": "PASS",
+            "tool_count": len(tools_found),
+            "unknown_tool_rejected": unknown_rejected,
+            "boundary": "tools/list + unknown-tool rejection proves protocol wiring only",
+        }
     return {"status": "FAIL", "reason": "no tools/list response"}
 
 
@@ -131,8 +148,20 @@ def _probe_skill(root: Path, manifest: Dict[str, Any]) -> Dict[str, Any]:
         path = FAMILY / path
     if not path.is_file():
         return {"status": "FAIL", "reason": "skill file is missing: %s" % path}
-    return {"status": "PASS", "path": relative,
-            "sha256": str((manifest.get("skill") or {}).get("sha256") or "")}
+    raw = path.read_bytes()
+    actual_sha = hashlib.sha256(raw).hexdigest()
+    expected_sha = str((manifest.get("skill") or {}).get("sha256") or "")
+    if expected_sha and expected_sha != "missing" and actual_sha != expected_sha:
+        return {"status": "FAIL", "reason": "skill sha256 mismatch with release manifest",
+                "expected": expected_sha, "actual": actual_sha}
+    text = raw.decode("utf-8", errors="replace")
+    fm = re.match(r"^---\s*\n(.*?)\n---", text, re.S)
+    has_name = bool(fm and re.search(r"(?m)^name\s*:\s*\S+", fm.group(1)))
+    has_desc = bool(fm and re.search(r"(?m)^description\s*:\s*\S+", fm.group(1)))
+    if not (has_name and has_desc):
+        return {"status": "FAIL", "reason": "skill frontmatter requires name and description"}
+    return {"status": "PASS", "path": relative, "sha256": actual_sha,
+            "frontmatter_valid": True}
 
 
 SOURCE_CLI = {
@@ -199,13 +228,24 @@ def build_report(manifest: Dict[str, Any], *, roots: Dict[str, Path] | None = No
                                   "reason": "requires a named real host session"}
                       for dimension in DIMENSIONS}
         if isinstance(ev_products, dict) and isinstance(ev_products.get(name), dict):
-            ev_dims = (ev_products[name].get("dimensions") or {})
+            ev_prod = ev_products[name]
+            ev_version = str(ev_prod.get("version") or "")
+            expected_version = str(config.get("version") or "")
+            version_stale = bool(ev_version and expected_version and ev_version != expected_version)
+            ev_dims = (ev_prod.get("dimensions") or {})
             for dimension in DIMENSIONS:
                 if dimension == "discovery":
                     continue
                 row = ev_dims.get(dimension)
                 if isinstance(row, dict) and row.get("status") in ("PASS", "PASS_WITH_GAP", "FAIL", "UNCHECKED"):
-                    dimensions[dimension] = dict(row)
+                    entry = dict(row)
+                    if version_stale and entry.get("status") in ("PASS", "PASS_WITH_GAP"):
+                        entry["status"] = "UNCHECKED"
+                        entry["stale_evidence"] = True
+                        entry["reason"] = (
+                            f"evidence recorded for version {ev_version}, current manifest is {expected_version}"
+                        )
+                    dimensions[dimension] = entry
         dimensions["discovery"] = {
             "status": "PASS" if all(row.get("status") == "PASS"
                                     for row in discovery.values()) else "INCOMPLETE",

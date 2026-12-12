@@ -1,17 +1,21 @@
-"""Conservative sanitizer for host-supplied slide HTML.
+"""Conservative sanitizer for host-supplied slide HTML and CSS.
 
-The structured DeckPlan path escapes text. A custom ``slide.html`` fragment is
-different: it may come from an agent or an untrusted source. By default the
-renderer keeps layout markup but removes scripts, event handlers, embedded
-frames/objects, credential-bearing URLs and external resource loads. Trusted
-local templates can opt out explicitly.
+The structured DeckPlan path escapes text. A custom ``slide.html`` or CSS
+fragment is different: it may come from an agent or an untrusted source. By
+default the renderer keeps layout markup but removes scripts, event handlers,
+embedded frames/objects, ``</style>`` breakouts, credential-bearing URLs and
+external resource loads, and locks inline execution to the SHA-256 hash of the
+built-in deck navigation script. Trusted local templates can opt out explicitly.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
 import re
 from html import escape
 from html.parser import HTMLParser
 from typing import Dict, Iterable, List, Tuple
+from urllib.parse import urlparse
 
 ALLOWED_TAGS = frozenset({
     "a", "abbr", "article", "aside", "b", "blockquote", "br", "caption", "code",
@@ -48,10 +52,80 @@ CSS_ESCAPES = re.compile(r"\\(?:[0-9a-f]{1,6}\s?|.)", re.I)
 STYLE_DANGER = re.compile(
     r"(expression\s*\(|javascript\s*:|vbscript\s*:|-moz-binding|behavior\s*:|@import)",
     re.I)
+STYLE_TAG_BREAKOUT = re.compile(r"<\s*/?\s*style\b[^>]*>|<\s*script\b|</\s*script", re.I)
 URL_DANGER = re.compile(
     r"^(javascript|vbscript|file|data:text/html|data:image/svg)", re.I)
 EXTERNAL_URL = re.compile(r"^\s*(https?:)?//", re.I)
 CSS_URL_FUNC = re.compile(r"url\s*\(([^)]*)\)", re.I)
+
+
+def _has_credentials(url: str) -> bool:
+    text = str(url or "").strip()
+    if not text:
+        return False
+    probe = "https:" + text if text.startswith("//") else text
+    try:
+        parsed = urlparse(probe)
+    except ValueError:
+        return True
+    if parsed.username is not None or parsed.password is not None:
+        return True
+    if "@" in (parsed.netloc or ""):
+        return True
+    return False
+
+
+def sanitize_css(css: str, *, allow_external: bool = False) -> Tuple[str, List[str]]:
+    """Neutralize ``</style>`` breakouts, dangerous CSS functions and external loads."""
+    text = str(css or "")
+    if not text:
+        return "", []
+    removed: List[str] = []
+
+    if STYLE_TAG_BREAKOUT.search(text):
+        removed.append("css:style-breakout")
+        text = STYLE_TAG_BREAKOUT.sub("", text)
+    # Also strip any raw '<' followed by '/' + 'style' hidden with nulls/control chars
+    if re.search(r"<[\x00-\x20]*/[\x00-\x20]*s[\x00-\x20]*t[\x00-\x20]*y[\x00-\x20]*l[\x00-\x20]*e", text, re.I):
+        removed.append("css:style-breakout-obfuscated")
+        text = re.sub(
+            r"<[\x00-\x20]*/[\x00-\x20]*s[\x00-\x20]*t[\x00-\x20]*y[\x00-\x20]*l[\x00-\x20]*e[^>]*>",
+            "",
+            text,
+            flags=re.I,
+        )
+
+    def _clean_url(match):
+        raw = match.group(1).strip().strip("'\"").strip()
+        normalized = CONTROL_CHARS.sub("", CSS_ESCAPES.sub("", raw)).lower()
+        if URL_DANGER.search(normalized) or (
+            normalized.startswith("data:") and not normalized.startswith("data:image/")
+        ):
+            removed.append("css:url")
+            return "url('')"
+        if _has_credentials(raw):
+            removed.append("css:credential-url")
+            return "url('')"
+        if not allow_external and EXTERNAL_URL.search(raw):
+            removed.append("css:external-url")
+            return "url('')"
+        return match.group(0)
+
+    cleaned = CSS_URL_FUNC.sub(_clean_url, text)
+    deescaped = CSS_ESCAPES.sub("", cleaned)
+    if STYLE_DANGER.search(deescaped):
+        removed.append("css:danger")
+        cleaned = deescaped
+        while True:
+            updated = STYLE_DANGER.sub("", cleaned)
+            if updated == cleaned:
+                break
+            cleaned = updated
+    # Final defense: no raw </style substring can survive into a <style> block.
+    if "</style" in cleaned.lower():
+        removed.append("css:style-end")
+        cleaned = re.sub(r"</\s*style", "", cleaned, flags=re.I)
+    return cleaned, removed
 
 
 class _Sanitizer(HTMLParser):
@@ -66,28 +140,9 @@ class _Sanitizer(HTMLParser):
         return bool(self._drop_stack)
 
     def _sanitize_style(self, value: str) -> str:
-        # Remove CSS backslash escapes and control characters before checking dangerous tokens.
-        def _clean_url(match):
-            raw = match.group(1).strip().strip("'\"").strip()
-            normalized = CONTROL_CHARS.sub("", CSS_ESCAPES.sub("", raw)).lower()
-            if URL_DANGER.search(normalized) or normalized.startswith("data:") and not normalized.startswith("data:image/"):
-                self.removed.append("style:url")
-                return "url('')"
-            if not self.allow_external and EXTERNAL_URL.search(raw):
-                self.removed.append("style:external-url")
-                return "url('')"
-            return match.group(0)
-
-        cleaned = CSS_URL_FUNC.sub(_clean_url, str(value or ""))
-        deescaped = CSS_ESCAPES.sub("", cleaned)
-        if STYLE_DANGER.search(deescaped):
-            self.removed.append("style:danger")
-            cleaned = deescaped
-            while True:
-                updated = STYLE_DANGER.sub("", cleaned)
-                if updated == cleaned:
-                    break
-                cleaned = updated
+        cleaned, style_removed = sanitize_css(value, allow_external=self.allow_external)
+        for marker in style_removed:
+            self.removed.append(marker.replace("css:", "style:", 1))
         return cleaned
 
     def _sanitize_url(self, value: str, *, attr: str) -> str:
@@ -97,6 +152,9 @@ class _Sanitizer(HTMLParser):
         compact = CONTROL_CHARS.sub("", text).lower()
         if URL_DANGER.search(compact):
             self.removed.append("%s:%s" % (attr, text[:60]))
+            return ""
+        if _has_credentials(text):
+            self.removed.append("%s:credential-url" % attr)
             return ""
         if not self.allow_external and EXTERNAL_URL.search(text):
             self.removed.append("%s:%s" % (attr, text[:60]))
@@ -210,15 +268,33 @@ def sanitize_html(fragment: str, *, allow_external: bool = False) -> Tuple[str, 
     return "".join(parser.parts), parser.removed
 
 
-def csp_meta(*, allow_external: bool = False) -> str:
+def script_csp_hash(script_body: str) -> str:
+    """Return a CSP ``'sha256-...'`` token for one exact inline script body."""
+    digest = hashlib.sha256(str(script_body or "").encode("utf-8")).digest()
+    return "'sha256-" + base64.b64encode(digest).decode("ascii") + "'"
+
+
+def csp_meta(
+    *,
+    allow_external: bool = False,
+    script_hashes: Iterable[str] = (),
+    allow_unsafe_inline_scripts: bool = False,
+) -> str:
     img = "img-src 'self' data:" + (" https:" if allow_external else "")
     media = "media-src 'self' data:" + (" https:" if allow_external else "")
+    hashes = [str(h).strip() for h in script_hashes if str(h or "").strip()]
+    if allow_unsafe_inline_scripts:
+        script_src = "script-src 'unsafe-inline'"
+    elif hashes:
+        script_src = "script-src " + " ".join(hashes)
+    else:
+        script_src = "script-src 'none'"
     return (
         '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
-        + img + "; style-src 'unsafe-inline' 'self' data:; script-src 'unsafe-inline'; "
+        + img + "; style-src 'unsafe-inline' 'self' data:; " + script_src + "; "
         + media + "; font-src 'self' data:; connect-src 'none'; frame-src 'none'; "
         "object-src 'none'; base-uri 'none'; form-action 'none'>"
     )
 
 
-__all__ = ["ALLOWED_TAGS", "csp_meta", "sanitize_html"]
+__all__ = ["ALLOWED_TAGS", "csp_meta", "sanitize_css", "sanitize_html", "script_csp_hash"]

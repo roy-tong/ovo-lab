@@ -1,0 +1,29 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "subject",
+      "type": "json_pointer_equals",
+      "path": "deliverables/view-plan.json",
+      "pointer": "/subject_id",
+      "expected": "skater-1",
+      "failure_category": "INTELLIGENCE"
+    },
+    {
+      "check_id": "horizon",
+      "type": "json_pointer_equals",
+      "path": "deliverables/view-plan.json",
+      "pointer": "/horizon_lock",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "fov",
+      "type": "json_pointer_equals",
+      "path": "deliverables/view-plan.json",
+      "pointer": "/camera/fov_deg",
+      "expected": 65.0,
+      "failure_category": "INTELLIGENCE"
+    }
+  ]
+}

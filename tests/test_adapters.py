@@ -162,6 +162,105 @@ class AdapterTests(unittest.TestCase):
             self.assertEqual([], model.validate_document(json.loads(
                 capability_out.read_text(encoding="utf-8"))))
 
+    def test_real_cross_product_c01_adapters_and_handoff_chains(self) -> None:
+        """Invoke actual product contract adapters across the family (not synthetic dicts)."""
+        import importlib.util
+
+        family = ROOT.parent
+
+        def _load_mod(mod_name: str, file_path: Path, extra_paths: list[Path]):
+            added = []
+            for p in extra_paths:
+                s = str(p)
+                if s not in sys.path:
+                    sys.path.insert(0, s)
+                    added.append(s)
+            try:
+                spec = importlib.util.spec_from_file_location(mod_name, str(file_path))
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return mod
+            finally:
+                for s in added:
+                    if s in sys.path:
+                        sys.path.remove(s)
+
+        # 1) Askovo real C-01 bundle
+        askovo_path = family / "Askovo/skills/askovo/scripts/contracts.py"
+        if askovo_path.is_file():
+            ask_mod = _load_mod("_conformance_askovo_contracts", askovo_path, [])
+            res = adapters.verify_product_c01_bundle(
+                ask_mod.export_c01_bundle(task_id="ask-c01", study_id="s-01")
+            )
+            self.assertTrue(res["ok"], res["errors"])
+
+        # 2) Growovo real C-01 bundle
+        grow_path = family / "Growovo/代码仓库/Growovo/core/domains/business/contracts.py"
+        if grow_path.is_file():
+            grow_mod = _load_mod("_conformance_growovo_contracts", grow_path, [])
+            res = adapters.verify_product_c01_bundle(
+                grow_mod.export_c01_bundle(task_id="grow-c01", campaign="camp-01", authorization_ref="auth-1")
+            )
+            self.assertTrue(res["ok"], res["errors"])
+
+        # 3) Verovo real C-01 bundle
+        verovo_root = family / "Verovo/代码仓库/healthcheck"
+        if (verovo_root / "verovo_healthcheck/contracts.py").is_file():
+            sys.path.insert(0, str(verovo_root))
+            try:
+                from verovo_healthcheck import contracts as verovo_contracts
+                res = adapters.verify_product_c01_bundle(
+                    verovo_contracts.export_c01_bundle(task_id="ver-c01", period="2026-12")
+                )
+                self.assertTrue(res["ok"], res["errors"])
+            finally:
+                if str(verovo_root) in sys.path:
+                    sys.path.remove(str(verovo_root))
+
+        # 4) Folovo real C-01 bundle + Proof Bundle + Askovo->Folovo + Folovo->Vidovo handoff
+        folovo_root = family / "Folovo"
+        if (folovo_root / "folovo/contracts.py").is_file():
+            sys.path.insert(0, str(folovo_root))
+            try:
+                from folovo import contracts as folovo_contracts
+                res = adapters.verify_product_c01_bundle(
+                    folovo_contracts.export_c01_bundle(task_id="fol-c01", project_id="p-01")
+                )
+                self.assertTrue(res["ok"], res["errors"])
+                with tempfile.TemporaryDirectory() as tmp:
+                    pdir = folovo_contracts.export_proof_bundle(
+                        Path(tmp) / "folovo-proof", project_id="p-01", draft_text="# Claim\n\nEvidence.\n"
+                    )
+                    pv = proof.validate_proof_bundle(pdir)
+                    self.assertEqual([], pv["errors"], pv)
+                    rr = adapters.receipt_from_proof_bundle(pdir, reviewed_by="conformance")
+                    self.assertEqual("folovo", rr["origin_product"])
+                # Askovo -> Folovo reasoning import
+                seed = folovo_contracts.import_askovo_reasoning({
+                    "study_id": "st-1",
+                    "nodes": {n: f"val-{n}" for n in folovo_contracts.SEVEN_NODES},
+                    "evidence_refs": ["E01"],
+                })
+                self.assertEqual("askovo", seed["origin_product"])
+                # Folovo -> Vidovo storyboard handoff validated by Vidovo's real consumer
+                handoff = folovo_contracts.export_storyboard_handoff(
+                    project_id="p-01", draft_id="D1", draft_text="approved draft",
+                    title="Handoff",
+                    shots=[{
+                        "description": "Opening shot",
+                        "sources": [{"ref": "E01", "url": "https://example.org", "title": "Source"}],
+                    }],
+                    actor="roy", review_id="R-1",
+                )
+                self.assertEqual("ovo.storyboard-handoff/1", handoff["schema"])
+                vidovo_sb = family / "Vidovo/360-agent/src/agent360/storyboard.py"
+                if vidovo_sb.is_file():
+                    sb_mod = _load_mod("_conformance_vidovo_storyboard", vidovo_sb, [])
+                    sb_mod.validate_storyboard(handoff)
+            finally:
+                if str(folovo_root) in sys.path:
+                    sys.path.remove(str(folovo_root))
+
 
 if __name__ == "__main__":
     unittest.main()

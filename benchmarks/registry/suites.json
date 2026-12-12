@@ -86,9 +86,21 @@
         "G-S16-CASE-102",
         "A-S01-CASE-301",
         "G-S08-CASE-101",
-        "F-S01-CASE-102"
+        "F-S01-CASE-102",
+        "D-S02-CASE-001",
+        "D-S03-CASE-001",
+        "D-S04-CASE-001",
+        "D-S05-CASE-001",
+        "D-S06-CASE-001"
       ],
-      "planned_case_count": 40
+      "planned_case_count": 45,
+      "case_refs": [
+        "D-S02-CASE-001",
+        "D-S03-CASE-001",
+        "D-S04-CASE-001",
+        "D-S05-CASE-001",
+        "D-S06-CASE-001"
+      ]
     },
     {
       "suite_id": "generalization",

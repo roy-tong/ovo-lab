@@ -1,0 +1,25 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "D-S04-CASE-001",
+  "scenario_id": "D-S04",
+  "product": "vidovo",
+  "title": "运动规划与时序镜头排序",
+  "variant": "happy_path",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/motion-candidates.json"
+  ],
+  "hidden_refs": [
+    "reference/shot-sequence.json"
+  ],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/vidovo.json",
+  "suite_roles": {
+    "capability": true
+  },
+  "notes": "合成基准用例；不替代真实素材渲染与 NLE 宿主验收。"
+}

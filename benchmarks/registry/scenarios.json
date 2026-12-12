@@ -2821,18 +2821,18 @@
         "360-agent/tests/test_analysis.py",
         "360-agent/tests/test_contracts.py"
       ],
-      "case_refs": [],
-      "legacy_case_refs": [],
-      "missing": [
-        "A synthetic eval case and a scenario contract are still required before C2 acceptance."
+      "case_refs": [
+        "D-S02-CASE-001"
       ],
-      "eval_contract_ref": null,
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "vidovo/scenarios/D-S02.json",
       "suite_roles": {
         "capability": true
       },
       "notes": "判定素材能否进入 Understand，不评价成片质量。",
-      "target_maturity": "C2",
-      "input_class": null
+      "target_maturity": "C3",
+      "input_class": "synthetic"
     },
     {
       "scenario_id": "D-S03",
@@ -2858,18 +2858,18 @@
       "test_refs": [
         "360-agent/tests/test_shot_planning.py"
       ],
-      "case_refs": [],
-      "legacy_case_refs": [],
-      "missing": [
-        "A synthetic eval case and a scenario contract are still required before C2 acceptance."
+      "case_refs": [
+        "D-S03-CASE-001"
       ],
-      "eval_contract_ref": null,
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "vidovo/scenarios/D-S03.json",
       "suite_roles": {
         "capability": true
       },
       "notes": "视角候选与空间证据分离；规划成功不等于摄影质量。",
-      "target_maturity": "C2",
-      "input_class": null
+      "target_maturity": "C3",
+      "input_class": "synthetic"
     },
     {
       "scenario_id": "D-S04",
@@ -2896,18 +2896,18 @@
         "360-agent/tests/test_selection.py",
         "360-agent/tests/test_shot_planning.py"
       ],
-      "case_refs": [],
-      "legacy_case_refs": [],
-      "missing": [
-        "A synthetic eval case and a scenario contract are still required before C2 acceptance."
+      "case_refs": [
+        "D-S04-CASE-001"
       ],
-      "eval_contract_ref": null,
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "vidovo/scenarios/D-S04.json",
       "suite_roles": {
         "capability": true
       },
       "notes": "镜头选择需要时序与叙事约束；选中不等于用户接受。",
-      "target_maturity": "C2",
-      "input_class": null
+      "target_maturity": "C3",
+      "input_class": "synthetic"
     },
     {
       "scenario_id": "D-S05",
@@ -2935,18 +2935,18 @@
         "360-agent/tests/test_edit_pipeline.py",
         "360-agent/tests/test_output_contract.py"
       ],
-      "case_refs": [],
-      "legacy_case_refs": [],
-      "missing": [
-        "A synthetic eval case and a scenario contract are still required before C2 acceptance."
+      "case_refs": [
+        "D-S05-CASE-001"
       ],
-      "eval_contract_ref": null,
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "vidovo/scenarios/D-S05.json",
       "suite_roles": {
         "capability": true
       },
       "notes": "MP4 生成不等于成片质量验收；交付与接受分开。",
-      "target_maturity": "C2",
-      "input_class": null
+      "target_maturity": "C3",
+      "input_class": "synthetic"
     },
     {
       "scenario_id": "D-S06",
@@ -2975,20 +2975,20 @@
         "360-agent/tests/test_runtime.py",
         "360-agent/tests/test_jobs.py"
       ],
-      "case_refs": [],
-      "legacy_case_refs": [],
-      "missing": [
-        "A synthetic eval case and a scenario contract are still required before C2 acceptance."
+      "case_refs": [
+        "D-S06-CASE-001"
       ],
-      "eval_contract_ref": null,
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "vidovo/scenarios/D-S06.json",
       "suite_roles": {
         "capability": true
       },
       "notes": "恢复与修复不改变剪辑选择，也不代表质量通过。",
-      "target_maturity": "C2",
-      "input_class": null
+      "target_maturity": "C3",
+      "input_class": "synthetic"
     }
   ],
   "boundary": "场景登记不是评测结果；真实请求用例已建，但尚未运行。",
-  "updated_at": "2026-12-09"
+  "updated_at": "2026-12-12"
 }

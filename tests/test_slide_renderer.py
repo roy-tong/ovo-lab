@@ -137,6 +137,36 @@ class SlideHtmlSafetyTest(unittest.TestCase):
         self.assertIn("<script>keep()</script>", html["html"])
         self.assertEqual("trusted", html["rendered_manifest"]["html_safety"]["mode"])
 
+    def test_css_style_breakout_credential_url_and_strict_csp_hash(self):
+        from ovo_content import html_safety
+
+        clean_url_html, removed_cred = html_safety.sanitize_html(
+            '<a href="https://user:pass@evil.example/a">x</a>',
+            allow_external=True,
+        )
+        self.assertNotIn("user:pass", clean_url_html)
+        self.assertIn("href:credential-url", removed_cred)
+
+        res = slide_renderer.render_html_deck(
+            "safe-css",
+            [{"title": "x", "html": "<h2>ok</h2><script>alert(1)</script>"}],
+            css="body{color:#fff}</style><script>alert(2)</script>@import url('https://evil.example/a.css');",
+            source="folovo-deck",
+            source_version="1.0.0",
+        )
+        doc = res["html"]
+        self.assertNotIn("</style><script>alert(2)</script>", doc)
+        self.assertNotIn("@import", doc)
+        self.assertNotIn("script-src 'unsafe-inline'", doc)
+        self.assertIn("script-src 'sha256-", doc)
+        safety = res["rendered_manifest"]["html_safety"]
+        self.assertEqual("folovo-deck", safety["source"])
+        self.assertEqual("1.0.0", safety["source_version"])
+        self.assertTrue(safety["input_sha256"].startswith("sha256:"))
+        self.assertTrue(safety["csp_script_hash"].startswith("'sha256-"))
+        self.assertTrue(safety["sanitized_removed"])
+        self.assertTrue(safety["css_removed"])
+
 
 if __name__ == "__main__":
     unittest.main()

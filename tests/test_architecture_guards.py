@@ -208,14 +208,33 @@ class ArchitectureGuardsTest(unittest.TestCase):
         self.assertEqual(12, MCP_BUDGETS["folovo"])
 
     def test_default_mcp_profile_exposes_at_most_12_tools(self):
+        def _const_set_size(path: Path, var_name: str) -> int:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Assign):
+                    for target in node.targets:
+                        if isinstance(target, ast.Name) and target.id == var_name:
+                            val = node.value
+                            if isinstance(val, ast.Call) and val.args:
+                                val = val.args[0]
+                            if isinstance(val, (ast.Set, ast.Tuple, ast.List)):
+                                return len(val.elts)
+            return -1
+
         askovo_profile = FAMILY / "Askovo/skills/askovo/scripts/mcp_profile.py"
         if askovo_profile.is_file():
             text = askovo_profile.read_text(encoding="utf-8")
             self.assertIn('DEFAULT_PROFILE = "task"', text)
+            askovo_count = _const_set_size(askovo_profile, "TASK_TOOL_NAMES")
+            self.assertGreater(askovo_count, 0)
+            self.assertLessEqual(askovo_count, 12, f"Askovo task profile grew to {askovo_count} tools")
         growovo_mcp = FAMILY / "Growovo/代码仓库/Growovo/mcp_server.py"
         if growovo_mcp.is_file():
             text = growovo_mcp.read_text(encoding="utf-8")
             self.assertIn('DEFAULT_MCP_PROFILE = "task"', text)
+            growovo_count = _const_set_size(growovo_mcp, "TASK_TOOL_NAMES")
+            self.assertGreater(growovo_count, 0)
+            self.assertLessEqual(growovo_count, 12, f"Growovo task profile grew to {growovo_count} tools")
 
     def test_no_normalized_copy_pasted_large_modules_across_repos(self):
         by_hash = defaultdict(list)

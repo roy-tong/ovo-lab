@@ -106,10 +106,64 @@ def _shared_version() -> str:
     return match.group(1) if match else "unknown"
 
 
+def _extract_mcp_tools(name: str, path: Path) -> List[Dict[str, str]]:
+    """Extract real MCP tool names and descriptions via AST (avoids serverInfo false positives)."""
+    import ast
+
+    text = _read(path)
+    if not text:
+        return []
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return []
+    tools: List[Dict[str, str]] = []
+    seen = set()
+
+    def _const_str(node: Any) -> str:
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return node.value
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            return _const_str(node.left) + _const_str(node.right)
+        return ""
+
+    # Pattern 1: dict literals with "name" + ("inputSchema" or "description") inside TOOLS / list
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Dict):
+            mapping = {}
+            for k, v in zip(node.keys, node.values):
+                ks = _const_str(k)
+                if ks in ("name", "description", "inputSchema"):
+                    mapping[ks] = v
+            if "name" in mapping and ("inputSchema" in mapping or "description" in mapping):
+                tname = _const_str(mapping["name"]).strip()
+                if tname and tname not in seen and tname not in ("verovo-mcp", "mkt-server", "folovo-mcp", "askovo-mcp"):
+                    seen.add(tname)
+                    desc = _const_str(mapping.get("description")) if "description" in mapping else ""
+                    tools.append({"name": tname, "description": desc[:160]})
+    # Pattern 2: @mcp.tool() decorated functions (Vidovo FastMCP)
+    if not tools:
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                for dec in node.decorator_list:
+                    dec_src = ast.unparse(dec) if hasattr(ast, "unparse") else ""
+                    if "mcp.tool" in dec_src:
+                        tname = node.name
+                        if tname not in seen:
+                            seen.add(tname)
+                            doc = (ast.get_docstring(node) or "").splitlines()
+                            tools.append({"name": tname, "description": (doc[0] if doc else "")[:160]})
+    return tools
+
+
 def _mcp_surface(name: str, path: Path) -> Dict[str, Any]:
     text = _read(path)
-    full_count = max(text.count('"name": "'), text.count("@mcp.tool()"), text.count("@mcp.tool("))
+    all_tools = _extract_mcp_tools(name, path)
+    full_count = len(all_tools) if all_tools else max(
+        text.count('"name": "'), text.count("@mcp.tool()"), text.count("@mcp.tool(")
+    )
     default_profile = "full"
+    default_tools = list(all_tools)
     default_count = full_count
     if name == "askovo":
         prof = _read(FAMILY / "Askovo/skills/askovo/scripts/mcp_profile.py")
@@ -117,32 +171,50 @@ def _mcp_surface(name: str, path: Path) -> Dict[str, Any]:
             default_profile = "task"
             m = re.search(r"TASK_TOOL_NAMES\s*=\s*frozenset\(\{(.*?)\}\)", prof, re.S)
             if m:
-                default_count = len(re.findall(r'"([^"]+)"', m.group(1)))
+                allowed = set(re.findall(r'"([^"]+)"', m.group(1)))
+                default_count = len(allowed)
+                default_tools = [t for t in all_tools if t["name"] in allowed]
     elif name == "growovo":
         if 'DEFAULT_MCP_PROFILE = "task"' in text:
             default_profile = "task"
             m = re.search(r"TASK_TOOL_NAMES\s*=\s*frozenset\(\{(.*?)\}\)", text, re.S)
             if m:
-                default_count = len(re.findall(r'"([^"]+)"', m.group(1)))
+                allowed = set(re.findall(r'"([^"]+)"', m.group(1)))
+                default_count = len(allowed)
+                default_tools = [t for t in all_tools if t["name"] in allowed]
     return {
         "default_profile": default_profile,
         "default_tool_count": default_count,
         "full_tool_count": full_count,
+        "mcp_tools": default_tools,
     }
 
 
 def _mcp_tools(path: Path) -> int:
+    extracted = _extract_mcp_tools("", path)
+    if extracted:
+        return len(extracted)
     text = _read(path)
     return max(text.count('"name": "'), text.count("@mcp.tool()"), text.count("@mcp.tool("))
 
 
-def _skill_identity(path: Path) -> Dict[str, str]:
+def _skill_identity(path: Path, product_version: str = "") -> Dict[str, str]:
     data = path.read_bytes() if path.is_file() else b""
     try:
         relative = str(path.resolve().relative_to(FAMILY.resolve()))
     except ValueError:
         relative = path.name
-    return {"path": relative, "sha256": hashlib.sha256(data).hexdigest() if data else "missing"}
+    skill_ver = product_version or "unknown"
+    if data:
+        text = data.decode("utf-8", errors="replace")
+        m = re.search(r"(?m)^version\s*:\s*([0-9]+\.[0-9]+\.[0-9]+)", text)
+        if m:
+            skill_ver = m.group(1)
+    return {
+        "path": relative,
+        "version": skill_ver,
+        "sha256": hashlib.sha256(data).hexdigest() if data else "missing",
+    }
 
 
 def _runtime_floor(pyproject: Path) -> str:
@@ -171,14 +243,42 @@ def _host_status() -> Dict[str, Any]:
     }
 
 
-def _contract_versions() -> Dict[str, str]:
+PRODUCT_CONTRACTS = {
+    "askovo": (
+        "ovo.task-result/1", "ovo.task-contract/1", "ovo.proof/1",
+        "ovo.result-receipt/1", "ovo.delegated-task/1", "ovo.service-capability/1",
+    ),
+    "growovo": (
+        "ovo.task-result/1", "ovo.task-contract/1", "ovo.proof/1",
+        "ovo.result-receipt/1", "ovo.delegated-task/1", "ovo.service-capability/1",
+        "ovo.content-artifact/1",
+    ),
+    "verovo": (
+        "ovo.task-result/1", "ovo.task-contract/1", "ovo.proof/1",
+        "ovo.result-receipt/1", "ovo.delegated-task/1", "ovo.service-capability/1",
+    ),
+    "folovo": (
+        "ovo.task-result/1", "ovo.task-contract/1", "ovo.proof/1",
+        "ovo.result-receipt/1", "ovo.delegated-task/1", "ovo.service-capability/1",
+        "ovo.content-artifact/1", "ovo.storyboard-handoff/1",
+    ),
+    "vidovo": (
+        "ovo.task-result/1", "ovo.task-contract/1", "ovo.proof/1",
+        "ovo.result-receipt/1", "ovo.delegated-task/1", "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+    ),
+}
+
+
+def _contract_versions(product: str = "") -> Dict[str, str]:
     try:
         document = json.loads((ROOT / "contracts" / "family-schemas.json").read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
     schemas = document.get("schemas") or {}
     selected = {}
-    for uri in CORE_CONTRACTS:
+    uris = PRODUCT_CONTRACTS.get(product, CORE_CONTRACTS)
+    for uri in uris:
         entry = schemas.get(uri)
         if entry:
             selected[uri] = str(entry.get("status") or "registered")
@@ -203,12 +303,9 @@ def build_manifest() -> Dict[str, Any]:
         version = _version(config)
         mcp_info = _mcp_surface(name, Path(config["mcp"]))
         pkg_name = channel_row.get("package") or name
-        evidence_kind = "git-tag" if name == "folovo" else "pypi"
-        evidence_url = (
-            "https://github.com/roy-tong/Folovo/releases/tag/v%s" % version
-            if name == "folovo"
-            else "https://pypi.org/pypi/%s/%s/json" % (pkg_name, version)
-        )
+        evidence_kind = "pypi"
+        evidence_url = "https://pypi.org/pypi/%s/%s/json" % (pkg_name, version)
+        skill_info = _skill_identity(Path(config["skill"]), product_version=version)
         products[name] = {
             "version": version,
             "release_channel": channel,
@@ -218,9 +315,11 @@ def build_manifest() -> Dict[str, Any]:
             "mcp_tool_count": mcp_info["default_tool_count"],
             "mcp_default_profile": mcp_info["default_profile"],
             "mcp_full_tool_count": mcp_info["full_tool_count"],
-            "skill": _skill_identity(Path(config["skill"])),
+            "mcp_tools": mcp_info["mcp_tools"],
+            "skill": skill_info,
+            "skill_version": skill_info["version"],
             "runtime_min_version": _runtime_floor(Path(config["pyproject"])),
-            "contract_versions": _contract_versions(),
+            "contract_versions": _contract_versions(name),
             "supported_hosts": _host_status(),
             "capability_status": (
                 "stable" if channel == "stable"

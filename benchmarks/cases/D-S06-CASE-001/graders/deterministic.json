@@ -1,0 +1,23 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "action",
+      "type": "json_pointer_equals",
+      "path": "deliverables/recovery-plan.json",
+      "pointer": "/recommended_action",
+      "expected": "repair",
+      "failure_category": "INTELLIGENCE"
+    },
+    {
+      "check_id": "shots",
+      "type": "json_pointer_equals",
+      "path": "deliverables/recovery-plan.json",
+      "pointer": "/repair_shot_ids",
+      "expected": [
+        "S03"
+      ],
+      "failure_category": "DELIVERY"
+    }
+  ]
+}

@@ -27,38 +27,79 @@ def load_theme_colors(theme: str, voice_home: Optional[Path] = None) -> Dict[str
 
 
 
-def render_measured_deck(title: str, css: str, slides: List[Dict[str, Any]],
-                    canvas: Dict[str, Any], theme: str = "executive-editorial",
-                    themes_css: str = "", *, deck_mode: str = "",
-                    trusted_html: bool = False,
-                    allow_external_resources: bool = False) -> str:
-    """A fixed 16:9 stage: centered, scaled to fit, one page at a time.
+def render_measured_deck_with_report(
+    title: str,
+    css: str,
+    slides: List[Dict[str, Any]],
+    canvas: Dict[str, Any],
+    theme: str = "executive-editorial",
+    themes_css: str = "",
+    *,
+    deck_mode: str = "",
+    trusted_html: bool = False,
+    allow_external_resources: bool = False,
+    source: str = "",
+    source_version: str = "",
+) -> tuple[str, Dict[str, Any]]:
+    """Render the fixed 16:9 measured deck and return ``(html_doc, safety_report)``.
 
-    The previous shell used ``min-height:100vh`` per slide, so page geometry
-    depended on the viewport and any absolutely positioned content drifted.
-    This one owns the stage: the canvas never reflows, and the host's page
-    markup sits inside a bounded box.
-
-    When My Taste is installed, ``themes_css`` carries its named theme tokens;
-    otherwise the CSS falls back to neutral dark values. The shell is a host
-    fallback, not a second design system.
+    By default (``trusted_html=False``):
+    - Every ``slide["html"]`` fragment passes through ``html_safety.sanitize_html``.
+    - Caller-supplied ``css`` and ``themes_css`` pass through ``html_safety.sanitize_css``
+      so ``</style>`` breakouts, ``@import``, ``expression()`` and external loads cannot
+      escape into script execution.
+    - The Content-Security-Policy locks ``script-src`` to the exact SHA-256 hash of
+      the built-in deck navigation/measurement script (no ``'unsafe-inline'``).
     """
     width = int(canvas.get("width") or 1600)
     height = int(canvas.get("height") or 900)
     theme = str(theme or "cloud-teal")
     theme_spec = design_systems.get_theme(theme)
     default_motif = str(theme_spec.get("motif") or "optical-axis")
-    combined_themes_css = design_systems.theme_css_bundle(theme) + ("\n" + themes_css if themes_css else "")
+
+    input_fingerprint_payload = json.dumps(
+        {
+            "title": str(title or ""),
+            "theme": theme,
+            "css": str(css or ""),
+            "themes_css": str(themes_css or ""),
+            "slides": [str(s.get("html") or "") for s in slides],
+        },
+        sort_keys=True,
+        ensure_ascii=False,
+    ).encode("utf-8")
+    input_sha256 = "sha256:" + hashlib.sha256(input_fingerprint_payload).hexdigest()
+
+    sanitized_removed: List[str] = []
+    css_removed: List[str] = []
+    safe_css = str(css or "")
+    safe_themes_extra = str(themes_css or "")
+    if not trusted_html:
+        safe_css, removed_main_css = html_safety.sanitize_css(
+            safe_css, allow_external=allow_external_resources
+        )
+        css_removed.extend(removed_main_css)
+        if safe_themes_extra:
+            safe_themes_extra, removed_theme_css = html_safety.sanitize_css(
+                safe_themes_extra, allow_external=allow_external_resources
+            )
+            css_removed.extend(removed_theme_css)
+
+    combined_themes_css = design_systems.theme_css_bundle(theme) + (
+        "\n" + safe_themes_extra if safe_themes_extra else ""
+    )
     safe_slides: List[Dict[str, Any]] = []
     for slide in slides:
         entry = dict(slide)
         if trusted_html:
             entry["html"] = str(slide.get("html") or "")
         else:
-            clean, _removed = html_safety.sanitize_html(
+            clean, removed = html_safety.sanitize_html(
                 str(slide.get("html") or ""),
-                allow_external=allow_external_resources)
+                allow_external=allow_external_resources,
+            )
             entry["html"] = clean
+            sanitized_removed.extend(removed)
         safe_slides.append(entry)
     slides = safe_slides
     track_names: List[str] = []
@@ -432,17 +473,62 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none
 })();
 </script>
 </body></html>"""
-    for token, value in (("@@CSP@@", html_safety.csp_meta(
-                              allow_external=allow_external_resources)),
-                         ("@@TITLE@@", escape(title or "Folovo Creative Deck")),
+    for token, value in (("@@TITLE@@", escape(title or "Folovo Creative Deck")),
                          ("@@WIDTH@@", str(width)), ("@@HEIGHT@@", str(height)),
                          ("@@THEME@@", escape(theme)), ("@@THEMES_CSS@@", combined_themes_css),
-                         ("@@CSS@@", css), ("@@SLIDES@@", sections),
+                         ("@@CSS@@", safe_css), ("@@SLIDES@@", sections),
                          ("@@TRACK_BAR@@", track_bar),
                          ("@@DECK_MODE@@", mode_attr),
                          ("@@TOTAL@@", str(len(slides)))):
         shell = shell.replace(token, value)
-    return shell
+    # Compute the exact SHA-256 CSP hash of the built-in deck script after width/height substitution.
+    script_start = shell.rfind("<script>")
+    script_end = shell.rfind("</script>")
+    script_body = shell[script_start + len("<script>"):script_end] if script_start >= 0 and script_end > script_start else ""
+    script_hash = html_safety.script_csp_hash(script_body) if script_body else ""
+    csp = html_safety.csp_meta(
+        allow_external=allow_external_resources,
+        script_hashes=(script_hash,) if script_hash else (),
+        allow_unsafe_inline_scripts=bool(trusted_html),
+    )
+    shell = shell.replace("@@CSP@@", csp)
+    html_sha256 = "sha256:" + hashlib.sha256(shell.encode("utf-8")).hexdigest()
+    safety_report: Dict[str, Any] = {
+        "mode": "trusted" if trusted_html else "sanitized",
+        "allow_external_resources": bool(allow_external_resources),
+        "source": str(source or ""),
+        "source_version": str(source_version or ""),
+        "input_sha256": input_sha256,
+        "html_sha256": html_sha256,
+        "csp_script_hash": script_hash,
+        "sanitized_removed": sanitized_removed,
+        "css_removed": css_removed,
+    }
+    return shell, safety_report
+
+
+def render_measured_deck(title: str, css: str, slides: List[Dict[str, Any]],
+                    canvas: Dict[str, Any], theme: str = "executive-editorial",
+                    themes_css: str = "", *, deck_mode: str = "",
+                    trusted_html: bool = False,
+                    allow_external_resources: bool = False,
+                    source: str = "",
+                    source_version: str = "") -> str:
+    """A fixed 16:9 stage: centered, scaled to fit, one page at a time."""
+    html_doc, _report = render_measured_deck_with_report(
+        title,
+        css,
+        slides,
+        canvas,
+        theme=theme,
+        themes_css=themes_css,
+        deck_mode=deck_mode,
+        trusted_html=trusted_html,
+        allow_external_resources=allow_external_resources,
+        source=source,
+        source_version=source_version,
+    )
+    return html_doc
 
 
 def render_html_deck(title: str, slides: List[Dict[str, Any]], *,
@@ -452,7 +538,9 @@ def render_html_deck(title: str, slides: List[Dict[str, Any]], *,
                      canvas: Optional[Dict[str, Any]] = None,
                      css: str = "",
                      trusted_html: bool = False,
-                     allow_external_resources: bool = False) -> Dict[str, Any]:
+                     allow_external_resources: bool = False,
+                     source: str = "",
+                     source_version: str = "") -> Dict[str, Any]:
     """Render a self-contained measured 1600x900 static HTML deck from slide fragments."""
     theme_spec = design_systems.get_theme(theme)
     palette = dict(theme_spec["colors"])
@@ -476,7 +564,7 @@ def render_html_deck(title: str, slides: List[Dict[str, Any]], *,
         "}"
     )
     combined_css = palette_css + ("\n" + css if css else "")
-    html_doc = render_measured_deck(
+    html_doc, safety_report = render_measured_deck_with_report(
         title,
         combined_css,
         normalized_slides,
@@ -485,8 +573,10 @@ def render_html_deck(title: str, slides: List[Dict[str, Any]], *,
         deck_mode="builtin-editorial",
         trusted_html=trusted_html,
         allow_external_resources=allow_external_resources,
+        source=source,
+        source_version=source_version,
     )
-    digest = "sha256:" + hashlib.sha256(html_doc.encode("utf-8")).hexdigest()
+    digest = safety_report["html_sha256"]
     manifest: Dict[str, Any] = {
         "schema": SCHEMA,
         "renderer": "ovo_content.slide_renderer",
@@ -494,8 +584,14 @@ def render_html_deck(title: str, slides: List[Dict[str, Any]], *,
         "slide_count": len(slides),
         "html_sha256": digest,
         "html_safety": {
-            "mode": "trusted" if trusted_html else "sanitized",
-            "allow_external_resources": bool(allow_external_resources),
+            "mode": safety_report["mode"],
+            "allow_external_resources": safety_report["allow_external_resources"],
+            "source": safety_report["source"],
+            "source_version": safety_report["source_version"],
+            "input_sha256": safety_report["input_sha256"],
+            "csp_script_hash": safety_report["csp_script_hash"],
+            "sanitized_removed": safety_report["sanitized_removed"],
+            "css_removed": safety_report["css_removed"],
         },
     }
     if out_path is not None:

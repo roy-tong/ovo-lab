@@ -15,9 +15,10 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import os
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 AUTHORIZATION_GRANT_SCHEMA = "ovo.authorization-grant/1"
 
@@ -247,11 +248,20 @@ class AuthorizationGrant:
 
     def verify(self, *, secret: str = "", now: Optional[datetime] = None,
                product: str = "", site: str = "", action: str = "",
-               target: str = "", script: str = "", cdp_method: str = "") -> "AuthorizationGrant":
+               target: str = "", script: str = "", cdp_method: str = "",
+               account_ref: str = "",
+               trusted_issuers: Sequence[str] = (),
+               require_signature: bool = False,
+               require_account_binding: bool = False,
+               revocation_checker: Optional[Callable[[str], bool]] = None) -> "AuthorizationGrant":
         """Re-check the grant for one action; raise :class:`GrantError` on failure."""
         now = now or _utc_now()
         if self.revoked_at and now >= parse_moment(self.revoked_at):
             raise GrantError("authorization grant %s is revoked" % self.grant_id)
+        if revocation_checker is not None and revocation_checker(self.grant_id):
+            raise GrantError("authorization grant %s was dynamically revoked" % self.grant_id)
+        if trusted_issuers and self.issuer not in set(trusted_issuers):
+            raise GrantError("authorization grant issuer %s is not trusted" % self.issuer)
         if now < parse_moment(self.issued_at):
             raise GrantError("authorization grant %s is not valid yet" % self.grant_id)
         if now >= parse_moment(self.expires_at):
@@ -263,6 +273,15 @@ class AuthorizationGrant:
         if self.site and site and _site_key(self.site) != _site_key(site):
             raise GrantError("authorization grant is bound to %s, not %s"
                              % (self.site, site))
+        if require_account_binding and not self.account_ref:
+            raise GrantError("authorization grant %s must bind an account_ref" % self.grant_id)
+        if self.account_ref:
+            if account_ref and self.account_ref != str(account_ref).strip():
+                raise GrantError("authorization grant is bound to account %s, not %s"
+                                 % (self.account_ref, account_ref))
+        elif account_ref and require_account_binding:
+            raise GrantError("authorization grant %s does not bind account %s"
+                             % (self.grant_id, account_ref))
         if action and "*" not in self.allowed_actions and action not in self.allowed_actions:
             raise GrantError("action %s is not covered by authorization grant %s"
                              % (action, self.grant_id))
@@ -279,7 +298,7 @@ class AuthorizationGrant:
             if "*" not in self.allowed_cdp_methods and cdp_method not in self.allowed_cdp_methods:
                 raise GrantError("CDP method %s is not covered by authorization grant %s"
                                  % (cdp_method, self.grant_id))
-        self._verify_signature(secret)
+        self._verify_signature(secret, require_signature=require_signature)
         return self
 
     def _target_allowed(self, target: str) -> bool:
@@ -308,9 +327,9 @@ class AuthorizationGrant:
                     return True
         return False
 
-    def _verify_signature(self, secret: str) -> None:
+    def _verify_signature(self, secret: str, *, require_signature: bool = False) -> None:
         if not self.signature:
-            if secret:
+            if secret or require_signature:
                 raise GrantError("authorization grant %s has no signature" % self.grant_id)
             return
         if not str(secret or ""):
@@ -323,6 +342,53 @@ class AuthorizationGrant:
                             hashlib.sha256).hexdigest()
         if not hmac.compare_digest(expected, digest):
             raise GrantError("authorization grant %s signature mismatch" % self.grant_id)
+
+
+class RevocationRegistry:
+    """In-memory or file-backed revocation list checked on every write action."""
+
+    def __init__(self, path: Optional[str] = None) -> None:
+        self.path = os.path.abspath(os.path.expanduser(str(path))) if path else ""
+        self._revoked: Dict[str, str] = {}
+
+    def revoke(self, grant_id: str, *, reason: str = "") -> Dict[str, str]:
+        gid = str(grant_id or "").strip()
+        if not gid:
+            raise GrantError("grant_id is required for revocation")
+        moment = _utc_now().replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        entry = {"grant_id": gid, "revoked_at": moment, "reason": str(reason or "")}
+        self._revoked[gid] = moment
+        if self.path:
+            directory = os.path.dirname(self.path)
+            if directory:
+                os.makedirs(directory, exist_ok=True)
+            with open(self.path, "a", encoding="utf-8") as stream:
+                stream.write(json.dumps(entry, sort_keys=True, ensure_ascii=False) + "\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+        return entry
+
+    def is_revoked(self, grant_id: str) -> bool:
+        gid = str(grant_id or "").strip()
+        if not gid:
+            return False
+        if gid in self._revoked:
+            return True
+        if self.path and os.path.isfile(self.path):
+            try:
+                with open(self.path, "r", encoding="utf-8") as stream:
+                    for line in stream:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        row = json.loads(line)
+                        if str(row.get("grant_id") or "") == gid:
+                            self._revoked[gid] = str(row.get("revoked_at") or "revoked")
+                            return True
+            except (OSError, ValueError):
+                # Fail closed if the revocation ledger is corrupted/unreadable.
+                return True
+        return False
 
 
 def _site_key(value: str) -> str:
@@ -343,6 +409,7 @@ __all__ = [
     "AuthorizationGrant",
     "GrantError",
     "ReadScriptCatalog",
+    "RevocationRegistry",
     "parse_moment",
     "script_sha256",
 ]

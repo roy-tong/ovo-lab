@@ -500,6 +500,144 @@ class PlaywrightTransportTest(unittest.TestCase):
             self.assertEqual(ledger1.entries[0]["entry_hash"], entry2["prev_hash"])
             self.assertTrue(browser.AuditLedger.verify_file(path))
 
+    def test_grant_signature_account_issuer_targets_and_dynamic_revocation(self):
+        import tempfile
+        from datetime import datetime, timezone
+        from ovo_runtime.authorization import AuthorizationGrant, RevocationRegistry, script_sha256
+
+        secret = "top-secret-key"
+        script = "return 1;"
+        grant = AuthorizationGrant.issue(
+            grant_id="g-sig-1",
+            issuer="growovo-control",
+            product="growovo",
+            site="x.com",
+            account_ref="@elliwoodtong",
+            allowed_actions=("navigate", "click", "evaluate", "cdp_call"),
+            allowed_targets=("x.com",),
+            allowed_script_hashes=(script_sha256(script),),
+            allowed_cdp_methods=("Input.insertText",),
+            ttl_seconds=600,
+        ).sign(secret)
+        # Wrong signature secret fails
+        with self.assertRaises(browser.ScopeViolationError):
+            browser.BrowserSession(
+                FakeTransport(), product="growovo", scope=browser.SCOPE_WRITE_AUTHORIZED,
+                site="x.com", authorization_grant=grant, grant_secret="wrong",
+                account_ref="@elliwoodtong", trusted_issuers=("growovo-control",),
+                require_signature=True,
+            )
+        # Untrusted issuer fails
+        with self.assertRaises(browser.ScopeViolationError):
+            browser.BrowserSession(
+                FakeTransport(), product="growovo", scope=browser.SCOPE_WRITE_AUTHORIZED,
+                site="x.com", authorization_grant=grant, grant_secret=secret,
+                account_ref="@elliwoodtong", trusted_issuers=("other-issuer",),
+                require_signature=True,
+            )
+        # Account mismatch fails
+        with self.assertRaises(browser.ScopeViolationError):
+            browser.BrowserSession(
+                FakeTransport(), product="growovo", scope=browser.SCOPE_WRITE_AUTHORIZED,
+                site="x.com", authorization_grant=grant, grant_secret=secret,
+                account_ref="@other-account", trusted_issuers=("growovo-control",),
+                require_signature=True,
+            )
+        # Valid signed session with dynamic revocation registry
+        with tempfile.TemporaryDirectory() as tmp:
+            registry = RevocationRegistry(str(Path(tmp) / "revoked.jsonl"))
+            audit = browser.AuditLedger(family_trace_id="trace-r01")
+            session = browser.BrowserSession(
+                FakeTransport(), product="growovo", scope=browser.SCOPE_WRITE_AUTHORIZED,
+                site="x.com", authorization_grant=grant, grant_secret=secret,
+                account_ref="@elliwoodtong", trusted_issuers=("growovo-control",),
+                require_signature=True, revocation_checker=registry.is_revoked,
+                audit=audit, task_id="task-r01",
+            )
+            session.navigate("https://x.com/home")
+            # Target outside allowed_targets fails
+            with self.assertRaises(browser.ScopeViolationError):
+                session.navigate("https://evil.example/phish")
+            # Unpinned script fails even under write_authorized
+            with self.assertRaises(browser.ScopeViolationError):
+                session.evaluate("alert(1)")
+            # Forbidden sensitive CDP fails even if grant exists
+            with self.assertRaises(browser.ScopeViolationError):
+                session.cdp_call("DOMStorage.getDOMStorageItems")
+            with self.assertRaises(browser.ScopeViolationError):
+                session.cdp_call("Network.getResponseBody")
+            # Dynamic revocation stops subsequent actions immediately
+            registry.revoke("g-sig-1", reason="user cancelled")
+            with self.assertRaises(browser.ScopeViolationError):
+                session.click("#post")
+            self.assertEqual("trace-r01", audit.entries[-1]["family_trace_id"])
+            self.assertTrue(audit.verify())
+        # Expired grant fails
+        past = datetime(2020, 1, 1, tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
+        expired = AuthorizationGrant.issue(
+            grant_id="g-exp", issuer="growovo", product="growovo", site="x.com",
+            ttl_seconds=1, issued_at=past,
+        )
+        with self.assertRaises(browser.ScopeViolationError):
+            browser.BrowserSession(
+                FakeTransport(), product="growovo", scope=browser.SCOPE_WRITE_AUTHORIZED,
+                site="x.com", authorization_grant=expired,
+            )
+
+    def test_audit_distinguishes_timeout_indeterminate_lane_busy_and_closed(self):
+        from ovo_runtime.authorization import AuthorizationGrant
+
+        class FlakyTransport:
+            def __init__(self, exc):
+                self.exc = exc
+
+            def execute(self, action, params):
+                raise self.exc
+
+        grant = AuthorizationGrant.issue(
+            grant_id="g-audit", issuer="growovo", product="growovo", site="x.com",
+            allowed_actions=("click", "read"),
+        )
+        s_ind = browser.BrowserSession(
+            FlakyTransport(browser.IndeterminateWriteError("lost", operation_id="op-99", action="click")),
+            product="growovo", scope=browser.SCOPE_WRITE_AUTHORIZED, site="x.com",
+            authorization_grant=grant,
+        )
+        with self.assertRaises(browser.IndeterminateWriteError):
+            s_ind.click("#send")
+        self.assertEqual("indeterminate", s_ind.audit.entries[-1]["status"])
+        self.assertEqual("op-99", s_ind.audit.entries[-1]["operation_id"])
+
+        s_to = browser.BrowserSession(
+            FlakyTransport(TimeoutError("slow")),
+            product="askovo", scope=browser.SCOPE_READ_ONLY, site="x.com",
+        )
+        with self.assertRaises(TimeoutError):
+            s_to.read()
+        self.assertEqual("timeout", s_to.audit.entries[-1]["status"])
+        s_to.close()
+        with self.assertRaises(browser.BrowserRuntimeError):
+            s_to.read()
+        self.assertEqual("denied", s_to.audit.entries[-1]["status"])
+        self.assertTrue(s_to.audit.verify())
+
+    def test_webbridge_command_wire_sends_operation_id_on_writes(self):
+        sent = []
+
+        def failing_opener(req, timeout=0):
+            sent.append(json.loads(req.data.decode("utf-8")))
+            raise TimeoutError("lost ack")
+
+        transport = browser.WebBridgeTransport(
+            "http://127.0.0.1:10086/command", wire_format="command",
+            retries=3, opener=failing_opener,
+        )
+        with self.assertRaises(browser.IndeterminateWriteError) as ctx:
+            transport.execute("click", {"selector": "#post"})
+        self.assertEqual(1, len(sent))
+        self.assertTrue(sent[0].get("operation_id"))
+        self.assertEqual(sent[0]["operation_id"], ctx.exception.operation_id)
+
 
 if __name__ == "__main__":
     unittest.main()

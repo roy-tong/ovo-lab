@@ -1,0 +1,28 @@
+{
+  "schema": "ovo.task-contract/1",
+  "contract_id": "eval-vid-d-s02-001",
+  "version": "1",
+  "created_at": "2026-12-12T09:00:00+08:00",
+  "owner": "ovo_lab",
+  "product": "vidovo",
+  "goal": "检查两段全景素材元信息，判定哪段可进入 Understand，并显式标出缺流或损坏阻塞项。",
+  "inputs": [
+    {
+      "ref": "inputs/intake-probe.json",
+      "kind": "media_probe"
+    }
+  ],
+  "approved_by": "ovo_lab",
+  "deliverables": [
+    {
+      "id": "d-s02-output",
+      "description": "deliverables/intake.json",
+      "acceptance_criteria": [
+        "检查两段全景素材元信息，判定哪段可进入 Understand，并显式标出缺流或损坏阻塞项。"
+      ],
+      "out_of_scope": [
+        "宣称已完成真实 NLE 宿主或长素材人工盲评"
+      ]
+    }
+  ]
+}

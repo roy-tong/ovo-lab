@@ -72,8 +72,20 @@ def build_report(*, blind_review: Dict[str, Any] | None = None) -> Dict[str, Any
     br_verdict = str(((blind_review or {}).get("review") or {}).get("verdict") or "")
     br_products = set()
     if blind_review and br_verdict in ("PASS", "PASS_WITH_GAP", "FAIL"):
+        declared_products = blind_review.get("products_reviewed")
+        if isinstance(declared_products, list):
+            for pname in declared_products:
+                key = str(pname or "").strip().lower()
+                if key in PRODUCTS:
+                    br_products.add(key)
         for item in blind_review.get("artifacts_reviewed") or []:
-            path_text = str((item or {}).get("path") or "").lower()
+            if not isinstance(item, dict):
+                continue
+            explicit = str(item.get("product") or "").strip().lower()
+            if explicit in PRODUCTS:
+                br_products.add(explicit)
+                continue
+            path_text = str(item.get("path") or "").lower()
             for pname in PRODUCTS:
                 if pname in path_text:
                     br_products.add(pname)

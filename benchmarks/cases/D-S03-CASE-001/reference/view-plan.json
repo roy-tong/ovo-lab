@@ -1,0 +1,9 @@
+{
+  "subject_id": "skater-1",
+  "horizon_lock": true,
+  "camera": {
+    "yaw_deg": 32.0,
+    "pitch_deg": -5.0,
+    "fov_deg": 65.0
+  }
+}

@@ -26,21 +26,41 @@ FOLOVO = Path(os.environ.get("FOLOVO_HOME") or (FAMILY / "Folovo"))
 VIDOVO = Path(os.environ.get("VIDOVO_HOME") or (FAMILY / "Vidovo"))
 
 
-def _first_existing(candidates):
+def _first_existing(candidates, *, fallback: Path):
     for path in candidates:
-        if path and Path(path).is_dir():
-            return Path(path)
-    return Path(candidates[0])
+        if path:
+            candidate = Path(path).expanduser()
+            if candidate.is_dir():
+                return candidate
+    for path in candidates:
+        if path:
+            return Path(path).expanduser()
+    return fallback
 
 
-MYTASTE = _first_existing([
-    os.environ.get("MYTASTE_HOME"),
-    os.environ.get("MYVOICE_HOME"),
-    FAMILY / "agent-tool-center/skills/my-taste",
-    FAMILY / "agent-tool-center/skills/my-voice",
-    Path.home() / ".agents/skills/my-taste",
-    Path.home() / ".agents/skills/my-voice",
-])
+MYVOICE = _first_existing(
+    [
+        os.environ.get("MYVOICE_HOME"),
+        FAMILY / "agent-tool-center/skills/my-voice",
+        Path.home() / ".agents/skills/my-voice",
+    ],
+    fallback=FAMILY / "agent-tool-center/skills/my-voice",
+)
+MYTASTE = _first_existing(
+    [
+        os.environ.get("MYTASTE_HOME"),
+        FAMILY / "agent-tool-center/skills/my-taste",
+        Path.home() / ".agents/skills/my-taste",
+    ],
+    fallback=FAMILY / "agent-tool-center/skills/my-taste",
+)
+
+
+def _vidovo_python() -> str:
+    venv_py = VIDOVO / ".venv" / "bin" / "python"
+    if venv_py.is_file():
+        return str(venv_py)
+    return sys.executable
 
 
 def run_step(name, argv, cwd, timeout=900, env=None):
@@ -59,6 +79,12 @@ def run_step(name, argv, cwd, timeout=900, env=None):
 
 
 def product_steps(quick=False):
+    vpy = _vidovo_python()
+    vidovo_py_path = os.pathsep.join([
+        str(ROOT),
+        str(VIDOVO / "360-agent" / "src"),
+        str(VIDOVO / "uep" / "src"),
+    ])
     steps = [
         ("askovo-tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests"], ASKKOVO, None),
         ("growovo-tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests"], GROWOVO, None),
@@ -68,10 +94,15 @@ def product_steps(quick=False):
         ("verovo-buyer-ledger", [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
          VEROVO.parent / "buyer-ledger", {"PYTHONPATH": "."}),
         ("folovo-tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests"], FOLOVO, None),
-        ("vidovo-runtime-tests", [sys.executable, "-m", "pytest", "-q",
+        ("vidovo-uep-tests", [vpy, "-m", "pytest", "-q", "tests"], VIDOVO / "uep",
+         {"PYTHONPATH": vidovo_py_path}),
+        ("vidovo-runtime-tests", [vpy, "-m", "pytest", "-q",
                                   "tests/test_runtime.py", "tests/test_task_result_contract.py",
-                                  "tests/test_jobs.py"], VIDOVO / "360-agent",
-         {"PYTHONPATH": str(VIDOVO / "360-agent" / "src")}),
+                                  "tests/test_jobs.py", "tests/test_storyboard_handoff.py",
+                                  "tests/test_cli.py"], VIDOVO / "360-agent",
+         {"PYTHONPATH": vidovo_py_path}),
+        ("myvoice-tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
+         MYVOICE, None),
         ("mytaste-tests", [sys.executable, "-m", "unittest", "discover", "-s", "registry/tests"],
          MYTASTE, None),
     ]
@@ -82,7 +113,8 @@ def product_steps(quick=False):
 
 REQUIRED_STEPS = frozenset({
     "askovo-tests", "growovo-tests", "growovo-policy-lint", "verovo-tests",
-    "verovo-buyer-ledger", "folovo-tests", "vidovo-runtime-tests", "mytaste-tests",
+    "verovo-buyer-ledger", "folovo-tests", "vidovo-uep-tests", "vidovo-runtime-tests",
+    "myvoice-tests", "mytaste-tests",
 })
 
 
@@ -91,7 +123,7 @@ def main() -> int:
     parser.add_argument("--quick", action="store_true",
                         help="only ovo-lab assets and history regression")
     parser.add_argument("--public", action="store_true",
-                        help="skip private history cases and missing local products")
+                        help="skip private history cases (missing required products still FAIL)")
     parser.add_argument("--install", action="store_true", help="run the clean-install check")
     parser.add_argument("--out", default="")
     parser.add_argument("--json", action="store_true")
@@ -108,7 +140,7 @@ def main() -> int:
     if not args.quick:
         for name, argv, cwd, env in product_steps():
             if not cwd.is_dir():
-                optional = name == "mytaste-tests" and \
+                optional = name in ("mytaste-tests", "myvoice-tests") and \
                     os.environ.get("OVO_ALLOW_MISSING_MYTASTE") == "1"
                 steps.append({
                     "step": name,
@@ -117,11 +149,18 @@ def main() -> int:
                 })
                 continue
             steps.append(run_step(name, argv, cwd, env=env))
-    if not args.public and (ROOT / "benchmarks-private/cases").is_dir():
-        with tempfile.TemporaryDirectory(prefix="family-ci-history-") as tmp:
-            steps.append(run_step("history-regression",
-                                  [sys.executable, "scripts/run_history_regression.py",
-                                   "--out", tmp], ROOT, timeout=1200))
+    if not args.public:
+        if (ROOT / "benchmarks-private/cases").is_dir():
+            with tempfile.TemporaryDirectory(prefix="family-ci-history-") as tmp:
+                steps.append(run_step("history-regression",
+                                      [sys.executable, "scripts/run_history_regression.py",
+                                       "--out", tmp], ROOT, timeout=1200))
+        else:
+            steps.append({
+                "step": "history-regression",
+                "status": "SKIPPED",
+                "detail": "private benchmark cases directory not present in this checkout",
+            })
     if args.install:
         steps.append(run_step("install-check",
                               [sys.executable, "scripts/install_check.py", "--json", "--strict-deps"],

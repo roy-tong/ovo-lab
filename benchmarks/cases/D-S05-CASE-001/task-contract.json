@@ -1,0 +1,28 @@
+{
+  "schema": "ovo.task-contract/1",
+  "contract_id": "eval-vid-d-s05-001",
+  "version": "1",
+  "created_at": "2026-12-12T09:00:00+08:00",
+  "owner": "ovo_lab",
+  "product": "vidovo",
+  "goal": "核对渲染任务回执与 UEP 工程交付清单，明确区分已生成 MP4 与未完成的外部 NLE 宿主验收。",
+  "inputs": [
+    {
+      "ref": "inputs/render-manifest.json",
+      "kind": "render_receipt"
+    }
+  ],
+  "approved_by": "ovo_lab",
+  "deliverables": [
+    {
+      "id": "d-s05-output",
+      "description": "deliverables/delivery-summary.json",
+      "acceptance_criteria": [
+        "核对渲染任务回执与 UEP 工程交付清单，明确区分已生成 MP4 与未完成的外部 NLE 宿主验收。"
+      ],
+      "out_of_scope": [
+        "宣称已完成真实 NLE 宿主或长素材人工盲评"
+      ]
+    }
+  ]
+}

@@ -31,6 +31,10 @@ MAX_CDP_HANDSHAKE_BYTES = 64 * 1024
 MAX_CDP_MESSAGE_BYTES = 16 * 1024 * 1024
 CDP_CALL_TIMEOUT_SECONDS = 30.0
 
+#: Three-tier CDP capability classification:
+#: - ``safe_read``: bounded DOM/page/screenshot reads allowed under read_only.
+#: - ``sensitive_read``: cookies, storage, raw network/resource bodies — always forbidden.
+#: - ``mutation``: interactive or state-changing calls requiring write_authorized + grant.
 _READ_ONLY_CDP_METHODS = frozenset({
     "Page.enable",
     "Page.captureScreenshot",
@@ -41,15 +45,20 @@ _READ_ONLY_CDP_METHODS = frozenset({
     "DOM.getOuterHTML",
     "DOM.getAttributes",
 })
+CDP_SAFE_READ_METHODS = _READ_ONLY_CDP_METHODS
 
-#: Cookie/storage and arbitrary script methods are never exposed through a
-#: read-only or download-only session. ``Runtime.evaluate`` is available only
-#: through the script-allowlisted ``BrowserSession.evaluate`` path.
+#: Cookie/storage, sensitive network/resource body reads and arbitrary script
+#: methods are never exposed through the shared CDP call surface, even under
+#: write_authorized sessions with wildcard CDP grants.
 _FORBIDDEN_CDP_METHODS = frozenset({
     "Network.getCookies",
     "Network.getAllCookies",
     "Network.setCookie",
     "Network.setCookies",
+    "Network.getResponseBody",
+    "Network.getResponseBodyForInterception",
+    "Network.getRequestPostData",
+    "Page.getResourceContent",
     "Storage.getCookies",
     "Storage.setCookies",
     "Runtime.evaluate",
@@ -57,12 +66,31 @@ _FORBIDDEN_CDP_METHODS = frozenset({
     "Page.addScriptToEvaluateOnNewDocument",
 })
 
+_FORBIDDEN_CDP_PREFIXES = (
+    "Storage.",
+    "DOMStorage.",
+    "IndexedDB.",
+    "CacheStorage.",
+    "Network.getCookies",
+    "Network.setCookie",
+)
+
 
 def is_forbidden_cdp_call(method: str) -> bool:
-    """Return True for cookie, storage and script-injection CDP methods."""
-    if method in _FORBIDDEN_CDP_METHODS:
+    """Return True for cookie, storage, sensitive-read and script-injection CDP methods."""
+    name = str(method or "")
+    if name in _FORBIDDEN_CDP_METHODS:
         return True
-    return method.startswith(("Storage.", "Network.getCookies", "Network.setCookie"))
+    return name.startswith(_FORBIDDEN_CDP_PREFIXES)
+
+
+def classify_cdp_method(method: str, params: Optional[Dict[str, Any]] = None) -> str:
+    """Classify a raw CDP call as ``safe_read``, ``sensitive_read``, or ``mutation``."""
+    if is_forbidden_cdp_call(method):
+        return "sensitive_read"
+    if is_read_only_cdp_call(method, params):
+        return "safe_read"
+    return "mutation"
 
 
 class CDPTimeout(TimeoutError):

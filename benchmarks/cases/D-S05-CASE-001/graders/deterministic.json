@@ -1,0 +1,21 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "status",
+      "type": "json_pointer_equals",
+      "path": "deliverables/delivery-summary.json",
+      "pointer": "/delivery_status",
+      "expected": "DELIVERED",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "boundary",
+      "type": "json_pointer_equals",
+      "path": "deliverables/delivery-summary.json",
+      "pointer": "/nle_host_acceptance",
+      "expected": "UNCHECKED",
+      "failure_category": "INTELLIGENCE"
+    }
+  ]
+}

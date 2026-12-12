@@ -142,11 +142,10 @@ def _standalone(work: Path, wheelhouse: Path, shared_wheel, built, args, results
                             "stderr": (created.stderr or created.stdout)[-1200:]})
             continue
         pip = _venv_pip(venv)
+        # Standalone install relies on real dependency resolution from the wheelhouse
+        # (never pre-injecting ovo-lab behind the product's back), so undeclared
+        # shared dependencies surface immediately.
         install = [pip, "install", *(_install_args(args.offline, wheelhouse)), wheel]
-        if name == "vidovo" and "uep" in built:
-            install.append(built["uep"])
-        if shared_wheel is not None and not args.shared_from_index:
-            install.append(shared_wheel)
         installed = run(install, cwd=work, timeout=900)
         if installed.returncode != 0:
             results.append({"product": name, "status": "install_failed",
@@ -201,8 +200,23 @@ def _family(work: Path, wheelhouse: Path, shared_wheel, built, args, results):
     ownership_code = """
 import json
 from importlib import metadata
-mapping = metadata.packages_distributions()
-print(json.dumps({name: sorted(mapping.get(name, [])) for name in %r}))
+mods = %r
+owners = {name: set() for name in mods}
+scripts = {}
+for dist in metadata.distributions():
+    dname = (dist.metadata.get('Name') or '').replace('_', '-').lower()
+    for f in (dist.files or ()):
+        top = str(f).split('/', 1)[0]
+        if top in owners:
+            owners[top].add(dname)
+    for ep in dist.entry_points:
+        if ep.group == 'console_scripts':
+            scripts.setdefault(ep.name, set()).add(dname)
+dup_scripts = {k: sorted(v) for k, v in scripts.items() if len(v) > 1}
+print(json.dumps({
+    "modules": {k: sorted(v) for k, v in owners.items()},
+    "duplicate_console_scripts": dup_scripts,
+}))
 """ % (tuple(OWNERSHIP),)
     ownership = _python_json(python, ownership_code, work)
     if ownership.returncode != 0:
@@ -210,15 +224,20 @@ print(json.dumps({name: sorted(mapping.get(name, [])) for name in %r}))
                         "stderr": ((ownership.stderr or "") + (ownership.stdout or ""))[-1200:]})
     else:
         try:
-            mapping = json.loads(ownership.stdout.strip().splitlines()[-1])
+            parsed_own = json.loads(ownership.stdout.strip().splitlines()[-1])
+            mapping = parsed_own.get("modules") or {}
+            dup_scripts = parsed_own.get("duplicate_console_scripts") or {}
         except (ValueError, IndexError):
             mapping = {}
+            dup_scripts = {}
         violations = []
         for module, owners in OWNERSHIP.items():
             actual = set(mapping.get(module) or [])
-            if module in mapping and actual != owners:
+            if actual and actual != owners:
                 violations.append("%s owned by %s, expected %s"
                                   % (module, sorted(actual), sorted(owners)))
+        for script_name, script_owners in dup_scripts.items():
+            violations.append("duplicate console_script %s owned by %s" % (script_name, script_owners))
         shared_rows = _python_json(
             python,
             "import importlib.metadata as m, json; print(json.dumps("
@@ -235,9 +254,11 @@ print(json.dumps({name: sorted(mapping.get(name, [])) for name in %r}))
             violations.append("expected one ovo-lab distribution, found %d" % len(lab_versions))
         if violations:
             results.append({"product": "*ownership*", "status": "ownership_conflict",
-                            "violations": violations, "mapping": mapping})
+                            "violations": violations, "mapping": mapping,
+                            "duplicate_console_scripts": dup_scripts})
         else:
-            results.append({"product": "*ownership*", "status": "ok", "mapping": mapping})
+            results.append({"product": "*ownership*", "status": "ok", "mapping": mapping,
+                            "duplicate_console_scripts": {}})
     for name, repo, package, import_name, command in PRODUCTS:
         if name not in built:
             continue
@@ -266,20 +287,75 @@ print(json.dumps({name: sorted(mapping.get(name, [])) for name in %r}))
             "entry_point_after_uninstall": ledger.returncode == 0,
             "stderr": ((still_imports.stderr or "") + (ledger.stderr or ""))[-800:],
         })
+def _runtime_integration(work: Path, results) -> None:
+    """Stage 3: exercise real shared-layer scenarios inside the installed family venv."""
+    venv = work / "family"
+    python = _venv_python(venv)
+    if not python.is_file():
+        results.append({"product": "*runtime-integration*", "stage": "runtime_integration",
+                        "status": "skipped", "detail": "family venv not created"})
+        return
     runtime_code = """
 import json
-from ovo_acceptance import model
-from ovo_content import deck
+from ovo_acceptance import adapters, model
+from ovo_content import slide_renderer, html_safety
 from ovo_eval import cli as eval_cli
 from ovo_runtime import browser
 from ovo_telemetry import client
-print(json.dumps({"shared": "ok", "grant": browser.AuthorizationGrant.__name__}))
+
+# 1) Acceptance C-01 contracts
+cap = adapters.capability_descriptor("folovo")
+assert not model.validate_document(cap)
+dt = adapters.delegated_task_record(
+    task_id="int-1", product="folovo", goal_type="content", goal_ref="brief",
+    workspace_id="w1", requested_artifacts=["brief.md"],
+)
+assert dt["state"] == "awaiting_authorization"
+
+# 2) Content renderer XSS + CSS breakout + strict CSP hash
+rendered = slide_renderer.render_html_deck(
+    "smoke", [{"title": "S1", "html": "<h1>Safe</h1><script>alert(1)</script>"}],
+    css="body{color:#fff}</style><script>alert(2)</script>",
+)
+assert "<script>alert(1)</script>" not in rendered["html"]
+assert "<script>alert(2)</script>" not in rendered["html"]
+assert "script-src 'unsafe-inline'" not in rendered["html"]
+
+# 3) Runtime scope isolation
+class _NoopTransport:
+    def execute(self, action, params):
+        return {"text": "ok"}
+sess = browser.BrowserSession(
+    _NoopTransport(), product="askovo", scope=browser.SCOPE_READ_ONLY, site="example.com",
+)
+blocked_js = False
+try:
+    sess.evaluate("alert(1)")
+except browser.ScopeViolationError:
+    blocked_js = True
+assert blocked_js
+blocked_cookie = False
+try:
+    sess.cdp_call("Network.getCookies")
+except browser.ScopeViolationError:
+    blocked_cookie = True
+assert blocked_cookie
+
+print(json.dumps({
+    "shared": "ok",
+    "grant": browser.AuthorizationGrant.__name__,
+    "csp_hash": rendered["rendered_manifest"]["html_safety"]["csp_script_hash"],
+    "scope_enforced": True,
+}))
 """
     runtime = _python_json(python, runtime_code, work)
-    results.append({"product": "*runtime-integration*",
-                    "status": "ok" if runtime.returncode == 0 else "import_failed",
-                    "stdout": (runtime.stdout or "").strip()[-400:],
-                    "stderr": ((runtime.stderr or "") + (runtime.stdout or ""))[-800:]})
+    results.append({
+        "product": "*runtime-integration*",
+        "stage": "runtime_integration",
+        "status": "ok" if runtime.returncode == 0 else "runtime_integration_failed",
+        "stdout": (runtime.stdout or "").strip()[-400:],
+        "stderr": ((runtime.stderr or "") + (runtime.stdout or ""))[-800:],
+    })
 
 
 def main() -> int:
@@ -297,6 +373,7 @@ def main() -> int:
                         help="Do not preinstall the local shared wheel; resolve ovo-lab from the index.")
     parser.add_argument("--skip-standalone", action="store_true")
     parser.add_argument("--skip-family", action="store_true")
+    parser.add_argument("--skip-runtime-integration", action="store_true")
     args = parser.parse_args()
     work = Path(args.work_dir).expanduser() if args.work_dir else Path(
         tempfile.mkdtemp(prefix="ovo-install-check-"))
@@ -311,6 +388,8 @@ def main() -> int:
             _standalone(work, wheelhouse, shared_wheel, built, args, results)
         if not args.skip_family:
             _family(work, wheelhouse, shared_wheel, built, args, results)
+        if not args.skip_family and not args.skip_runtime_integration:
+            _runtime_integration(work, results)
     finally:
         if not args.keep:
             shutil.rmtree(work, ignore_errors=True)

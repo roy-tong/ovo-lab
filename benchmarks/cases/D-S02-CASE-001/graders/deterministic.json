@@ -1,0 +1,31 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "admitted",
+      "type": "json_pointer_equals",
+      "path": "deliverables/intake.json",
+      "pointer": "/admitted_ids",
+      "expected": [
+        "clip-ok"
+      ],
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "blocked-0",
+      "type": "json_pointer_equals",
+      "path": "deliverables/intake.json",
+      "pointer": "/blocked/0/clip_id",
+      "expected": "clip-bad",
+      "failure_category": "INTELLIGENCE"
+    },
+    {
+      "check_id": "verdict",
+      "type": "json_pointer_equals",
+      "path": "deliverables/intake.json",
+      "pointer": "/verdict",
+      "expected": "PARTIAL",
+      "failure_category": "DELIVERY"
+    }
+  ]
+}

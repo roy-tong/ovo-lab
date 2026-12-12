@@ -1,0 +1,83 @@
+{
+  "schema": "ovo.eval-scenario/1",
+  "scenario_id": "D-S04",
+  "revision": 1,
+  "product": "vidovo",
+  "service": "spatial_cinematography",
+  "capability_ids": [
+    "VID-C04"
+  ],
+  "business_goal": "将候选镜头按叙事意图排定 Follow -> Reveal 镜头序列，并拒绝重叠时间戳镜头。",
+  "delegation_modes": [
+    "advisory"
+  ],
+  "applicable_hosts": [
+    "codex",
+    "claude_code",
+    "kimi_code"
+  ],
+  "case_refs": [
+    "D-S04-CASE-001"
+  ],
+  "evaluation": {
+    "target_maturity": "C3",
+    "hard_gates": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7"
+    ],
+    "graders": [
+      {
+        "type": "deterministic",
+        "ref": "graders/deterministic.json"
+      },
+      {
+        "type": "model_judge",
+        "ref": "rubrics/vidovo.json",
+        "required_for": [
+          "C3",
+          "C4",
+          "C5"
+        ]
+      },
+      {
+        "type": "human_review",
+        "ref": "human-review.json",
+        "required_for": [
+          "C4",
+          "C5"
+        ]
+      }
+    ],
+    "acceptance": {
+      "min_quality_score": 80,
+      "max_human_minutes": 15,
+      "external_receipt_required": false
+    }
+  },
+  "experiment": {
+    "design": "paired_controlled",
+    "arms": [
+      "host_only",
+      "host_plus_ovo"
+    ],
+    "repetitions": 3,
+    "fresh_session": true,
+    "matched_inputs": true,
+    "randomized_order": true
+  },
+  "environment": {
+    "input_class": "synthetic",
+    "external_writes": "disabled",
+    "network_policy": "none"
+  },
+  "ownership": {
+    "scenario_owner": "vidovo",
+    "evaluator_owner": "ovo_lab"
+  },
+  "notes": "合成夹具用于确定性能力评测；真实视频质量与外部 NLE 验收另测。"
+}

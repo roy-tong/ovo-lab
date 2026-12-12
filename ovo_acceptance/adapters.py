@@ -10,9 +10,10 @@ here is ``verification_state=observed`` and ``causality=not_claimed``: it says
 from __future__ import annotations
 
 import hashlib
+import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Iterable, Mapping, Optional, Sequence
 
 from . import model, proof
 
@@ -165,11 +166,19 @@ CAPABILITIES: Dict[str, Dict[str, Any]] = {
 }
 
 
-def capability_descriptor(product: str) -> Dict[str, Any]:
+def capability_descriptor(
+    product: str,
+    *,
+    overrides: Optional[Mapping[str, Any]] = None,
+) -> Dict[str, Any]:
     key = str(product or "").strip().lower()
     if key not in CAPABILITIES:
         raise ValueError("unknown product: %s (use askovo, growovo, verovo, folovo or vidovo)" % product)
     descriptor = dict(CAPABILITIES[key])
+    if overrides:
+        for k, v in overrides.items():
+            if k != "schema":
+                descriptor[k] = v
     errors = model.validate_document(descriptor)
     if errors:
         raise ValueError("capability is invalid: %s" % "; ".join(
@@ -177,4 +186,366 @@ def capability_descriptor(product: str) -> Dict[str, Any]:
     return descriptor
 
 
-__all__ = ["receipt_from_proof_bundle", "capability_descriptor", "CAPABILITIES"]
+def delegated_task_record(
+    *,
+    task_id: str,
+    product: str,
+    goal_type: str,
+    goal_ref: str,
+    workspace_id: str,
+    requested_artifacts: Sequence[str],
+    business_owner_id: str = "owner-unassigned",
+    business_owner_authority: str = "workspace_owner",
+    delegator_type: str = "host",
+    delegator_client_id: str = "cli",
+    account_refs: Sequence[str] = (),
+    period: str = "ad-hoc",
+    max_external_actions: int = 0,
+    max_spend: float = 0.0,
+    currency: str = "USD",
+    authorization_ref: str = "",
+    idempotency_key: str = "",
+    reviewer_ref: str = "owner-review",
+    criteria_ref: str = "default-acceptance",
+    state: Optional[str] = None,
+    notes: str = "",
+) -> Dict[str, Any]:
+    """Build and schema-validate an ``ovo.delegated-task/1`` projection."""
+    prod = str(product or "").strip().lower()
+    if prod not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "family"):
+        raise ValueError("unknown product for delegated task: %s" % product)
+    auth = str(authorization_ref or "").strip()
+    effective_state = state or ("ready" if auth else "awaiting_authorization")
+    if not auth and effective_state not in ("draft", "awaiting_authorization", "cancelled", "failed"):
+        effective_state = "awaiting_authorization"
+    artifacts = [str(item).strip() for item in requested_artifacts if str(item or "").strip()]
+    if not artifacts:
+        artifacts = ["task-result"]
+    idem = str(idempotency_key or "").strip()
+    if not idem:
+        basis = f"{prod}:{workspace_id}:{goal_type}:{goal_ref}:{task_id}"
+        idem = "idem-" + hashlib.sha256(basis.encode("utf-8")).hexdigest()[:16]
+    doc: Dict[str, Any] = {
+        "schema": "ovo.delegated-task/1",
+        "task_id": str(task_id or "").strip() or "task-unknown",
+        "product": prod,
+        "business_owner": {
+            "id": str(business_owner_id or "owner-unassigned"),
+            "authority": str(business_owner_authority or "workspace_owner"),
+        },
+        "delegator": {
+            "type": str(delegator_type or "host"),
+            "client_id": str(delegator_client_id or "cli"),
+        },
+        "goal": {
+            "type": str(goal_type or "task"),
+            "definition_ref": str(goal_ref or "unspecified"),
+        },
+        "scope": {
+            "workspace_id": str(workspace_id or "default"),
+            "account_refs": [str(a).strip() for a in account_refs if str(a or "").strip()],
+            "period": str(period or "ad-hoc"),
+        },
+        "budgets": {
+            "max_external_actions": max(0, int(max_external_actions)),
+            "max_spend": max(0.0, float(max_spend)),
+            "currency": str(currency or "USD").upper(),
+        },
+        "authorization_ref": auth,
+        "idempotency_key": idem,
+        "requested_artifacts": artifacts,
+        "acceptance": {
+            "reviewer_ref": str(reviewer_ref or "owner-review"),
+            "criteria_ref": str(criteria_ref or "default-acceptance"),
+        },
+        "state": effective_state,
+    }
+    if notes:
+        doc["notes"] = str(notes)
+    errors = model.validate_document(doc)
+    if errors:
+        raise ValueError("delegated task is invalid: %s" % "; ".join(
+            "%s:%s" % (item.get("code"), item.get("path")) for item in errors))
+    return doc
+
+
+def receipt_from_task_result(
+    task_result: Mapping[str, Any],
+    *,
+    origin_version: str = "unknown",
+    run_id: str = "",
+    subject_id: str = "",
+    source_ref: str = "task-result.json",
+    event_type: str = "task_result_observed",
+    occurred_at: str = "",
+    observed_at: str = "",
+    reviewed_by: str = "",
+    workspace_id: str = "workspace",
+) -> Dict[str, Any]:
+    """Project an ``ovo.task-result/1`` document into an ``ovo.result-receipt/1``."""
+    tr = dict(task_result)
+    tr_errors = model.validate_document(tr)
+    if tr_errors:
+        raise ValueError("task_result is invalid: %s" % "; ".join(
+            "%s:%s" % (item.get("code"), item.get("path")) for item in tr_errors))
+    canonical = json.dumps(tr, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    source_hash = "sha256:" + hashlib.sha256(canonical).hexdigest()
+    now_ts = occurred_at or _now()
+    task_id = str(tr["task_id"])
+    product = str(tr["product"])
+    effective_run = str(run_id or f"run-{source_hash[7:19]}")
+    receipt: Dict[str, Any] = {
+        "schema": "ovo.result-receipt/1",
+        "receipt_id": f"rr-{product}-{source_hash[7:19]}",
+        "origin_product": product,
+        "origin_version": str(origin_version or "unknown"),
+        "task_id": task_id,
+        "run_id": effective_run,
+        "subject_id": str(subject_id or task_id),
+        "event_type": str(event_type or "task_result_observed"),
+        "occurred_at": now_ts,
+        "observed_at": observed_at or now_ts,
+        "source_ref": str(source_ref or "task-result.json"),
+        "source_hash": source_hash,
+        "assertion": f"{product} task {task_id} projected with status {tr['status']}.",
+        "qualification": {
+            "task_status": tr["status"],
+            "completed_count": len(tr.get("completed") or []),
+            "evidence_count": len(tr.get("evidence_refs") or []),
+            "missing_condition_count": len(tr.get("missing_conditions") or []),
+            "user_decision_required": bool(tr.get("user_decision_required")),
+        },
+        "verification_state": "observed",
+        "human_review": ({"reviewed_by": reviewed_by} if reviewed_by else {}),
+        "scope": {"workspace_id": str(workspace_id or "workspace"), "product": product},
+        "causality": "not_claimed",
+        "notes": "Read-only projection from task-result; observed status is not business outcome acceptance.",
+    }
+    errors = model.validate_document(receipt)
+    if errors:
+        raise ValueError("receipt is invalid: %s" % "; ".join(
+            "%s:%s" % (item.get("code"), item.get("path")) for item in errors))
+    return receipt
+
+
+def verify_product_c01_bundle(bundle: Mapping[str, Mapping[str, Any]]) -> Dict[str, Any]:
+    """Validate a product's four C-01 projections (task_result, delegated_task, result_receipt, service_capability)."""
+    expected = {
+        "task_result": "ovo.task-result/1",
+        "delegated_task": "ovo.delegated-task/1",
+        "result_receipt": "ovo.result-receipt/1",
+        "service_capability": "ovo.service-capability/1",
+    }
+    errors: Dict[str, Any] = {}
+    for key, schema_id in expected.items():
+        doc = bundle.get(key)
+        if not isinstance(doc, Mapping):
+            errors[key] = [{"code": "missing_document", "path": key}]
+            continue
+        if doc.get("schema") != schema_id:
+            errors[key] = [{"code": "schema_mismatch", "expected": schema_id, "actual": doc.get("schema")}]
+            continue
+        doc_errors = model.validate_document(dict(doc))
+        if doc_errors:
+            errors[key] = doc_errors
+    return {"ok": not errors, "errors": errors}
+
+
+def export_artifact_proof_bundle(
+    out_dir: str | Path,
+    *,
+    product: str,
+    product_version: str,
+    contract_id: str,
+    goal: str,
+    owner: str,
+    artifact_rel: str,
+    artifact_bytes: bytes,
+    artifact_id: str = "primary-artifact",
+    classification: str = "synthetic",
+    action_name: str = "render_artifact",
+    tool_name: str = "",
+    limitation: str = "Local artifact proof only; external or business acceptance remains separate.",
+) -> Path:
+    """Write a schema-valid ``ovo.proof/1`` bundle for one product artifact."""
+    prod = str(product or "").strip().lower()
+    if prod not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "family"):
+        raise ValueError("unknown product: %s" % product)
+    root = Path(out_dir)
+    root.mkdir(parents=True, exist_ok=True)
+    now = _now()
+    rel = str(artifact_rel or "artifacts/output.txt").lstrip("/")
+    artifact_path = root / rel
+    artifact_path.parent.mkdir(parents=True, exist_ok=True)
+    artifact_path.write_bytes(artifact_bytes)
+    artifact_hash = "sha256:" + hashlib.sha256(artifact_bytes).hexdigest()
+
+    contract_doc = {
+        "schema": "ovo.task-contract/1",
+        "contract_id": contract_id,
+        "version": "1",
+        "created_at": now,
+        "owner": owner,
+        "product": prod,
+        "goal": goal,
+        "inputs": [{"ref": rel, "kind": "artifact"}],
+        "deliverables": [
+            {
+                "id": "d1",
+                "description": goal,
+                "acceptance_criteria": ["Artifact exists and matches recorded SHA-256 digest"],
+                "out_of_scope": ["External publication or business outcome acceptance"],
+            }
+        ],
+        "approved_by": owner,
+    }
+    step = {
+        "step_id": "s1",
+        "action": action_name,
+        "started_at": now,
+        "ended_at": now,
+        "status": "ok",
+        "tool": tool_name or f"{prod}.contracts",
+        "output_ref": rel,
+    }
+    trace_id = f"trace-{contract_id}"
+    bundle_doc = {
+        "schema": "ovo.acceptance-bundle/1",
+        "task_contract": contract_doc,
+        "execution_trace": {
+            "schema": "ovo.execution-trace/1",
+            "trace_id": trace_id,
+            "contract_id": contract_id,
+            "started_at": now,
+            "finished_at": now,
+            "actor": tool_name or f"{prod} cli",
+            "steps": [step],
+        },
+        "evidence_ledger": {
+            "schema": "ovo.evidence-ledger/1",
+            "ledger_id": f"ledger-{contract_id}",
+            "contract_id": contract_id,
+            "entries": [
+                {
+                    "evidence_id": "e1",
+                    "kind": "source_document",
+                    "source_ref": rel,
+                    "source_hash": artifact_hash,
+                    "observed_at": now,
+                    "collected_by": owner,
+                    "trust": "observed",
+                    "notes": "Artifact hashed locally on export.",
+                }
+            ],
+        },
+        "acceptances": [
+            {
+                "schema": "ovo.acceptance-record/1",
+                "acceptance_id": f"acc-{contract_id}",
+                "contract_id": contract_id,
+                "trace_id": trace_id,
+                "deliverable_id": "d1",
+                "criterion": "Artifact exists and matches recorded SHA-256 digest",
+                "verdict": "PASS",
+                "evidence_refs": ["e1"],
+                "checked_by": owner,
+                "checked_at": now,
+                "notes": "Local hash check only; not business acceptance.",
+            }
+        ],
+        "escalations": [],
+    }
+    (root / "bundle.json").write_text(json.dumps(bundle_doc, ensure_ascii=False, indent=2), encoding="utf-8")
+    (root / "contract.json").write_text(json.dumps(contract_doc, ensure_ascii=False, indent=2), encoding="utf-8")
+    (root / "trace.jsonl").write_text(json.dumps(step, ensure_ascii=False) + "\n", encoding="utf-8")
+    replay_dir = root / "replay"
+    replay_dir.mkdir(exist_ok=True)
+    bundle_hash = "sha256:" + hashlib.sha256((root / "bundle.json").read_bytes()).hexdigest()
+    (replay_dir / "manifest.json").write_text(
+        json.dumps(
+            {
+                "schema": proof.REPLAY_SCHEMA,
+                "contract_id": contract_id,
+                "status": "AVAILABLE",
+                "commands": [
+                    {
+                        "name": "validate",
+                        "argv": ["python3", "-m", "ovo_acceptance", "bundle", "bundle.json"],
+                    }
+                ],
+                "inputs": [{"ref": "bundle.json", "sha256": bundle_hash}],
+                "missing": [],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    (root / "proof.json").write_text(
+        json.dumps(
+            {
+                "schema": proof.PROOF_SCHEMA,
+                "proof_id": f"proof-{contract_id}",
+                "contract_id": contract_id,
+                "product": prod,
+                "generated_at": now,
+                "environment": {"product_version": str(product_version), "runtime": "Python"},
+                "artifacts": [
+                    {
+                        "artifact_id": artifact_id,
+                        "path": rel,
+                        "sha256": artifact_hash,
+                        "classification": classification,
+                    }
+                ],
+                "replay": {
+                    "manifest": "replay/manifest.json",
+                    "status": "AVAILABLE",
+                    "missing": [],
+                },
+                "limitations": [limitation],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    (root / "checks.json").write_text(
+        json.dumps(
+            {
+                "schema": proof.CHECKS_SCHEMA,
+                "contract_id": contract_id,
+                "checks": [
+                    {
+                        "check_id": "c-artifact-exists",
+                        "level": "P1",
+                        "status": "PASS",
+                        "claim": f"{prod} artifact exists and matches its recorded SHA-256 digest.",
+                        "checker": {
+                            "name": f"{prod}.contracts",
+                            "version": str(product_version),
+                            "independence": proof.EXECUTOR_OBSERVED,
+                        },
+                        "evidence_refs": ["e1"],
+                        "scope": "artifact",
+                        "reason": "",
+                    }
+                ],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    return root
+
+
+__all__ = [
+    "CAPABILITIES",
+    "capability_descriptor",
+    "delegated_task_record",
+    "export_artifact_proof_bundle",
+    "receipt_from_proof_bundle",
+    "receipt_from_task_result",
+    "verify_product_c01_bundle",
+]

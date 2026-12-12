@@ -20,24 +20,49 @@ SPLIT_MANIFESTS = {
 BOUNDARY = "能力发现不等于已接入；按需加载单个模块，不复制凭据或私人记忆"
 
 
-def _home(home=None) -> Optional[Path]:
-    for value in (home, os.environ.get("OVO_MYTASTE_HOME"),
-                  os.environ.get("MYTASTE_HOME"), os.environ.get("OVO_MYVOICE_HOME"),
-                  os.environ.get("MYVOICE_HOME")):
+def _home_for_kind(kind: Optional[str] = None, home=None) -> Optional[Path]:
+    """Resolve the home directory for ``voice`` or ``taste`` modules.
+
+    When ``home`` is explicitly provided it always wins first. Otherwise:
+    - ``kind == "voice"`` prefers ``OVO_MYVOICE_HOME`` / ``MYVOICE_HOME`` and
+      ``~/.agents/skills/my-voice`` before falling back to ``my-taste``.
+    - ``kind == "taste"`` prefers ``OVO_MYTASTE_HOME`` / ``MYTASTE_HOME`` and
+      ``~/.agents/skills/my-taste`` before falling back to ``my-voice``.
+    """
+    if home:
+        path = Path(home).expanduser()
+        return path if path.is_dir() else None
+    voice_envs = (os.environ.get("OVO_MYVOICE_HOME"), os.environ.get("MYVOICE_HOME"))
+    taste_envs = (os.environ.get("OVO_MYTASTE_HOME"), os.environ.get("MYTASTE_HOME"))
+    voice_dirs = (
+        Path.home() / ".agents" / "skills" / "my-voice",
+        Path.home() / ".config" / "ovo" / "my-voice",
+        Path.home() / ".codex" / "skills" / "my-voice",
+    )
+    taste_dirs = (
+        Path.home() / ".agents" / "skills" / "my-taste",
+        Path.home() / ".config" / "ovo" / "my-taste",
+        Path.home() / ".codex" / "skills" / "my-taste",
+    )
+    if kind == "voice":
+        env_order = (*voice_envs, *taste_envs)
+        dir_order = (*voice_dirs, *taste_dirs)
+    else:
+        env_order = (*taste_envs, *voice_envs)
+        dir_order = (*taste_dirs, *voice_dirs)
+    for value in env_order:
         if value:
             path = Path(value).expanduser()
             if path.is_dir():
                 return path
-    for candidate in (
-        Path.home() / ".agents" / "skills" / "my-taste",
-        Path.home() / ".config" / "ovo" / "my-taste",
-        Path.home() / ".codex" / "skills" / "my-taste",
-        Path.home() / ".agents" / "skills" / "my-voice",
-        Path.home() / ".config" / "ovo" / "my-voice",
-    ):
+    for candidate in dir_order:
         if candidate.is_dir():
             return candidate
     return None
+
+
+def _home(home=None) -> Optional[Path]:
+    return _home_for_kind(None, home=home)
 
 
 def _manifest_data(data: Any) -> Dict[str, Any]:
@@ -119,48 +144,66 @@ def _sha256(data: bytes) -> str:
 
 
 def discover(home=None) -> Dict[str, Any]:
-    root = _home(home)
-    if root is None:
-        return {"schema": SCHEMA, "home": "", "version": "", "modules": {},
+    voice_root = _home_for_kind("voice", home=home)
+    taste_root = _home_for_kind("taste", home=home)
+    primary_root = taste_root or voice_root
+    if primary_root is None:
+        return {"schema": SCHEMA, "home": "", "homes": {"voice": "", "taste": ""},
+                "version": "", "versions": {}, "modules": {},
                 "available": {name: False for name in MODULES},
                 "missing": list(MODULES), "reason": "My Taste home not found",
                 "boundary": BOUNDARY}
     modules = {}
     versions = []
-    try:
-        combined = None
-        combined_path = root / "manifest.json"
-        if combined_path.is_file():
-            combined = _manifest_data(json.loads(combined_path.read_bytes()))
-            versions.append(str(combined["version"]))
-        for name in MODULES:
+    kind_versions: Dict[str, str] = {}
+    last_error = ""
+    for name in MODULES:
+        kind = module_kind(name)
+        candidate_roots = []
+        preferred = voice_root if kind == "voice" else taste_root
+        fallback = taste_root if kind == "voice" else voice_root
+        for candidate in (preferred, fallback):
+            if candidate is not None and candidate not in candidate_roots:
+                candidate_roots.append(candidate)
+        for root in candidate_roots:
             try:
                 _path, _raw, manifest, spec = _manifest_for_module(root, name)
-            except ValueError:
-                if combined is None:
-                    continue
-                spec = (combined.get("modules") or {}).get(name)
-                if spec is None:
-                    continue
-                manifest = combined
-            if not isinstance(spec, dict):
+                entry = _entry(root, spec)
+            except (OSError, ValueError) as exc:
+                last_error = str(exc)
                 continue
-            entry = _entry(root, spec)
-            modules[name] = {"version": str(spec["version"]), "entry": str(entry),
-                             "inputs": list(spec["inputs"]), "outputs": list(spec["outputs"]),
-                             "manifest_kind": module_kind(name)}
+            modules[name] = {
+                "version": str(spec["version"]),
+                "entry": str(entry),
+                "home": str(root),
+                "inputs": list(spec["inputs"]),
+                "outputs": list(spec["outputs"]),
+                "manifest_kind": kind,
+                "manifest_version": str(manifest["version"]),
+            }
+            kind_versions[kind] = str(manifest["version"])
             if str(manifest["version"]) not in versions:
                 versions.append(str(manifest["version"]))
-    except (OSError, ValueError) as exc:
-        return {"schema": SCHEMA, "home": str(root), "version": "", "modules": {},
-                "available": {name: False for name in MODULES},
-                "missing": list(MODULES), "reason": str(exc), "boundary": BOUNDARY}
+            break
     if not modules:
-        return {"schema": SCHEMA, "home": str(root), "version": "",
-                "modules": {}, "available": {name: False for name in MODULES},
+        has_any_manifest = any(
+            (r / fname).is_file()
+            for r in (voice_root, taste_root)
+            if r is not None
+            for fname in ("manifest.json", *SPLIT_MANIFESTS["voice"], *SPLIT_MANIFESTS["taste"])
+        )
+        reason = last_error if (has_any_manifest and last_error) else "My Taste manifest.json is required"
+        return {"schema": SCHEMA, "home": str(primary_root),
+                "homes": {"voice": str(voice_root or ""), "taste": str(taste_root or "")},
+                "version": "", "versions": {}, "modules": {},
+                "available": {name: False for name in MODULES},
                 "missing": list(MODULES),
-                "reason": "My Taste manifest.json is required", "boundary": BOUNDARY}
-    return {"schema": SCHEMA, "home": str(root), "version": versions[0] if versions else "",
+                "reason": reason,
+                "boundary": BOUNDARY}
+    return {"schema": SCHEMA, "home": str(primary_root),
+            "homes": {"voice": str(voice_root or ""), "taste": str(taste_root or "")},
+            "version": versions[0] if versions else "",
+            "versions": kind_versions,
             "modules": modules,
             "available": {name: name in modules for name in MODULES},
             "missing": [name for name in MODULES if name not in modules],
@@ -171,7 +214,8 @@ def load_module_record(name: str, home=None) -> Dict[str, Any]:
     """Load one declared module and bind its text to exact on-disk identities."""
     if name not in MODULES:
         raise ValueError("unknown My Taste module: %s" % name)
-    root = _home(home)
+    kind = module_kind(name)
+    root = _home_for_kind(kind, home=home)
     if root is None:
         raise ValueError("My Taste module %s is unavailable: My Taste home not found" % name)
     manifest_path, manifest_bytes, manifest, spec = _manifest_for_module(root, name)

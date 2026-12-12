@@ -35,7 +35,7 @@ class ReleaseManifestTest(unittest.TestCase):
 
     def test_shared_runtime_floor_is_the_current_api_release(self):
         for name, product in self.document["products"].items():
-            self.assertEqual("1.0.0", product["runtime_min_version"], name)
+            self.assertEqual("1.1.0", product["runtime_min_version"], name)
 
     def test_mcp_surfaces_stay_within_the_ratchet(self):
         budgets = {"askovo": 46, "growovo": 51, "verovo": 9, "folovo": 12, "vidovo": 30}

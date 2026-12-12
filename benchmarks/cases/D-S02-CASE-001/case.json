@@ -1,0 +1,25 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "D-S02-CASE-001",
+  "scenario_id": "D-S02",
+  "product": "vidovo",
+  "title": "全景素材导入与可处理性评估",
+  "variant": "happy_path",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/intake-probe.json"
+  ],
+  "hidden_refs": [
+    "reference/intake.json"
+  ],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/vidovo.json",
+  "suite_roles": {
+    "capability": true
+  },
+  "notes": "合成基准用例；不替代真实素材渲染与 NLE 宿主验收。"
+}

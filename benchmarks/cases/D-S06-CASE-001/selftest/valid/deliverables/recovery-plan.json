@@ -1,0 +1,7 @@
+{
+  "job_id": "job-crash-01",
+  "recommended_action": "repair",
+  "repair_shot_ids": [
+    "S03"
+  ]
+}

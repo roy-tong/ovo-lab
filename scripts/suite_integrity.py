@@ -30,6 +30,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FAMILY = ROOT.parent
 
+def _first_dir(*candidates: str | Path | None) -> Path:
+    for item in candidates:
+        if item and Path(item).expanduser().is_dir():
+            return Path(item).expanduser()
+    for item in candidates:
+        if item:
+            return Path(item).expanduser()
+    return FAMILY
+
+
 #: 与 `scripts/family_ci.py` 用同一套环境变量覆盖，保证两边看的是同一批目录。
 TEST_ROOTS = [
     ("ovo-lab", ROOT),
@@ -42,6 +52,12 @@ TEST_ROOTS = [
     ("verovo-lab",
      Path(os.environ.get("VEROVO_HOME") or (FAMILY / "Verovo/代码仓库/healthcheck")).parent / "lab"),
     ("folovo", Path(os.environ.get("FOLOVO_HOME") or (FAMILY / "Folovo"))),
+    ("my-voice", _first_dir(os.environ.get("MYVOICE_HOME"),
+                            FAMILY / "agent-tool-center/skills/my-voice",
+                            Path.home() / ".agents/skills/my-voice")),
+    ("my-taste", _first_dir(os.environ.get("MYTASTE_HOME"),
+                            FAMILY / "agent-tool-center/skills/my-taste",
+                            Path.home() / ".agents/skills/my-taste") / "registry"),
 ]
 
 HIDING_HOOKS = ("load_tests", "setUpModule", "tearDownModule")
@@ -96,10 +112,11 @@ def duplicate_names(tree: ast.AST) -> list[str]:
     return problems
 
 
-def scan_repo(label: str, repo: Path) -> dict:
+def scan_repo(label: str, repo: Path, *, allow_missing: bool = False) -> dict:
     tests_dir = repo / "tests"
     if not tests_dir.is_dir():
-        return {"repo": label, "status": "SKIPPED", "detail": "tests/ 不存在"}
+        return {"repo": label, "status": "SKIPPED" if allow_missing else "FAIL",
+                "detail": "tests/ 不存在"}
     sys.path.insert(0, str(tests_dir))
     sys.path.insert(0, str(repo))
     problems: list[str] = []

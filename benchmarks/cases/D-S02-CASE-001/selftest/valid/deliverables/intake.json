@@ -1,0 +1,12 @@
+{
+  "admitted_ids": [
+    "clip-ok"
+  ],
+  "blocked": [
+    {
+      "clip_id": "clip-bad",
+      "reason": "missing_video_stream_or_corrupt"
+    }
+  ],
+  "verdict": "PARTIAL"
+}

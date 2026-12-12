@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 — 2026-12-12
+
+### Added
+
+- Split the shared browser runtime into Transport / Execution Control / Capability Runtime layers (`transport.py`, `audit.py`, `browser.py`) with dynamic `RevocationRegistry`, trusted issuers, account binding and operation/family-trace correlation.
+- C-01 contract builders for five products, Vidovo D-S02–D-S06 evaluation scenarios, Skill/MCP host probes and three-stage install checks.
+
+### Verification
+
+- 846 tests pass (3 skipped); family quick CI, release manifest, host discovery and eval audit pass.
+- Boundary: local engineering evidence only; real hosts and L2/L3 business acceptance remain UNCHECKED.
+
 ## 1.0.1 — 2026-12-12
 
 ### Fixed

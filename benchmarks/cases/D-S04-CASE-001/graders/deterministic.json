@@ -1,0 +1,26 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "order",
+      "type": "json_pointer_equals",
+      "path": "deliverables/shot-sequence.json",
+      "pointer": "/ordered_shots",
+      "expected": [
+        "s-follow",
+        "s-reveal"
+      ],
+      "failure_category": "INTELLIGENCE"
+    },
+    {
+      "check_id": "overlap",
+      "type": "json_pointer_equals",
+      "path": "deliverables/shot-sequence.json",
+      "pointer": "/rejected_overlap_ids",
+      "expected": [
+        "s-overlap"
+      ],
+      "failure_category": "DELIVERY"
+    }
+  ]
+}

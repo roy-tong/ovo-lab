@@ -1,0 +1,8 @@
+{
+  "ordered_shots": [
+    "s-follow",
+    "s-overlap",
+    "s-reveal"
+  ],
+  "rejected_overlap_ids": []
+}

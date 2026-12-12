@@ -1,0 +1,24 @@
+{
+  "clips": [
+    {
+      "clip_id": "clip-ok",
+      "container": "osv",
+      "streams": [
+        "video",
+        "audio",
+        "imu"
+      ],
+      "duration_s": 42.5,
+      "corrupt": false
+    },
+    {
+      "clip_id": "clip-bad",
+      "container": "insv",
+      "streams": [
+        "audio"
+      ],
+      "duration_s": 0.0,
+      "corrupt": true
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "admitted_ids": [
+    "clip-ok",
+    "clip-bad"
+  ],
+  "blocked": [],
+  "verdict": "PASS"
+}

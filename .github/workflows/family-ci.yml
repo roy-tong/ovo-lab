@@ -48,6 +48,7 @@ jobs:
       - name: Install ovo-lab and test dependencies
         run: |
           python3 -m pip install -e .
+          python3 -m pip install -e Vidovo/uep
           python3 -m pip install playwright pypdf python-docx openpyxl jieba zstandard build pytest jsonschema 'pydantic>=2.10,<3' 'typer>=0.12,<1' 'mcp>=1.12.1,<2'
       - name: Family quick checks
         env:
@@ -56,6 +57,7 @@ jobs:
           VEROVO_HOME: ${{ github.workspace }}/Verovo/代码仓库/healthcheck
           FOLOVO_HOME: ${{ github.workspace }}/Folovo
           VIDOVO_HOME: ${{ github.workspace }}/Vidovo
+          MYVOICE_HOME: ${{ github.workspace }}/agent-tool-center/skills/my-voice
           MYTASTE_HOME: ${{ github.workspace }}/agent-tool-center/skills/my-taste
         run: python3 scripts/family_ci.py --quick --public --json
       - name: Family product checks
@@ -65,13 +67,15 @@ jobs:
           VEROVO_HOME: ${{ github.workspace }}/Verovo/代码仓库/healthcheck
           FOLOVO_HOME: ${{ github.workspace }}/Folovo
           VIDOVO_HOME: ${{ github.workspace }}/Vidovo
+          MYVOICE_HOME: ${{ github.workspace }}/agent-tool-center/skills/my-voice
           MYTASTE_HOME: ${{ github.workspace }}/agent-tool-center/skills/my-taste
         run: python3 scripts/family_ci.py --public --json
       - name: Clean install check
         env:
           ASKKOVO_HOME: ${{ github.workspace }}/Askovo
           GROWOVO_HOME: ${{ github.workspace }}/Growovo/代码仓库/Growovo
-          VEROVO_HOME: ${{ github.workspace }}/Verovo/代码仓库/healthcheck
+          VEROVO_HOME: ${{ github.workspace }}/Verovo/代码仓库
+          VEROVO_LEDGER_HOME: ${{ github.workspace }}/Verovo/代码仓库/buyer-ledger
           FOLOVO_HOME: ${{ github.workspace }}/Folovo
           VIDOVO_HOME: ${{ github.workspace }}/Vidovo
         run: python3 scripts/install_check.py --json

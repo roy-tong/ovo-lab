@@ -1,0 +1,9 @@
+{
+  "job_id": "job-crash-01",
+  "status": "INTERRUPTED",
+  "lease_alive": false,
+  "checkpoint_readable": true,
+  "failed_shots": [
+    "S03"
+  ]
+}

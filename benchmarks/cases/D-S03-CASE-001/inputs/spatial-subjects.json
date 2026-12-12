@@ -1,0 +1,15 @@
+{
+  "horizon_lock": true,
+  "fov_bounds_deg": [
+    45,
+    95
+  ],
+  "subjects": [
+    {
+      "id": "skater-1",
+      "yaw_deg": 32.0,
+      "pitch_deg": -5.0,
+      "confidence": 0.92
+    }
+  ]
+}

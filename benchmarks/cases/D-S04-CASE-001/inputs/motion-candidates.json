@@ -1,0 +1,28 @@
+{
+  "shots": [
+    {
+      "shot_id": "s-follow",
+      "action": "follow",
+      "range_ns": [
+        1000000000,
+        4000000000
+      ]
+    },
+    {
+      "shot_id": "s-overlap",
+      "action": "static",
+      "range_ns": [
+        3000000000,
+        5000000000
+      ]
+    },
+    {
+      "shot_id": "s-reveal",
+      "action": "reveal",
+      "range_ns": [
+        5000000000,
+        8000000000
+      ]
+    }
+  ]
+}

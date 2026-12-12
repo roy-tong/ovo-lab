@@ -14,6 +14,7 @@ PINS = {
     "growovo": ("roy-tong/Growovo", "v1.7.1"),
     "verovo": ("roy-tong/Verovo", "v1.3.1"),
     "folovo": ("roy-tong/Folovo", "v0.11.1"),
+    "vidovo": ("roy-tong/Vidovo", "v1.10.0"),
 }
 
 
