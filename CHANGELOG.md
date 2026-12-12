@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1 — 2026-12-12
+
+### Fixed
+
+- `verifier-rs` workspace version now matches the `ovo-lab` package version (1.0.1), restoring the release workflow's byte-parity guard and producing the verifier binaries for the 1.0 release.
+
+### Verification
+
+- `verify` and `pypi-publish` succeed; the Rust parity test is the release gate for verifier binaries.
+
 ## 1.0.0 — 2026-12-12
 
 ### Added
