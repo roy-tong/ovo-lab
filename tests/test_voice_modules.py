@@ -165,3 +165,36 @@ class VoiceModuleDiscoveryTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SplitManifestTest(unittest.TestCase):
+    def test_independent_voice_and_taste_manifests_are_discovered(self):
+        import json
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            (home / "voice.md").write_text("voice text", encoding="utf-8")
+            (home / "taste.md").write_text("taste text", encoding="utf-8")
+            (home / "voice-manifest.json").write_text(json.dumps({
+                "schema": "my-voice.modules/1", "version": "1.2.0",
+                "modules": {"voice_profile": {
+                    "version": "1.2.0", "entry": "voice.md",
+                    "inputs": [], "outputs": [],
+                }},
+            }), encoding="utf-8")
+            (home / "taste-manifest.json").write_text(json.dumps({
+                "schema": "my-taste.modules/1", "version": "2.1.0",
+                "modules": {"creative_direction": {
+                    "version": "2.1.0", "entry": "taste.md",
+                    "inputs": [], "outputs": [],
+                }},
+            }), encoding="utf-8")
+            found = voice_modules.discover(home)
+            voice = voice_modules.load_module_record("voice_profile", home=home)
+            taste = voice_modules.load_module_record("creative_direction", home=home)
+        self.assertEqual({"voice_profile", "creative_direction"}, set(found["modules"]))
+        self.assertEqual("voice", voice["manifest_kind"])
+        self.assertEqual("taste", taste["manifest_kind"])
+        self.assertTrue(voice["manifest_path"].endswith("voice-manifest.json"))
+        self.assertTrue(taste["manifest_path"].endswith("taste-manifest.json"))

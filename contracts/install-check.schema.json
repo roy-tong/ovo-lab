@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
-  "$id": "ovo.install-check/1",
+  "$id": "ovo.install-check/2",
   "title": "OVO clean install check",
-  "description": "Wheel build and isolated venv install result. It does not prove optional dependencies or real tasks.",
+  "description": "Wheel build, standalone/family install, dependency resolution, module ownership and runtime integration result. It does not prove optional dependencies or real tasks.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -14,7 +14,7 @@
   ],
   "properties": {
     "schema": {
-      "const": "ovo.install-check/1"
+      "const": "ovo.install-check/2"
     },
     "work_dir": {
       "type": "string"
@@ -34,6 +34,10 @@
     },
     "boundary": {
       "type": "string"
+    },
+    "mode": {
+      "type": "object",
+      "additionalProperties": true
     }
   }
 }

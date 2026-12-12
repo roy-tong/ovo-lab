@@ -67,10 +67,17 @@ class LoopbackCDPTest(unittest.TestCase):
         self.assertEqual(("127.0.0.1", 9222), cdp.validate_cdp_base("http://127.0.0.1:9222"))
 
     def test_read_only_cdp_method_classification(self):
-        self.assertTrue(cdp.is_read_only_cdp_call("Runtime.evaluate", {}))
+        self.assertFalse(cdp.is_read_only_cdp_call("Runtime.evaluate", {}))
+        self.assertFalse(cdp.is_read_only_cdp_call("Network.getCookies", {}))
+        self.assertFalse(cdp.is_read_only_cdp_call("Page.navigate", {"url": "https://x.com"}))
+        self.assertTrue(cdp.is_read_only_cdp_call("DOM.getDocument", {}))
+        self.assertTrue(cdp.is_read_only_cdp_call("Page.captureScreenshot", {}))
         self.assertTrue(cdp.is_read_only_cdp_call("Input.dispatchMouseEvent", {"type": "mouseWheel"}))
         self.assertFalse(cdp.is_read_only_cdp_call("Input.dispatchMouseEvent", {"type": "mousePressed"}))
         self.assertFalse(cdp.is_read_only_cdp_call("Input.insertText", {"text": "hi"}))
+        self.assertTrue(cdp.is_forbidden_cdp_call("Network.getCookies"))
+        self.assertTrue(cdp.is_forbidden_cdp_call("Storage.getCookies"))
+        self.assertTrue(cdp.is_forbidden_cdp_call("Runtime.evaluate"))
 
     def test_real_loopback_ws_handshake_and_session_scope(self):
         server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)

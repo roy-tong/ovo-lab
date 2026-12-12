@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.0.0 — 2026-12-12
+
+### Added
+
+- Explicit `AuthorizationGrant` for every `write_authorized` browser session; bare tokens are refused and the grant is re-checked on every action.
+- Read-only `ReadScriptCatalog` and structured `query()`; cookie/storage/arbitrary-script CDP methods removed from the read allowlist.
+- Cross-process `SiteLeaseManager`; persisted session audit chains; WebBridge writes return `indeterminate` instead of retrying.
+- `release_manifest.py`, `host_conformance.py`, `product_eval_readiness.py` and the standalone/family `install_check.py`.
+
+### Verification
+
+- 827 tests pass (3 skipped); family quick CI, family install, standalone install (7 packages), and website checks pass.
+- Boundary: local engineering evidence only; no real-host, L2/L3 or business-result claim.
+
+## 0.21.0 — 2026-12-11
+
+### Added
+
+- Explicit `AuthorizationGrant` for `write_authorized` browser sessions; bare tokens are refused and the grant is re-checked on every action.
+- `ReadScriptCatalog` + structured `query()` for read-only sessions; `Network.getCookies`, `Storage.*` and `Runtime.evaluate` are removed from the raw CDP read allowlist.
+- Cross-process `SiteLeaseManager`; in-process `SiteLaneLock` remains a per-action fallback.
+- `post_json_command`/`WebBridgeTransport` retry only idempotent actions; writes return `indeterminate` with an `operation_id`.
+- `scripts/release_manifest.py`, `scripts/host_conformance.py`, `scripts/product_eval_readiness.py` and the rewritten standalone/family `scripts/install_check.py`.
+
+### Release order
+
+Publish `ovo-lab` 0.21.0 to PyPI **before** releasing any product that declares `ovo-lab>=0.21.0`. The product floors were raised because the new shared runtime API is not present in 0.20.0.
+
+### Verification
+
+- `ovo-lab` full suite: 826 tests pass (3 skipped).
+- Askovo 1265, Growovo 3252, Verovo 917 + buyer-ledger 452, Folovo 280, Vidovo runtime/editorial/web-app suites pass.
+- Family install check: standalone and family installs, blocking `pip check`, module ownership and compat-package uninstall pass with a Python 3.12 interpreter.
+
 ## 0.20.0 — 2026-12-11
 
 ### Added

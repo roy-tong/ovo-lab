@@ -20,10 +20,19 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 from urllib.parse import urlparse
+
+from .authorization import (
+    AuthorizationGrant,
+    GrantError,
+    ReadScriptCatalog,
+    script_sha256,
+)
+from .lease import SiteLease, SiteLeaseError
 
 AUDIT_ENTRY_SCHEMA = "ovo.browser-audit-entry/1"
 
@@ -35,17 +44,25 @@ VALID_SCOPES = (SCOPE_READ_ONLY, SCOPE_DOWNLOAD_ONLY, SCOPE_WRITE_AUTHORIZED)
 SCOPE_ACTIONS: Dict[str, frozenset] = {
     SCOPE_READ_ONLY: frozenset({
         "tabs", "navigate", "wait_for", "scroll", "read", "screenshot",
-        "evaluate", "cdp_call",
+        "evaluate", "query", "cdp_call",
     }),
     SCOPE_DOWNLOAD_ONLY: frozenset({
         "tabs", "navigate", "wait_for", "read", "download", "screenshot",
-        "evaluate", "cdp_call",
+        "evaluate", "query", "cdp_call",
     }),
     SCOPE_WRITE_AUTHORIZED: frozenset({
         "tabs", "navigate", "wait_for", "scroll", "read", "download", "screenshot",
-        "fill", "click", "keys", "submit", "evaluate", "cdp_call",
+        "fill", "click", "keys", "submit", "evaluate", "query", "cdp_call",
     }),
 }
+
+#: Only these actions may be retried on transport failure. A write cannot be
+#: re-sent merely because the response was lost.
+IDEMPOTENT_ACTIONS = frozenset({
+    "tabs", "list_tabs", "navigate", "wait_for", "read", "screenshot",
+    "scroll", "query", "evaluate_read",
+})
+DOWNLOAD_ACTIONS = frozenset({"download"})
 
 BOTWALL_TEXTS: Sequence[str] = (
     "checking your browser",
@@ -76,6 +93,16 @@ class ChallengeDetectedError(BrowserRuntimeError):
 
 class LaneBusyError(BrowserRuntimeError):
     """Raised when two lanes attempt concurrent access to the same site."""
+
+
+class IndeterminateWriteError(BrowserRuntimeError):
+    """A write may or may not have reached the platform; read back before retrying."""
+
+    def __init__(self, message: str, *, operation_id: str = "", action: str = "") -> None:
+        self.operation_id = operation_id
+        self.action = action
+        self.code = "indeterminate"
+        super().__init__(message)
 
 
 def _now_iso() -> str:
@@ -124,24 +151,47 @@ class SiteLaneLock:
 
 
 class AuditLedger:
-    """Append-only SHA-256 hash chain for browser actions."""
+    """Append-only SHA-256 hash chain for browser actions.
 
-    def __init__(self) -> None:
+    This is a *session* audit: one process, one chain. It is not the product's
+    durable operation ledger and not the family trace. Pass ``path`` to append
+    every entry to a JSONL file (fsync per entry); the in-memory chain stays the
+    fast verification surface, and ``verify_file`` checks a persisted chain.
+    """
+
+    def __init__(self, path: Optional[str] = None) -> None:
         self._entries: List[Dict[str, Any]] = []
+        self.path = str(path) if path else ""
+        self.session_id = uuid.uuid4().hex
+        if self.path:
+            resolved = os.path.abspath(os.path.expanduser(self.path))
+            if os.path.isfile(resolved):
+                try:
+                    with open(resolved, "r", encoding="utf-8") as stream:
+                        for line in stream:
+                            if line.strip():
+                                self._entries.append(json.loads(line))
+                except (OSError, json.JSONDecodeError) as exc:
+                    raise BrowserRuntimeError(
+                        "persisted audit ledger is unreadable: %s" % exc) from exc
 
     @property
     def entries(self) -> List[Dict[str, Any]]:
         return list(self._entries)
 
     def append(self, *, product: str, scope: str, site: str, action: str,
-               status: str, target: str = "", detail: str = "") -> Dict[str, Any]:
+               status: str, target: str = "", detail: str = "",
+               grant_id: str = "", task_id: str = "") -> Dict[str, Any]:
         prev_hash = self._entries[-1]["entry_hash"] if self._entries else "genesis"
         payload = {
             "schema": AUDIT_ENTRY_SCHEMA,
             "seq": len(self._entries) + 1,
             "at": _now_iso(),
+            "session_id": self.session_id,
+            "task_id": str(task_id),
             "product": str(product),
             "scope": str(scope),
+            "grant_id": str(grant_id),
             "site": site_key(site),
             "action": str(action),
             "status": str(status),
@@ -152,11 +202,27 @@ class AuditLedger:
         canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
         payload["entry_hash"] = "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         self._entries.append(payload)
+        if self.path:
+            self._persist(payload)
         return dict(payload)
 
+    def _persist(self, entry: Dict[str, Any]) -> None:
+        path = os.path.abspath(os.path.expanduser(self.path))
+        directory = os.path.dirname(path)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as stream:
+            stream.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+
     def verify(self) -> bool:
+        return self._verify_entries(self._entries)
+
+    @staticmethod
+    def _verify_entries(entries: Sequence[Dict[str, Any]]) -> bool:
         expected_prev = "genesis"
-        for index, entry in enumerate(self._entries, 1):
+        for index, entry in enumerate(entries, 1):
             if entry.get("seq") != index or entry.get("prev_hash") != expected_prev:
                 return False
             body = {k: v for k, v in entry.items() if k != "entry_hash"}
@@ -167,38 +233,75 @@ class AuditLedger:
             expected_prev = expected_hash
         return True
 
+    @classmethod
+    def verify_file(cls, path: str) -> bool:
+        entries = []
+        try:
+            with open(os.path.expanduser(path), "r", encoding="utf-8") as stream:
+                for line in stream:
+                    if line.strip():
+                        entries.append(json.loads(line))
+        except (OSError, json.JSONDecodeError):
+            return False
+        return bool(entries) and cls._verify_entries(entries)
+
 
 
 def post_json_command(daemon_url: str, session: str, action: str, params: Dict[str, Any],
                       *, timeout: float = 180.0, retries: int = 3,
+                      idempotent: Optional[bool] = None,
+                      operation_id: str = "",
                       opener: Callable[..., Any] = urllib.request.urlopen) -> Dict[str, Any]:
     """POST the ``{"action","args","session"}`` payload used by Growovo's WebBridge.
 
-    Returns the daemon's raw JSON object. Transport failures after retries come
-    back as ``{"ok": False, "error": {...}}`` so callers keep their existing
-    error contract; HTTP 4xx responses are returned as-is, not retried.
+    Only idempotent actions are retried. A write whose response was lost is
+    returned as ``{"ok": False, "error": {"code": "indeterminate"}, ...}`` and
+    must be read back before any retry; transport success is not business
+    success. HTTP 4xx responses are returned as-is, not retried.
     """
-    body = json.dumps({"action": action, "args": params, "session": session}).encode("utf-8")
+    if idempotent is None:
+        idempotent = action in IDEMPOTENT_ACTIONS
+    attempts = max(1, int(retries)) if idempotent else 1
+    if not operation_id and not idempotent:
+        operation_id = uuid.uuid4().hex
+    body_document = {"action": action, "args": params, "session": session}
+    if operation_id:
+        body_document["operation_id"] = operation_id
+    body = json.dumps(body_document).encode("utf-8")
     last: Any = None
-    for attempt in range(max(1, int(retries))):
+    for attempt in range(attempts):
         request = urllib.request.Request(
             daemon_url, data=body, headers={"Content-Type": "application/json"})
         try:
             with opener(request, timeout=float(timeout)) as response:
                 raw = response.read().decode("utf-8")
-            return json.loads(raw) if raw.strip() else {}
+            data = json.loads(raw) if raw.strip() else {}
+            if operation_id and isinstance(data, dict):
+                data.setdefault("operation_id", operation_id)
+            return data
         except urllib.error.HTTPError as exc:
             raw = exc.read().decode("utf-8", "ignore")
             try:
-                return json.loads(raw)
+                data = json.loads(raw)
+                if operation_id and isinstance(data, dict):
+                    data.setdefault("operation_id", operation_id)
+                return data
             except ValueError:
                 last = "HTTP %s: %s" % (exc.code, raw[:200])
                 if exc.code < 500:
                     break
         except Exception as exc:  # noqa: BLE001 - transport failures are reported as JSON
             last = exc
-        time.sleep(1.5 * (attempt + 1))
-    return {"ok": False, "error": {"code": "transport", "message": str(last)}}
+        if attempt + 1 < attempts:
+            time.sleep(1.5 * (attempt + 1))
+    error_code = "transport" if idempotent else "indeterminate"
+    message = str(last)
+    if not idempotent:
+        message = ("write transport failed after the request may have been delivered; "
+                   "read the external state before retrying: %s" % last)
+    return {"ok": False, "operation_id": operation_id,
+            "error": {"code": error_code, "message": message,
+                      "action": action, "retryable": bool(idempotent)}}
 
 
 class WebBridgeTransport:
@@ -225,13 +328,20 @@ class WebBridgeTransport:
     def execute(self, action: str, params: Dict[str, Any]) -> Dict[str, Any]:
         if self.wire_format == "action":
             wire_action = "cdp" if action == "cdp_call" else action
+            read_only = action in IDEMPOTENT_ACTIONS
             data = post_json_command(
                 self.daemon_url, self.session, wire_action, params,
                 timeout=self.timeout, retries=max(1, self.retries + 1),
-                opener=self._opener,
+                idempotent=read_only, opener=self._opener,
             )
             if isinstance(data, dict) and data.get("ok") is False:
-                raise BrowserRuntimeError(str(data.get("error") or data))
+                error = data.get("error") or data
+                code = str((error or {}).get("code") or "")
+                if code == "indeterminate":
+                    raise IndeterminateWriteError(
+                        str(error), operation_id=str(data.get("operation_id") or ""),
+                        action=action)
+                raise BrowserRuntimeError(str(error))
             return data if isinstance(data, dict) else {"result": data}
         payload = json.dumps({"session": self.session, "command": action, "params": params}).encode("utf-8")
         request = urllib.request.Request(
@@ -240,8 +350,9 @@ class WebBridgeTransport:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
+        attempts = self.retries + 1 if action in IDEMPOTENT_ACTIONS else 1
         last_error: Optional[Exception] = None
-        for attempt in range(self.retries + 1):
+        for attempt in range(attempts):
             try:
                 with self._opener(request, timeout=self.timeout) as resp:
                     raw = resp.read().decode("utf-8", errors="replace")
@@ -251,8 +362,12 @@ class WebBridgeTransport:
                 return data if isinstance(data, dict) else {"result": data}
             except (urllib.error.URLError, TimeoutError, OSError) as exc:
                 last_error = exc
-                if attempt < self.retries:
+                if attempt + 1 < attempts:
                     time.sleep(0.1 * (attempt + 1))
+        if action not in IDEMPOTENT_ACTIONS:
+            raise IndeterminateWriteError(
+                "write transport failed after the request may have been delivered: %s"
+                % last_error, operation_id=uuid.uuid4().hex, action=action)
         raise BrowserRuntimeError(f"WebBridge transport failed after retries: {last_error}")
 
 
@@ -305,6 +420,25 @@ class PlaywrightPageTransport:
         if action == "tabs":
             return {"tabs": [{"id": 0, "url": str(getattr(page, "url", "") or ""),
                               "title": str(page.title())}]}
+        if action == "query":
+            kind = str(params.get("kind") or "text")
+            selector = str(params.get("selector") or "body")
+            if kind == "title":
+                return {"value": str(page.title())}
+            if kind == "text":
+                return {"value": str(page.inner_text(selector))}
+            if kind == "attr":
+                return {"value": page.get_attribute(selector, str(params.get("attribute") or ""))}
+            if kind == "links":
+                limit = int(params.get("limit", 200))
+                values = page.eval_on_selector_all(
+                    selector, "(els) => els.map((el) => el.href || el.getAttribute('href') || '')")
+                return {"value": list(values)[:limit]}
+            if kind == "count":
+                return {"value": int(page.locator(selector).count())}
+            if kind == "html":
+                return {"value": str(page.inner_html(selector))}
+            raise BrowserRuntimeError(f"unsupported query kind: {kind}")
         if action == "evaluate":
             value = page.evaluate(str(params["script"]))
             out: Dict[str, Any] = {"value": value}
@@ -338,50 +472,150 @@ class PlaywrightPageTransport:
 
 
 class BrowserSession:
-    """Scoped, audited browser session shared across OVO products."""
+    """Scoped, audited browser session shared across OVO products.
+
+    ``write_authorized`` requires an explicit :class:`AuthorizationGrant`, not
+    a bare token. Read-only sessions may execute only scripts pinned in a
+    ``ReadScriptCatalog``; arbitrary page scripts are refused. An optional
+    ``SiteLease`` keeps one job's claim on a site across processes.
+    """
 
     def __init__(self, transport: Any, *, product: str, scope: str, site: str,
                  authorization_token: str = "",
+                 authorization_grant: Optional[AuthorizationGrant] = None,
+                 grant_secret: str = "",
+                 read_script_catalog: Optional[ReadScriptCatalog] = None,
                  audit: Optional[AuditLedger] = None,
-                 lane_lock: Optional[SiteLaneLock] = None) -> None:
+                 lane_lock: Optional[SiteLaneLock] = None,
+                 site_lease: Optional[SiteLease] = None,
+                 task_id: str = "") -> None:
         if scope not in VALID_SCOPES:
             raise ValueError(f"invalid browser scope: {scope}")
-        if scope == SCOPE_WRITE_AUTHORIZED and not str(authorization_token or "").strip():
-            raise ScopeViolationError("write_authorized scope requires a non-empty authorization_token")
+        self.grant: Optional[AuthorizationGrant] = None
+        if authorization_grant is None and str(authorization_token or "").strip():
+            token = str(authorization_token).strip()
+            if token.startswith("{"):
+                authorization_grant = AuthorizationGrant.from_json(token)
+            else:
+                raise ScopeViolationError(
+                    "write authorization requires an AuthorizationGrant object or JSON grant; "
+                    "bare tokens are not authorization")
+        if scope == SCOPE_WRITE_AUTHORIZED:
+            if authorization_grant is None:
+                raise ScopeViolationError(
+                    "write_authorized scope requires an explicit AuthorizationGrant")
+            try:
+                authorization_grant.verify(product=product, site=site, secret=grant_secret)
+            except GrantError as exc:
+                raise ScopeViolationError(str(exc)) from exc
+        elif authorization_grant is not None:
+            raise ValueError("authorization grants apply only to write_authorized sessions")
         self.transport = transport
         self.product = product
         self.scope = scope
         self.site = site_key(site)
         self.authorization_token = authorization_token
+        self.authorization_grant = authorization_grant
+        self.grant = authorization_grant
+        self.grant_secret = grant_secret
+        self.read_script_catalog = read_script_catalog
         self.audit = audit if audit is not None else AuditLedger()
         self.lane_lock = lane_lock
+        self.site_lease = site_lease
+        self.task_id = str(task_id or "")
+        self._closed = False
+
+    def _grant_id(self) -> str:
+        return self.authorization_grant.grant_id if self.authorization_grant else ""
 
     def _check_scope(self, action: str) -> None:
         if action not in SCOPE_ACTIONS[self.scope]:
             self.audit.append(
                 product=self.product, scope=self.scope, site=self.site,
                 action=action, status="denied", detail=f"forbidden in {self.scope}",
+                grant_id=self._grant_id(), task_id=self.task_id,
             )
             raise ScopeViolationError(f"action '{action}' is forbidden under scope '{self.scope}'")
 
+    def _check_grant(self, action: str, params: Dict[str, Any], target: str) -> None:
+        if self.scope != SCOPE_WRITE_AUTHORIZED or self.authorization_grant is None:
+            return
+        script = ""
+        cdp_method = ""
+        if action == "evaluate":
+            script = str(params.get("script") or "")
+        elif action == "cdp_call":
+            cdp_method = str(params.get("method") or "")
+            if cdp_method == "Runtime.evaluate":
+                script = str((params.get("params") or {}).get("expression") or "")
+        try:
+            self.authorization_grant.verify(
+                secret=self.grant_secret, product=self.product, site=self.site,
+                action=action, target=target, script=script, cdp_method=cdp_method)
+        except GrantError as exc:
+            self.audit.append(
+                product=self.product, scope=self.scope, site=self.site,
+                action=action, status="denied", target=target, detail=str(exc),
+                grant_id=self._grant_id(), task_id=self.task_id,
+            )
+            raise ScopeViolationError(str(exc)) from exc
+
     def _run(self, action: str, params: Dict[str, Any], *, target: str = "") -> Dict[str, Any]:
+        if self._closed:
+            raise BrowserRuntimeError("browser session is closed")
         self._check_scope(action)
+        self._check_grant(action, params, target)
+        if self.site_lease is not None:
+            try:
+                self.site_lease.verify()
+            except SiteLeaseError as exc:
+                self.audit.append(
+                    product=self.product, scope=self.scope, site=self.site,
+                    action=action, status="denied", target=target, detail=str(exc),
+                    grant_id=self._grant_id(), task_id=self.task_id,
+                )
+                raise BrowserRuntimeError(str(exc)) from exc
         ctx = self.lane_lock.acquire(self.site, owner=self.product) if self.lane_lock else _noop_ctx()
-        with ctx:
-            result = self.transport.execute(action, params)
+        try:
+            with ctx:
+                result = self.transport.execute(action, params)
+        except (GrantError, ScopeViolationError):
+            raise
+        except Exception as exc:
+            self.audit.append(
+                product=self.product, scope=self.scope, site=self.site,
+                action=action, status="error", target=target, detail=str(exc)[:500],
+                grant_id=self._grant_id(), task_id=self.task_id,
+            )
+            raise
         text_probe = str(result.get("text") or result.get("title") or "")
         marker = detect_botwall(text_probe)
         if marker is not None:
             self.audit.append(
                 product=self.product, scope=self.scope, site=self.site,
                 action=action, status="blocked_challenge", target=target, detail=marker,
+                grant_id=self._grant_id(), task_id=self.task_id,
             )
             raise ChallengeDetectedError(f"botwall/challenge detected ({marker}); human intervention required")
         self.audit.append(
             product=self.product, scope=self.scope, site=self.site,
             action=action, status="ok", target=target,
+            grant_id=self._grant_id(), task_id=self.task_id,
         )
         return result
+
+    def close(self) -> None:
+        """Release a held site lease and refuse later actions."""
+        self._closed = True
+        if self.site_lease is not None:
+            self.site_lease.release()
+            self.site_lease = None
+
+    def __enter__(self) -> "BrowserSession":
+        return self
+
+    def __exit__(self, *_exc: Any) -> None:
+        self.close()
 
     def navigate(self, url: str, *, tab: Optional[int] = None,
                  timeout_ms: Optional[int] = None) -> Dict[str, Any]:
@@ -446,14 +680,40 @@ class BrowserSession:
             params["tab"] = tab
         return self._run("submit", params, target=selector)
 
+    def query(self, kind: str, *, selector: str = "body", attribute: str = "",
+              limit: int = 200, tab: Optional[int] = None) -> Dict[str, Any]:
+        """Run a structured DOM read without accepting caller JavaScript."""
+        params: Dict[str, Any] = {
+            "kind": str(kind), "selector": str(selector or "body"),
+            "attribute": str(attribute or ""), "limit": int(limit),
+        }
+        if tab is not None:
+            params["tab"] = tab
+        return self._run("query", params, target=selector)
+
     def evaluate(self, script: str, *, mutating: bool = False,
                  tab: Optional[int] = None, timeout: Optional[float] = None) -> Dict[str, Any]:
-        if mutating and self.scope != SCOPE_WRITE_AUTHORIZED:
-            self.audit.append(
-                product=self.product, scope=self.scope, site=self.site,
-                action="evaluate", status="denied", detail=f"mutating evaluate forbidden in {self.scope}",
-            )
-            raise ScopeViolationError(f"mutating evaluate is forbidden under scope '{self.scope}'")
+        if self.scope != SCOPE_WRITE_AUTHORIZED:
+            if mutating:
+                self.audit.append(
+                    product=self.product, scope=self.scope, site=self.site,
+                    action="evaluate", status="denied",
+                    detail=f"mutating evaluate forbidden in {self.scope}",
+                    grant_id=self._grant_id(), task_id=self.task_id,
+                )
+                raise ScopeViolationError(
+                    f"mutating evaluate is forbidden under scope '{self.scope}'")
+            catalog = self.read_script_catalog
+            if catalog is None or not catalog.allows(script):
+                self.audit.append(
+                    product=self.product, scope=self.scope, site=self.site,
+                    action="evaluate", status="denied",
+                    detail="script is not pinned in the read-only script catalog",
+                    grant_id=self._grant_id(), task_id=self.task_id,
+                )
+                raise ScopeViolationError(
+                    "read-only evaluate accepts only scripts pinned in a ReadScriptCatalog; "
+                    "use query() for structured reads")
         params: Dict[str, Any] = {"script": script}
         if tab is not None:
             params["tab"] = tab
@@ -466,12 +726,22 @@ class BrowserSession:
                  timeout: Optional[float] = None) -> Dict[str, Any]:
         from . import cdp as _cdp
 
+        if _cdp.is_forbidden_cdp_call(method):
+            self.audit.append(
+                product=self.product, scope=self.scope, site=self.site,
+                action="cdp_call", status="denied", target=method,
+                detail="cookie, storage and arbitrary script CDP methods are never exposed",
+                grant_id=self._grant_id(), task_id=self.task_id,
+            )
+            raise ScopeViolationError(
+                f"CDP method '{method}' is never exposed by the shared runtime")
         is_mutating = mutating or not _cdp.is_read_only_cdp_call(method, params)
         if is_mutating and self.scope != SCOPE_WRITE_AUTHORIZED:
             self.audit.append(
                 product=self.product, scope=self.scope, site=self.site,
                 action="cdp_call", status="denied", target=method,
                 detail=f"mutating CDP {method} forbidden in {self.scope}",
+                grant_id=self._grant_id(), task_id=self.task_id,
             )
             raise ScopeViolationError(f"CDP method '{method}' is forbidden under scope '{self.scope}'")
         wire_params: Dict[str, Any] = {"method": method, "params": params or {}}
@@ -479,6 +749,17 @@ class BrowserSession:
             wire_params["tab"] = tab
         if timeout is not None:
             wire_params["timeout"] = float(timeout)
+        if is_mutating and self.authorization_grant is not None:
+            allowed_methods = self.authorization_grant.allowed_cdp_methods
+            if not allowed_methods:
+                self.audit.append(
+                    product=self.product, scope=self.scope, site=self.site,
+                    action="cdp_call", status="denied", target=method,
+                    detail="mutating CDP requires explicit allowed_cdp_methods in the grant",
+                    grant_id=self._grant_id(), task_id=self.task_id,
+                )
+                raise ScopeViolationError(
+                    "mutating CDP requires explicit allowed_cdp_methods in the authorization grant")
         return self._run("cdp_call", wire_params, target=method)
 
 

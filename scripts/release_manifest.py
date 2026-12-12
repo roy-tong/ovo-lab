@@ -1,0 +1,378 @@
+#!/usr/bin/env python3
+"""Build one release manifest from the repository version sources.
+
+The manifest is the single machine-readable surface for package name, version,
+channel, CLI entry point, MCP surface size, skill identity, shared-runtime floor,
+contract versions, host status and release evidence. README badges and website
+copy are still human-edited, but a version claim now has one checked projection
+instead of five hand-maintained lists.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Tuple
+
+ROOT = Path(__file__).resolve().parents[1]
+FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or ROOT.parent).absolute()
+DEFAULT_OUT = FAMILY / "website" / "release-manifest.json"
+
+PRODUCTS = {
+    "askovo": {
+        "repo": FAMILY / "Askovo",
+        "version_source": FAMILY / "Askovo/VERSION",
+        "pyproject": FAMILY / "Askovo/pyproject.toml",
+        "mcp": FAMILY / "Askovo/skills/askovo/scripts/askovo_mcp.py",
+        "skill": FAMILY / "Askovo/skills/askovo/SKILL.md",
+    },
+    "growovo": {
+        "repo": FAMILY / "Growovo/代码仓库/Growovo",
+        "version_source": FAMILY / "Growovo/代码仓库/Growovo/pyproject.toml",
+        "pyproject": FAMILY / "Growovo/代码仓库/Growovo/pyproject.toml",
+        "mcp": FAMILY / "Growovo/代码仓库/Growovo/mcp_server.py",
+        "skill": FAMILY / "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md",
+    },
+    "verovo": {
+        "repo": FAMILY / "Verovo/代码仓库",
+        "version_source": FAMILY / "Verovo/代码仓库/healthcheck/verovo_healthcheck/__init__.py",
+        "pyproject": FAMILY / "Verovo/代码仓库/pyproject.toml",
+        "mcp": FAMILY / "Verovo/代码仓库/healthcheck/verovo_healthcheck/mcp_server.py",
+        "skill": FAMILY / "Verovo/代码仓库/skills/verovo/SKILL.md",
+    },
+    "folovo": {
+        "repo": FAMILY / "Folovo",
+        "version_source": FAMILY / "Folovo/pyproject.toml",
+        "pyproject": FAMILY / "Folovo/pyproject.toml",
+        "mcp": FAMILY / "Folovo/folovo/mcp.py",
+        "skill": FAMILY / "Folovo/skills/folovo/SKILL.md",
+    },
+    "vidovo": {
+        "repo": FAMILY / "Vidovo",
+        "version_source": FAMILY / "Vidovo/360-agent/pyproject.toml",
+        "pyproject": FAMILY / "Vidovo/360-agent/pyproject.toml",
+        "mcp": FAMILY / "Vidovo/360-agent/src/agent360/mcp_server.py",
+        "skill": FAMILY / "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md",
+    },
+}
+
+CORE_CONTRACTS = (
+    "ovo.task-result/1",
+    "ovo.task-contract/1",
+    "ovo.proof/1",
+    "ovo.result-receipt/1",
+    "ovo.delegated-task/1",
+    "ovo.service-capability/1",
+    "ovo.content-artifact/1",
+    "ovo.storyboard-handoff/1",
+)
+
+
+def _read(path: Path) -> str:
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def _version(config: Dict[str, Any]) -> str:
+    path = Path(config["version_source"])
+    text = _read(path)
+    if path.name == "VERSION":
+        return text.strip()
+    if path.name == "pyproject.toml":
+        match = re.search(r'^version\s*=\s*"([^"]+)"', text, re.M)
+        return match.group(1) if match else "unknown"
+    match = re.search(r'__version__\s*=\s*"([^"]+)"', text)
+    return match.group(1) if match else "unknown"
+
+
+def _scripts(pyproject: Path) -> List[Dict[str, str]]:
+    text = _read(pyproject)
+    section = re.search(r"\[project\.scripts\](.*?)(?=\n\[|\Z)", text, re.S)
+    if not section:
+        return []
+    rows = []
+    for name, target in re.findall(r'^([A-Za-z0-9_.\-]+)\s*=\s*"([^"]+)"', section.group(1), re.M):
+        rows.append({"name": name, "target": target})
+    return rows
+
+
+def _shared_version() -> str:
+    text = _read(ROOT / "setup.py")
+    match = re.search(r'version\s*=\s*"([^"]+)"', text)
+    return match.group(1) if match else "unknown"
+
+
+def _mcp_surface(name: str, path: Path) -> Dict[str, Any]:
+    text = _read(path)
+    full_count = max(text.count('"name": "'), text.count("@mcp.tool()"), text.count("@mcp.tool("))
+    default_profile = "full"
+    default_count = full_count
+    if name == "askovo":
+        prof = _read(FAMILY / "Askovo/skills/askovo/scripts/mcp_profile.py")
+        if 'DEFAULT_PROFILE = "task"' in prof:
+            default_profile = "task"
+            m = re.search(r"TASK_TOOL_NAMES\s*=\s*frozenset\(\{(.*?)\}\)", prof, re.S)
+            if m:
+                default_count = len(re.findall(r'"([^"]+)"', m.group(1)))
+    elif name == "growovo":
+        if 'DEFAULT_MCP_PROFILE = "task"' in text:
+            default_profile = "task"
+            m = re.search(r"TASK_TOOL_NAMES\s*=\s*frozenset\(\{(.*?)\}\)", text, re.S)
+            if m:
+                default_count = len(re.findall(r'"([^"]+)"', m.group(1)))
+    return {
+        "default_profile": default_profile,
+        "default_tool_count": default_count,
+        "full_tool_count": full_count,
+    }
+
+
+def _mcp_tools(path: Path) -> int:
+    text = _read(path)
+    return max(text.count('"name": "'), text.count("@mcp.tool()"), text.count("@mcp.tool("))
+
+
+def _skill_identity(path: Path) -> Dict[str, str]:
+    data = path.read_bytes() if path.is_file() else b""
+    try:
+        relative = str(path.resolve().relative_to(FAMILY.resolve()))
+    except ValueError:
+        relative = path.name
+    return {"path": relative, "sha256": hashlib.sha256(data).hexdigest() if data else "missing"}
+
+
+def _runtime_floor(pyproject: Path) -> str:
+    text = _read(pyproject)
+    match = re.search(r'ovo-lab>=([0-9]+\.[0-9]+\.[0-9]+)', text)
+    return match.group(1) if match else ""
+
+
+def _host_status() -> Dict[str, Any]:
+    path = ROOT / "eval_policies" / "host-adapters.json"
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"adapters": {}, "verified": False, "boundary": "host-adapters.json unreadable"}
+    rows = {}
+    for name, adapter in (document.get("adapters") or {}).items():
+        rows[name] = {
+            "verified": bool(adapter.get("verified")),
+            "transports": adapter.get("transports") or {},
+            "identity_strength": adapter.get("identity_strength") or "unknown",
+        }
+    return {
+        "adapters": rows,
+        "verified": all(row["verified"] for row in rows.values()) if rows else False,
+        "boundary": document.get("boundary") or "adapter configuration is not execution evidence",
+    }
+
+
+def _contract_versions() -> Dict[str, str]:
+    try:
+        document = json.loads((ROOT / "contracts" / "family-schemas.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    schemas = document.get("schemas") or {}
+    selected = {}
+    for uri in CORE_CONTRACTS:
+        entry = schemas.get(uri)
+        if entry:
+            selected[uri] = str(entry.get("status") or "registered")
+    return selected
+
+
+def build_manifest() -> Dict[str, Any]:
+    versions_path = FAMILY / "website" / "versions.json"
+    try:
+        versions = json.loads(versions_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        versions = {"products": {}}
+    products = {}
+    for name, config in PRODUCTS.items():
+        channel_row = (versions.get("products") or {}).get(name) or {}
+        if "stable" in channel_row:
+            channel = "stable"
+        elif "preview" in channel_row:
+            channel = "preview"
+        else:
+            channel = "unpublished"
+        version = _version(config)
+        mcp_info = _mcp_surface(name, Path(config["mcp"]))
+        pkg_name = channel_row.get("package") or name
+        evidence_kind = "git-tag" if name == "folovo" else "pypi"
+        evidence_url = (
+            "https://github.com/roy-tong/Folovo/releases/tag/v%s" % version
+            if name == "folovo"
+            else "https://pypi.org/pypi/%s/%s/json" % (pkg_name, version)
+        )
+        products[name] = {
+            "version": version,
+            "release_channel": channel,
+            "package": pkg_name,
+            "cli_entrypoint": channel_row.get("command") or "",
+            "console_scripts": _scripts(Path(config["pyproject"])),
+            "mcp_tool_count": mcp_info["default_tool_count"],
+            "mcp_default_profile": mcp_info["default_profile"],
+            "mcp_full_tool_count": mcp_info["full_tool_count"],
+            "skill": _skill_identity(Path(config["skill"])),
+            "runtime_min_version": _runtime_floor(Path(config["pyproject"])),
+            "contract_versions": _contract_versions(),
+            "supported_hosts": _host_status(),
+            "capability_status": (
+                "stable" if channel == "stable"
+                else "preview" if channel == "preview"
+                else "engineering_candidate"
+            ),
+            "release_evidence": [{
+                "kind": evidence_kind,
+                "version": version,
+                "url": evidence_url,
+                "verified": False,
+                "note": "URL 是待核验入口；本地构建通过不等于 PyPI/线上已发布或可用。",
+            }],
+        }
+    return {
+        "schema_version": "1",
+        "generated_at": "deterministic: run script after version changes",
+        "shared_runtime": {
+            "package": "ovo-lab",
+            "source_version": _shared_version(),
+        },
+        "source_versions": "website/versions.json",
+        "products": products,
+        "boundary": (
+            "每个产品的版本、渠道、包名、CLI、MCP 默认/全量工具数、Skill 哈希、共享层下限与合同版本"
+            "来自源码和 versions.json；supported_hosts 的 verified=false 表示未完成宿主验收；"
+            "release_evidence.verified=false 表示未独立核验 PyPI/线上发布。"
+        ),
+    }
+
+
+def render_versions_json(manifest: Dict[str, Any], existing_text: str) -> str:
+    """Project source versions from the release manifest into website/versions.json."""
+    document = json.loads(existing_text) if existing_text.strip() else {
+        "schema": "ovo.release-channels/1", "updated_at": "", "products": {},
+    }
+    products = document.setdefault("products", {})
+    for name, info in manifest["products"].items():
+        row = products.setdefault(name, {})
+        channel = info["release_channel"]
+        if channel in ("stable", "preview"):
+            row[channel] = info["version"]
+        row["package"] = info["package"]
+        if info["cli_entrypoint"]:
+            row["command"] = info["cli_entrypoint"]
+    return json.dumps(document, ensure_ascii=False, indent=2) + "\n"
+
+
+def render_readme_table(manifest: Dict[str, Any]) -> str:
+    """Render the managed Markdown product matrix from the release manifest."""
+    shared = manifest.get("shared_runtime") or {}
+    lines = [
+        "| Product | Version | Channel | CLI | MCP (default / full) | Shared Floor |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for name, info in manifest["products"].items():
+        mcp_desc = "%d (%s) / %d" % (
+            info["mcp_tool_count"], info["mcp_default_profile"], info["mcp_full_tool_count"])
+        lines.append(
+            "| `%s` | `%s` | %s | `%s` | %s | `ovo-lab>=%s` |"
+            % (name, info["version"], info["release_channel"],
+               info["cli_entrypoint"] or "-", mcp_desc,
+               info["runtime_min_version"] or shared.get("source_version", "")))
+    return "\n".join(lines)
+
+
+def sync_readme_block(readme_path: Path, manifest: Dict[str, Any], *, check: bool = False) -> bool:
+    """Sync or check the <!--OVO:RELEASE-MANIFEST--> block in a README file."""
+    if not readme_path.is_file():
+        return True
+    original = readme_path.read_text(encoding="utf-8")
+    pattern = re.compile(
+        r"(<!--OVO:RELEASE-MANIFEST-->)(.*?)(<!--/OVO:RELEASE-MANIFEST-->)", re.S)
+    if not pattern.search(original):
+        return True
+    table = "\n" + render_readme_table(manifest) + "\n"
+    updated = pattern.sub(lambda m: m.group(1) + table + m.group(3), original, count=1)
+    if updated == original:
+        return True
+    if check:
+        return False
+    readme_path.write_text(updated, encoding="utf-8")
+    return True
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", default=str(DEFAULT_OUT))
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--sync", action="store_true",
+                        help="Generate manifest, sync versions.json, README table and website blocks")
+    parser.add_argument("--check-all", action="store_true",
+                        help="Verify manifest, versions.json, README table and website blocks have zero drift")
+    args = parser.parse_args()
+    payload = build_manifest()
+    text = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    path = Path(args.out).expanduser()
+    versions_path = FAMILY / "website" / "versions.json"
+    readme_path = ROOT / "README.md"
+    sync_script = FAMILY / "website" / "assets" / "sync_versions.py"
+
+    if args.check_all:
+        stale = []
+        current = path.read_text(encoding="utf-8") if path.is_file() else ""
+        if current != text:
+            stale.append(str(path))
+        if versions_path.is_file():
+            existing_v = versions_path.read_text(encoding="utf-8")
+            if render_versions_json(payload, existing_v) != existing_v:
+                stale.append(str(versions_path))
+        if not sync_readme_block(readme_path, payload, check=True):
+            stale.append(str(readme_path))
+        if sync_script.is_file():
+            res = subprocess.run([sys.executable, str(sync_script), "--check"],
+                                 cwd=FAMILY / "website", text=True, capture_output=True)
+            if res.returncode != 0:
+                stale.append("website/sync_versions: " + (res.stdout + res.stderr).strip())
+        if stale:
+            print("release surfaces out of sync:\n  " + "\n  ".join(stale))
+            return 1
+        print("all release surfaces are synchronized (%d products)" % len(payload["products"]))
+        return 0
+
+    if args.check:
+        current = path.read_text(encoding="utf-8") if path.is_file() else ""
+        if current != text:
+            print("release manifest is stale: %s" % path)
+            return 1
+        print("release manifest is current: %s" % path)
+        return 0
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    if args.sync:
+        if versions_path.is_file():
+            existing_v = versions_path.read_text(encoding="utf-8")
+            updated_v = render_versions_json(payload, existing_v)
+            if updated_v != existing_v:
+                versions_path.write_text(updated_v, encoding="utf-8")
+        sync_readme_block(readme_path, payload, check=False)
+        if sync_script.is_file():
+            res = subprocess.run([sys.executable, str(sync_script)],
+                                 cwd=FAMILY / "website", text=True, capture_output=True)
+            if res.returncode != 0:
+                print(res.stdout + res.stderr, file=sys.stderr)
+                return res.returncode
+        print("synchronized release manifest, versions.json, README table and website (%d products)"
+              % len(payload["products"]))
+        return 0
+    print("wrote %s (%d products)" % (path, len(payload["products"])))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

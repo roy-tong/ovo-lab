@@ -103,10 +103,41 @@ class AdapterTests(unittest.TestCase):
     def test_every_product_has_a_valid_capability(self) -> None:
         for product, side_effect in (("askovo", "read_external"),
                                      ("growovo", "write_external"),
-                                     ("verovo", "none")):
+                                     ("verovo", "none"),
+                                     ("folovo", "none"),
+                                     ("vidovo", "none")):
             descriptor = adapters.capability_descriptor(product)
             self.assertEqual([], model.validate_document(descriptor))
             self.assertEqual(side_effect, descriptor["side_effect_level"])
+
+    def test_five_product_proof_receipt_and_task_result_conformance(self) -> None:
+        for product in ("askovo", "growovo", "verovo", "folovo", "vidovo"):
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory) / "bundle"
+                root.mkdir()
+                build_proof_bundle(root)
+                proof_path = root / "proof.json"
+                doc = json.loads(proof_path.read_text(encoding="utf-8"))
+                doc["product"] = product
+                proof_path.write_text(json.dumps(doc), encoding="utf-8")
+                receipt = adapters.receipt_from_proof_bundle(root, reviewed_by="conformance")
+                self.assertEqual([], model.validate_document(receipt), product)
+                self.assertEqual(product, receipt["origin_product"])
+                self.assertEqual("observed", receipt["verification_state"])
+                task_result = {
+                    "schema": "ovo.task-result/1",
+                    "product": product,
+                    "task_id": "%s-conformance-001" % product,
+                    "status": "completed",
+                    "completed": ["%s conformance projection" % product],
+                    "observations": ["proof bundle validated"],
+                    "evidence_refs": ["artifacts/brief.md"],
+                    "missing_conditions": [],
+                    "next_actions": [],
+                    "user_decision_required": False,
+                    "resume_ref": "%s:task:%s-conformance-001" % (product, product),
+                }
+                self.assertEqual([], model.validate_document(task_result, "task_result"), product)
 
     def test_cli_writes_receipt_and_capability(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

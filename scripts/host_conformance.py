@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""Host conformance suite: separate local discovery from real host execution.
+
+The suite covers nine dimensions per product. Local CLI/Skill/MCP discovery can
+be probed here; delegation, authorization, persistence, cancellation, artifact
+transfer, telemetry attribution, acceptance and recovery need a named host
+session with a run record. Those stay ``UNCHECKED`` until such a record exists —
+a startable MCP server is not host conformance.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any, Callable, Dict, List
+
+ROOT = Path(__file__).resolve().parents[1]
+FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or ROOT.parent).absolute()
+
+DIMENSIONS = (
+    "discovery", "delegation", "authorization", "persistence", "cancellation",
+    "artifact", "telemetry", "acceptance", "recovery",
+)
+
+MCP_COMMANDS = {
+    "askovo": ["askovo-mcp"],
+    "growovo": ["growovo-mcp"],
+    "verovo": ["verovo-mcp"],
+    "folovo": ["folovo-mcp"],
+    "vidovo": ["vidovo", "mcp"],
+}
+
+#: Source-tree fallbacks used when the console scripts are not installed.
+#: They are local discovery evidence, not a real host session.
+SOURCE_MCP = {
+    "askovo": {
+        "cwd": FAMILY / "Askovo", "argv": ["skills/askovo/scripts/askovo_mcp.py"],
+        "env": {},
+    },
+    "growovo": {
+        "cwd": FAMILY / "Growovo/代码仓库/Growovo", "argv": ["mcp_server.py"],
+        "env": {},
+    },
+    "verovo": {
+        "cwd": FAMILY / "Verovo/代码仓库",
+        "argv": ["-m", "verovo_healthcheck.mcp_server"],
+        "env": {"PYTHONPATH": str(FAMILY / "Verovo/代码仓库/healthcheck")},
+    },
+    "folovo": {
+        "cwd": FAMILY / "Folovo", "argv": ["-m", "folovo.mcp"], "env": {},
+    },
+    "vidovo": {
+        "cwd": FAMILY / "Vidovo/360-agent",
+        "argv": ["-m", "agent360.mcp_server"],
+        "env": {"PYTHONPATH": str(FAMILY / "Vidovo/360-agent/src")},
+        "python": FAMILY / "Vidovo/.venv/bin/python",
+    },
+}
+
+
+def _tool_roots() -> Dict[str, Path]:
+    return {
+        "askovo": FAMILY / "Askovo",
+        "growovo": FAMILY / "Growovo/代码仓库/Growovo",
+        "verovo": FAMILY / "Verovo/代码仓库",
+        "folovo": FAMILY / "Folovo",
+        "vidovo": FAMILY / "Vidovo",
+    }
+
+
+def _mcp_exchange(command: List[str], *, cwd: Path, env: Dict[str, str],
+                  timeout: float = 30.0) -> Dict[str, Any]:
+    requests = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "ovo-host-conformance", "version": "1"}}},
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+    ]
+    request = "\n".join(json.dumps(item) for item in requests) + "\n"
+    merged = dict(os.environ)
+    merged.update(env)
+    try:
+        done = subprocess.run(command, input=request, text=True, cwd=str(cwd),
+                              capture_output=True, timeout=timeout, env=merged)
+    except subprocess.TimeoutExpired:
+        return {"status": "FAIL", "reason": "tools/list timed out"}
+    if done.returncode != 0:
+        return {"status": "FAIL", "reason": (done.stderr or done.stdout)[-600:]}
+    for line in (done.stdout or "").splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            payload = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(payload, dict) and payload.get("id") == 2:
+            tools = (payload.get("result") or {}).get("tools")
+            if isinstance(tools, list):
+                return {"status": "PASS", "tool_count": len(tools),
+                        "boundary": "tools/list proves discovery only"}
+    return {"status": "FAIL", "reason": "no tools/list response"}
+
+
+def _probe_mcp(argv: List[str], *, product: str = "", timeout: float = 30.0) -> Dict[str, Any]:
+    executable = shutil.which(argv[0])
+    if executable:
+        return _mcp_exchange([executable, *argv[1:]], cwd=Path.cwd(), env={},
+                             timeout=timeout)
+    source = SOURCE_MCP.get(product or "")
+    if source is None:
+        return {"status": "UNCHECKED", "reason": "%s is not installed" % argv[0]}
+    python = Path(str(source.get("python") or ""))
+    if not python.is_file():
+        python = Path(sys.executable)
+    command = [str(python), *source["argv"]]
+    return _mcp_exchange(command, cwd=source["cwd"], env=source["env"], timeout=timeout)
+
+
+def _probe_skill(root: Path, manifest: Dict[str, Any]) -> Dict[str, Any]:
+    relative = str((manifest.get("skill") or {}).get("path") or "")
+    if not relative:
+        return {"status": "UNCHECKED", "reason": "skill path is not declared"}
+    path = Path(relative)
+    if not path.is_absolute():
+        path = FAMILY / path
+    if not path.is_file():
+        return {"status": "FAIL", "reason": "skill file is missing: %s" % path}
+    return {"status": "PASS", "path": relative,
+            "sha256": str((manifest.get("skill") or {}).get("sha256") or "")}
+
+
+SOURCE_CLI = {
+    "askovo": {"cwd": FAMILY / "Askovo",
+               "argv": ["skills/askovo/scripts/askovo.py", "--version"], "env": {}},
+    "growovo": {"cwd": FAMILY / "Growovo/代码仓库/Growovo",
+                "argv": ["mkt.py", "--help"], "env": {}},
+    "verovo": {"cwd": FAMILY / "Verovo/代码仓库",
+               "argv": ["-m", "verovo_healthcheck.cli", "--version"],
+               "env": {"PYTHONPATH": str(FAMILY / "Verovo/代码仓库/healthcheck")}},
+    "folovo": {"cwd": FAMILY / "Folovo", "argv": ["-m", "folovo.cli", "--version"],
+               "env": {}},
+    "vidovo": {"cwd": FAMILY / "Vidovo/360-agent",
+               "argv": ["-m", "agent360.cli", "--help"],
+               "env": {"PYTHONPATH": str(FAMILY / "Vidovo/360-agent/src")},
+               "python": FAMILY / "Vidovo/.venv/bin/python"},
+}
+
+
+def _probe_cli(manifest: Dict[str, Any], product: str = "") -> Dict[str, Any]:
+    command = str(manifest.get("cli_entrypoint") or "")
+    found = shutil.which(command) if command else None
+    if found:
+        return {"status": "PASS", "path": command,
+                "boundary": "executable discovery only; the task flow is not exercised"}
+    source = SOURCE_CLI.get(product)
+    if source is None:
+        return {"status": "UNCHECKED", "reason": "%s is not installed" % command}
+    python = Path(str(source.get("python") or ""))
+    if not python.is_file():
+        python = Path(sys.executable)
+    command_line = [str(python), *source["argv"]]
+    merged = dict(os.environ)
+    merged.update(source["env"])
+    try:
+        done = subprocess.run(command_line, cwd=str(source["cwd"]), env=merged,
+                              text=True, capture_output=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        return {"status": "FAIL", "reason": "CLI probe timed out"}
+    if done.returncode != 0:
+        return {"status": "FAIL", "reason": (done.stderr or done.stdout)[-600:]}
+    return {"status": "PASS", "path": "source:%s" % source["argv"][0],
+            "boundary": "source CLI starts; the task flow is not exercised"}
+
+
+def build_report(manifest: Dict[str, Any], *, roots: Dict[str, Path] | None = None,
+                 mcp_probe: Callable[[List[str]], Dict[str, Any]] = _probe_mcp,
+                 cli_probe: Callable[[Dict[str, Any], str], Dict[str, Any]] = _probe_cli,
+                 skill_probe: Callable[[Path, Dict[str, Any]], Dict[str, Any]] = _probe_skill,
+                 evidence: Dict[str, Any] | None = None,
+                 ) -> Dict[str, Any]:
+    roots = roots or _tool_roots()
+    ev_products = (evidence or {}).get("products") if isinstance(evidence, dict) else None
+    ev_host = (evidence or {}).get("host") if isinstance(evidence, dict) else None
+    products = {}
+    for name, config in (manifest.get("products") or {}).items():
+        root = roots.get(name, FAMILY)
+        discovery = {
+            "cli": cli_probe(config, name),
+            "skill": skill_probe(root, config),
+            "mcp": mcp_probe(MCP_COMMANDS.get(name, []), product=name),
+        }
+        dimensions = {dimension: {"status": "UNCHECKED",
+                                  "reason": "requires a named real host session"}
+                      for dimension in DIMENSIONS}
+        if isinstance(ev_products, dict) and isinstance(ev_products.get(name), dict):
+            ev_dims = (ev_products[name].get("dimensions") or {})
+            for dimension in DIMENSIONS:
+                if dimension == "discovery":
+                    continue
+                row = ev_dims.get(dimension)
+                if isinstance(row, dict) and row.get("status") in ("PASS", "PASS_WITH_GAP", "FAIL", "UNCHECKED"):
+                    dimensions[dimension] = dict(row)
+        dimensions["discovery"] = {
+            "status": "PASS" if all(row.get("status") == "PASS"
+                                    for row in discovery.values()) else "INCOMPLETE",
+            "detail": discovery,
+            "boundary": "CLI/Skill/MCP discovery is not delegation or acceptance",
+        }
+        products[name] = {
+            "release_channel": config.get("release_channel"),
+            "version": config.get("version"),
+            "dimensions": dimensions,
+        }
+    real_host = all(row["dimensions"][dimension]["status"] in ("PASS", "PASS_WITH_GAP")
+                    for row in products.values() for dimension in DIMENSIONS
+                    if dimension != "discovery")
+    any_fail = any(row["dimensions"][dimension]["status"] == "FAIL"
+                   for row in products.values() for dimension in DIMENSIONS
+                   if dimension != "discovery")
+    real_host_status = "PASS" if real_host else ("FAIL" if any_fail else "UNCHECKED")
+    return {
+        "schema_version": "1",
+        "generated_from": "website/release-manifest.json",
+        "host_evidence": {
+            "run_id": (evidence or {}).get("run_id", ""),
+            "host": ev_host or {},
+        } if evidence else None,
+        "products": products,
+        "summary": {
+            "products": len(products),
+            "local_discovery_complete": all(
+                row["dimensions"]["discovery"]["status"] == "PASS"
+                for row in products.values()),
+            "real_host_conformance": real_host_status,
+        },
+        "boundary": (
+            "本地只能验证发现层。委托、授权、持久化、取消、产物传递、遥测归因、"
+            "验收与恢复必须有具名宿主运行记录；未运行时保持 UNCHECKED，不能把"
+            "「MCP 能启动」写成宿主兼容。"
+        ),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--manifest", default=str(FAMILY / "website" / "release-manifest.json"))
+    parser.add_argument("--evidence", default="",
+                        help="Optional real host conformance evidence JSON file")
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--out", default="")
+    args = parser.parse_args()
+    manifest = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
+    evidence = (json.loads(Path(args.evidence).expanduser().read_text(encoding="utf-8"))
+                if args.evidence else None)
+    report = build_report(manifest, evidence=evidence)
+    text = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
+    if args.out:
+        Path(args.out).expanduser().write_text(text, encoding="utf-8")
+    if args.json:
+        print(text)
+    else:
+        print("host conformance: local discovery=%s, real host=%s"
+              % ("PASS" if report["summary"]["local_discovery_complete"] else "INCOMPLETE",
+                 report["summary"]["real_host_conformance"]))
+        for name, row in report["products"].items():
+            print("- %-8s %s" % (name, row["dimensions"]["discovery"]["status"]))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

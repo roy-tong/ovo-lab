@@ -33,6 +33,7 @@ VERSION_SOURCES = {
     "growovo": "Growovo/代码仓库/Growovo/pyproject.toml",
     "verovo": "Verovo/代码仓库/healthcheck/verovo_healthcheck/__init__.py",
     "folovo": "Folovo/pyproject.toml",
+    "vidovo": "Vidovo/360-agent/pyproject.toml",
 }
 
 CHANGELOGS = {
@@ -72,6 +73,7 @@ SURFACES = (
     "Folovo/README.md",
     "Folovo/README.zh-CN.md",
     "Folovo/llms.txt",
+    "Vidovo/README.md",
 )
 
 #: Folovo has no PyPI package yet; it installs from a Git tag.
@@ -80,7 +82,7 @@ FOLOVO_TAG_RE = re.compile(r"Folovo\.git@v(\d+\.\d+\.\d+)")
 #: 扫到的面少于这个数说明路径写错，不要静默通过。
 MIN_EXPECTED_SURFACES = 15
 
-PIN_RE = re.compile(r"(askovo|growovo|verovo)==(\d+\.\d+\.\d+)")
+PIN_RE = re.compile(r"(askovo|growovo|verovo|vidovo)==(\d+\.\d+\.\d+)")
 OVO_BLOCK_RE = re.compile(
     r"<!--OVO:(askovo|growovo|verovo)-(stable|preview)-->(.*?)<!--/OVO:\1-\2-->",
     re.S)
@@ -212,6 +214,12 @@ class VersionSurfacesAgreeTest(unittest.TestCase):
                     if product == "folovo":
                         continue
                     self.fail("versions.json 缺 %s" % product)
+                if product in ("folovo", "vidovo") and "stable" not in block:
+                    self.assertIn("preview", block,
+                                  "versions.json %s 缺 preview" % product)
+                    self.assertEqual(version, block["preview"],
+                                     "versions.json %s.preview" % product)
+                    continue
                 self.assertIn("stable", block, "versions.json %s 缺 stable" % product)
                 for channel in ("stable", "preview"):
                     if channel not in block:

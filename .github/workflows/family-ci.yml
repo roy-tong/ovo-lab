@@ -32,6 +32,10 @@ jobs:
           path: Folovo
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          repository: roy-tong/Vidovo
+          path: Vidovo
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
           repository: roy-tong/ovo
           path: website
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -44,13 +48,14 @@ jobs:
       - name: Install ovo-lab and test dependencies
         run: |
           python3 -m pip install -e .
-          python3 -m pip install playwright pypdf python-docx openpyxl jieba zstandard build
+          python3 -m pip install playwright pypdf python-docx openpyxl jieba zstandard build pytest jsonschema 'pydantic>=2.10,<3' 'typer>=0.12,<1' 'mcp>=1.12.1,<2'
       - name: Family quick checks
         env:
           ASKKOVO_HOME: ${{ github.workspace }}/Askovo
           GROWOVO_HOME: ${{ github.workspace }}/Growovo/代码仓库/Growovo
           VEROVO_HOME: ${{ github.workspace }}/Verovo/代码仓库/healthcheck
           FOLOVO_HOME: ${{ github.workspace }}/Folovo
+          VIDOVO_HOME: ${{ github.workspace }}/Vidovo
           MYTASTE_HOME: ${{ github.workspace }}/agent-tool-center/skills/my-taste
         run: python3 scripts/family_ci.py --quick --public --json
       - name: Family product checks
@@ -59,6 +64,7 @@ jobs:
           GROWOVO_HOME: ${{ github.workspace }}/Growovo/代码仓库/Growovo
           VEROVO_HOME: ${{ github.workspace }}/Verovo/代码仓库/healthcheck
           FOLOVO_HOME: ${{ github.workspace }}/Folovo
+          VIDOVO_HOME: ${{ github.workspace }}/Vidovo
           MYTASTE_HOME: ${{ github.workspace }}/agent-tool-center/skills/my-taste
         run: python3 scripts/family_ci.py --public --json
       - name: Clean install check
@@ -67,4 +73,5 @@ jobs:
           GROWOVO_HOME: ${{ github.workspace }}/Growovo/代码仓库/Growovo
           VEROVO_HOME: ${{ github.workspace }}/Verovo/代码仓库/healthcheck
           FOLOVO_HOME: ${{ github.workspace }}/Folovo
+          VIDOVO_HOME: ${{ github.workspace }}/Vidovo
         run: python3 scripts/install_check.py --json

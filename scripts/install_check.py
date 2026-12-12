@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Build wheels and verify a clean install for every product.
+"""Build wheels and verify clean, dependency-complete installs for every product.
 
-This is the E-03 check: development-tree imports are not evidence that an
-external user gets the same capability. Each product is built into a temp
-wheelhouse, installed into an isolated venv with no index access, and asked
-for its version through the declared console script.
+Three separate checks, because they answer different questions:
+
+1. Standalone install — one product in a fresh venv, with real dependency
+   resolution and a blocking ``pip check``.
+2. Family install — all five products together, one authoritative ``ovo-lab``
+   distribution, correct module ownership and no duplicate console scripts.
+3. Runtime integration — import the installed modules and run the declared
+   entry points, not just ``--version``.
 """
 from __future__ import annotations
 
@@ -19,26 +23,263 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILY = ROOT.parent
+
 PRODUCTS = (
     ("askovo", Path(os.environ.get("ASKKOVO_HOME") or (FAMILY / "Askovo")),
-     "askovo", ["askovo", "--version"]),
+     "askovo", "askovo", ["askovo", "--version"]),
     ("folovo", Path(os.environ.get("FOLOVO_HOME") or (FAMILY / "Folovo")),
-     "folovo", ["folovo", "--version"]),
-    ("verovo", Path(os.environ.get("VEROVO_HOME")
-                    or (FAMILY / "Verovo/代码仓库")),
-     "verovo", ["verovo", "--version"]),
+     "folovo", "folovo", ["folovo", "--version"]),
+    ("verovo", Path(os.environ.get("VEROVO_HOME") or (FAMILY / "Verovo/代码仓库")),
+     "verovo", "verovo_healthcheck", ["verovo", "--version"]),
     ("verovo-buyer-ledger", Path(os.environ.get("VEROVO_LEDGER_HOME")
                                  or (FAMILY / "Verovo/代码仓库/buyer-ledger")),
-     "verovo-buyer-ledger", ["verovo-ledger", "contract"]),
+     "verovo-buyer-ledger", "buyer_ledger", ["verovo-ledger", "--help"]),
     ("growovo", Path(os.environ.get("GROWOVO_HOME")
                      or (FAMILY / "Growovo/代码仓库/Growovo")),
-     "growovo", ["mkt", "--help"]),
+     "growovo", "core", ["mkt", "--help"]),
+    ("uep", Path(os.environ.get("VIDOVO_HOME") or (FAMILY / "Vidovo")) / "uep",
+     "uep", "uep", ["uep", "--help"]),
+    ("vidovo", Path(os.environ.get("VIDOVO_HOME") or (FAMILY / "Vidovo")) / "360-agent",
+     "vidovo", "agent360", ["vidovo", "version"]),
 )
 
+SHARED_IMPORTS = ("ovo_acceptance", "ovo_content", "ovo_eval", "ovo_runtime", "ovo_telemetry")
+OWNERSHIP = {
+    "ovo_acceptance": {"ovo-lab"},
+    "ovo_content": {"ovo-lab"},
+    "ovo_eval": {"ovo-lab"},
+    "ovo_runtime": {"ovo-lab"},
+    "ovo_telemetry": {"ovo-lab"},
+    "buyer_ledger": {"verovo"},
+    "agent360": {"vidovo"},
+    "uep": {"uep"},
+}
 
-def run(argv, cwd=None, timeout=180):
-    return subprocess.run(argv, cwd=str(cwd) if cwd else None, text=True,
-                          capture_output=True, timeout=timeout)
+
+def run(argv, cwd=None, timeout=300, env=None):
+    merged = dict(os.environ)
+    merged.update(env or {})
+    return subprocess.run([str(item) for item in argv], cwd=str(cwd) if cwd else None,
+                          text=True, capture_output=True, timeout=timeout, env=merged)
+
+
+def _venv_python(venv: Path) -> Path:
+    return venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
+def _venv_pip(venv: Path) -> Path:
+    return venv / ("Scripts/pip.exe" if os.name == "nt" else "bin/pip")
+
+
+def _script(venv: Path, name: str) -> Path:
+    return venv / ("Scripts/%s.exe" % name if os.name == "nt" else "bin/%s" % name)
+
+
+def _python_json(python: Path, code: str, cwd: Path):
+    return run([python, "-c", code], cwd=cwd)
+
+
+def _install_args(offline: bool, wheelhouse: Path, shared: bool = False):
+    args = ["--find-links", str(wheelhouse)]
+    if offline:
+        args.append("--no-index")
+    return args
+
+
+def _check_pip(pip: Path, *, allow_missing: bool, work: Path):
+    done = run([pip, "check"], cwd=work, timeout=120)
+    detail = ((done.stdout or "") + (done.stderr or "")).strip()
+    if done.returncode == 0:
+        return {"status": "ok", "detail": "pip check: no broken requirements"}
+    if allow_missing:
+        return {"status": "ok", "dependency_check": "missing", "detail": detail[-1200:]}
+    return {"status": "missing_dependencies", "detail": detail[-1600:]}
+
+
+def _build_shared(wheelhouse: Path, results):
+    done = run([sys.executable, "-m", "build", "--wheel", "--outdir", str(wheelhouse), str(ROOT)],
+               timeout=600)
+    candidates = sorted(wheelhouse.glob("ovo_lab-*.whl"))
+    if done.returncode == 0 and candidates:
+        return candidates[-1]
+    results.append({"product": "ovo-lab", "status": "build_failed",
+                    "returncode": done.returncode,
+                    "stderr": (done.stderr or done.stdout)[-1200:]})
+    return None
+
+
+def _build_products(wheelhouse: Path, results):
+    built = {}
+    for name, repo, package, import_name, command in PRODUCTS:
+        if not repo.is_dir():
+            results.append({"product": name, "status": "missing_repo", "repo": str(repo)})
+            continue
+        done = run([sys.executable, "-m", "build", "--wheel", "--outdir", str(wheelhouse), str(repo)],
+                   timeout=900)
+        wheels = sorted(wheelhouse.glob(package.replace("-", "_") + "-*.whl"))
+        if done.returncode != 0 or not wheels:
+            results.append({
+                "product": name,
+                "status": "build_tooling_unavailable"
+                if "No module named build" in (done.stderr or "") else "build_failed",
+                "returncode": done.returncode,
+                "stderr": (done.stderr or done.stdout)[-1200:],
+            })
+            continue
+        built[name] = wheels[-1]
+    return built
+
+
+def _standalone(work: Path, wheelhouse: Path, shared_wheel, built, args, results):
+    for name, repo, package, import_name, command in PRODUCTS:
+        wheel = built.get(name)
+        if wheel is None:
+            continue
+        venv = work / ("standalone-%s" % name)
+        created = run([sys.executable, "-m", "venv", str(venv)], timeout=180)
+        if created.returncode != 0:
+            results.append({"product": name, "status": "venv_failed",
+                            "stderr": (created.stderr or created.stdout)[-1200:]})
+            continue
+        pip = _venv_pip(venv)
+        install = [pip, "install", *(_install_args(args.offline, wheelhouse)), wheel]
+        if name == "vidovo" and "uep" in built:
+            install.append(built["uep"])
+        if shared_wheel is not None and not args.shared_from_index:
+            install.append(shared_wheel)
+        installed = run(install, cwd=work, timeout=900)
+        if installed.returncode != 0:
+            results.append({"product": name, "status": "install_failed",
+                            "wheel": wheel.name,
+                            "stderr": (installed.stderr or installed.stdout)[-1600:]})
+            continue
+        dependency = _check_pip(pip, allow_missing=args.allow_missing_deps, work=work)
+        row = {"product": name, "wheel": wheel.name, **dependency}
+        python = _venv_python(venv)
+        imported = _python_json(python, "import %s" % import_name, work)
+        row["import"] = "ok" if imported.returncode == 0 else "failed"
+        if imported.returncode != 0:
+            row["status"] = "import_failed"
+            row["stderr"] = ((imported.stderr or "") + (imported.stdout or ""))[-1200:]
+            results.append(row)
+            continue
+        exe = _script(venv, command[0])
+        if not exe.is_file():
+            row["status"] = "script_missing"
+            results.append(row)
+            continue
+        done = run([exe] + command[1:], cwd=work, timeout=180)
+        row["command"] = " ".join(command)
+        row["returncode"] = done.returncode
+        row["stdout"] = (done.stdout or "").strip()[-600:]
+        if done.returncode != 0:
+            row["status"] = "command_failed"
+            row["stderr"] = ((done.stderr or "") + (done.stdout or ""))[-1200:]
+        results.append(row)
+
+
+def _family(work: Path, wheelhouse: Path, shared_wheel, built, args, results):
+    venv = work / "family"
+    created = run([sys.executable, "-m", "venv", str(venv)], timeout=180)
+    if created.returncode != 0:
+        results.append({"product": "*family*", "status": "venv_failed",
+                        "stderr": (created.stderr or created.stdout)[-1200:]})
+        return
+    pip = _venv_pip(venv)
+    wheels = list(built.values())
+    if shared_wheel is not None:
+        wheels.append(shared_wheel)
+    installed = run([pip, "install", *_install_args(args.offline, wheelhouse), *wheels],
+                    cwd=work, timeout=1200)
+    if installed.returncode != 0:
+        results.append({"product": "*family*", "status": "install_failed",
+                        "stderr": (installed.stderr or installed.stdout)[-1600:]})
+        return
+    dependency = _check_pip(pip, allow_missing=args.allow_missing_deps, work=work)
+    results.append({"product": "*family*", **dependency})
+    python = _venv_python(venv)
+    ownership_code = """
+import json
+from importlib import metadata
+mapping = metadata.packages_distributions()
+print(json.dumps({name: sorted(mapping.get(name, [])) for name in %r}))
+""" % (tuple(OWNERSHIP),)
+    ownership = _python_json(python, ownership_code, work)
+    if ownership.returncode != 0:
+        results.append({"product": "*ownership*", "status": "import_failed",
+                        "stderr": ((ownership.stderr or "") + (ownership.stdout or ""))[-1200:]})
+    else:
+        try:
+            mapping = json.loads(ownership.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            mapping = {}
+        violations = []
+        for module, owners in OWNERSHIP.items():
+            actual = set(mapping.get(module) or [])
+            if module in mapping and actual != owners:
+                violations.append("%s owned by %s, expected %s"
+                                  % (module, sorted(actual), sorted(owners)))
+        shared_rows = _python_json(
+            python,
+            "import importlib.metadata as m, json; print(json.dumps("
+            "[d.version for d in m.distributions() "
+            "if (d.metadata.get('Name') or '').replace('_', '-').lower() == 'ovo-lab']))",
+            work)
+        lab_versions = []
+        if shared_rows.returncode == 0:
+            try:
+                lab_versions = json.loads(shared_rows.stdout.strip().splitlines()[-1])
+            except (ValueError, IndexError):
+                lab_versions = []
+        if len(lab_versions) != 1:
+            violations.append("expected one ovo-lab distribution, found %d" % len(lab_versions))
+        if violations:
+            results.append({"product": "*ownership*", "status": "ownership_conflict",
+                            "violations": violations, "mapping": mapping})
+        else:
+            results.append({"product": "*ownership*", "status": "ok", "mapping": mapping})
+    for name, repo, package, import_name, command in PRODUCTS:
+        if name not in built:
+            continue
+        exe = _script(venv, command[0])
+        if not exe.is_file():
+            results.append({"product": name, "status": "script_missing", "family": True})
+            continue
+        done = run([exe] + command[1:], cwd=work, timeout=180)
+        results.append({
+            "product": name, "family": True,
+            "status": "ok" if done.returncode == 0 else "command_failed",
+            "command": " ".join(command), "returncode": done.returncode,
+            "stdout": (done.stdout or "").strip()[-400:],
+            "stderr": ((done.stderr or "") + (done.stdout or ""))[-800:],
+        })
+    if "verovo-buyer-ledger" in built and "verovo" in built:
+        removed = run([pip, "uninstall", "-y", "verovo-buyer-ledger"], cwd=work, timeout=120)
+        still_imports = _python_json(
+            python, "import buyer_ledger; print(buyer_ledger.__version__)", work)
+        ledger = run([_script(venv, "verovo-ledger"), "--help"], cwd=work, timeout=120)
+        status = "ok" if removed.returncode == 0 and still_imports.returncode == 0 \
+            and ledger.returncode == 0 else "uninstall_conflict"
+        results.append({
+            "product": "*verovo-compat-uninstall*", "status": status,
+            "import_after_uninstall": still_imports.returncode == 0,
+            "entry_point_after_uninstall": ledger.returncode == 0,
+            "stderr": ((still_imports.stderr or "") + (ledger.stderr or ""))[-800:],
+        })
+    runtime_code = """
+import json
+from ovo_acceptance import model
+from ovo_content import deck
+from ovo_eval import cli as eval_cli
+from ovo_runtime import browser
+from ovo_telemetry import client
+print(json.dumps({"shared": "ok", "grant": browser.AuthorizationGrant.__name__}))
+"""
+    runtime = _python_json(python, runtime_code, work)
+    results.append({"product": "*runtime-integration*",
+                    "status": "ok" if runtime.returncode == 0 else "import_failed",
+                    "stdout": (runtime.stdout or "").strip()[-400:],
+                    "stderr": ((runtime.stderr or "") + (runtime.stdout or ""))[-800:]})
 
 
 def main() -> int:
@@ -46,114 +287,50 @@ def main() -> int:
     parser.add_argument("--work-dir", default="")
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--strict-deps", action="store_true",
-                        help="把 pip check 的缺失依赖视为失败（默认只报告）")
+    parser.add_argument("--strict-deps", action="store_true", default=True,
+                        help="pip check failures fail the run (default).")
+    parser.add_argument("--allow-missing-deps", action="store_true",
+                        help="Report missing dependencies without failing.")
+    parser.add_argument("--offline", action="store_true",
+                        help="Resolve only from the built wheelhouse (no PyPI).")
+    parser.add_argument("--shared-from-index", action="store_true",
+                        help="Do not preinstall the local shared wheel; resolve ovo-lab from the index.")
+    parser.add_argument("--skip-standalone", action="store_true")
+    parser.add_argument("--skip-family", action="store_true")
     args = parser.parse_args()
     work = Path(args.work_dir).expanduser() if args.work_dir else Path(
         tempfile.mkdtemp(prefix="ovo-install-check-"))
     work.mkdir(parents=True, exist_ok=True)
     wheelhouse = work / "wheels"
     wheelhouse.mkdir(exist_ok=True)
-    venv = work / "venv"
     results = []
     try:
-        built = {}
-        shared_wheel = None
-        shared_build = run([sys.executable, "-m", "build", "--wheel",
-                            "--outdir", str(wheelhouse), str(ROOT)], timeout=600)
-        candidates = sorted(wheelhouse.glob("ovo_lab-*.whl"))
-        if shared_build.returncode == 0 and candidates:
-            shared_wheel = candidates[-1]
-        else:
-            results.append({"product": "ovo-lab", "status": "build_failed",
-                            "returncode": shared_build.returncode,
-                            "stderr": (shared_build.stderr or shared_build.stdout)[-1200:]})
-        for name, repo, package, command in PRODUCTS:
-            if not repo.is_dir():
-                results.append({"product": name, "status": "missing_repo", "repo": str(repo)})
-                continue
-            done = run([sys.executable, "-m", "build", "--wheel",
-                        "--outdir", str(wheelhouse), str(repo)], timeout=600)
-            wheels = sorted(wheelhouse.glob(package.replace("-", "_") + "-*.whl"))
-            if done.returncode != 0 or not wheels:
-                results.append({
-                    "product": name,
-                    "status": "build_tooling_unavailable" if "No module named build" in (done.stderr or "")
-                    else "build_failed",
-                    "returncode": done.returncode,
-                    "stderr": (done.stderr or done.stdout)[-1200:],
-                })
-                continue
-            built[name] = wheels[-1]
-        if built:
-            created = run([sys.executable, "-m", "venv", str(venv)], timeout=180)
-            if created.returncode != 0:
-                results.append({"product": "*", "status": "venv_failed",
-                                "stderr": (created.stderr or created.stdout)[-1200:]})
-            else:
-                pip = venv / "bin" / "pip"
-                shared_install = None
-                if shared_wheel is not None:
-                    shared_install = run([str(pip), "install", "--no-index", "--no-deps",
-                                          str(shared_wheel)], timeout=180)
-                    results.append({"product": "ovo-lab",
-                                    "status": "ok" if shared_install.returncode == 0 else "install_failed",
-                                    "wheel": shared_wheel.name,
-                                    "stderr": (shared_install.stderr or shared_install.stdout)[-800:]})
-                install = run([str(pip), "install", "--no-index", "--no-deps",
-                               "--find-links", str(wheelhouse)]
-                              + [str(path) for path in built.values()], timeout=300)
-                pip_check = run([str(pip), "check"], timeout=120)
-                missing = (pip_check.stdout or pip_check.stderr or "").strip()
-                if missing and args.strict_deps:
-                    results.append({"product": "*", "status": "missing_dependencies",
-                                    "stderr": missing[-1200:]})
-                else:
-                    results.append({"product": "*", "status": "ok",
-                                    "dependency_check": "missing" if missing else "ok",
-                                    "detail": missing[-1200:] or "pip check: no broken requirements"})
-                for name, repo, package, command in PRODUCTS:
-                    if name not in built:
-                        continue
-                    exe = venv / "bin" / command[0]
-                    if not exe.is_file():
-                        results.append({"product": name, "status": "script_missing",
-                                        "wheel": built[name].name,
-                                        "install_returncode": install.returncode,
-                                        "stderr": (install.stderr or install.stdout)[-800:]})
-                        continue
-                    done = run([str(exe)] + command[1:], cwd=work, timeout=120)
-                    meta = run([str(venv / "bin" / "python"), "-c",
-                                "import importlib.metadata as m; print(m.version(%r))" % package],
-                               cwd=work, timeout=60)
-                    results.append({
-                        "product": name,
-                        "status": "ok" if done.returncode == 0 and meta.returncode == 0
-                        else "command_failed",
-                        "wheel": built[name].name,
-                        "command": " ".join(command),
-                        "returncode": done.returncode,
-                        "metadata_version": (meta.stdout or "").strip(),
-                        "stdout": (done.stdout or "").strip()[-600:],
-                        "stderr": ((done.stderr or "") + (meta.stderr or "")).strip()[-600:],
-                    })
+        shared_wheel = None if args.shared_from_index else _build_shared(wheelhouse, results)
+        built = _build_products(wheelhouse, results)
+        if not args.skip_standalone:
+            _standalone(work, wheelhouse, shared_wheel, built, args, results)
+        if not args.skip_family:
+            _family(work, wheelhouse, shared_wheel, built, args, results)
     finally:
         if not args.keep:
             shutil.rmtree(work, ignore_errors=True)
     payload = {
-        "schema": "ovo.install-check/1",
+        "schema": "ovo.install-check/2",
         "work_dir": str(work),
+        "mode": {"offline": args.offline, "shared_from_index": args.shared_from_index,
+                 "allow_missing_deps": args.allow_missing_deps},
         "status": "PASS" if results and all(row["status"] == "ok" for row in results) else "FAIL",
         "products": results,
-        "boundary": "验证 wheel 构建、隔离安装、共享层 ovo-lab 安装与入口版本命令；外部运行时依赖由 dependency_check 报告（--strict-deps 可阻断），不证明真实任务、外部服务或可选依赖可用。",
+        "boundary": "验证 wheel 构建、独立/家族安装、真实依赖解析、pip check、模块归属、兼容包卸载与共享模块导入；不证明真实任务、外部服务、浏览器登录态或可选系统工具可用。",
     }
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print("安装检查：%s" % payload["status"])
         for row in results:
-            print("- %-8s %-16s %s" % (row.get("product"), row.get("status"),
-                                       row.get("stdout") or row.get("stderr") or ""))
+            print("- %-28s %-20s %s" % (row.get("product"), row.get("status"),
+                                        row.get("stdout") or row.get("detail")
+                                        or row.get("stderr") or ""))
     return 0 if payload["status"] == "PASS" else 1
 
 

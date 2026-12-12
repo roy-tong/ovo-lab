@@ -56,6 +56,34 @@ class FrontendCompatTests(unittest.TestCase):
         self.assertIn("wechat_table_unwrapped", codes)
         self.assertIn("wechat_img_unconstrained", codes)
 
+    def test_wechat_compat_warns_on_lists_quotes_smil_and_width_exemptions(self):
+        fragment = (
+            "<ul><li>一</li></ul><blockquote>引用</blockquote>"
+            "<table><tr><td>A</td></tr></table><pre><code>x</code></pre>"
+            '<svg viewBox="0 0 10 10"><animate attributeName="opacity" values="1;0" dur="1s"/></svg>'
+        )
+        res = frontend_compat.audit_wechat_html(fragment)
+        codes = {f["code"] for f in res["findings"]}
+        for code in (
+            "wechat_list_marker_missing",
+            "wechat_blockquote_double_bar",
+            "wechat_table_ignore_width_missing",
+            "wechat_code_ignore_width_missing",
+            "wechat_smil_paused",
+        ):
+            self.assertIn(code, codes)
+        self.assertEqual("PASS_WITH_GAP", res["verdict"])
+
+    def test_wechat_compat_passes_renderer_output(self):
+        good = (
+            '<section><ul style="list-style-type:disc;padding-left:25px">'
+            '<li style="display:list-item">一</li></ul>'
+            '<section data-ignore-width="" style="overflow-x:auto">'
+            '<table data-ignore-width=""><tr><td>1</td></tr></table></section>'
+            '<pre data-ignore-width=""><code style="text-align:left">x</code></pre></section>'
+        )
+        self.assertEqual("PASS", frontend_compat.audit_wechat_html(good)["verdict"])
+
     def test_html_and_deck_compat_checks(self):
         good_article = (
             '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">'

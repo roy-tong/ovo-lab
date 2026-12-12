@@ -14,6 +14,13 @@ if str(ROOT) not in sys.path:
 from ovo_runtime import browser  # noqa: E402
 
 
+def write_grant(product="growovo", site="x.com", actions=("fill", "click", "navigate", "read"),
+                targets=("x.com",), ttl_seconds=600):
+    return browser.AuthorizationGrant.issue(
+        grant_id="grant-%s" % product, issuer="test-owner", product=product, site=site,
+        allowed_actions=actions, allowed_targets=targets, ttl_seconds=ttl_seconds)
+
+
 class FakeTransport:
     def __init__(self, responses=None):
         self.calls = []
@@ -54,20 +61,72 @@ class BrowserRuntimeTest(unittest.TestCase):
             session.fill("#email", "user@example.com")
         self.assertTrue(session.audit.verify())
 
-    def test_write_authorized_requires_token_and_allows_writes(self):
+    def test_write_authorized_requires_grant_and_allows_writes(self):
         transport = FakeTransport()
         with self.assertRaises(browser.ScopeViolationError):
             browser.BrowserSession(
                 transport, product="growovo", scope=browser.SCOPE_WRITE_AUTHORIZED, site="x.com"
             )
+        with self.assertRaises(browser.ScopeViolationError):
+            browser.BrowserSession(
+                transport, product="growovo", scope=browser.SCOPE_WRITE_AUTHORIZED,
+                site="x.com", authorization_token="approved-window-001")
         session = browser.BrowserSession(
             transport, product="growovo", scope=browser.SCOPE_WRITE_AUTHORIZED,
-            site="x.com", authorization_token="approved-window-001",
+            site="x.com", authorization_grant=write_grant(),
         )
         session.fill('[data-testid="tweetTextarea_0"]', "Update")
         session.click('[data-testid="tweetButton"]')
         self.assertEqual(2, len(transport.calls))
         self.assertTrue(session.audit.verify())
+        self.assertEqual("grant-growovo", session.audit.entries[-1]["grant_id"])
+
+    def test_grant_is_rechecked_on_every_write(self):
+        transport = FakeTransport()
+        grant = write_grant(actions=("fill",))
+        session = browser.BrowserSession(
+            transport, product="growovo", scope=browser.SCOPE_WRITE_AUTHORIZED,
+            site="x.com", authorization_grant=grant)
+        session.fill("textarea", "hello")
+        with self.assertRaises(browser.ScopeViolationError):
+            session.click("button")
+        self.assertEqual("denied", session.audit.entries[-1]["status"])
+
+    def test_grant_site_and_product_mismatch_are_refused(self):
+        transport = FakeTransport()
+        with self.assertRaises(browser.ScopeViolationError):
+            browser.BrowserSession(
+                transport, product="growovo", scope=browser.SCOPE_WRITE_AUTHORIZED,
+                site="linkedin.com", authorization_grant=write_grant(site="x.com"))
+        with self.assertRaises(browser.ScopeViolationError):
+            browser.BrowserSession(
+                transport, product="growovo", scope=browser.SCOPE_WRITE_AUTHORIZED,
+                site="x.com", authorization_grant=write_grant(product="verovo", site="x.com"))
+
+    def test_read_only_evaluate_requires_pinned_script(self):
+        transport = FakeTransport()
+        session = browser.BrowserSession(
+            transport, product="askovo", scope=browser.SCOPE_READ_ONLY, site="example.com")
+        with self.assertRaises(browser.ScopeViolationError):
+            session.evaluate("document.body.innerText")
+        catalog = browser.ReadScriptCatalog(["document.title"])
+        session = browser.BrowserSession(
+            transport, product="askovo", scope=browser.SCOPE_READ_ONLY, site="example.com",
+            read_script_catalog=catalog)
+        session.evaluate("document.title")
+        with self.assertRaises(browser.ScopeViolationError):
+            session.evaluate("document.body.innerText")
+
+    def test_read_only_cdp_cookies_and_scripts_are_refused(self):
+        transport = FakeTransport()
+        session = browser.BrowserSession(
+            transport, product="askovo", scope=browser.SCOPE_READ_ONLY, site="example.com")
+        with self.assertRaises(browser.ScopeViolationError):
+            session.cdp_call("Network.getCookies")
+        with self.assertRaises(browser.ScopeViolationError):
+            session.cdp_call("Runtime.evaluate", {"expression": "document.cookie"})
+        session.cdp_call("DOM.getDocument")
+        self.assertEqual("denied", session.audit.entries[-2]["status"])
 
     def test_botwall_challenge_hard_stops_and_records_audit(self):
         transport = FakeTransport([{"ok": True, "text": "Please verify you are human to continue"}])
@@ -183,6 +242,91 @@ class BrowserRuntimeTest(unittest.TestCase):
         self.assertEqual(2, calls["count"])
 
 
+    def test_write_transport_failure_is_not_retried(self):
+        import urllib.error
+
+        seen = {"count": 0}
+
+        def timeout_opener(req, timeout=30):
+            seen["count"] += 1
+            raise urllib.error.URLError("timed out")
+
+        result = browser.post_json_command(
+            "http://127.0.0.1:10086/command", "growovo", "publish", {"text": "hello"},
+            retries=3, opener=timeout_opener)
+        self.assertFalse(result["ok"])
+        self.assertEqual("indeterminate", result["error"]["code"])
+        self.assertFalse(result["error"]["retryable"])
+        self.assertEqual(1, seen["count"])
+        self.assertTrue(result["operation_id"])
+
+    def test_read_transport_failure_retries(self):
+        import urllib.error
+
+        seen = {"count": 0}
+
+        def timeout_opener(req, timeout=30):
+            seen["count"] += 1
+            raise urllib.error.URLError("timed out")
+
+        result = browser.post_json_command(
+            "http://127.0.0.1:10086/command", "growovo", "list_tabs", {},
+            retries=3, opener=timeout_opener)
+        self.assertFalse(result["ok"])
+        self.assertEqual("transport", result["error"]["code"])
+        self.assertEqual(3, seen["count"])
+
+    def test_audit_ledger_persists_a_verifiable_chain(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "audit.jsonl"
+            ledger = browser.AuditLedger(str(path))
+            ledger.append(product="askovo", scope="read_only", site="example.com",
+                          action="read", status="ok", task_id="t1")
+            ledger.append(product="askovo", scope="read_only", site="example.com",
+                          action="read", status="ok", task_id="t1")
+            self.assertTrue(ledger.verify())
+            self.assertTrue(browser.AuditLedger.verify_file(str(path)))
+            lines = path.read_text(encoding="utf-8").strip().splitlines()
+            self.assertEqual(2, len(lines))
+
+    def test_site_lease_is_exclusive_across_managers(self):
+        import tempfile
+
+        from ovo_runtime import lease
+
+        with tempfile.TemporaryDirectory() as tmp:
+            first = lease.SiteLeaseManager(tmp)
+            second = lease.SiteLeaseManager(tmp)
+            held = first.acquire("https://x.com/home", owner="growovo", task_id="job-1")
+            with self.assertRaises(lease.SiteLeaseError):
+                second.acquire("https://www.x.com/explore", owner="askovo", task_id="job-2")
+            held.verify()
+            held.release()
+            taken = second.acquire("https://x.com/home", owner="askovo", task_id="job-2")
+            taken.release()
+
+    def test_session_lease_blocks_other_processes_until_close(self):
+        import tempfile
+
+        from ovo_runtime import lease
+
+        with tempfile.TemporaryDirectory() as tmp:
+            manager = lease.SiteLeaseManager(tmp)
+            held = manager.acquire("x.com", owner="growovo", task_id="job-1")
+            session = browser.BrowserSession(
+                FakeTransport(), product="growovo", scope=browser.SCOPE_WRITE_AUTHORIZED,
+                site="x.com", authorization_grant=write_grant(), site_lease=held,
+                task_id="job-1")
+            session.fill("textarea", "hello")
+            other = lease.SiteLeaseManager(tmp)
+            with self.assertRaises(lease.SiteLeaseError):
+                other.acquire("x.com", owner="verovo", task_id="job-2")
+            session.close()
+            other.acquire("x.com", owner="verovo", task_id="job-2").release()
+
+
 class FakePage:
     def __init__(self, text="body text"):
         self.url = "https://example.com/home"
@@ -272,16 +416,21 @@ class PlaywrightTransportTest(unittest.TestCase):
             session.click("button")
         self.assertTrue(session.audit.verify())
 
-    def test_write_authorized_requires_token_and_allows_writes(self):
+    def test_write_authorized_requires_grant_and_allows_writes(self):
         page = FakePage()
         with self.assertRaises(browser.ScopeViolationError):
             browser.BrowserSession(
                 browser.PlaywrightPageTransport(page), product="growovo",
                 scope=browser.SCOPE_WRITE_AUTHORIZED, site="x.com")
+        with self.assertRaises(browser.ScopeViolationError):
+            browser.BrowserSession(
+                browser.PlaywrightPageTransport(page), product="growovo",
+                scope=browser.SCOPE_WRITE_AUTHORIZED, site="x.com",
+                authorization_token="owner-approved")
         session = browser.BrowserSession(
             browser.PlaywrightPageTransport(page), product="growovo",
             scope=browser.SCOPE_WRITE_AUTHORIZED, site="x.com",
-            authorization_token="owner-approved")
+            authorization_grant=write_grant())
         session.fill("textarea", "hello")
         session.click("button")
         self.assertEqual([("textarea", "hello")], page.filled)
@@ -313,6 +462,43 @@ class PlaywrightTransportTest(unittest.TestCase):
         entry = session.audit.entries[-1]
         self.assertEqual("blocked_challenge", entry["status"])
         self.assertTrue(session.audit.verify())
+
+    def test_site_lease_wait_seconds_polls_until_released(self):
+        import tempfile
+        import threading
+        import time
+        from ovo_runtime.lease import SiteLeaseManager
+
+        with tempfile.TemporaryDirectory() as tmp:
+            holder = SiteLeaseManager(tmp, ttl_seconds=30, wait_seconds=0.0)
+            waiter = SiteLeaseManager(tmp, ttl_seconds=30, wait_seconds=1.5, poll_seconds=0.05)
+            lease1 = holder.acquire("x.com", owner="askovo", task_id="t1")
+
+            def _release_soon():
+                time.sleep(0.15)
+                lease1.release()
+
+            t = threading.Thread(target=_release_soon, daemon=True)
+            t.start()
+            lease2 = waiter.acquire("x.com", owner="growovo", task_id="t2")
+            t.join(timeout=2)
+            self.assertEqual("growovo", lease2.owner)
+            lease2.release()
+
+    def test_persisted_audit_ledger_continues_hash_chain_across_sessions(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "audit.jsonl")
+            ledger1 = browser.AuditLedger(path=path)
+            ledger1.append(product="askovo", scope="read_only", site="example.com",
+                           action="navigate", status="ok")
+            ledger2 = browser.AuditLedger(path=path)
+            entry2 = ledger2.append(product="askovo", scope="read_only", site="example.com",
+                                    action="read", status="ok")
+            self.assertEqual(2, entry2["seq"])
+            self.assertEqual(ledger1.entries[0]["entry_hash"], entry2["prev_hash"])
+            self.assertTrue(browser.AuditLedger.verify_file(path))
 
 
 if __name__ == "__main__":

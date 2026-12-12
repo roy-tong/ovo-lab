@@ -34,7 +34,7 @@ def receipt_from_proof_bundle(path: str | Path, *, reviewed_by: str = "",
 
     generated_at = str(proof_doc.get("generated_at") or "") or _now()
     product = str(proof_doc.get("product") or "family")
-    if product not in ("askovo", "growovo", "verovo", "family"):
+    if product not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "family"):
         product = "family"
     source_hash = "sha256:" + hashlib.sha256(
         (root / "proof.json").read_bytes()).hexdigest()
@@ -127,13 +127,48 @@ CAPABILITIES: Dict[str, Dict[str, Any]] = {
         "maturity": "offline_verified",
         "notes": "Static product-boundary descriptor; not a live capability probe.",
     },
+    "folovo": {
+        "schema": "ovo.service-capability/1",
+        "service": "folovo.content-production",
+        "use_case": "Turn an approved task and source packet into a reviewed article, brief or document.",
+        "supported_inputs": ["project brief", "evidence ledger", "platform profile"],
+        "outputs": ["compiled document", "review record", "optional HTML/PPTX deck"],
+        "side_effect_level": "none",
+        "requires_human_approval": ["task card", "final draft approval",
+                                    "platform variant approval"],
+        "can_resume": True,
+        "refusal_examples": [
+            "Evidence below the gate: stop at research; do not draft from memory.",
+            "Missing approval: return the review state; never export as approved.",
+        ],
+        "maturity": "synthetic_verified",
+        "notes": "Early-preview descriptor; local document output is not publication or content-quality acceptance.",
+    },
+    "vidovo": {
+        "schema": "ovo.service-capability/1",
+        "service": "vidovo.spatial-editing",
+        "use_case": "Turn 360 footage into a planned edit, MP4 deliverables and an optional UEP/NLE project.",
+        "supported_inputs": ["DJI OSV or Insta360 INSV footage", "edit intent",
+                             "optional shot plan"],
+        "outputs": ["MP4 clips or highlight reel", "UEP project", "review artifacts"],
+        "side_effect_level": "none",
+        "requires_human_approval": ["editorial selection", "NLE host verification",
+                                    "delivery acceptance"],
+        "can_resume": True,
+        "refusal_examples": [
+            "Missing codec or backend: report the blocker; do not fake a render.",
+            "Synthetic fixture only: do not claim real-quality acceptance.",
+        ],
+        "maturity": "synthetic_verified",
+        "notes": "Engineering-candidate descriptor; rendering is not editorial or NLE acceptance.",
+    },
 }
 
 
 def capability_descriptor(product: str) -> Dict[str, Any]:
     key = str(product or "").strip().lower()
     if key not in CAPABILITIES:
-        raise ValueError("unknown product: %s (use askovo, growovo or verovo)" % product)
+        raise ValueError("unknown product: %s (use askovo, growovo, verovo, folovo or vidovo)" % product)
     descriptor = dict(CAPABILITIES[key])
     errors = model.validate_document(descriptor)
     if errors:

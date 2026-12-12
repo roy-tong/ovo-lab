@@ -1,6 +1,6 @@
 {
   "schema": "ovo.family-schemas/1",
-  "updated_at": "2026-12-11",
+  "updated_at": "2026-12-12",
   "note": "全族的文档类型（schema URI）登记表。ovo-lab/tests/test_schema_registry_coverage.py 会扫描五个产品加共同层的 Python 源码，把里头的每个 schema URI 拿来和这张表比对：代码里出现没登记的 URI 就失败，表里登记了代码里已经不用的 URI 也失败。扫的是代码，不是 example/data/测试里的产物 JSON——生产者才是权威，扫产物会让这张表每次跑分析都过期。状态只有三种：schema（contracts/ 里有 JSON Schema，由 ovo_acceptance 的校验器判）、module（定在 ovo_acceptance 的某个模块里，自带校验函数，没有独立 schema 文件）、product-local（产品自用文档类型，家族层不认识也不校验）。ovo. 前缀只属于前两种：产品自定义的文档必须用自己产品的命名空间。",
   "roots": {
     "family": "ovo-lab",
@@ -20,8 +20,8 @@
   },
   "counts": {
     "schema": 39,
-    "module": 97,
-    "product-local": 395
+    "module": 100,
+    "product-local": 435
   },
   "schemas": {
     "agent360.active-cloud-audit/1": {
@@ -1463,11 +1463,6 @@
       "status": "module",
       "module": "ovo_acceptance/host_matrix.py"
     },
-    "ovo.install-check/1": {
-      "owner": "family",
-      "status": "schema",
-      "contract": "install-check.schema.json"
-    },
     "ovo.mcp-sdk-probe/1": {
       "owner": "family",
       "status": "module",
@@ -2282,6 +2277,186 @@
     },
     "vidovo.job-recovery/1": {
       "owner": "vidovo",
+      "status": "product-local"
+    },
+    "ovo.authorization-grant/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_runtime/authorization.py"
+    },
+    "ovo.site-lease/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_runtime/lease.py"
+    },
+    "ovo.release-channels/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "scripts/release_manifest.py"
+    },
+    "ovo.install-check/2": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "install-check.schema.json"
+    },
+    "uep.canonical-project/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.interop/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.project-intake/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "vidovo.job-store/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "uep.codec-capabilities/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.adapter-capabilities/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.dji-research/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.interop-proof-bundle/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.media-relink/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.translation-plan/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.analysis-result/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.audio-comparison/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.compilation-result/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.conversion-result/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.host-evidence/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.host-report/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.interop-package/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.interop-readback/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.project-diff/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.roundtrip-validation/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.semantic-validation/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.structural-validation/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.validation-result/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.visual-comparison/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.conversion-review/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.translation-task/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.e1-bake-request/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.interop-job-result/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.interop-job/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.native-project-document/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.spatial-delivery-plan/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.dji-panorama/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.e2-reframe/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.rea-container/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.rea-delta/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.rea-diff/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.rea-graph/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.rea-schema/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.rea-snapshot/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.three-way-merge/1": {
+      "owner": "uep",
       "status": "product-local"
     }
   }

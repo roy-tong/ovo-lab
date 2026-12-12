@@ -20,7 +20,7 @@ OVO Lab 的开源交付验收层：把一次 Agent 任务整理成可携带的 P
 - 不是什么：不证明业务结果或因果，不替代专业签署，也不替代各产品自己的状态机。
 - 仓库：https://github.com/roy-tong/ovo-lab
 - 官网：https://roy-tong.github.io/ovo/ovo-lab/
-- 安装：`pip install ovo-lab`（PyPI 当前 0.13.0；CLI 名仍为 `ovo-lab`）
+- 安装：`pip install ovo-lab`（PyPI 当前 1.0.0；CLI 名仍为 `ovo-lab`）
 - 状态：实验（experimental）；外部采用与业务结果尚未验证。
 
 ## 五分钟第一次运行
@@ -42,13 +42,15 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 
 ## 仓库结构
 
-`ovo-lab` 是五个产品共用的家族共享仓库。它包含三个 Python 包和两层数据：
+`ovo-lab` 是五个产品共用的家族共享仓库。它包含五个 Python 包和两层数据：
 
 | 目录 | 作用 |
 | --- | --- |
 | `ovo_acceptance/` | 交付验收：任务合同、执行轨迹、证据账本、结果回执、案例重放（原 `ovo-acceptance` 仓库，包名保留 `ovo_acceptance`） |
 | `ovo_content/` | 内容知识：平台规则、Voice Profile、内容工件、有效内容策略、研究来源登记、deck 版式审查（`ovo.deck-review/1`） |
 | `ovo_eval/` | 研发期评测引擎：能力/场景/用例注册、真实宿主运行、独立评分、失败归因与 EADR；不进入产品生产运行时 |
+| `ovo_runtime/` | 共享浏览器运行时：显式授权 Grant、只读脚本白名单、CDP 传输、站点租约与跨进程审计 |
+| `ovo_telemetry/` | 家族遥测 SDK：事件身份、outbox、同意与网关校验；本仓库是唯一 `ovo_telemetry` 发行方 |
 | `contracts/` | 家族 JSON Schema；新增 URI 必须登记进 `contracts/family-schemas.json` |
 | `knowledge/` | 数据包：`platforms/`（X / 小红书 / 公众号）与 `research/`（Askovo owner） |
 | `verifier-rs/` | 验收层的 Rust + WASM 实现：`ovo-verify` 单文件 CLI 与浏览器端 `.wasm`，对 Python 版逐字节一致（472 条一致性向量） |
@@ -56,6 +58,18 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 旧路径的 `ovo-acceptance/` 兼容符号链接已清理，仓库只叫 `ovo-lab/`；GitHub 仓库已改名为 `roy-tong/ovo-lab`，旧 URL 由平台重定向。产品仍可只安装 `ovo-lab` 包，不依赖内容层。产品侧的 `case` 入口同时认 `ovo-lab/` 与旧目录名，旧 checkout 不会因此报"运行时未找到"。
 
 > **发布注意**：分发名已改为 `ovo-lab`。tag 会先跑完整测试并创建 GitHub Release；PyPI 发布默认关闭，需先在 PyPI 创建 `ovo-lab` 项目、配置 trusted publisher，再把仓库变量 `PUBLISH_PYPI` 设为 `true`。旧的 `ovo-acceptance` 分发停在 0.3.x，不自动升级。`ovo-lab` CLI 与 `ovo_acceptance` 包名保持不变。
+
+## 产品版本与兼容矩阵（由 `scripts/release_manifest.py --sync` 生成）
+
+<!--OVO:RELEASE-MANIFEST-->
+| Product | Version | Channel | CLI | MCP (default / full) | Shared Floor |
+| --- | --- | --- | --- | --- | --- |
+| `askovo` | `2.37.0` | stable | `askovo` | 10 (task) / 46 | `ovo-lab>=1.0.0` |
+| `growovo` | `1.17.0` | stable | `mkt` | 10 (task) / 51 | `ovo-lab>=1.0.0` |
+| `verovo` | `1.11.0` | stable | `verovo` | 9 (full) / 9 | `ovo-lab>=1.0.0` |
+| `folovo` | `1.0.0` | preview | `folovo` | 12 (full) / 12 | `ovo-lab>=1.0.0` |
+| `vidovo` | `1.11.0` | preview | `vidovo` | 30 (full) / 30 | `ovo-lab>=1.0.0` |
+<!--/OVO:RELEASE-MANIFEST-->
 
 ## 内容层（ovo_content）
 
@@ -93,7 +107,7 @@ python3 -m ovo_content language check report.md
 
 `ovo_acceptance/adaptive_strategy.py` 把一次组合决策约束成可复核的输入输出：产品提供事实、候选目录、时间窗与冲突；宿主返回 `plan / wait / stop`、理由、备选、重审条件和分阶段选择。引擎校验 basis 是否过期、当前阶段是否可用、同阶段是否冲突、观察是否指向已保存决定，并把每次修订写入 SQLite。它只决定“先做什么”，不授予执行权限；`execution_authorized` 固定为 `false`。
 
-Askovo `loop strategy`、Verovo `optimize-loop strategy`、Folovo `next --planning` 各自提供候选与事实；Growovo 用 `strategy_portfolio` 实现同一输入输出，不复用这份 vendored 文件。`tests/test_adaptive_strategy.py` 校验共享实现与三个产品副本逐字节一致。
+Askovo `loop strategy`、Verovo `optimize-loop strategy`、Folovo `next --planning` 各自提供候选与事实，并以薄代理调用共享实现；Growovo 用 `strategy_portfolio` 实现同一输入输出，不再保留字节级副本。`tests/test_adaptive_strategy.py` 校验代理确实指向 `ovo_acceptance.adaptive_strategy` 的同一函数对象。
 
 ## 为什么先建这一层
 
@@ -523,12 +537,14 @@ wheel 包含校验器和合同，不复制整个家族证据库。自定义注�
 
 汇总结论由 `ovo_acceptance/verdicts.py` 的 `aggregate()` 统一给出：有 error 判 `FAIL`，有未测判 `UNCHECKED`，有提示判 `PASS_WITH_GAP`，都没有才 `PASS`。`tests/test_verdict_vocabulary.py` 逐字比对契约文件、跑一遍四个审查的实际输出，并扫描五个仓库的源码，禁止旧拼法回流。
 
-## 与三个产品的接口
+## 与五个产品的接口
 
 - **Askovo**：`askovo proof export STUDY --out NEW_DIR --by NAME` 只读投影 Decision Brief；源 study 保持不变，P3 语义复核与 P4 外部采用默认 `UNCHECKED`。
 - **Growovo**：`mkt --workspace DATA proof export RUN --out NEW_DIR --by NAME` 只读操作账本与产品事件；committed 只进 P0，完整独立回读进 P2，外部事件进 P4，私密目标与正文不复制。
 - **Verovo**：`verovo proof export --bundle PERIOD --out NEW_DIR --by NAME` 导出 canonical 账期证明；`verovo proof replay NEW_DIR --bundle PERIOD` 重核输入并重算输出，变化输入返回 `EXPIRED`。
+- **Folovo**：`folovo next PROJECT --json` 与 MCP `folovo_next` 返回 `ovo.task-result/1` 投影；成品交付仍是本地文档工件，不代表内容质量或发布验收。
+- **Vidovo**：`vidovo job JOB --task-result` 与 MCP `get_job(task_result=True)` 返回 `ovo.task-result/1` 投影；`partial_result` 表示工件存在但业务验收未记录。
 
-三产品导出器都只读 canonical 事实源，不搬运彼此业务词表；共同校验器检查证明形状，不把结构合格升级为市场需求、普遍能力、业务结果或因果。
+五个产品的 `ovo.task-result/1` 投影都只读各自 canonical 事实源，不搬运彼此业务词表；共同校验器检查证明形状，不把结构合格升级为市场需求、普遍能力、业务结果或因果。
 
 本目录只约定形状，不搬运任何一个产品的业务词表；各自的语义正本仍在原仓库。

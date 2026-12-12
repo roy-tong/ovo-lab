@@ -15,7 +15,7 @@ from html import escape
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from . import design_systems
+from . import design_systems, html_safety
 
 SCHEMA = "ovo.slide-render-manifest/1"
 DEFAULT_COLORS = dict(design_systems.get_theme("executive-editorial")["colors"])
@@ -29,7 +29,9 @@ def load_theme_colors(theme: str, voice_home: Optional[Path] = None) -> Dict[str
 
 def render_measured_deck(title: str, css: str, slides: List[Dict[str, Any]],
                     canvas: Dict[str, Any], theme: str = "executive-editorial",
-                    themes_css: str = "", *, deck_mode: str = "") -> str:
+                    themes_css: str = "", *, deck_mode: str = "",
+                    trusted_html: bool = False,
+                    allow_external_resources: bool = False) -> str:
     """A fixed 16:9 stage: centered, scaled to fit, one page at a time.
 
     The previous shell used ``min-height:100vh`` per slide, so page geometry
@@ -47,6 +49,18 @@ def render_measured_deck(title: str, css: str, slides: List[Dict[str, Any]],
     theme_spec = design_systems.get_theme(theme)
     default_motif = str(theme_spec.get("motif") or "optical-axis")
     combined_themes_css = design_systems.theme_css_bundle(theme) + ("\n" + themes_css if themes_css else "")
+    safe_slides: List[Dict[str, Any]] = []
+    for slide in slides:
+        entry = dict(slide)
+        if trusted_html:
+            entry["html"] = str(slide.get("html") or "")
+        else:
+            clean, _removed = html_safety.sanitize_html(
+                str(slide.get("html") or ""),
+                allow_external=allow_external_resources)
+            entry["html"] = clean
+        safe_slides.append(entry)
+    slides = safe_slides
     track_names: List[str] = []
     for slide in slides:
         tr = str(slide.get("track") or "").strip()
@@ -74,6 +88,7 @@ def render_measured_deck(title: str, css: str, slides: List[Dict[str, Any]],
     mode_attr = ' data-deck-mode="%s"' % escape(str(deck_mode), quote=True) if deck_mode else ""
     shell = """<!doctype html><html lang="zh" data-theme="@@THEME@@" data-deck-layout="[]"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>@@TITLE@@</title>
+@@CSP@@
 <style>
 @@THEMES_CSS@@
 html,body{margin:0;height:100%;background:#0d0f0e;color:var(--ink,#f5f3ec);font-family:system-ui,-apple-system,"PingFang SC",sans-serif;overflow:hidden}
@@ -171,7 +186,7 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none
       if(!hasText&&!media){continue;}
       rows.push({element:element,rect:rect,hasText:hasText,media:media,
                  font:parseFloat(style.fontSize),
-                 chars:hasText?element.textContent.replace(/\s/g,'').length:0});
+                 chars:hasText?element.textContent.replace(/\\s/g,'').length:0});
     }
     return rows;
   }
@@ -417,7 +432,9 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none
 })();
 </script>
 </body></html>"""
-    for token, value in (("@@TITLE@@", escape(title or "Folovo Creative Deck")),
+    for token, value in (("@@CSP@@", html_safety.csp_meta(
+                              allow_external=allow_external_resources)),
+                         ("@@TITLE@@", escape(title or "Folovo Creative Deck")),
                          ("@@WIDTH@@", str(width)), ("@@HEIGHT@@", str(height)),
                          ("@@THEME@@", escape(theme)), ("@@THEMES_CSS@@", combined_themes_css),
                          ("@@CSS@@", css), ("@@SLIDES@@", sections),
@@ -433,7 +450,9 @@ def render_html_deck(title: str, slides: List[Dict[str, Any]], *,
                      colors: Optional[Dict[str, str]] = None,
                      out_path: Optional[Path] = None,
                      canvas: Optional[Dict[str, Any]] = None,
-                     css: str = "") -> Dict[str, Any]:
+                     css: str = "",
+                     trusted_html: bool = False,
+                     allow_external_resources: bool = False) -> Dict[str, Any]:
     """Render a self-contained measured 1600x900 static HTML deck from slide fragments."""
     theme_spec = design_systems.get_theme(theme)
     palette = dict(theme_spec["colors"])
@@ -464,6 +483,8 @@ def render_html_deck(title: str, slides: List[Dict[str, Any]], *,
         canvas or {"width": 1600, "height": 900},
         theme=theme,
         deck_mode="builtin-editorial",
+        trusted_html=trusted_html,
+        allow_external_resources=allow_external_resources,
     )
     digest = "sha256:" + hashlib.sha256(html_doc.encode("utf-8")).hexdigest()
     manifest: Dict[str, Any] = {
@@ -472,6 +493,10 @@ def render_html_deck(title: str, slides: List[Dict[str, Any]], *,
         "theme": theme,
         "slide_count": len(slides),
         "html_sha256": digest,
+        "html_safety": {
+            "mode": "trusted" if trusted_html else "sanitized",
+            "allow_external_resources": bool(allow_external_resources),
+        },
     }
     if out_path is not None:
         out_path = Path(out_path)

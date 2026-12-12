@@ -131,7 +131,7 @@ def _module_string_constants(path: Path):
 SCHEMA_ENUM_COPIES = (
     ("askovo", "skills/askovo/scripts/decide.py", "TASK_RESULT_STATUSES",
      "ovo.task-result/1", "status"),
-    ("growovo", "core/domains/growth/grow_runbook.py", "TASK_RESULT_STATUSES",
+    ("growovo", "core/domains/growth/grow_runbook_common.py", "TASK_RESULT_STATUSES",
      "ovo.task-result/1", "status"),
 )
 

@@ -1,0 +1,73 @@
+"""The release manifest is a checked projection, not a second hand-edited list."""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or ROOT.parent).absolute()
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import release_manifest  # noqa: E402
+
+
+class ReleaseManifestTest(unittest.TestCase):
+    def setUp(self):
+        if not (FAMILY / "website" / "versions.json").is_file():
+            self.skipTest("family workspace is not available")
+        self.document = release_manifest.build_manifest()
+
+    def test_all_five_products_are_present(self):
+        self.assertEqual({"askovo", "growovo", "verovo", "folovo", "vidovo"},
+                         set(self.document["products"]))
+
+    def test_channels_match_the_published_intent(self):
+        products = self.document["products"]
+        self.assertEqual("stable", products["askovo"]["release_channel"])
+        self.assertEqual("stable", products["growovo"]["release_channel"])
+        self.assertEqual("stable", products["verovo"]["release_channel"])
+        self.assertEqual("preview", products["folovo"]["release_channel"])
+        self.assertEqual("preview", products["vidovo"]["release_channel"])
+
+    def test_shared_runtime_floor_is_the_current_api_release(self):
+        for name, product in self.document["products"].items():
+            self.assertEqual("1.0.0", product["runtime_min_version"], name)
+
+    def test_mcp_surfaces_stay_within_the_ratchet(self):
+        budgets = {"askovo": 46, "growovo": 51, "verovo": 9, "folovo": 12, "vidovo": 30}
+        for name, budget in budgets.items():
+            self.assertLessEqual(self.document["products"][name]["mcp_tool_count"],
+                                 budget, name)
+
+    def test_release_evidence_is_not_claimed_as_verified(self):
+        for name, product in self.document["products"].items():
+            for evidence in product["release_evidence"]:
+                self.assertFalse(evidence["verified"], name)
+            self.assertFalse(product["supported_hosts"]["verified"], name)
+
+    def test_checked_in_manifest_is_current(self):
+        path = FAMILY / "website" / "release-manifest.json"
+        if not path.is_file():
+            self.skipTest("release-manifest.json has not been generated")
+        current = path.read_text(encoding="utf-8")
+        expected = json.dumps(self.document, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+        self.assertEqual(expected, current,
+                         "run python3 scripts/release_manifest.py after version changes")
+
+    def test_cli_check_mode_passes(self):
+        done = subprocess.run([sys.executable, "scripts/release_manifest.py", "--check"],
+                              cwd=ROOT, text=True, capture_output=True, timeout=60)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+
+    def test_cli_check_all_mode_passes(self):
+        done = subprocess.run([sys.executable, "scripts/release_manifest.py", "--check-all"],
+                              cwd=ROOT, text=True, capture_output=True, timeout=60)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

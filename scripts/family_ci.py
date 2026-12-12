@@ -23,8 +23,24 @@ ASKKOVO = Path(os.environ.get("ASKKOVO_HOME") or (FAMILY / "Askovo"))
 GROWOVO = Path(os.environ.get("GROWOVO_HOME") or (FAMILY / "Growovo/代码仓库/Growovo"))
 VEROVO = Path(os.environ.get("VEROVO_HOME") or (FAMILY / "Verovo/代码仓库/healthcheck"))
 FOLOVO = Path(os.environ.get("FOLOVO_HOME") or (FAMILY / "Folovo"))
-MYTASTE = Path(os.environ.get("MYTASTE_HOME") or os.environ.get("MYVOICE_HOME")
-               or (Path.home() / ".agents/skills/my-taste"))
+VIDOVO = Path(os.environ.get("VIDOVO_HOME") or (FAMILY / "Vidovo"))
+
+
+def _first_existing(candidates):
+    for path in candidates:
+        if path and Path(path).is_dir():
+            return Path(path)
+    return Path(candidates[0])
+
+
+MYTASTE = _first_existing([
+    os.environ.get("MYTASTE_HOME"),
+    os.environ.get("MYVOICE_HOME"),
+    FAMILY / "agent-tool-center/skills/my-taste",
+    FAMILY / "agent-tool-center/skills/my-voice",
+    Path.home() / ".agents/skills/my-taste",
+    Path.home() / ".agents/skills/my-voice",
+])
 
 
 def run_step(name, argv, cwd, timeout=900, env=None):
@@ -52,12 +68,22 @@ def product_steps(quick=False):
         ("verovo-buyer-ledger", [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
          VEROVO.parent / "buyer-ledger", {"PYTHONPATH": "."}),
         ("folovo-tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests"], FOLOVO, None),
+        ("vidovo-runtime-tests", [sys.executable, "-m", "pytest", "-q",
+                                  "tests/test_runtime.py", "tests/test_task_result_contract.py",
+                                  "tests/test_jobs.py"], VIDOVO / "360-agent",
+         {"PYTHONPATH": str(VIDOVO / "360-agent" / "src")}),
         ("mytaste-tests", [sys.executable, "-m", "unittest", "discover", "-s", "registry/tests"],
          MYTASTE, None),
     ]
     if quick:
         return steps[:1]
     return steps
+
+
+REQUIRED_STEPS = frozenset({
+    "askovo-tests", "growovo-tests", "growovo-policy-lint", "verovo-tests",
+    "verovo-buyer-ledger", "folovo-tests", "vidovo-runtime-tests", "mytaste-tests",
+})
 
 
 def main() -> int:
@@ -81,8 +107,14 @@ def main() -> int:
     steps.append(run_step("eval-selftest", [sys.executable, "-m", "ovo_eval", "selftest"], ROOT))
     if not args.quick:
         for name, argv, cwd, env in product_steps():
-            if args.public and not cwd.is_dir():
-                steps.append({"step": name, "status": "SKIPPED", "detail": "repository not present"})
+            if not cwd.is_dir():
+                optional = name == "mytaste-tests" and \
+                    os.environ.get("OVO_ALLOW_MISSING_MYTASTE") == "1"
+                steps.append({
+                    "step": name,
+                    "status": "SKIPPED" if optional else "FAIL",
+                    "detail": "repository not present: %s" % cwd,
+                })
                 continue
             steps.append(run_step(name, argv, cwd, env=env))
     if not args.public and (ROOT / "benchmarks-private/cases").is_dir():
@@ -92,15 +124,15 @@ def main() -> int:
                                    "--out", tmp], ROOT, timeout=1200))
     if args.install:
         steps.append(run_step("install-check",
-                              [sys.executable, "scripts/install_check.py", "--json"], ROOT,
-                              timeout=1200))
+                              [sys.executable, "scripts/install_check.py", "--json", "--strict-deps"],
+                              ROOT, timeout=1800))
     payload = {
         "schema": "ovo.family-ci/1",
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "mode": {"quick": args.quick, "public": args.public, "install": args.install},
         "status": "PASS" if all(row["status"] in ("PASS", "SKIPPED") for row in steps) else "FAIL",
         "steps": steps,
-        "boundary": "家族 CI 只证明这些本地/公开检查通过；不替代真实任务、外部回执或人工验收。",
+        "boundary": "家族 CI 只证明这些本地/公开检查通过；不替代真实任务、外部回执或人工验收。缺失的必需产品或测试记为 FAIL，不再以 SKIPPED 冒充通过。",
     }
     if args.out:
         path = Path(args.out).expanduser()

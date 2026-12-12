@@ -107,6 +107,19 @@ jobs:
             package: .
             working_directory: .
             test_module: tests.test_capability_log
+          - product: folovo-current
+            repository: roy-tong/Folovo
+            tag: v0.22.0
+            package: .
+            working_directory: .
+            test_module: tests.test_capability_log
+          - product: vidovo
+            repository: roy-tong/Vidovo
+            tag: v1.10.0
+            package: 360-agent
+            working_directory: 360-agent
+            test_module: tests.test_task_result_contract
+            test_runner: pytest
     steps:
       - name: Check out the immutable consumer release
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -126,10 +139,17 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/consumer-venv"
           "$RUNNER_TEMP/consumer-venv/bin/pip" install --no-deps "$RUNNER_TEMP"/shared-wheel/*.whl
           "$RUNNER_TEMP/consumer-venv/bin/pip" install --no-deps "./consumer/${{ matrix.package }}"
+          "$RUNNER_TEMP/consumer-venv/bin/pip" install pytest jsonschema "pydantic>=2.10,<3"
+      - name: Link the shared family checkout for contract tests
+        run: ln -sfn "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/consumer/ovo-lab"
       - name: Test the pinned consumer bridge against the installed shared wheel
         working-directory: consumer/${{ matrix.working_directory }}
-        run: >-
-          "$RUNNER_TEMP/consumer-venv/bin/python" -m unittest ${{ matrix.test_module }} -v
+        run: |
+          if [ "${{ matrix.test_runner }}" = "pytest" ]; then
+            "$RUNNER_TEMP/consumer-venv/bin/python" -m pytest -q ${{ matrix.test_module }}
+          else
+            "$RUNNER_TEMP/consumer-venv/bin/python" -m unittest ${{ matrix.test_module }} -v
+          fi
 
   latest-source:
     needs: build-shared-wheel
@@ -158,6 +178,12 @@ jobs:
             package: .
             working_directory: .
             test_module: tests.test_capability_log
+          - product: vidovo
+            repository: roy-tong/Vidovo
+            package: 360-agent
+            working_directory: 360-agent
+            test_module: tests.test_task_result_contract
+            test_runner: pytest
     steps:
       - name: Check out the latest consumer source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -177,7 +203,14 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/consumer-venv"
           "$RUNNER_TEMP/consumer-venv/bin/pip" install --no-deps "$RUNNER_TEMP"/shared-wheel/*.whl
           "$RUNNER_TEMP/consumer-venv/bin/pip" install --no-deps "./consumer/${{ matrix.package }}"
+          "$RUNNER_TEMP/consumer-venv/bin/pip" install pytest jsonschema "pydantic>=2.10,<3"
+      - name: Link the shared family checkout for contract tests
+        run: ln -sfn "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/consumer/ovo-lab"
       - name: Test the latest consumer bridge against the installed shared wheel
         working-directory: consumer/${{ matrix.working_directory }}
-        run: >-
-          "$RUNNER_TEMP/consumer-venv/bin/python" -m unittest ${{ matrix.test_module }} -v
+        run: |
+          if [ "${{ matrix.test_runner }}" = "pytest" ]; then
+            "$RUNNER_TEMP/consumer-venv/bin/python" -m pytest -q ${{ matrix.test_module }}
+          else
+            "$RUNNER_TEMP/consumer-venv/bin/python" -m unittest ${{ matrix.test_module }} -v
+          fi

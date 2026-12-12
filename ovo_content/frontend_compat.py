@@ -73,6 +73,51 @@ def audit_wechat_html(html: str, *, base_dir: Optional[Path] = None) -> Dict[str
             "公众号表格未包裹 overflow-x:auto 容器，手机端多列表格易挤压折行",
         ))
 
+    # Lists: WeChat resets native markers; explicit list-style-type or a manual
+    # prefix must survive the paste.
+    uls = re.findall(r"<ul\b([^>]*)>", text, re.I)
+    ols = re.findall(r"<ol\b([^>]*)>", text, re.I)
+    li_first = re.findall(r"<li\b[^>]*>(.{0,20})", text, re.I | re.S)
+    manual_marker = any(
+        re.match(r"\s*(?:•|\d+[.、])", re.sub(r"<[^>]+>", "", item))
+        for item in li_first
+    )
+    inline_list_style = any("list-style" in attrs for attrs in uls + ols)
+    if (uls or ols) and not (manual_marker or inline_list_style):
+        findings.append(_finding(
+            "wechat_list_marker_missing", "warning",
+            "列表未写入内联 list-style-type 或手动项目符号；公众号正文会重置列表符号",
+        ))
+
+    # The editor structure checker reads the table/pre node itself, not only
+    # its scroll wrapper; both need data-ignore-width.
+    if re.search(r"<table\b", text, re.I) and not re.search(
+            r"<table\b[^>]*data-ignore-width", text, re.I):
+        findings.append(_finding(
+            "wechat_table_ignore_width_missing", "warning",
+            "表格缺少 data-ignore-width，公众号宽度检查可能把整篇判为超宽",
+        ))
+    if re.search(r"<pre\b", text, re.I) and not re.search(
+            r"<pre\b[^>]*data-ignore-width", text, re.I):
+        findings.append(_finding(
+            "wechat_code_ignore_width_missing", "warning",
+            "代码块缺少 data-ignore-width，窄屏会被判溢出",
+        ))
+
+    # WeChat paints its own grey bar on blockquote; the renderer should replace it.
+    if re.search(r"<blockquote\b", text, re.I):
+        findings.append(_finding(
+            "wechat_blockquote_double_bar", "warning",
+            "blockquote 会与公众号自带灰色竖条重叠；应转为 section",
+        ))
+
+    # SMIL is paused or stripped by the reader in tested clients.
+    if re.search(r"<animate\b", text, re.I) or 'begin="click"' in text:
+        findings.append(_finding(
+            "wechat_smil_paused", "warning",
+            "SMIL 动画在微信阅读页可能被暂停/剥离；动图用 GIF/WebP，真实点击交互用 H5/小程序",
+        ))
+
     # Images should constrain width for mobile and warn on local un-uploaded paths.
     local_imgs: List[str] = []
     unconstrained_imgs = 0

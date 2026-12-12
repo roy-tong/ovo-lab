@@ -33,16 +33,36 @@ CDP_CALL_TIMEOUT_SECONDS = 30.0
 
 _READ_ONLY_CDP_METHODS = frozenset({
     "Page.enable",
-    "Page.navigate",
     "Page.captureScreenshot",
     "Runtime.enable",
-    "Runtime.evaluate",
     "DOM.getDocument",
-    "Network.getCookies",
-    "Emulation.setFocusEmulationEnabled",
-    "Emulation.setDeviceMetricsOverride",
-    "Target.getTargets",
+    "DOM.querySelector",
+    "DOM.querySelectorAll",
+    "DOM.getOuterHTML",
+    "DOM.getAttributes",
 })
+
+#: Cookie/storage and arbitrary script methods are never exposed through a
+#: read-only or download-only session. ``Runtime.evaluate`` is available only
+#: through the script-allowlisted ``BrowserSession.evaluate`` path.
+_FORBIDDEN_CDP_METHODS = frozenset({
+    "Network.getCookies",
+    "Network.getAllCookies",
+    "Network.setCookie",
+    "Network.setCookies",
+    "Storage.getCookies",
+    "Storage.setCookies",
+    "Runtime.evaluate",
+    "Runtime.callFunctionOn",
+    "Page.addScriptToEvaluateOnNewDocument",
+})
+
+
+def is_forbidden_cdp_call(method: str) -> bool:
+    """Return True for cookie, storage and script-injection CDP methods."""
+    if method in _FORBIDDEN_CDP_METHODS:
+        return True
+    return method.startswith(("Storage.", "Network.getCookies", "Network.setCookie"))
 
 
 class CDPTimeout(TimeoutError):
@@ -376,6 +396,39 @@ class CDPClientTransport:
             title = str(snapshot.get("title") or "") if isinstance(snapshot, dict) else ""
             text = str(snapshot.get("text") or "") if isinstance(snapshot, dict) else str(snapshot)
             return {"title": title, "text": text[:max_chars]}
+        if action == "query":
+            kind = str(params.get("kind") or "text")
+            selector = str(params.get("selector") or "body")
+            limit = int(params.get("limit", 200))
+            selector_json = json.dumps(selector)
+            if kind == "title":
+                value = self.client.evaluate("document.title || ''")
+            elif kind == "text":
+                value = self.client.evaluate(
+                    "((s) => { const el = document.querySelector(s); "
+                    "return el ? (el.innerText || el.textContent || '') : null; })(%s)"
+                    % selector_json)
+            elif kind == "attr":
+                attribute = json.dumps(str(params.get("attribute") or ""))
+                value = self.client.evaluate(
+                    "((s, a) => { const el = document.querySelector(s); "
+                    "return el ? el.getAttribute(a) : null; })(%s, %s)"
+                    % (selector_json, attribute))
+            elif kind == "links":
+                value = self.client.evaluate(
+                    "((s, n) => Array.from(document.querySelectorAll(s))"
+                    ".slice(0, n).map((el) => el.href || el.getAttribute('href') || ''))"
+                    "(%s, %d)" % (selector_json, limit))
+            elif kind == "count":
+                value = self.client.evaluate(
+                    "((s) => document.querySelectorAll(s).length)(%s)" % selector_json)
+            elif kind == "html":
+                value = self.client.evaluate(
+                    "((s) => { const el = document.querySelector(s); "
+                    "return el ? el.innerHTML : null; })(%s)" % selector_json)
+            else:
+                raise RuntimeError(f"unsupported query kind: {kind}")
+            return {"value": value}
         if action == "evaluate":
             value = self.client.evaluate(str(params["script"]), timeout=params.get("timeout"))
             out: Dict[str, Any] = {"value": value}
