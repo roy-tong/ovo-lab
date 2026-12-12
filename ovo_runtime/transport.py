@@ -158,18 +158,22 @@ class WebBridgeTransport:
         self._opener = opener
 
     def execute(self, action: str, params: Dict[str, Any]) -> Dict[str, Any]:
+        wire_params = dict(params or {})
+        wire_action_override = str(wire_params.pop("_wire_action", "") or "")
+        timeout_override = wire_params.pop("_timeout", None)
+        effective_timeout = self.timeout if timeout_override is None else float(timeout_override)
         read_only = action in IDEMPOTENT_ACTIONS
-        operation_id = str(params.get("operation_id") or "")
+        operation_id = str(wire_params.get("operation_id") or "")
         if not operation_id and not read_only:
             operation_id = uuid.uuid4().hex
         if self.wire_format == "action":
-            wire_action = "cdp" if action == "cdp_call" else action
+            wire_action = wire_action_override or ("cdp" if action == "cdp_call" else action)
             data = post_json_command(
                 self.daemon_url,
                 self.session,
                 wire_action,
-                params,
-                timeout=self.timeout,
+                wire_params,
+                timeout=effective_timeout,
                 retries=max(1, self.retries + 1),
                 idempotent=read_only,
                 operation_id=operation_id,

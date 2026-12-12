@@ -109,7 +109,7 @@ jobs:
             test_module: tests.test_capability_log
           - product: folovo-current
             repository: roy-tong/Folovo
-            tag: v0.22.0
+            tag: v1.1.0
             package: .
             working_directory: .
             test_module: tests.test_capability_log
@@ -118,7 +118,7 @@ jobs:
             tag: v1.10.0
             package: 360-agent
             working_directory: 360-agent
-            test_module: tests.test_task_result_contract
+            test_module: tests/test_task_result_contract.py
             test_runner: pytest
     steps:
       - name: Check out the immutable consumer release
@@ -182,7 +182,7 @@ jobs:
             repository: roy-tong/Vidovo
             package: 360-agent
             working_directory: 360-agent
-            test_module: tests.test_task_result_contract
+            test_module: tests/test_task_result_contract.py
             test_runner: pytest
     steps:
       - name: Check out the latest consumer source
@@ -213,4 +213,77 @@ jobs:
             "$RUNNER_TEMP/consumer-venv/bin/python" -m pytest -q ${{ matrix.test_module }}
           else
             "$RUNNER_TEMP/consumer-venv/bin/python" -m unittest ${{ matrix.test_module }} -v
+          fi
+
+  full-install-consumer:
+    needs: build-shared-wheel
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - product: askovo
+            repository: roy-tong/Askovo
+            ref: v2.38.0
+            package: .
+            working_directory: .
+            test_module: tests.test_proof_export
+          - product: growovo
+            repository: roy-tong/Growovo
+            ref: v1.18.0
+            package: .
+            working_directory: .
+            test_module: tests.test_proof_export
+          - product: verovo
+            repository: roy-tong/Verovo
+            ref: v1.12.0
+            package: healthcheck
+            working_directory: buyer-ledger
+            test_module: tests.test_reproduce_proof
+          - product: folovo
+            repository: roy-tong/Folovo
+            ref: v1.1.0
+            package: .
+            working_directory: .
+            test_module: tests.test_capability_log
+          - product: vidovo
+            repository: roy-tong/Vidovo
+            ref: v1.12.0
+            package: 360-agent
+            working_directory: 360-agent
+            test_module: tests/test_task_result_contract.py
+            test_runner: pytest
+            extra_packages: uep
+    steps:
+      - name: Check out pinned consumer release for full dependency install
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.ref }}
+          path: consumer
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ovo-lab-current-wheel
+          path: ${{ runner.temp }}/shared-wheel
+      - name: Install consumer with full declared dependencies and shared wheel
+        run: |
+          python3 -m venv "$RUNNER_TEMP/full-consumer-venv"
+          "$RUNNER_TEMP/full-consumer-venv/bin/pip" install --upgrade pip
+          "$RUNNER_TEMP/full-consumer-venv/bin/pip" install "$RUNNER_TEMP"/shared-wheel/*.whl
+          if [ -n "${{ matrix.extra_packages }}" ]; then
+            "$RUNNER_TEMP/full-consumer-venv/bin/pip" install "./consumer/${{ matrix.extra_packages }}"
+          fi
+          "$RUNNER_TEMP/full-consumer-venv/bin/pip" install "./consumer/${{ matrix.package }}" pytest
+      - name: Link the shared family checkout for contract tests
+        run: ln -sfn "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/consumer/ovo-lab"
+      - name: Run full-dependency consumer test
+        working-directory: consumer/${{ matrix.working_directory }}
+        run: |
+          if [ "${{ matrix.test_runner }}" = "pytest" ]; then
+            "$RUNNER_TEMP/full-consumer-venv/bin/python" -m pytest -q ${{ matrix.test_module }}
+          else
+            "$RUNNER_TEMP/full-consumer-venv/bin/python" -m unittest ${{ matrix.test_module }} -v
           fi

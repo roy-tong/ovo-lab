@@ -222,12 +222,25 @@ class AdapterTests(unittest.TestCase):
         if (folovo_root / "folovo/contracts.py").is_file():
             sys.path.insert(0, str(folovo_root))
             try:
+                from folovo import approval as folovo_approval
                 from folovo import contracts as folovo_contracts
-                res = adapters.verify_product_c01_bundle(
-                    folovo_contracts.export_c01_bundle(task_id="fol-c01", project_id="p-01")
-                )
-                self.assertTrue(res["ok"], res["errors"])
+
                 with tempfile.TemporaryDirectory() as tmp:
+                    ev = Path(tmp) / "draft.md"
+                    ev.write_text("# Claim\n\nEvidence.\n", encoding="utf-8")
+                    res = adapters.verify_product_c01_bundle(
+                        folovo_contracts.export_c01_bundle(
+                            task_id="fol-c01",
+                            project_id="p-01",
+                            status="completed",
+                            evidence_refs=[str(ev)],
+                            artifact_path=ev,
+                            authorization_ref="auth-folovo-1",
+                        ),
+                        evidence_root=tmp,
+                    )
+                    self.assertTrue(res["ok"], res["errors"])
+
                     pdir = folovo_contracts.export_proof_bundle(
                         Path(tmp) / "folovo-proof", project_id="p-01", draft_text="# Claim\n\nEvidence.\n"
                     )
@@ -235,6 +248,7 @@ class AdapterTests(unittest.TestCase):
                     self.assertEqual([], pv["errors"], pv)
                     rr = adapters.receipt_from_proof_bundle(pdir, reviewed_by="conformance")
                     self.assertEqual("folovo", rr["origin_product"])
+
                 # Askovo -> Folovo reasoning import
                 seed = folovo_contracts.import_askovo_reasoning({
                     "study_id": "st-1",
@@ -242,21 +256,40 @@ class AdapterTests(unittest.TestCase):
                     "evidence_refs": ["E01"],
                 })
                 self.assertEqual("askovo", seed["origin_product"])
-                # Folovo -> Vidovo storyboard handoff validated by Vidovo's real consumer
+
+                # Folovo -> Vidovo storyboard handoff MUST reject bare actor/review_id
+                shots = [{
+                    "description": "Opening shot",
+                    "sources": [{"ref": "E01", "url": "https://example.org", "title": "Source"}],
+                }]
+                with self.assertRaises(ValueError):
+                    folovo_contracts.export_storyboard_handoff(
+                        project_id="p-01", draft_id="D1", draft_text="approved draft",
+                        title="Handoff", shots=shots, actor="roy", review_id="R-1",
+                    )
+
+                # Signed confirmation token -> Folovo export -> Vidovo real HMAC validation
+                review = {
+                    "id": "R-1",
+                    "content_sha256": folovo_contracts._sha256_text("approved draft"),
+                    "verdict": "PASS",
+                }
+                token = folovo_approval.issue_confirmation("p-01", "D1", review, "roy")
                 handoff = folovo_contracts.export_storyboard_handoff(
                     project_id="p-01", draft_id="D1", draft_text="approved draft",
-                    title="Handoff",
-                    shots=[{
-                        "description": "Opening shot",
-                        "sources": [{"ref": "E01", "url": "https://example.org", "title": "Source"}],
-                    }],
-                    actor="roy", review_id="R-1",
+                    title="Handoff", shots=shots, confirmation_token=token, review=review,
                 )
                 self.assertEqual("ovo.storyboard-handoff/1", handoff["schema"])
+                sb_schema = json.loads((ROOT / "contracts" / "storyboard-handoff.schema.json").read_text(encoding="utf-8"))
+                self.assertEqual([], model.validate_instance(handoff, sb_schema))
                 vidovo_sb = family / "Vidovo/360-agent/src/agent360/storyboard.py"
                 if vidovo_sb.is_file():
                     sb_mod = _load_mod("_conformance_vidovo_storyboard", vidovo_sb, [])
                     sb_mod.validate_storyboard(handoff)
+                    forged = json.loads(json.dumps(handoff))
+                    forged["approval"].pop("confirmation_token", None)
+                    with self.assertRaises(ValueError):
+                        sb_mod.validate_storyboard(forged)
             finally:
                 if str(folovo_root) in sys.path:
                     sys.path.remove(str(folovo_root))

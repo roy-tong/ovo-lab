@@ -101,10 +101,10 @@ def product_steps(quick=False):
                                   "tests/test_jobs.py", "tests/test_storyboard_handoff.py",
                                   "tests/test_cli.py"], VIDOVO / "360-agent",
          {"PYTHONPATH": vidovo_py_path}),
-        ("myvoice-tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
+        ("myvoice-tests", [sys.executable, "-m", "pytest", "-q", "tests"],
          MYVOICE, None),
-        ("mytaste-tests", [sys.executable, "-m", "unittest", "discover", "-s", "registry/tests"],
-         MYTASTE, None),
+        ("mytaste-tests", [sys.executable, "-m", "pytest", "-q", "registry/tests"],
+         MYTASTE, {"PYTHONPATH": str(MYTASTE / "registry")}),
     ]
     if quick:
         return steps[:1]

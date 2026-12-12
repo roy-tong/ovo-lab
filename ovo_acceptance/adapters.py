@@ -16,6 +16,14 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, Mapping, Optional, Sequence
 
 from . import model, proof
+from .c01_verify import (
+    atomic_write_bytes as _atomic_write_bytes,
+    delegated_state_for_task_status,
+    normalize_task_status_and_evidence,
+    resolve_evidence_hashes,
+    safe_relative_target as _safe_relative_target,
+    verify_product_c01_bundle,
+)
 
 
 def _now() -> str:
@@ -276,27 +284,75 @@ def receipt_from_task_result(
     run_id: str = "",
     subject_id: str = "",
     source_ref: str = "task-result.json",
+    artifact_ref: str = "",
+    artifact_path: Optional[str | Path] = None,
+    artifact_sha256: str = "",
+    evidence_root: Optional[str | Path] = None,
+    evidence_sha256: Optional[Mapping[str, str]] = None,
     event_type: str = "task_result_observed",
     occurred_at: str = "",
     observed_at: str = "",
     reviewed_by: str = "",
     workspace_id: str = "workspace",
 ) -> Dict[str, Any]:
-    """Project an ``ovo.task-result/1`` document into an ``ovo.result-receipt/1``."""
+    """Project an ``ovo.task-result/1`` document into an ``ovo.result-receipt/1``.
+
+    Explicitly separates ``task_result_sha256``, ``artifact_sha256`` and
+    ``evidence_sha256`` so ``source_hash`` always binds the exact object named
+    by ``source_ref`` rather than conflating task JSON with a business file.
+    """
     tr = dict(task_result)
     tr_errors = model.validate_document(tr)
     if tr_errors:
         raise ValueError("task_result is invalid: %s" % "; ".join(
             "%s:%s" % (item.get("code"), item.get("path")) for item in tr_errors))
     canonical = json.dumps(tr, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    source_hash = "sha256:" + hashlib.sha256(canonical).hexdigest()
+    task_result_sha256 = "sha256:" + hashlib.sha256(canonical).hexdigest()
+
+    resolved_artifact_sha = str(artifact_sha256 or "").strip()
+    resolved_artifact_ref = str(artifact_ref or "").strip()
+    if artifact_path is not None:
+        ap = Path(artifact_path)
+        if not ap.is_file():
+            raise ValueError("artifact_path does not exist: %s" % artifact_path)
+        resolved_artifact_sha = "sha256:" + hashlib.sha256(ap.read_bytes()).hexdigest()
+        if not resolved_artifact_ref:
+            resolved_artifact_ref = str(ap)
+
+    resolved_evidence_hashes: Dict[str, str] = {}
+    if evidence_sha256:
+        for k, v in evidence_sha256.items():
+            if str(k or "").strip() and str(v or "").strip():
+                resolved_evidence_hashes[str(k).strip()] = str(v).strip()
+    if evidence_root is not None:
+        computed, missing = resolve_evidence_hashes(tr.get("evidence_refs") or (), base_dir=evidence_root)
+        if missing:
+            raise ValueError("missing evidence files under %s: %s" % (evidence_root, ", ".join(missing)))
+        resolved_evidence_hashes.update(computed)
+
     now_ts = occurred_at or _now()
     task_id = str(tr["task_id"])
     product = str(tr["product"])
-    effective_run = str(run_id or f"run-{source_hash[7:19]}")
+    effective_run = str(run_id or f"run-{task_result_sha256[7:19]}")
+    qualification: Dict[str, Any] = {
+        "task_status": tr["status"],
+        "completed_count": len(tr.get("completed") or []),
+        "evidence_count": len(tr.get("evidence_refs") or []),
+        "missing_condition_count": len(tr.get("missing_conditions") or []),
+        "user_decision_required": bool(tr.get("user_decision_required")),
+        "task_result_sha256": task_result_sha256,
+        "source_hash_target": "task_result",
+    }
+    if resolved_artifact_sha:
+        qualification["artifact_sha256"] = resolved_artifact_sha
+    if resolved_artifact_ref:
+        qualification["artifact_ref"] = resolved_artifact_ref
+    if resolved_evidence_hashes:
+        qualification["evidence_sha256"] = resolved_evidence_hashes
+
     receipt: Dict[str, Any] = {
         "schema": "ovo.result-receipt/1",
-        "receipt_id": f"rr-{product}-{source_hash[7:19]}",
+        "receipt_id": f"rr-{product}-{task_result_sha256[7:19]}",
         "origin_product": product,
         "origin_version": str(origin_version or "unknown"),
         "task_id": task_id,
@@ -306,15 +362,9 @@ def receipt_from_task_result(
         "occurred_at": now_ts,
         "observed_at": observed_at or now_ts,
         "source_ref": str(source_ref or "task-result.json"),
-        "source_hash": source_hash,
+        "source_hash": task_result_sha256,
         "assertion": f"{product} task {task_id} projected with status {tr['status']}.",
-        "qualification": {
-            "task_status": tr["status"],
-            "completed_count": len(tr.get("completed") or []),
-            "evidence_count": len(tr.get("evidence_refs") or []),
-            "missing_condition_count": len(tr.get("missing_conditions") or []),
-            "user_decision_required": bool(tr.get("user_decision_required")),
-        },
+        "qualification": qualification,
         "verification_state": "observed",
         "human_review": ({"reviewed_by": reviewed_by} if reviewed_by else {}),
         "scope": {"workspace_id": str(workspace_id or "workspace"), "product": product},
@@ -326,29 +376,6 @@ def receipt_from_task_result(
         raise ValueError("receipt is invalid: %s" % "; ".join(
             "%s:%s" % (item.get("code"), item.get("path")) for item in errors))
     return receipt
-
-
-def verify_product_c01_bundle(bundle: Mapping[str, Mapping[str, Any]]) -> Dict[str, Any]:
-    """Validate a product's four C-01 projections (task_result, delegated_task, result_receipt, service_capability)."""
-    expected = {
-        "task_result": "ovo.task-result/1",
-        "delegated_task": "ovo.delegated-task/1",
-        "result_receipt": "ovo.result-receipt/1",
-        "service_capability": "ovo.service-capability/1",
-    }
-    errors: Dict[str, Any] = {}
-    for key, schema_id in expected.items():
-        doc = bundle.get(key)
-        if not isinstance(doc, Mapping):
-            errors[key] = [{"code": "missing_document", "path": key}]
-            continue
-        if doc.get("schema") != schema_id:
-            errors[key] = [{"code": "schema_mismatch", "expected": schema_id, "actual": doc.get("schema")}]
-            continue
-        doc_errors = model.validate_document(dict(doc))
-        if doc_errors:
-            errors[key] = doc_errors
-    return {"ok": not errors, "errors": errors}
 
 
 def export_artifact_proof_bundle(
@@ -366,6 +393,7 @@ def export_artifact_proof_bundle(
     action_name: str = "render_artifact",
     tool_name: str = "",
     limitation: str = "Local artifact proof only; external or business acceptance remains separate.",
+    overwrite: bool = False,
 ) -> Path:
     """Write a schema-valid ``ovo.proof/1`` bundle for one product artifact."""
     prod = str(product or "").strip().lower()
@@ -374,10 +402,8 @@ def export_artifact_proof_bundle(
     root = Path(out_dir)
     root.mkdir(parents=True, exist_ok=True)
     now = _now()
-    rel = str(artifact_rel or "artifacts/output.txt").lstrip("/")
-    artifact_path = root / rel
-    artifact_path.parent.mkdir(parents=True, exist_ok=True)
-    artifact_path.write_bytes(artifact_bytes)
+    rel, artifact_path = _safe_relative_target(root, artifact_rel or "artifacts/output.txt")
+    _atomic_write_bytes(artifact_path, artifact_bytes, overwrite=overwrite)
     artifact_hash = "sha256:" + hashlib.sha256(artifact_bytes).hexdigest()
 
     contract_doc = {
@@ -455,13 +481,15 @@ def export_artifact_proof_bundle(
         ],
         "escalations": [],
     }
-    (root / "bundle.json").write_text(json.dumps(bundle_doc, ensure_ascii=False, indent=2), encoding="utf-8")
-    (root / "contract.json").write_text(json.dumps(contract_doc, ensure_ascii=False, indent=2), encoding="utf-8")
-    (root / "trace.jsonl").write_text(json.dumps(step, ensure_ascii=False) + "\n", encoding="utf-8")
+    bundle_bytes = json.dumps(bundle_doc, ensure_ascii=False, indent=2).encode("utf-8")
+    _atomic_write_bytes(root / "bundle.json", bundle_bytes, overwrite=overwrite)
+    _atomic_write_bytes(root / "contract.json", json.dumps(contract_doc, ensure_ascii=False, indent=2).encode("utf-8"), overwrite=overwrite)
+    _atomic_write_bytes(root / "trace.jsonl", (json.dumps(step, ensure_ascii=False) + "\n").encode("utf-8"), overwrite=overwrite)
     replay_dir = root / "replay"
     replay_dir.mkdir(exist_ok=True)
-    bundle_hash = "sha256:" + hashlib.sha256((root / "bundle.json").read_bytes()).hexdigest()
-    (replay_dir / "manifest.json").write_text(
+    bundle_hash = "sha256:" + hashlib.sha256(bundle_bytes).hexdigest()
+    _atomic_write_bytes(
+        replay_dir / "manifest.json",
         json.dumps(
             {
                 "schema": proof.REPLAY_SCHEMA,
@@ -478,10 +506,11 @@ def export_artifact_proof_bundle(
             },
             ensure_ascii=False,
             indent=2,
-        ),
-        encoding="utf-8",
+        ).encode("utf-8"),
+        overwrite=overwrite,
     )
-    (root / "proof.json").write_text(
+    _atomic_write_bytes(
+        root / "proof.json",
         json.dumps(
             {
                 "schema": proof.PROOF_SCHEMA,
@@ -507,10 +536,11 @@ def export_artifact_proof_bundle(
             },
             ensure_ascii=False,
             indent=2,
-        ),
-        encoding="utf-8",
+        ).encode("utf-8"),
+        overwrite=overwrite,
     )
-    (root / "checks.json").write_text(
+    _atomic_write_bytes(
+        root / "checks.json",
         json.dumps(
             {
                 "schema": proof.CHECKS_SCHEMA,
@@ -534,8 +564,8 @@ def export_artifact_proof_bundle(
             },
             ensure_ascii=False,
             indent=2,
-        ),
-        encoding="utf-8",
+        ).encode("utf-8"),
+        overwrite=overwrite,
     )
     return root
 
@@ -543,9 +573,12 @@ def export_artifact_proof_bundle(
 __all__ = [
     "CAPABILITIES",
     "capability_descriptor",
+    "delegated_state_for_task_status",
     "delegated_task_record",
     "export_artifact_proof_bundle",
+    "normalize_task_status_and_evidence",
     "receipt_from_proof_bundle",
     "receipt_from_task_result",
+    "resolve_evidence_hashes",
     "verify_product_c01_bundle",
 ]

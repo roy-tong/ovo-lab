@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import threading
 import time
 import uuid
 from contextlib import contextmanager
@@ -114,6 +115,60 @@ class SiteLease:
         self.task_id = task_id
         self.expires_at = expires_at
         self._released = False
+        self._lost_reason = ""
+        self._renew_stop: Optional[threading.Event] = None
+        self._renew_thread: Optional[threading.Thread] = None
+
+    @property
+    def lease_id(self) -> str:
+        return self.token
+
+    @property
+    def is_lost(self) -> bool:
+        return bool(self._lost_reason)
+
+    def start_auto_renew(self, *, interval_seconds: Optional[float] = None,
+                         ttl_seconds: Optional[int] = None) -> "SiteLease":
+        """Start a daemon heartbeat thread that renews this lease before expiry."""
+        if self._renew_thread is not None and self._renew_thread.is_alive():
+            return self
+        ttl = self.manager.ttl_seconds if ttl_seconds is None else max(1, int(ttl_seconds))
+        interval = (
+            max(0.5, min(float(ttl) / 3.0, 60.0))
+            if interval_seconds is None
+            else max(0.05, float(interval_seconds))
+        )
+        stop_event = threading.Event()
+        self._renew_stop = stop_event
+
+        def _beat() -> None:
+            while not stop_event.wait(interval):
+                if self._released:
+                    break
+                try:
+                    self.renew(ttl_seconds=ttl)
+                except Exception as exc:  # noqa: BLE001 - fail closed on lost lease
+                    self._lost_reason = str(exc) or "lease renewal failed"
+                    break
+
+        thread = threading.Thread(
+            target=_beat,
+            name=f"ovo-site-lease-renew-{self.site}",
+            daemon=True,
+        )
+        self._renew_thread = thread
+        thread.start()
+        return self
+
+    def stop_auto_renew(self) -> None:
+        stop_event = self._renew_stop
+        if stop_event is not None:
+            stop_event.set()
+        thread = self._renew_thread
+        if thread is not None and thread.is_alive() and thread is not threading.current_thread():
+            thread.join(timeout=1.0)
+        self._renew_thread = None
+        self._renew_stop = None
 
     def record(self) -> Dict[str, Any]:
         return self._read()
@@ -130,22 +185,33 @@ class SiteLease:
     def verify(self, *, now: Optional[datetime] = None) -> "SiteLease":
         if self._released:
             raise SiteLeaseError("site lease for %s was already released" % self.site)
+        if self._lost_reason:
+            raise SiteLeaseError("site lease for %s lost: %s" % (self.site, self._lost_reason))
         document = self._read()
         if document.get("token") != self.token:
+            self._lost_reason = "owned by another job"
             raise SiteLeaseError("site lease for %s is owned by another job" % self.site)
         if _parse(document.get("expires_at")) <= (now or _now()):
+            self._lost_reason = "expired at %s" % document.get("expires_at")
             raise SiteLeaseError("site lease for %s expired at %s"
                                  % (self.site, document.get("expires_at")))
         if not _pid_alive(int(document.get("pid") or 0)):
+            self._lost_reason = "owner process not running"
             raise SiteLeaseError("site lease owner for %s is no longer running" % self.site)
         return self
 
     def renew(self, ttl_seconds: Optional[int] = None) -> "SiteLease":
+        if self._released:
+            raise SiteLeaseError("site lease for %s was already released" % self.site)
         ttl = self.manager.ttl_seconds if ttl_seconds is None else max(1, int(ttl_seconds))
         with self.manager._guard(self.path):
             document = self._read()
             if document.get("token") != self.token:
+                self._lost_reason = "owned by another job"
                 raise SiteLeaseError("site lease for %s is owned by another job" % self.site)
+            if _parse(document.get("expires_at")) <= _now():
+                self._lost_reason = "expired before renewal"
+                raise SiteLeaseError("site lease for %s expired before renewal" % self.site)
             document["expires_at"] = _iso(_now().replace(microsecond=0)
                                           + _seconds(ttl))
             document["renewed_at"] = _iso(_now())
@@ -154,6 +220,7 @@ class SiteLease:
         return self
 
     def release(self) -> None:
+        self.stop_auto_renew()
         if self._released:
             return
         with self.manager._guard(self.path):

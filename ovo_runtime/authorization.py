@@ -273,15 +273,21 @@ class AuthorizationGrant:
         if self.site and site and _site_key(self.site) != _site_key(site):
             raise GrantError("authorization grant is bound to %s, not %s"
                              % (self.site, site))
+        caller_account = str(account_ref or "").strip()
         if require_account_binding and not self.account_ref:
             raise GrantError("authorization grant %s must bind an account_ref" % self.grant_id)
         if self.account_ref:
-            if account_ref and self.account_ref != str(account_ref).strip():
+            if not caller_account:
+                raise GrantError(
+                    "authorization grant %s is bound to account %s, but caller provided no account_ref"
+                    % (self.grant_id, self.account_ref)
+                )
+            if self.account_ref != caller_account:
                 raise GrantError("authorization grant is bound to account %s, not %s"
-                                 % (self.account_ref, account_ref))
-        elif account_ref and require_account_binding:
+                                 % (self.account_ref, caller_account))
+        elif caller_account and require_account_binding:
             raise GrantError("authorization grant %s does not bind account %s"
-                             % (self.grant_id, account_ref))
+                             % (self.grant_id, caller_account))
         if action and "*" not in self.allowed_actions and action not in self.allowed_actions:
             raise GrantError("action %s is not covered by authorization grant %s"
                              % (action, self.grant_id))

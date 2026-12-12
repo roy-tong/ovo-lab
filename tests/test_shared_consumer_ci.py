@@ -33,8 +33,21 @@ class SharedConsumerWorkflowTest(unittest.TestCase):
         import yaml
 
         document = yaml.safe_load(self.text)
-        self.assertEqual({"runtime-identity", "build-shared-wheel", "pinned-release", "latest-source"},
-                         set(document["jobs"]))
+        self.assertEqual(
+            {"runtime-identity", "build-shared-wheel", "pinned-release", "latest-source", "full-install-consumer"},
+            set(document["jobs"]),
+        )
+        # Ensure Vidovo pytest entries always use real file paths, not dotted module names
+        for job_name in ("pinned-release", "latest-source", "full-install-consumer"):
+            for entry in document["jobs"][job_name]["strategy"]["matrix"]["include"]:
+                if entry.get("test_runner") == "pytest":
+                    self.assertTrue(
+                        entry["test_module"].endswith(".py"),
+                        f"{job_name}/{entry['product']} pytest entry must be a file path: {entry['test_module']}",
+                    )
+        # Ensure Folovo pinned tags are valid releases (not the nonexistent v0.22.0)
+        pinned_entries = document["jobs"]["pinned-release"]["strategy"]["matrix"]["include"]
+        self.assertFalse(any(e.get("tag") == "v0.22.0" for e in pinned_entries))
 
     def test_runtime_identity_covers_python_39_and_311(self) -> None:
         runtime = self.job("runtime-identity")

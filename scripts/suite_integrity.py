@@ -115,8 +115,14 @@ def duplicate_names(tree: ast.AST) -> list[str]:
 def scan_repo(label: str, repo: Path, *, allow_missing: bool = False) -> dict:
     tests_dir = repo / "tests"
     if not tests_dir.is_dir():
-        return {"repo": label, "status": "SKIPPED" if allow_missing else "FAIL",
-                "detail": "tests/ 不存在"}
+        return {
+            "repo": label,
+            "status": "SKIPPED" if allow_missing else "FAIL",
+            "defined": 0,
+            "collected": 0,
+            "problems": [] if allow_missing else ["tests/ 不存在"],
+            "detail": "tests/ 不存在",
+        }
     sys.path.insert(0, str(tests_dir))
     sys.path.insert(0, str(repo))
     problems: list[str] = []
@@ -162,8 +168,15 @@ def scan_one(label: str, repo: Path) -> dict:
         [sys.executable, str(Path(__file__).resolve()), "--repo", f"{label}={repo}", "--json"],
         text=True, capture_output=True, timeout=1800, cwd=str(repo))
     if done.returncode not in (0, 1) or not done.stdout.strip():
-        return {"repo": label, "status": "FAIL", "problems": [
-            f"扫描进程异常退出 {done.returncode}: {(done.stderr or done.stdout).strip()[-600:]}"]}
+        return {
+            "repo": label,
+            "status": "FAIL",
+            "defined": 0,
+            "collected": 0,
+            "problems": [
+                f"扫描进程异常退出 {done.returncode}: {(done.stderr or done.stdout).strip()[-600:]}"
+            ],
+        }
     payload = json.loads(done.stdout)
     return payload["repos"][0]
 
@@ -189,8 +202,14 @@ def main() -> int:
         if wanted and label not in wanted:
             continue
         if not repo.is_dir():
-            rows.append({"repo": label, "status": "SKIPPED" if args.allow_missing else "FAIL",
-                         "detail": "仓库不在"})
+            rows.append({
+                "repo": label,
+                "status": "SKIPPED" if args.allow_missing else "FAIL",
+                "defined": 0,
+                "collected": 0,
+                "problems": [] if args.allow_missing else [f"仓库不在: {repo}"],
+                "detail": "仓库不在",
+            })
             continue
         rows.append(scan_one(label, repo))
     status = "PASS" if all(row["status"] in ("PASS", "SKIPPED") for row in rows) else "FAIL"
@@ -208,9 +227,14 @@ def main() -> int:
             if row["status"] == "SKIPPED":
                 print(f"- {row['repo']:<22} SKIPPED  {row.get('detail', '')}")
                 continue
-            print(f"- {row['repo']:<22} {row['status']:<8} "
-                  f"定义 {row['defined']} / 收集 {row['collected']}")
-            for problem in row["problems"]:
+            defined_val = row.get("defined")
+            collected_val = row.get("collected")
+            if defined_val is None or collected_val is None:
+                print(f"- {row['repo']:<22} {row['status']:<8} {row.get('detail', '')}")
+            else:
+                print(f"- {row['repo']:<22} {row['status']:<8} "
+                      f"定义 {defined_val} / 收集 {collected_val}")
+            for problem in row.get("problems") or ():
                 print(f"    ! {problem}")
     return 0 if status == "PASS" else 1
 

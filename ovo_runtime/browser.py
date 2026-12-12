@@ -141,6 +141,8 @@ class BrowserSession:
         audit: Optional[AuditLedger] = None,
         lane_lock: Optional[SiteLaneLock] = None,
         site_lease: Optional[SiteLease] = None,
+        require_site_lease: bool = False,
+        auto_renew_lease: bool = False,
         task_id: str = "",
         family_trace_id: str = "",
     ) -> None:
@@ -155,11 +157,23 @@ class BrowserSession:
         self.require_signature = bool(require_signature)
         self.require_account_binding = bool(require_account_binding)
         self.revocation_checker = revocation_checker
+        self.require_site_lease = bool(require_site_lease)
         self.task_id = str(task_id or "")
         self.family_trace_id = str(family_trace_id or self.audit.family_trace_id or "")
         self.site_lease = site_lease
         self.authorization_grant: Optional[AuthorizationGrant] = None
         self.grant: Optional[AuthorizationGrant] = None
+        if scope == SCOPE_WRITE_AUTHORIZED and self.require_site_lease:
+            if self.site_lease is None:
+                msg = "write_authorized session requires an active SiteLease (fail-closed)"
+                self._record_audit("session_init", "blocked", detail=msg)
+                raise SiteLeaseError(msg)
+            try:
+                self.site_lease.verify()
+            except SiteLeaseError as exc:
+                self._record_audit("session_init", "blocked", detail=str(exc))
+                raise
+        self._auto_renew_lease = bool(auto_renew_lease)
         if authorization_grant is None and str(authorization_token or "").strip():
             token = str(authorization_token).strip()
             if token.startswith("{"):
@@ -209,6 +223,8 @@ class BrowserSession:
         self.read_script_catalog = read_script_catalog
         self.lane_lock = lane_lock
         self._closed = False
+        if self.site_lease is not None and self._auto_renew_lease:
+            self.site_lease.start_auto_renew()
 
     def _grant_id(self) -> str:
         return self.authorization_grant.grant_id if self.authorization_grant else ""
@@ -216,7 +232,7 @@ class BrowserSession:
     def _lease_id(self) -> str:
         if self.site_lease is None:
             return ""
-        return str(getattr(self.site_lease, "lease_id", "") or "")
+        return str(getattr(self.site_lease, "lease_id", "") or getattr(self.site_lease, "token", "") or "")
 
     def _record_audit(
         self,
@@ -288,8 +304,12 @@ class BrowserSession:
             try:
                 self.site_lease.verify()
             except SiteLeaseError as exc:
-                self._record_audit(action, "denied", target=target, detail=str(exc))
-                raise BrowserRuntimeError(str(exc)) from exc
+                self._record_audit(action, "blocked", target=target, detail=str(exc))
+                raise BrowserRuntimeError(f"blocked: {exc}") from exc
+        elif self.scope == SCOPE_WRITE_AUTHORIZED and self.require_site_lease:
+            msg = "site lease lost or missing for write_authorized session"
+            self._record_audit(action, "blocked", target=target, detail=msg)
+            raise BrowserRuntimeError(f"blocked: {msg}")
         ctx = self.lane_lock.acquire(self.site, owner=self.product) if self.lane_lock else _noop_ctx()
         try:
             with ctx:
@@ -514,6 +534,86 @@ class BrowserSession:
                     "mutating CDP requires explicit allowed_cdp_methods in the authorization grant"
                 )
         return self._run("cdp_call", wire_params, target=method)
+
+    def dispatch(
+        self,
+        action: str,
+        params: Optional[Dict[str, Any]] = None,
+        *,
+        target: str = "",
+        wire_action: str = "",
+        timeout: Optional[float] = None,
+        mutating: bool = False,
+    ) -> Dict[str, Any]:
+        """Execute a canonical action through all BrowserSession security gates.
+
+        All callers (including product WebBridge adapters) must pass through
+        this method or the typed wrappers above so scope, AuthorizationGrant,
+        ReadScriptCatalog, CDP allowlists, SiteLease, botwall detection and
+        AuditLedger remain the single enforcement boundary.
+        """
+        canonical = str(action or "").strip()
+        payload = dict(params or {})
+        if wire_action:
+            payload["_wire_action"] = str(wire_action)
+        if timeout is not None:
+            payload["_timeout"] = float(timeout)
+        if canonical == "cdp_call":
+            method = str(payload.get("method") or "")
+            cdp_params = payload.get("params") if isinstance(payload.get("params"), dict) else {}
+            from . import cdp as _cdp
+
+            if _cdp.is_forbidden_cdp_call(method):
+                self._record_audit(
+                    "cdp_call", "denied", target=method,
+                    detail="cookie, storage, sensitive-read and arbitrary script CDP methods are never exposed",
+                )
+                raise ScopeViolationError(
+                    f"CDP method '{method}' is never exposed by the shared runtime"
+                )
+            is_mutating = mutating or not _cdp.is_read_only_cdp_call(method, cdp_params)
+            if is_mutating and self.scope != SCOPE_WRITE_AUTHORIZED:
+                self._record_audit(
+                    "cdp_call", "denied", target=method,
+                    detail=f"mutating CDP {method} forbidden in {self.scope}",
+                )
+                raise ScopeViolationError(
+                    f"CDP method '{method}' is forbidden under scope '{self.scope}'"
+                )
+            if is_mutating and self.authorization_grant is not None:
+                if not self.authorization_grant.allowed_cdp_methods:
+                    self._record_audit(
+                        "cdp_call", "denied", target=method,
+                        detail="mutating CDP requires explicit allowed_cdp_methods in the grant",
+                    )
+                    raise ScopeViolationError(
+                        "mutating CDP requires explicit allowed_cdp_methods in the authorization grant"
+                    )
+            return self._run("cdp_call", payload, target=target or method)
+        if canonical == "evaluate":
+            script = str(payload.get("script") or payload.get("code") or "")
+            if self.scope != SCOPE_WRITE_AUTHORIZED:
+                if mutating:
+                    self._record_audit(
+                        "evaluate", "denied",
+                        detail=f"mutating evaluate forbidden in {self.scope}",
+                    )
+                    raise ScopeViolationError(
+                        f"mutating evaluate is forbidden under scope '{self.scope}'"
+                    )
+                catalog = self.read_script_catalog
+                if catalog is None or not catalog.allows(script):
+                    self._record_audit(
+                        "evaluate", "denied",
+                        detail="script is not pinned in the read-only script catalog",
+                    )
+                    raise ScopeViolationError(
+                        "read-only evaluate accepts only scripts pinned in a ReadScriptCatalog; "
+                        "use query() for structured reads"
+                    )
+            payload.setdefault("script", script)
+            return self._run("evaluate", payload, target=target)
+        return self._run(canonical, payload, target=target)
 
 
 @contextmanager

@@ -104,7 +104,11 @@
         "actor": {"type": "string", "minLength": 1},
         "approved_at": {"type": "string", "minLength": 1},
         "content_sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
-        "review_id": {"type": "string"}
+        "review_id": {"type": "string"},
+        "confirmation_token": {"type": "string", "minLength": 1},
+        "approval_signature": {"type": "string", "pattern": "^hmac-sha256:[0-9a-f]{64}$"},
+        "review_verdict": {"type": "string", "minLength": 1},
+        "channel": {"type": "string", "enum": ["cli", "host"]}
       },
       "additionalProperties": false
     },

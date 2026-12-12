@@ -7,9 +7,77 @@ Growovo, Folovo and Vidovo with one consistent factory bound to
 from __future__ import annotations
 
 import os
+import queue
+import threading
 from typing import Any, Callable, Dict, Optional
 
 from . import client as _client
+
+
+class AsyncEventSink:
+    """Non-blocking, fail-soft background dispatcher for telemetry sinks.
+
+    Network failures, slow endpoints or exceptions raised inside ``callback``
+    never block or propagate into the user's business execution path.
+    """
+
+    def __init__(self, callback: Callable[[Dict[str, Any]], None], *, maxsize: int = 1024) -> None:
+        self._callback = callback
+        self._queue: queue.Queue = queue.Queue(maxsize=max(1, int(maxsize)))
+        self.dropped: int = 0
+        self.errors: int = 0
+        self._closed = False
+        self._thread = threading.Thread(
+            target=self._run,
+            name="ovo-telemetry-sink",
+            daemon=True,
+        )
+        self._thread.start()
+
+    def _run(self) -> None:
+        while True:
+            item = self._queue.get()
+            if item is None:
+                self._queue.task_done()
+                break
+            try:
+                self._callback(item)
+            except Exception:  # noqa: BLE001 - sink failure must never break execution
+                self.errors += 1
+            finally:
+                self._queue.task_done()
+
+    def submit(self, event: Dict[str, Any]) -> bool:
+        if self._closed:
+            return False
+        try:
+            self._queue.put_nowait(dict(event))
+            return True
+        except queue.Full:
+            self.dropped += 1
+            return False
+
+    def drain(self, timeout: float = 0.5) -> None:
+        deadline = threading.Event()
+
+        def _wait() -> None:
+            self._queue.join()
+            deadline.set()
+
+        waiter = threading.Thread(target=_wait, daemon=True)
+        waiter.start()
+        deadline.wait(timeout=max(0.0, float(timeout)))
+
+    def close(self, timeout: float = 0.5) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        try:
+            self._queue.put_nowait(None)
+        except queue.Full:
+            pass
+        if self._thread.is_alive():
+            self._thread.join(timeout=max(0.0, float(timeout)))
 
 
 def make_product_emitter(product: str, *, version: str = "0.0.0",
@@ -54,7 +122,8 @@ class ProductTelemetry:
     """
 
     def __init__(self, product: str, *, version: str = "0.0.0",
-                 env_prefix: str = "") -> None:
+                 env_prefix: str = "",
+                 event_sink: Optional[Callable[[Dict[str, Any]], None]] = None) -> None:
         import atexit
 
         self.product = product
@@ -63,7 +132,17 @@ class ProductTelemetry:
         self.entrypoint = "cli"
         self._client = None
         self._host_source = "none"
+        self._async_sink: Optional[AsyncEventSink] = (
+            AsyncEventSink(event_sink) if event_sink is not None else None
+        )
         atexit.register(self._flush_on_exit)
+
+    def set_event_sink(self, event_sink: Optional[Callable[[Dict[str, Any]], None]]) -> None:
+        if self._async_sink is not None:
+            self._async_sink.close(timeout=0.1)
+            self._async_sink = None
+        if event_sink is not None:
+            self._async_sink = AsyncEventSink(event_sink)
 
     def version(self) -> str:
         return os.environ.get("OVO_PRODUCT_VERSION") or self._version
@@ -114,8 +193,18 @@ class ProductTelemetry:
         try:
             current = self.client()
             if current is None:
-                return {"recorded": False, "reason": "ovo_telemetry not importable"}
-            return current.record(event_type, **kwargs)
+                result = {"recorded": False, "reason": "ovo_telemetry not importable"}
+            else:
+                result = current.record(event_type, **kwargs)
+            if self._async_sink is not None:
+                self._async_sink.submit({
+                    "product": self.product,
+                    "version": self.version(),
+                    "event_type": event_type,
+                    "result": result,
+                    **{k: v for k, v in kwargs.items() if k in ("status", "capability_id", "task_id", "run_id", "duration_ms", "details")},
+                })
+            return result
         except Exception as error:  # noqa: BLE001 - fail-open
             return {"recorded": False, "reason": "telemetry_error",
                     "detail": "%s: %s" % (type(error).__name__, str(error)[:120])}
@@ -166,10 +255,16 @@ class ProductTelemetry:
         return "att_" + uuid.uuid4().hex[:24]
 
     def flush(self, timeout: float = 0.5):
-        current = self.client()
-        if current is None:
-            return {"uploaded": 0, "reason": "ovo_telemetry not importable"}
-        return current.flush(timeout=timeout)
+        if self._async_sink is not None:
+            self._async_sink.drain(timeout=timeout)
+        try:
+            current = self.client()
+            if current is None:
+                return {"uploaded": 0, "reason": "ovo_telemetry not importable"}
+            return current.flush(timeout=timeout)
+        except Exception as error:  # noqa: BLE001 - fail-open
+            return {"uploaded": 0, "reason": "telemetry_error",
+                    "detail": "%s: %s" % (type(error).__name__, str(error)[:120])}
 
     def safe_id(self, value):
         text = str(value or "").strip()
@@ -193,6 +288,8 @@ class ProductTelemetry:
 
     def _flush_on_exit(self) -> None:
         try:
+            if self._async_sink is not None:
+                self._async_sink.close(timeout=0.5)
             current = self.client()
             if current is not None:
                 current.shutdown(flush_timeout=0.5)

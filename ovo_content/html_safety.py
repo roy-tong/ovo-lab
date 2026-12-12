@@ -48,15 +48,43 @@ TAG_ATTRS = {
     "colgroup": {"span"},
 }
 CONTROL_CHARS = re.compile(r"[\x00-\x20\x7f]+")
-CSS_ESCAPES = re.compile(r"\\(?:[0-9a-f]{1,6}\s?|.)", re.I)
+CSS_COMMENTS = re.compile(r"/\*[\s\S]*?(?:\*/|$)")
+CSS_HEX_ESCAPE = re.compile(r"\\([0-9a-fA-F]{1,6})(?:\r\n|[ \t\r\n\f])?")
+CSS_CHAR_ESCAPE = re.compile(r"\\([^\r\n\f0-9a-fA-F])")
+CSS_ESCAPES = re.compile(r"\\(?:[0-9a-f]{1,6}(?:\r\n|[ \t\r\n\f])?|.)", re.I)
 STYLE_DANGER = re.compile(
-    r"(expression\s*\(|javascript\s*:|vbscript\s*:|-moz-binding|behavior\s*:|@import)",
+    r"(expression\s*\(|javascript\s*:|vbscript\s*:|-moz-binding|behavior\s*:|@import\b|@charset\b)",
     re.I)
+STYLE_IMPORT_RULE = re.compile(r"@import\b[^;\n]*(?:;|$)", re.I)
 STYLE_TAG_BREAKOUT = re.compile(r"<\s*/?\s*style\b[^>]*>|<\s*script\b|</\s*script", re.I)
 URL_DANGER = re.compile(
     r"^(javascript|vbscript|file|data:text/html|data:image/svg)", re.I)
 EXTERNAL_URL = re.compile(r"^\s*(https?:)?//", re.I)
 CSS_URL_FUNC = re.compile(r"url\s*\(([^)]*)\)", re.I)
+
+
+def _decode_css_escapes(text: str) -> str:
+    """Decode CSS Syntax Level 3 escape sequences into their real characters.
+
+    Stripping escapes instead of decoding them allows ``@im\\70ort`` or
+    ``u\\72l(...)`` to evade danger matching while still executing in browsers.
+    """
+    def _hex_repl(match: re.Match) -> str:
+        codepoint = int(match.group(1), 16)
+        if codepoint == 0 or codepoint > 0x10FFFF or (0xD800 <= codepoint <= 0xDFFF):
+            return "\ufffd"
+        return chr(codepoint)
+
+    decoded = CSS_HEX_ESCAPE.sub(_hex_repl, text)
+    decoded = CSS_CHAR_ESCAPE.sub(lambda m: m.group(1), decoded)
+    return decoded
+
+
+def _normalize_css_tokens(text: str) -> str:
+    """Strip CSS comments, null bytes and decode CSS escapes for safe inspection."""
+    without_nulls = text.replace("\x00", "")
+    without_comments = CSS_COMMENTS.sub("", without_nulls)
+    return _decode_css_escapes(without_comments)
 
 
 def _has_credentials(url: str) -> bool:
@@ -76,7 +104,7 @@ def _has_credentials(url: str) -> bool:
 
 
 def sanitize_css(css: str, *, allow_external: bool = False) -> Tuple[str, List[str]]:
-    """Neutralize ``</style>`` breakouts, dangerous CSS functions and external loads."""
+    """Neutralize ``</style>`` breakouts, CSS escape/comment obfuscation, dangerous functions and external loads."""
     text = str(css or "")
     if not text:
         return "", []
@@ -95,27 +123,44 @@ def sanitize_css(css: str, *, allow_external: bool = False) -> Tuple[str, List[s
             flags=re.I,
         )
 
+    # Normalize CSS comments and escape sequences so browsers and the sanitizer
+    # see the exact same tokens (prevents @im\70ort, expr/**/ession(, u\72l(...)).
+    normalized_css = _normalize_css_tokens(text)
+    if normalized_css != text:
+        if STYLE_TAG_BREAKOUT.search(normalized_css):
+            removed.append("css:style-breakout-decoded")
+            normalized_css = STYLE_TAG_BREAKOUT.sub("", normalized_css)
+
+    # Work on normalized_css whenever comments or escapes could hide dangerous tokens or urls.
+    working = normalized_css if (
+        STYLE_DANGER.search(normalized_css)
+        or CSS_URL_FUNC.search(normalized_css)
+        or "</style" in normalized_css.lower()
+    ) else text
+
     def _clean_url(match):
         raw = match.group(1).strip().strip("'\"").strip()
-        normalized = CONTROL_CHARS.sub("", CSS_ESCAPES.sub("", raw)).lower()
-        if URL_DANGER.search(normalized) or (
-            normalized.startswith("data:") and not normalized.startswith("data:image/")
+        decoded_raw = _normalize_css_tokens(raw)
+        compact = CONTROL_CHARS.sub("", decoded_raw).lower()
+        if URL_DANGER.search(compact) or (
+            compact.startswith("data:") and not compact.startswith("data:image/")
         ):
             removed.append("css:url")
             return "url('')"
-        if _has_credentials(raw):
+        if _has_credentials(decoded_raw):
             removed.append("css:credential-url")
             return "url('')"
-        if not allow_external and EXTERNAL_URL.search(raw):
+        if not allow_external and EXTERNAL_URL.search(decoded_raw):
             removed.append("css:external-url")
             return "url('')"
         return match.group(0)
 
-    cleaned = CSS_URL_FUNC.sub(_clean_url, text)
-    deescaped = CSS_ESCAPES.sub("", cleaned)
-    if STYLE_DANGER.search(deescaped):
+    cleaned = CSS_URL_FUNC.sub(_clean_url, working)
+    if STYLE_IMPORT_RULE.search(cleaned):
+        removed.append("css:import")
+        cleaned = STYLE_IMPORT_RULE.sub("", cleaned)
+    if STYLE_DANGER.search(cleaned):
         removed.append("css:danger")
-        cleaned = deescaped
         while True:
             updated = STYLE_DANGER.sub("", cleaned)
             if updated == cleaned:
