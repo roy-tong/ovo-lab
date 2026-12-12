@@ -21,7 +21,7 @@
   "counts": {
     "schema": 39,
     "module": 100,
-    "product-local": 435
+    "product-local": 437
   },
   "schemas": {
     "agent360.active-cloud-audit/1": {
@@ -96,6 +96,10 @@
       "owner": "askovo",
       "status": "product-local"
     },
+    "askovo.dynamic-market/1": {
+      "owner": "askovo",
+      "status": "product-local"
+    },
     "askovo.evidence-capture-candidates/1": {
       "owner": "askovo",
       "status": "product-local"
@@ -157,6 +161,10 @@
       "status": "product-local"
     },
     "askovo.product-observation/1": {
+      "owner": "askovo",
+      "status": "product-local"
+    },
+    "askovo.product-portfolio/1": {
       "owner": "askovo",
       "status": "product-local"
     },
