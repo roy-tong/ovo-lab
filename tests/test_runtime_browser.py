@@ -326,6 +326,22 @@ class BrowserRuntimeTest(unittest.TestCase):
             session.close()
             other.acquire("x.com", owner="verovo", task_id="job-2").release()
 
+    def test_grant_task_and_plan_binding_are_rechecked(self):
+        plan = "sha256:" + "a" * 64
+        grant = browser.AuthorizationGrant.issue(
+            grant_id="grant-task-1", issuer="test", product="growovo",
+            site="x.com", account_ref="@owner", task_id="TASK-1",
+            plan_sha256=plan, allowed_actions=("fill",), ttl_seconds=600,
+        ).sign("secret")
+        grant.verify(secret="secret", account_ref="@owner", task_id="TASK-1", plan_sha256=plan)
+        with self.assertRaises(browser.GrantError):
+            grant.verify(secret="secret", account_ref="@owner", task_id="TASK-2", plan_sha256=plan)
+        with self.assertRaises(browser.GrantError):
+            grant.verify(secret="secret", account_ref="@owner", task_id="TASK-1", plan_sha256="")
+        with self.assertRaises(browser.GrantError):
+            grant.verify(secret="secret", account_ref="@owner", task_id="TASK-1",
+                         plan_sha256="sha256:" + "b" * 64)
+
 
 class FakePage:
     def __init__(self, text="body text"):
@@ -400,6 +416,7 @@ class FakePage:
                 return False
 
         return Pending()
+
 
 
 class PlaywrightTransportTest(unittest.TestCase):

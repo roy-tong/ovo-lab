@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.1.6 — 2026-12-13
+
+### Added
+
+- `ovo.owner-authorization/1`: a named authorization record bound to product, task, input hashes and validity; Owner Workflow now re-hashes deliverables and evidence, keeps Hard Gates independent from user acceptance, and reports `owner_attested` instead of claiming independent EADR.
+- Host Acceptance now requires a verifiable `AuthorizationGrant`, telemetry events bound to the run id, and an observed interruption before recovery can pass; unsigned grants and missing dimensions stay `PASS_WITH_GAP` / `UNCHECKED`, and `verification_level` separates smoke from conformance.
+- `scripts/check_release_sync.py` and `scripts/check_pypi_install.py`: Family CI compares the pinned website, website main, live releases and PyPI; release verification installs the exact PyPI version in a fresh venv.
+- `scripts/import_local_cases.py`: imports delivered local cases as Owner Workflow drafts, using existing artifacts or a reference-only pointer; it never copies raw prompts or fabricates runs.
+- `AuthorizationGrant` binds optional `task_id` and `plan_sha256`; Growovo can narrow one write window to one task and plan.
+- Telemetry auto-flush now runs on a single background worker; `record()` no longer waits for the remote upload.
+- Dataset builder preserves curated capability cases, and `scripts/check_dataset_consistency.py` checks suite references, catalog counts and the private split.
+- Host status is one vocabulary (`not_supported / declared / smoke_tested / workflow_verified / release_verified / blocked`), and product-local schema namespaces are guarded against new `org.*` exceptions.
+
+### Changed
+
+- README PyPI version corrected from the stale 1.0.1 to the published 1.1.5/1.1.6 line.
+- Existing oversized files keep a shrink-only ratchet; the new write-grant, owner-workflow and telemetry code registers the next split targets.
+
+### Verification
+
+- 927 tests pass (3 skipped); Family CI quick checks and the PyPI clean-install check pass.
+
 ## 1.1.5 — 2026-12-13
 
 ### Changed

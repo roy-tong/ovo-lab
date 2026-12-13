@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02",
+  "generated_at": "2026-12-13",
   "requests": {
     "total": 153,
     "private": 0,
@@ -694,14 +694,14 @@
   ],
   "thin_capabilities": [],
   "coverage": {
-    "scenarios": 65,
-    "scenarios_with_case": 65,
-    "scenarios_with_contract": 65,
-    "cases": 165,
+    "scenarios": 71,
+    "scenarios_with_case": 71,
+    "scenarios_with_contract": 71,
+    "cases": 171,
     "suites": {
       "flagship": {
         "status": "ready",
-        "cases": 4
+        "cases": 5
       },
       "regression": {
         "status": "ready",
@@ -709,7 +709,7 @@
       },
       "capability": {
         "status": "ready",
-        "cases": 40
+        "cases": 45
       },
       "generalization": {
         "status": "ready",
@@ -751,9 +751,9 @@
   },
   "private_root": {
     "requests": 42,
-    "cases": 37,
+    "cases": 49,
     "total_requests": 195,
-    "total_cases": 202
+    "total_cases": 220
   },
   "representativeness": {
     "corpus_rows": 19180,

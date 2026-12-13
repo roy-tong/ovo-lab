@@ -159,12 +159,10 @@ def build() -> Dict[str, Any]:
         compatibility = {}
         for name in adapter_names:
             adapter = (adapters_doc.get("adapters") or {}).get(name) or {}
-            if adapter.get("verified") is True:
-                compatibility[name] = "verified"
-            elif name in hosts:
-                compatibility[name] = "declared"
-            else:
-                compatibility[name] = "not_applicable"
+            status = str(adapter.get("status") or "")
+            if not status:
+                status = "smoke_tested" if adapter.get("verified") is True else "declared"
+            compatibility[name] = status if name in hosts else "not_supported"
 
         rows.append({
             "capability_id": capability_id,

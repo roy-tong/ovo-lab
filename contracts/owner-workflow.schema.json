@@ -180,6 +180,32 @@
     "boundary": {
       "type": "string",
       "minLength": 1
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "external_writes": {
+          "enum": [
+            "disabled",
+            "read_only",
+            "authorized"
+          ]
+        },
+        "network_policy": {
+          "enum": [
+            "none",
+            "read_only",
+            "authorized"
+          ]
+        },
+        "workspace_ref": {
+          "type": "string"
+        }
+      }
+    },
+    "authorization": {
+      "type": "object"
     }
   },
   "definitions": {
@@ -314,6 +340,93 @@
         "cost_currency": {
           "type": "string",
           "pattern": "^[A-Z]{3}$"
+        },
+        "version_binding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "product_version",
+            "product_commit",
+            "host",
+            "host_version",
+            "model"
+          ],
+          "properties": {
+            "product_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "product_commit": {
+              "type": "string",
+              "minLength": 1
+            },
+            "host": {
+              "type": "string",
+              "minLength": 1
+            },
+            "host_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "external_writes": {
+              "enum": [
+                "disabled",
+                "read_only",
+                "authorized"
+              ]
+            },
+            "network_policy": {
+              "enum": [
+                "none",
+                "read_only",
+                "authorized"
+              ]
+            },
+            "workspace_ref": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "hard_gates": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "PASS",
+                  "FAIL",
+                  "UNCHECKED",
+                  "INDETERMINATE",
+                  "NOT_APPLICABLE"
+                ]
+              },
+              "evidence_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     }

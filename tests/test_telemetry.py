@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import threading
 import unittest
 import uuid
@@ -51,6 +52,12 @@ class FakeTransport:
         return self.post_with_headers(path, payload)[:2]
 
 
+class SlowTransport(FakeTransport):
+    def post_with_headers(self, path, payload):
+        time.sleep(1.0)
+        return super().post_with_headers(path, payload)
+
+
 class ContractTest(unittest.TestCase):
     def test_telemetry_contracts_are_registered(self):
         doc = schema_registry.load_registry()
@@ -64,6 +71,26 @@ class ContractTest(unittest.TestCase):
         client = make_client()
         self.assertEqual([], model.validate_document(client.consent.document(),
                                                       "telemetry_consent"))
+
+    def test_record_schedules_auto_flush_without_blocking(self):
+        client = TelemetryClient(
+            "growovo", "1.15.0", home=temp_home(), auto_flush=False,
+            transport=SlowTransport(body={"accepted": "all"}))
+        client.consent.grant("usage", "upload", endpoint="https://telemetry.example")
+        self.assertTrue(client.record("capability.completed")["recorded"])
+        client._auto_flush = True
+        client._last_flush = 0.0
+        started = time.perf_counter()
+        result = client.record("capability.completed")
+        elapsed = time.perf_counter() - started
+        self.assertTrue(result["recorded"])
+        self.assertLess(elapsed, 0.5, "record() waited for the remote flush")
+        for _ in range(200):
+            if client._flush_thread is None:
+                break
+            time.sleep(0.01)
+        self.assertIsNone(client._flush_thread)
+        client.shutdown(flush_timeout=2)
 
     def test_attempt_context_pairs_start_and_end(self):
         client = make_client()

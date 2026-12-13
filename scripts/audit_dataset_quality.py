@@ -11,6 +11,7 @@ import json
 import re
 import sys
 from collections import Counter, defaultdict
+from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -110,7 +111,7 @@ def main() -> None:
                               / "real-requests" / "requests-private.jsonl")
     private_cases = len(list((ROOT / "benchmarks-private" / "cases").glob("*/case.json")))
     payload = {
-        "generated_at": "2026-12-02",
+        "generated_at": date.today().isoformat(),
         "requests": {
             "total": len(requests),
             "private": sum(1 for row in requests
@@ -154,8 +155,27 @@ def main() -> None:
     (REAL / "quality.json").write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+    # Keep the dataset catalog on the same counts as the audit. The catalog is a
+    # projection, not a second hand-maintained ledger.
+    catalog_path = REAL / "catalog.json"
+    if catalog_path.is_file():
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        by_product = Counter(row["product"] for row in requests)
+        for dataset in catalog.get("datasets") or []:
+            product = str(dataset.get("product") or "")
+            if product in by_product:
+                dataset["record_count"] = by_product[product]
+        catalog["private_split"] = {
+            "private_cases": private_cases,
+            "private_requests": len(private_rows),
+            "private_root": "benchmarks-private",
+        }
+        catalog["generated_at"] = payload["generated_at"]
+        catalog_path.write_text(
+            json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
     lines = ["# 真实请求数据质量审计", "",
-             "生成日期：2026-12-02", "",
+             "生成日期：%s" % payload["generated_at"], "",
              "## 总览", "",
              "| 指标 | 数值 |", "| --- | ---: |",
              "| 真实请求 | %d |" % payload["requests"]["total"],

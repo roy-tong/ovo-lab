@@ -258,13 +258,17 @@ def build_report(manifest: Dict[str, Any], *, roots: Dict[str, Path] | None = No
             "version": config.get("version"),
             "dimensions": dimensions,
         }
-    real_host = all(row["dimensions"][dimension]["status"] in ("PASS", "PASS_WITH_GAP")
-                    for row in products.values() for dimension in DIMENSIONS
-                    if dimension != "discovery")
-    any_fail = any(row["dimensions"][dimension]["status"] == "FAIL"
-                   for row in products.values() for dimension in DIMENSIONS
-                   if dimension != "discovery")
-    real_host_status = "PASS" if real_host else ("FAIL" if any_fail else "UNCHECKED")
+    statuses = [row["dimensions"][dimension]["status"]
+                for row in products.values() for dimension in DIMENSIONS
+                if dimension != "discovery"]
+    if any(status == "FAIL" for status in statuses):
+        real_host_status = "FAIL"
+    elif all(status == "PASS" for status in statuses):
+        real_host_status = "PASS"
+    elif any(status == "PASS_WITH_GAP" for status in statuses):
+        real_host_status = "PASS_WITH_GAP"
+    else:
+        real_host_status = "UNCHECKED"
     return {
         "schema_version": "1",
         "generated_from": "website/release-manifest.json",

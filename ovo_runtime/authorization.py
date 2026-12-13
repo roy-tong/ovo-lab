@@ -16,6 +16,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
@@ -103,6 +104,8 @@ class AuthorizationGrant:
     product: str
     site: str = ""
     account_ref: str = ""
+    task_id: str = ""
+    plan_sha256: str = ""
     scope: str = "write_authorized"
     allowed_actions: Tuple[str, ...] = ()
     allowed_targets: Tuple[str, ...] = ()
@@ -120,6 +123,8 @@ class AuthorizationGrant:
             object.__setattr__(self, name, _string_tuple(getattr(self, name)))
         if self.schema != AUTHORIZATION_GRANT_SCHEMA:
             raise GrantError("unsupported authorization grant schema: %s" % self.schema)
+        if self.plan_sha256 and not re.match(r"^sha256:[0-9a-f]{64}$", self.plan_sha256):
+            raise GrantError("authorization grant plan_sha256 must be a sha256 digest")
         for field_name in ("grant_id", "issuer", "product"):
             if not str(getattr(self, field_name) or "").strip():
                 raise GrantError("authorization grant requires %s" % field_name)
@@ -146,6 +151,8 @@ class AuthorizationGrant:
         product: str,
         site: str = "",
         account_ref: str = "",
+        task_id: str = "",
+        plan_sha256: str = "",
         allowed_actions: Sequence[str] = ("navigate", "read", "screenshot", "fill", "click"),
         allowed_targets: Sequence[str] = (),
         allowed_script_hashes: Sequence[str] = (),
@@ -158,7 +165,9 @@ class AuthorizationGrant:
         expires = started.timestamp() + max(1, int(ttl_seconds))
         return cls(
             grant_id=grant_id, issuer=issuer, product=product, site=site,
-            account_ref=account_ref, allowed_actions=tuple(allowed_actions),
+            account_ref=account_ref, task_id=str(task_id or ""),
+            plan_sha256=str(plan_sha256 or ""),
+            allowed_actions=tuple(allowed_actions),
             allowed_targets=tuple(allowed_targets),
             allowed_script_hashes=tuple(allowed_script_hashes),
             allowed_cdp_methods=tuple(allowed_cdp_methods),
@@ -176,6 +185,8 @@ class AuthorizationGrant:
             "product": self.product,
             "site": self.site,
             "account_ref": self.account_ref,
+            "task_id": self.task_id,
+            "plan_sha256": self.plan_sha256,
             "scope": self.scope,
             "allowed_actions": list(self.allowed_actions),
             "allowed_targets": list(self.allowed_targets),
@@ -206,7 +217,8 @@ class AuthorizationGrant:
     def with_signature(self, signature: str) -> "AuthorizationGrant":
         return AuthorizationGrant(
             grant_id=self.grant_id, issuer=self.issuer, product=self.product,
-            site=self.site, account_ref=self.account_ref, scope=self.scope,
+            site=self.site, account_ref=self.account_ref, task_id=self.task_id,
+            plan_sha256=self.plan_sha256, scope=self.scope,
             allowed_actions=self.allowed_actions, allowed_targets=self.allowed_targets,
             allowed_script_hashes=self.allowed_script_hashes,
             allowed_cdp_methods=self.allowed_cdp_methods,
@@ -226,6 +238,8 @@ class AuthorizationGrant:
             product=str(data.get("product") or ""),
             site=str(data.get("site") or ""),
             account_ref=str(data.get("account_ref") or ""),
+            task_id=str(data.get("task_id") or ""),
+            plan_sha256=str(data.get("plan_sha256") or ""),
             scope=str(data.get("scope") or "write_authorized"),
             allowed_actions=tuple(data.get("allowed_actions") or ()),
             allowed_targets=tuple(data.get("allowed_targets") or ()),
@@ -249,7 +263,7 @@ class AuthorizationGrant:
     def verify(self, *, secret: str = "", now: Optional[datetime] = None,
                product: str = "", site: str = "", action: str = "",
                target: str = "", script: str = "", cdp_method: str = "",
-               account_ref: str = "",
+               account_ref: str = "", task_id: str = "", plan_sha256: str = "",
                trusted_issuers: Sequence[str] = (),
                require_signature: bool = False,
                require_account_binding: bool = False,
@@ -288,6 +302,22 @@ class AuthorizationGrant:
         elif caller_account and require_account_binding:
             raise GrantError("authorization grant %s does not bind account %s"
                              % (self.grant_id, caller_account))
+        if self.task_id:
+            caller_task = str(task_id or "").strip()
+            if not caller_task:
+                raise GrantError("authorization grant %s is bound to task %s, "
+                                 "but caller provided no task_id"
+                                 % (self.grant_id, self.task_id))
+            if caller_task != self.task_id:
+                raise GrantError("authorization grant is bound to task %s, not %s"
+                                 % (self.task_id, caller_task))
+        if self.plan_sha256:
+            caller_plan = str(plan_sha256 or "").strip()
+            if not caller_plan:
+                raise GrantError("authorization grant %s is bound to a plan, "
+                                 "but caller provided no plan_sha256" % self.grant_id)
+            if caller_plan != self.plan_sha256:
+                raise GrantError("authorization grant plan does not match the requested plan")
         if action and "*" not in self.allowed_actions and action not in self.allowed_actions:
             raise GrantError("action %s is not covered by authorization grant %s"
                              % (action, self.grant_id))
@@ -321,14 +351,18 @@ class AuthorizationGrant:
                     host = ""
                 candidate = str(allowed).lower()
                 if candidate.startswith(("http://", "https://")):
-                    try:
-                        from urllib.parse import urlparse
-
-                        candidate_host = (urlparse(candidate).hostname or "").lower()
-                    except ValueError:
-                        candidate_host = ""
-                    if host and host == candidate_host:
+                    # A full-URL target is exact: same host is not the same task.
+                    if value.rstrip("/") == candidate.rstrip("/"):
                         return True
+                    continue
+                try:
+                    from urllib.parse import urlparse
+
+                    candidate_host = (urlparse(candidate).hostname or "").lower()
+                except ValueError:
+                    candidate_host = ""
+                if host and host == candidate_host:
+                    return True
                 elif host and (host == candidate or host.endswith("." + candidate)):
                     return True
         return False
