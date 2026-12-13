@@ -3909,7 +3909,7 @@
       "package": "askovo"
     },
     "folovo": {
-      "version": "1.1.1",
+      "version": "1.1.2",
       "channel": "preview",
       "package": "folovo"
     },
@@ -3919,7 +3919,7 @@
       "package": "growovo"
     },
     "verovo": {
-      "version": "1.12.1",
+      "version": "1.12.2",
       "channel": "stable",
       "package": "verovo"
     },
