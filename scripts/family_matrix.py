@@ -20,7 +20,9 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 ROOT = Path(__file__).resolve().parents[1]
-FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or ROOT.parent).absolute()
+FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT")
+                or os.environ.get("GITHUB_WORKSPACE")
+                or ROOT.parent).absolute()
 CONFIG = ROOT / "contracts" / "family-checkout.json"
 VERSIONS = FAMILY / "website" / "versions.json"
 FAMILIES = ("released", "main")

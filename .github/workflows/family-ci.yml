@@ -12,6 +12,10 @@ permissions:
 jobs:
   matrix:
     runs-on: ubuntu-latest
+    env:
+      # The ovo-lab checkout is the workspace root in Actions; versions.json
+      # lives in the sibling website checkout.
+      OVO_FAMILY_ROOT: ${{ github.workspace }}
     outputs:
       matrix: ${{ steps.build.outputs.matrix }}
     steps:

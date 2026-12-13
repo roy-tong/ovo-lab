@@ -67,6 +67,7 @@ class FamilyMatrixTest(unittest.TestCase):
         self.assertIn("ref: ${{ matrix.verovo }}", text)
         # The matrix job needs versions.json before the product jobs run.
         self.assertIn("path: website", text)
+        self.assertIn("OVO_FAMILY_ROOT: ${{ github.workspace }}", text)
 
 
 if __name__ == "__main__":
