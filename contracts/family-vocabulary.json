@@ -1,6 +1,6 @@
 {
   "schema": "ovo.family-vocabulary/1",
-  "updated_at": "2026-12-07",
+  "updated_at": "2026-12-13",
   "note": "Declared mapping, not a runtime replacement. Product-internal states stay canonical; this file tells a family reviewer how to read them without inventing a second truth.",
   "product_identifiers": {
     "askovo": {
@@ -539,5 +539,24 @@
         "note": "与 platform_strategy.grades 取值相同，两处各自声明一份——同一套等级在两个模块里重复，登记在此以便对照，暂不合并。"
       }
     }
+  },
+  "host_compatibility": {
+    "canonical": [
+      "not_supported",
+      "declared",
+      "smoke_tested",
+      "workflow_verified",
+      "release_verified",
+      "blocked"
+    ],
+    "meaning": {
+      "not_supported": "该宿主不在该能力的适用范围内，不能声明兼容",
+      "declared": "只在适配器或场景合同中声明，尚无具名运行记录",
+      "smoke_tested": "有本地发现/启动 smoke 证据，未必完成真实任务",
+      "workflow_verified": "有具名宿主完成真实任务的记录",
+      "release_verified": "该发布版本完成宿主验收并有可复核回执",
+      "blocked": "已知原因阻止兼容，不能以未测代替"
+    },
+    "source": "eval_policies/host-adapters.json 与 website/release-manifest.json；能力级值不得高于来源状态"
   }
 }

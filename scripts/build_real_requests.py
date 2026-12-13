@@ -10,14 +10,19 @@ The dataset has three layers per request:
   acceptance criteria, and, for public Q&A, the accepted answer.
 
 It consumes the family's real-task asset registry and the public Q&A snapshot,
-then writes 40 capability cases (10 per product) plus ``requests.jsonl``.
+then writes one real-request capability case per curated scenario plus
+``requests.jsonl``. It preserves capability cases it does not own.
 """
 from __future__ import annotations
 
 import json
+import os
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+from dataset_registry import update_capability_suite
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILY = ROOT.parent
@@ -30,7 +35,8 @@ CASEBOOK = FAMILY / "01-族级文档" / "ovo-真实任务资产库" / "registry"
 PUBLIC_QA = OUT / "public-qa.jsonl"
 PUBLIC_QA_ROUND2 = OUT / "public-qa-round2.jsonl"
 PUBLIC_QA_HN = OUT / "public-qa-hn.jsonl"
-CREATED_AT = "2026-12-01T23:00:00+08:00"
+CREATED_AT = os.environ.get("OVO_DATASET_CREATED_AT") or datetime.now(
+    timezone.utc).isoformat(timespec="seconds")
 
 PRODUCT_LABEL = {"askovo": "Askovo", "growovo": "Growovo",
                  "verovo": "Verovo", "folovo": "Folovo"}
@@ -622,21 +628,10 @@ def update_registries(requests: List[Dict[str, Any]]) -> None:
     doc["boundary"] = ("场景登记不是评测结果；真实请求用例已建，但尚未运行。")
     path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    # Capability suite: the 40 real-request cases.
+    # Capability suite: preserve curated cases, replace only builder-owned ones.
     suite_path = REGISTRY / "suites.json"
-    suites = json.loads(suite_path.read_text(encoding="utf-8"))
-    capability_cases = sorted(case["case_id"] for case in real_cases)
-    for row in suites["suites"]:
-        if row["suite_id"] == "capability":
-            row["case_ids"] = capability_cases
-            row["status"] = "ready"
-            row["planned_case_count"] = len(capability_cases)
-            row["purpose"] = ("真实用户需求、真实输入/问题与期望结果的能力评测，"
-                              "覆盖 40 项能力；私有任务使用忠实摘要，公开问答使用原文。")
-    suites["boundary"] = ("ready 表示资产已建并通过注册表校验，不表示已运行或通过。"
-                          "真实业务结果仍需要独立宿主会话、用户接受与外部回执。")
-    suite_path.write_text(json.dumps(suites, ensure_ascii=False, indent=2) + "\n",
-                          encoding="utf-8")
+    real_case_ids = sorted(case["case_id"] for case in real_cases)
+    update_capability_suite(suite_path, real_case_ids)
 
 
 def update_dataset_catalog(requests: List[Dict[str, Any]]) -> None:
@@ -780,7 +775,7 @@ def write_readme(requests: List[Dict[str, Any]]) -> None:
 - 私有任务只保留资产库已经 curated 的摘要，不复制原始 prompt、联系人、Cookie 或登录态。
 - 公开问答保留作者署名和许可；社区答案不是唯一正确解，评分需要 Rubric 和人工复核。
 - 真实请求不等于真实业务结果；`delivery_status` 只记录当时状态。
-- 40 个私有真实请求能力用例是 `CASE-201`；12 个精选公开问答是 `CASE-301`；公开语料回归/泛化用例仍保留在 `benchmarks/cases/`。
+- `CASE-201` 是构建器生成的真实请求能力用例（当前 %(real_cases)d 个）；能力套件还保留产品旗舰与 Vidovo 工程用例，构建器不会覆盖它们。`CASE-301` 是精选公开问答用例；公开语料回归/泛化用例仍保留在 `benchmarks/cases/`。
 
 ## 重建
 
@@ -794,6 +789,7 @@ python3 -m ovo_eval validate
         "total": len(requests),
         "products": ", ".join("%s=%d" % item for item in sorted(counts.items())),
         "sources": ", ".join("%s=%d" % item for item in sorted(source_counts.items())),
+        "real_cases": len(list(CASES.glob("*-CASE-201"))),
     }
     write_text(OUT / "README.md", text)
 

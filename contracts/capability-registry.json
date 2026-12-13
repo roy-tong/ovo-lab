@@ -86,10 +86,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -164,10 +164,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -237,10 +237,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -309,10 +309,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -378,10 +378,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -452,10 +452,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -524,10 +524,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -596,10 +596,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -669,10 +669,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -738,10 +738,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -829,10 +829,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -903,10 +903,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -976,10 +976,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -1064,10 +1064,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -1140,10 +1140,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -1218,10 +1218,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -1291,10 +1291,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -1364,10 +1364,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -1436,10 +1436,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -1506,10 +1506,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -1583,10 +1583,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -1682,10 +1682,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -1755,10 +1755,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -1830,10 +1830,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -1905,10 +1905,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -1978,10 +1978,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2053,10 +2053,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2124,10 +2124,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2195,10 +2195,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2266,10 +2266,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2322,10 +2322,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2372,10 +2372,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2422,10 +2422,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2472,10 +2472,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2522,10 +2522,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2572,10 +2572,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2622,10 +2622,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2672,10 +2672,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2742,10 +2742,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2827,10 +2827,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2908,10 +2908,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -2984,10 +2984,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -3054,10 +3054,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -3126,10 +3126,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -3196,10 +3196,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -3263,10 +3263,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -3330,10 +3330,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -3397,10 +3397,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -3480,10 +3480,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -3563,10 +3563,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -3646,10 +3646,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -3729,10 +3729,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -3812,10 +3812,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     },
     {
@@ -3895,10 +3895,10 @@
         "codex": "declared",
         "claude_code": "declared",
         "kimi_code": "declared",
-        "manual": "not_applicable",
-        "workbuddy": "not_applicable",
-        "personal_ai": "not_applicable",
-        "direct_cli": "not_applicable"
+        "manual": "not_supported",
+        "workbuddy": "not_supported",
+        "personal_ai": "not_supported",
+        "direct_cli": "not_supported"
       }
     }
   ],
@@ -3914,17 +3914,17 @@
       "package": "folovo"
     },
     "growovo": {
-      "version": "1.18.1",
+      "version": "1.18.2",
       "channel": "stable",
       "package": "growovo"
     },
     "verovo": {
-      "version": "1.12.2",
+      "version": "1.12.3",
       "channel": "stable",
       "package": "verovo"
     },
     "vidovo": {
-      "version": "1.12.1",
+      "version": "1.12.2",
       "channel": "preview",
       "package": "vidovo"
     }

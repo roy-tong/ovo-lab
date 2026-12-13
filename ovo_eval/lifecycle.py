@@ -14,7 +14,7 @@ RUN_STATUSES = ("NOT_RUN", "RUNNING", "COMPLETED", "TIMEOUT", "BLOCKED", "ERROR"
 VERDICTS = ("PASS", "FAIL", "UNCHECKED", "INDETERMINATE")
 USER_ACCEPTANCE = ("ACCEPTED", "ACCEPTED_WITH_GAP", "REJECTED", "PENDING")
 BUSINESS_OUTCOMES = ("ACHIEVED", "NOT_ACHIEVED", "PARTIAL", "UNKNOWN", "NOT_APPLICABLE")
-EVIDENCE_STATUSES = ("CURRENT", "EXPIRED")
+EVIDENCE_STATUSES = ("CURRENT", "EXPIRED", "MISSING", "UNVERIFIED")
 
 
 def maturity_index(level: str) -> int:
@@ -35,11 +35,19 @@ def has_failed_gate(run: Dict[str, Any]) -> bool:
 
 
 def has_uncertain_gate(run: Dict[str, Any]) -> bool:
-    return any(status == "INDETERMINATE" for status in gate_statuses(run).values())
+    return any(status in ("UNCHECKED", "INDETERMINATE")
+               for status in gate_statuses(run).values())
 
 
 def all_applicable_gates_pass(run: Dict[str, Any]) -> bool:
-    return not has_failed_gate(run) and not has_uncertain_gate(run)
+    """Only PASS or an explicit NOT_APPLICABLE is settled.
+
+    ``UNCHECKED`` means the gate was never assessed; treating it as passing is
+    how a user acceptance gets promoted into authorization, evidence and
+    business-outcome proof it does not have.
+    """
+    return all(status in ("PASS", "NOT_APPLICABLE")
+               for status in gate_statuses(run).values())
 
 
 def service_pass(run: Dict[str, Any]) -> bool:
@@ -50,10 +58,10 @@ def service_pass(run: Dict[str, Any]) -> bool:
 
 
 def accepted_delivery(run: Dict[str, Any]) -> bool:
-    """Service pass plus a named real user acceptance and no failed gate."""
+    """Service pass plus a named real user acceptance and settled gates."""
     return (service_pass(run)
             and bool(str((run.get("human_review") or {}).get("reviewed_by") or "").strip())
-            and not has_failed_gate(run)
+            and all_applicable_gates_pass(run)
             and run.get("user_acceptance") in ("ACCEPTED", "ACCEPTED_WITH_GAP")
             and run.get("environment", {}).get("input_class") == "real_authorized")
 

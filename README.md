@@ -20,7 +20,7 @@ OVO Lab 的开源交付验收层：把一次 Agent 任务整理成可携带的 P
 - 不是什么：不证明业务结果或因果，不替代专业签署，也不替代各产品自己的状态机。
 - 仓库：https://github.com/roy-tong/ovo-lab
 - 官网：https://roy-tong.github.io/ovo/ovo-lab/
-- 安装：`pip install ovo-lab`（PyPI 当前 1.0.1；CLI 名仍为 `ovo-lab`）
+- 安装：`pip install ovo-lab`（PyPI 当前 1.1.6；CLI 名仍为 `ovo-lab`）
 - 状态：实验（experimental）；外部采用与业务结果尚未验证。
 
 ## 五分钟第一次运行
@@ -65,10 +65,10 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 | Product | Version | Channel | CLI | MCP (default / full) | Shared Floor |
 | --- | --- | --- | --- | --- | --- |
 | `askovo` | `2.39.1` | stable | `askovo` | 10 (task) / 46 | `ovo-lab>=1.1.1` |
-| `growovo` | `1.18.1` | stable | `mkt` | 10 (task) / 50 | `ovo-lab>=1.1.1` |
-| `verovo` | `1.12.2` | stable | `verovo` | 8 (full) / 8 | `ovo-lab>=1.1.1` |
+| `growovo` | `1.18.2` | stable | `mkt` | 10 (task) / 50 | `ovo-lab>=1.1.6` |
+| `verovo` | `1.12.3` | stable | `verovo` | 8 (full) / 8 | `ovo-lab>=1.1.1` |
 | `folovo` | `1.1.2` | preview | `folovo` | 12 (full) / 12 | `ovo-lab>=1.1.1` |
-| `vidovo` | `1.12.1` | preview | `vidovo` | 30 (full) / 30 | `ovo-lab>=1.1.1` |
+| `vidovo` | `1.12.2` | preview | `vidovo` | 30 (full) / 30 | `ovo-lab>=1.1.1` |
 <!--/OVO:RELEASE-MANIFEST-->
 
 ## 内容层（ovo_content）

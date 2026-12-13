@@ -24,7 +24,9 @@ CAPABILITY_RE = re.compile(r"^((ASK|GRO|VER|FOL|VID)-C[0-9]{2}|LAB-C[0-9]{2})$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MATURITY = ("C0", "C1", "C2", "C3", "C4", "C5")
 AUTHORIZATION = ("read_only", "authorized_write", "human_gate")
-HOST_STATES = ("declared", "verified", "unverified", "not_applicable")
+HOST_STATES = ("not_supported", "declared", "smoke_tested",
+               "workflow_verified", "release_verified", "blocked")
+HOST_EVIDENCE_STATES = ("smoke_tested", "workflow_verified", "release_verified")
 
 
 def _error(code: str, path: str, message: str) -> Dict[str, str]:
@@ -191,6 +193,21 @@ def validate(document: Dict[str, Any], *, schemas: Dict[str, Any],
                 if state not in HOST_STATES:
                     errors.append(_error("HOST_STATE", path + ".host_compatibility." + name,
                                          "unknown state"))
+                    continue
+                adapter = ((adapters.get("adapters") or {}).get(name) or {})
+                declared = str(adapter.get("status") or "")
+                if not declared:
+                    declared = ("smoke_tested" if adapter.get("verified") is True
+                                else "declared")
+                if state not in ("not_supported", declared):
+                    errors.append(_error("HOST_STATE_MISMATCH",
+                                         path + ".host_compatibility." + name,
+                                         "registry says %s, adapter says %s"
+                                         % (state, declared)))
+                if state in HOST_EVIDENCE_STATES and not adapter.get("evidence"):
+                    errors.append(_error("HOST_EVIDENCE",
+                                         path + ".host_compatibility." + name,
+                                         "%s needs adapter evidence" % state))
 
     releases = document.get("releases")
     if not isinstance(releases, dict):

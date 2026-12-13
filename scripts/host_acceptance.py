@@ -20,6 +20,7 @@ import json
 import os
 import shlex
 import shutil
+import sqlite3
 import subprocess
 import sys
 import time
@@ -203,13 +204,209 @@ def _product_version(product: str, explicit: str) -> str:
     return str(((manifest.get("products") or {}).get(product) or {}).get("version") or "")
 
 
+def _interrupted_execute(argv: List[str], *, cwd: Path, env: Dict[str, str],
+                         timeout: float, interrupt_after: float = 0.0) -> Dict[str, Any]:
+    """Run the host, optionally terminating it to simulate a real interruption."""
+    merged = dict(os.environ)
+    merged.update(env)
+    started = time.perf_counter()
+    process = subprocess.Popen(argv, cwd=str(cwd), text=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               env=merged)
+    wait = interrupt_after if interrupt_after and interrupt_after > 0 else timeout
+    try:
+        stdout, stderr = process.communicate(timeout=wait)
+        return {"exit_code": process.returncode, "stdout": stdout or "",
+                "stderr": stderr or "", "timed_out": False, "interrupted": False,
+                "duration_ms": round((time.perf_counter() - started) * 1000, 1)}
+    except subprocess.TimeoutExpired:
+        process.terminate()
+        try:
+            stdout, stderr = process.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            stdout, stderr = process.communicate()
+        interrupted = bool(interrupt_after and interrupt_after > 0)
+        return {"exit_code": process.returncode, "stdout": stdout or "",
+                "stderr": stderr or "", "timed_out": not interrupted,
+                "interrupted": interrupted,
+                "duration_ms": round((time.perf_counter() - started) * 1000, 1)}
+
+
+def _product_tools(product: str) -> set:
+    try:
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set()
+    return {str(row.get("name") or "") for row in
+            ((manifest.get("products") or {}).get(product) or {}).get("mcp_tools") or []
+            if row.get("name")}
+
+
+def _tool_ledger(workspace: Path, record_id: str, product: str,
+                 marker_seen: bool) -> Dict[str, Any]:
+    """A self-written file is not enough; entries must bind this run and tool."""
+    path = workspace / "output" / "tool_calls.jsonl"
+    if not path.is_file():
+        if marker_seen:
+            return {"status": "PASS_WITH_GAP",
+                    "reason": "transcript marker only; no run-scoped tool ledger"}
+        return {"status": "UNCHECKED", "reason": "no tool-call ledger"}
+    names = _product_tools(product)
+    verified, unscoped = [], []
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError as exc:
+        return {"status": "FAIL", "reason": "tool ledger is unreadable: %s" % exc}
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(row, dict):
+            continue
+        tool = str(row.get("tool") or row.get("name") or row.get("tool_name") or "")
+        known = (tool in names or (product and tool.startswith(product + "_"))
+                 or (product == "growovo" and tool.startswith("mkt_")))
+        if not known:
+            continue
+        run_id = str(row.get("run_id") or row.get("runId") or "")
+        (verified if run_id == record_id else unscoped).append(tool)
+    if verified:
+        return {"status": "PASS", "reason": "run-scoped product tool call recorded",
+                "tools": sorted(set(verified))[:10], "run_id": record_id}
+    if unscoped:
+        return {"status": "PASS_WITH_GAP",
+                "reason": "tool calls exist but none bind this run_id",
+                "tools": sorted(set(unscoped))[:10]}
+    if marker_seen:
+        return {"status": "PASS_WITH_GAP",
+                "reason": "transcript marker only; ledger has no known product tool"}
+    return {"status": "UNCHECKED", "reason": "tool ledger has no known product tool"}
+
+
+def _telemetry_matches(telemetry_dir: Path, record_id: str) -> List[str]:
+    """Return evidence locations whose event payload carries this run id."""
+    matches: List[str] = []
+    if not telemetry_dir.is_dir():
+        return matches
+    for path in sorted(telemetry_dir.rglob("*")):
+        if not path.is_file():
+            continue
+        try:
+            if path.suffix == ".jsonl":
+                for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                    if record_id and record_id in line:
+                        matches.append(str(path))
+                        break
+            elif path.name.endswith(".db"):
+                connection = sqlite3.connect(
+                    path.resolve().as_uri() + "?mode=ro", uri=True)
+                try:
+                    for table in ("events", "dead_events"):
+                        try:
+                            rows = connection.execute(
+                                "SELECT payload FROM %s" % table).fetchall()
+                        except sqlite3.Error:
+                            continue
+                        if any(record_id in str(row[0] or "") for row in rows):
+                            matches.append("%s#%s" % (path, table))
+                            break
+                finally:
+                    connection.close()
+        except (OSError, sqlite3.Error):
+            continue
+    return matches
+
+
+def _authorization_dimension(path: Optional[Path], secret: str,
+                             product: str) -> Dict[str, Any]:
+    if path is None:
+        return _dim("UNCHECKED", "no authorization evidence supplied")
+    if not path.is_file():
+        return _dim("UNCHECKED", "authorization evidence does not exist")
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return _dim("FAIL", "authorization evidence is not valid JSON: %s" % exc)
+    if not isinstance(document, dict):
+        return _dim("FAIL", "authorization evidence must be one JSON object")
+    digest = _sha256_file(path)
+    if document.get("grant_id"):
+        try:
+            from ovo_runtime.authorization import AuthorizationGrant, GrantError
+            grant = AuthorizationGrant.from_dict(document)
+            try:
+                grant.verify(secret=secret, product=product,
+                             require_signature=bool(secret))
+            except GrantError as exc:
+                if "requires a secret" in str(exc):
+                    return _dim("PASS_WITH_GAP",
+                                "signed grant present; no secret supplied to verify it",
+                                evidence_sha256=digest, grant_id=grant.grant_id,
+                                fingerprint=grant.fingerprint())
+                return _dim("FAIL", "authorization grant failed verification: %s" % exc,
+                            evidence_sha256=digest, grant_id=grant.grant_id)
+            if grant.signature:
+                return _dim("PASS", "signed authorization grant verified for this product",
+                            evidence_sha256=digest, grant_id=grant.grant_id,
+                            fingerprint=grant.fingerprint(), signed=True)
+            return _dim("PASS_WITH_GAP",
+                        "unsigned grant verified structurally; no signature was checked",
+                        evidence_sha256=digest, grant_id=grant.grant_id,
+                        fingerprint=grant.fingerprint(), signed=False)
+        except Exception as exc:  # pragma: no cover - defensive import/format path
+            return _dim("FAIL", "authorization grant is invalid: %s" % exc,
+                        evidence_sha256=digest)
+    if document.get("authorization_id") or document.get("authorized_by"):
+        return _dim("PASS_WITH_GAP",
+                    "owner authorization record present; it is not a session grant",
+                    evidence_sha256=digest,
+                    authorized_by=str(document.get("authorized_by") or ""))
+    return _dim("UNCHECKED",
+                "file exists but is not an AuthorizationGrant or owner authorization",
+                evidence_sha256=digest)
+
+
+def _upgrade_dimension(command: str, installation_command: str, product: str,
+                       expected: str, timeout: float,
+                       env: Dict[str, str]) -> Dict[str, Any]:
+    if not command.strip():
+        return _dim("UNCHECKED", "no upgrade command supplied")
+    upgrade = _execute(shlex.split(command), cwd=Path.cwd(), env=env, timeout=timeout)
+    if upgrade["exit_code"] != 0:
+        return _dim("FAIL", "upgrade command failed", command=command,
+                    stderr=upgrade["stderr"].strip()[-600:])
+    if not installation_command.strip():
+        return _dim("PASS_WITH_GAP", "upgrade command exited 0; no version readback",
+                    command=command)
+    readback = _execute(shlex.split(installation_command), cwd=Path.cwd(), env=env,
+                        timeout=60)
+    stdout = (readback["stdout"] + readback["stderr"]).strip()
+    if readback["exit_code"] != 0:
+        return _dim("FAIL", "post-upgrade version readback failed", command=command,
+                    stderr=stdout[-600:])
+    if expected and expected not in stdout:
+        return _dim("FAIL", "post-upgrade version does not match %s" % expected,
+                    command=command, stdout=stdout[-600:])
+    return _dim("PASS" if expected else "PASS_WITH_GAP",
+                "upgrade ran and version readback matched" if expected
+                else "upgrade ran; target version was not declared",
+                command=command, stdout=stdout[-300:])
+
+
 def run_session(*, host: str, product: str, workspace: Path, prompt: str,
                 adapter: Dict[str, Any], command: str = "", timeout: float = 1800,
                 env: Optional[Dict[str, str]] = None, token: str = "",
                 artifact: str = "output/result.md",
                 telemetry_dir: Optional[Path] = None,
                 authorization_evidence: str = "",
+                authorization_secret: str = "",
                 resume_command: str = "", installation_command: str = "",
+                upgrade_command: str = "", upgrade_to_version: str = "",
+                interrupt_after: float = 0.0,
                 product_version: str = "", run_id: str = "") -> Dict[str, Any]:
     workspace = workspace.expanduser().resolve()
     if not workspace.is_dir():
@@ -221,6 +418,9 @@ def run_session(*, host: str, product: str, workspace: Path, prompt: str,
             token = facts.read_text(encoding="utf-8", errors="replace").strip()
     argv = adapter_command(adapter, explicit=command, prompt=prompt, workspace=workspace)
     record_id = run_id or "host-" + uuid.uuid4().hex[:12]
+    run_env = dict(env or {})
+    run_env.update({"OVO_RUN_ID": record_id, "OVO_TASK_ID": record_id,
+                    "OVO_PRODUCT": product})
     before = _snapshot(workspace)
     telemetry_before = _snapshot(telemetry_dir) if telemetry_dir.is_dir() else {}
     dimensions: Dict[str, Dict[str, Any]] = {}
@@ -234,17 +434,16 @@ def run_session(*, host: str, product: str, workspace: Path, prompt: str,
 
     if not argv:
         result = {"exit_code": None, "stdout": "", "stderr": "host command is not configured",
-                  "timed_out": False, "duration_ms": 0}
+                  "timed_out": False, "interrupted": False, "duration_ms": 0}
     else:
-        result = _execute(argv, cwd=workspace, env=env or {}, timeout=timeout)
+        result = _interrupted_execute(argv, cwd=workspace, env=run_env, timeout=timeout,
+                                      interrupt_after=interrupt_after)
 
     after = _snapshot(workspace)
     changed = _changed(before, after)
     token_ok, token_reason = _artifact_token(workspace, artifact, token)
     marker = "OVO_TOOL_CALL"
-    tool_calls = workspace / "output" / "tool_calls.jsonl"
-    invoked = marker in (result["stdout"] + result["stderr"]) or (
-        tool_calls.is_file() and tool_calls.stat().st_size > 0)
+    marker_seen = marker in (result["stdout"] + result["stderr"])
 
     if not argv:
         dimensions["execution"] = _dim("UNCHECKED", "no host command is configured")
@@ -252,6 +451,9 @@ def run_session(*, host: str, product: str, workspace: Path, prompt: str,
     elif result["timed_out"]:
         dimensions["execution"] = _dim("FAIL", "host run timed out",
                                        timeout_seconds=timeout)
+    elif result["interrupted"]:
+        dimensions["execution"] = _dim("FAIL", "host run was interrupted for recovery",
+                                       interrupt_after=interrupt_after)
     elif result["exit_code"] == 0:
         dimensions["execution"] = _dim("PASS", "host run exited 0")
     else:
@@ -259,17 +461,8 @@ def run_session(*, host: str, product: str, workspace: Path, prompt: str,
             "FAIL", "host run exited %s" % result["exit_code"],
             stderr=result["stderr"].strip()[-800:])
 
-    if not argv:
-        pass
-    elif invoked and result["exit_code"] == 0:
-        dimensions["invocation"] = _dim(
-            "PASS", "transcript or tool-call ledger shows a product invocation",
-            tool_calls=tool_calls.is_file())
-    elif not invoked:
-        dimensions["invocation"] = _dim(
-            "UNCHECKED", "no marker of a product invocation in the transcript")
-    else:
-        dimensions["invocation"] = _dim("FAIL", "product invocation did not complete")
+    if argv:
+        dimensions["invocation"] = _tool_ledger(workspace, record_id, product, marker_seen)
 
     if token_ok:
         dimensions["context"] = _dim(
@@ -277,66 +470,78 @@ def run_session(*, host: str, product: str, workspace: Path, prompt: str,
         dimensions["delivery"] = _dim("PASS", token_reason, artifact=artifact,
                                       sha256=after.get(artifact, ""))
     else:
-        dimensions["context"] = _dim("UNCHECKED" if argv else "UNCHECKED", token_reason,
-                                     artifact=artifact)
+        dimensions["context"] = _dim("UNCHECKED", token_reason, artifact=artifact)
         dimensions["delivery"] = _dim("FAIL" if argv else "UNCHECKED", token_reason,
                                       artifact=artifact)
 
     telemetry_after = _snapshot(telemetry_dir) if telemetry_dir.is_dir() else {}
     telemetry_changed = _changed(telemetry_before, telemetry_after)
-    dimensions["telemetry"] = (
-        _dim("PASS", "telemetry outbox changed during the run",
-             files=telemetry_changed[:10])
-        if telemetry_changed else
-        _dim("UNCHECKED", "no telemetry event was recorded under %s" % telemetry_dir)
-    )
+    telemetry_hits = _telemetry_matches(telemetry_dir, record_id)
+    if telemetry_hits:
+        dimensions["telemetry"] = _dim(
+            "PASS", "telemetry event payload carries this run_id",
+            files=telemetry_hits[:10])
+    elif telemetry_changed:
+        dimensions["telemetry"] = _dim(
+            "UNCHECKED", "outbox changed but no event payload carries this run_id",
+            files=telemetry_changed[:10])
+    else:
+        dimensions["telemetry"] = _dim(
+            "UNCHECKED", "no telemetry event was recorded under %s" % telemetry_dir)
 
     evidence_path = Path(authorization_evidence).expanduser() if authorization_evidence else None
-    dimensions["authorization"] = (
-        _dim("PASS", "authorization decision recorded by the host",
-             evidence_sha256=_sha256_file(evidence_path))
-        if evidence_path and evidence_path.is_file() else
-        _dim("UNCHECKED", "no authorization decision evidence supplied")
-    )
+    dimensions["authorization"] = _authorization_dimension(
+        evidence_path, authorization_secret, product)
 
     if resume_command.strip():
-        resume = _execute(shlex.split(resume_command), cwd=workspace,
-                          env=env or {}, timeout=timeout)
-        resumed_ok, resumed_reason = _artifact_token(workspace, artifact, token)
-        dimensions["recovery"] = (
-            _dim("PASS", "resume run delivered the artifact", command=resume_command,
-                 resume_exit_code=resume["exit_code"])
-            if resume["exit_code"] == 0 and resumed_ok else
-            _dim("FAIL", "resume run did not deliver: %s" % resumed_reason,
-                 command=resume_command, resume_exit_code=resume["exit_code"])
-        )
-        after = _snapshot(workspace)
-        if resumed_ok:
-            dimensions["delivery"] = _dim(
-                "PASS", "resume run delivered the artifact", artifact=artifact,
-                sha256=after.get(artifact, ""))
-            dimensions["context"] = _dim(
-                "PASS", "resumed artifact carries the workspace token", artifact=artifact)
-        elif dimensions["delivery"]["status"] != "PASS":
-            dimensions["delivery"] = _dim("FAIL", resumed_reason, artifact=artifact)
+        if result["interrupted"] or result["timed_out"]:
+            resume = _execute(shlex.split(resume_command), cwd=workspace,
+                              env=run_env, timeout=timeout)
+            resumed_ok, resumed_reason = _artifact_token(workspace, artifact, token)
+            dimensions["recovery"] = (
+                _dim("PASS", "resume run delivered after an observed interruption",
+                     command=resume_command, resume_exit_code=resume["exit_code"])
+                if resume["exit_code"] == 0 and resumed_ok else
+                _dim("FAIL", "resume run did not deliver: %s" % resumed_reason,
+                     command=resume_command, resume_exit_code=resume["exit_code"])
+            )
+            after = _snapshot(workspace)
+            if resumed_ok:
+                dimensions["delivery"] = _dim(
+                    "PASS", "resume run delivered the artifact", artifact=artifact,
+                    sha256=after.get(artifact, ""))
+                dimensions["context"] = _dim(
+                    "PASS", "resumed artifact carries the workspace token", artifact=artifact)
+            elif dimensions["delivery"]["status"] != "PASS":
+                dimensions["delivery"] = _dim("FAIL", resumed_reason, artifact=artifact)
+        else:
+            dimensions["recovery"] = _dim(
+                "UNCHECKED", "host completed without an observed interruption; "
+                             "replaying resume is not recovery evidence")
     else:
         dimensions["recovery"] = _dim(
             "UNCHECKED", "no resume command supplied; interruption recovery is unproven")
 
-    dimensions["upgrade"] = _dim(
-        "UNCHECKED", "upgrade compatibility needs a recorded before/after run")
+    dimensions["upgrade"] = _upgrade_dimension(
+        upgrade_command, installation_command, product, upgrade_to_version, timeout, run_env)
 
+    statuses = {dim: entry["status"] for dim, entry in dimensions.items()}
+    verification_level = ("conformance" if all(status == "PASS"
+                                                for status in statuses.values())
+                          else "smoke")
     version = _product_version(product, product_version)
     record = {
         "schema": SCHEMA,
         "run_id": record_id,
         "generated_at": _now(),
+        "verification_level": verification_level,
         "host": {
             "name": host,
             "command": argv,
             "exit_code": result["exit_code"],
             "duration_ms": result["duration_ms"],
             "timed_out": result["timed_out"],
+            "interrupted": result["interrupted"],
             "stdout_sha256": _sha256_bytes(result["stdout"].encode("utf-8")),
             "stderr_sha256": _sha256_bytes(result["stderr"].encode("utf-8")),
             "transcript_tail": (result["stdout"] + result["stderr"]).strip()[-1200:],
@@ -350,7 +555,8 @@ def run_session(*, host: str, product: str, workspace: Path, prompt: str,
         "prompt_sha256": _sha256_bytes(prompt.encode("utf-8")),
         "boundary": (
             "一次具名宿主运行只证明这次运行里的发现、调用、上下文、执行、交付与恢复；"
-            "授权、遥测和升级没有证据时保持 UNCHECKED，不能把 MCP 能启动写成宿主兼容。"
+            "授权只认可验证的 AuthorizationGrant，遥测只认绑定 run_id 的事件，恢复必须有"
+            "真实中断；未满足的维度保持 UNCHECKED 或 PASS_WITH_GAP，不能把 smoke 写成 conformance。"
         ),
     }
     return record
@@ -361,9 +567,12 @@ def verify_record(record: Dict[str, Any]) -> List[str]:
     if record.get("schema") != SCHEMA:
         problems.append("schema must be %s" % SCHEMA)
     for key in ("run_id", "generated_at", "host", "products", "workspace",
-                "prompt_sha256", "boundary"):
+                "prompt_sha256", "boundary", "verification_level"):
         if not record.get(key):
             problems.append("missing %s" % key)
+    level = record.get("verification_level")
+    if level not in ("smoke", "conformance"):
+        problems.append("verification_level must be smoke or conformance")
     products = record.get("products")
     if not isinstance(products, dict) or not products:
         problems.append("products must be a non-empty object")
@@ -387,6 +596,11 @@ def verify_record(record: Dict[str, Any]) -> List[str]:
                 problems.append("products.%s has unknown dimension %s" % (product, dim))
             elif not isinstance(entry, dict) or entry.get("status") not in STATUSES:
                 problems.append("products.%s.%s has an invalid status" % (product, dim))
+        if record.get("verification_level") == "conformance" and any(
+                entry.get("status") != "PASS" for entry in dimensions.values()
+                if isinstance(entry, dict)):
+            problems.append("products.%s claims conformance without every dimension PASS"
+                            % product)
     return problems
 
 
@@ -414,8 +628,12 @@ def main() -> int:
     run.add_argument("--artifact", default="output/result.md")
     run.add_argument("--telemetry-dir", default=str(DEFAULT_TELEMETRY))
     run.add_argument("--authorization-evidence", default="")
+    run.add_argument("--authorization-secret", default="")
     run.add_argument("--resume-command", default="")
     run.add_argument("--installation-command", default="")
+    run.add_argument("--upgrade-command", default="")
+    run.add_argument("--upgrade-to-version", default="")
+    run.add_argument("--interrupt-after", type=float, default=0.0)
     run.add_argument("--product-version", default="")
     run.add_argument("--run-id", default="")
     run.add_argument("--out", default="")
@@ -435,6 +653,8 @@ def main() -> int:
                 "command_configured": bool(executable),
                 "installed": bool(executable and (shutil.which(executable)
                                                   or Path(executable).exists())),
+                "status": adapter.get("status") or "declared",
+                "evidence": list(adapter.get("evidence") or []),
                 "transports": adapter.get("transports") or {},
                 "identity_strength": adapter.get("identity_strength") or "unknown",
             }
@@ -462,8 +682,12 @@ def main() -> int:
             timeout=args.timeout, env=env_pairs, token=args.token,
             artifact=args.artifact, telemetry_dir=Path(args.telemetry_dir),
             authorization_evidence=args.authorization_evidence,
+            authorization_secret=args.authorization_secret,
             resume_command=args.resume_command,
             installation_command=args.installation_command,
+            upgrade_command=args.upgrade_command,
+            upgrade_to_version=args.upgrade_to_version,
+            interrupt_after=args.interrupt_after,
             product_version=args.product_version, run_id=args.run_id,
         )
         problems = verify_record(record)

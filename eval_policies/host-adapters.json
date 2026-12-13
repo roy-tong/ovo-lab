@@ -24,7 +24,9 @@
       "identity_strength": "declared",
       "telemetry_entrypoints": [
         "cli"
-      ]
+      ],
+      "status": "declared",
+      "evidence": []
     },
     "claude_code": {
       "command": [],
@@ -49,7 +51,9 @@
       "identity_strength": "declared",
       "telemetry_entrypoints": [
         "cli"
-      ]
+      ],
+      "status": "declared",
+      "evidence": []
     },
     "kimi_code": {
       "command": [],
@@ -71,7 +75,9 @@
       "identity_strength": "declared",
       "telemetry_entrypoints": [
         "cli"
-      ]
+      ],
+      "status": "declared",
+      "evidence": []
     },
     "manual": {
       "command": [],
@@ -86,7 +92,9 @@
         "mobile_http": "not_applicable"
       },
       "identity_strength": "unknown",
-      "telemetry_entrypoints": []
+      "telemetry_entrypoints": [],
+      "status": "not_supported",
+      "evidence": []
     },
     "workbuddy": {
       "command": [],
@@ -102,7 +110,9 @@
       },
       "identity_strength": "declared",
       "telemetry_entrypoints": [],
-      "notes": "未进入正式 Host 验收矩阵；先实测 CLI 与 MCP 发现/调用/上下文/Trace 后再声明兼容。"
+      "notes": "未进入正式 Host 验收矩阵；先实测 CLI 与 MCP 发现/调用/上下文/Trace 后再声明兼容。",
+      "status": "declared",
+      "evidence": []
     },
     "personal_ai": {
       "command": [],
@@ -120,7 +130,9 @@
       "telemetry_entrypoints": [
         "http"
       ],
-      "notes": "移动端不要求本地 Python SDK；目标为 HTTPS 事件 API 或 MCP Streamable HTTP，未验证。"
+      "notes": "移动端不要求本地 Python SDK；目标为 HTTPS 事件 API 或 MCP Streamable HTTP，未验证。",
+      "status": "declared",
+      "evidence": []
     },
     "direct_cli": {
       "command": [],
@@ -136,9 +148,11 @@
       },
       "identity_strength": "declared",
       "telemetry_entrypoints": [],
-      "notes": "人直接执行产品 CLI；Host 身份保持 unknown，不根据进程名猜测 Agent。"
+      "notes": "人直接执行产品 CLI；Host 身份保持 unknown，不根据进程名猜测 Agent。",
+      "status": "not_supported",
+      "evidence": []
     }
   },
-  "boundary": "适配器配置不是实测证据；verified=false 与 transports=unverified 都表示未完成端到端验收。",
-  "updated_at": "2026-12-09"
+  "boundary": "适配器配置不是实测证据；declared 只表示已声明，smoke_tested 需要本地运行记录，workflow_verified 需要具名真实任务，release_verified 需要发布版本回执；not_supported 表示该宿主不在适用范围。",
+  "updated_at": "2026-12-13"
 }

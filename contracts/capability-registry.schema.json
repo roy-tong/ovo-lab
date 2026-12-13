@@ -176,10 +176,12 @@
             "type": "object",
             "additionalProperties": {
               "enum": [
+                "not_supported",
                 "declared",
-                "verified",
-                "unverified",
-                "not_applicable"
+                "smoke_tested",
+                "workflow_verified",
+                "release_verified",
+                "blocked"
               ]
             }
           }

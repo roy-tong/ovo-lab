@@ -99,6 +99,9 @@ class TelemetryClient:
         self._closed = False
         self._auto_flush = bool(auto_flush)
         self._last_flush = 0.0
+        self._flush_thread: Optional[threading.Thread] = None
+        self._flush_thread_lock = threading.Lock()
+        self._flush_serial = threading.Lock()
         self.runtime = self._runtime(entrypoint, transport_kind, host, host_version,
                                      host_identity_source)
 
@@ -340,6 +343,27 @@ class TelemetryClient:
             event["details"] = cleaned
         return event
 
+    def _schedule_flush(self, timeout: float = 0.2) -> None:
+        """Run auto-flush off the business path; one worker at a time."""
+        with self._flush_thread_lock:
+            if self._flush_thread is not None and self._flush_thread.is_alive():
+                return
+            thread = threading.Thread(
+                target=self._background_flush, args=(timeout,),
+                name="ovo-telemetry-flush", daemon=True)
+            self._flush_thread = thread
+            thread.start()
+
+    def _background_flush(self, timeout: float) -> None:
+        try:
+            self.flush(timeout=timeout)
+        except Exception:
+            # flush() already fail-opens its transport; this protects the worker.
+            pass
+        finally:
+            with self._flush_thread_lock:
+                self._flush_thread = None
+
     # ----------------------------------------------------------------- record
     def record(self, event_type: str, **kwargs) -> Dict[str, Any]:
         """Record one event. Never raises into the caller's business path."""
@@ -382,7 +406,7 @@ class TelemetryClient:
                 if pending >= BATCH_MAX_EVENTS or (
                         pending and time.time() - self._last_flush > 30
                         and self.consent.upload_scopes()):
-                    self.flush(timeout=0.2)
+                    self._schedule_flush(timeout=0.2)
             return {"recorded": True, "event_id": event["event_id"],
                     "status": result.get("status", "enqueued")}
         except Exception as error:  # fail-open: telemetry never breaks the task
@@ -795,6 +819,10 @@ class TelemetryClient:
                 "paused": paused, "errors": errors}
 
     def flush(self, timeout: Optional[float] = None) -> Dict[str, Any]:
+        with self._flush_serial:
+            return self._flush_locked(timeout)
+
+    def _flush_locked(self, timeout: Optional[float] = None) -> Dict[str, Any]:
         if self._closed:
             return {"uploaded": 0, "reason": "client_closed"}
         if not self.consent.remote_enabled or not getattr(self.transport, "endpoint", ""):
@@ -878,6 +906,9 @@ class TelemetryClient:
             return {"uploaded": 0, "reason": "client_closed"}
         result: Dict[str, Any] = {"uploaded": 0, "reason": "remote_disabled"}
         try:
+            thread = self._flush_thread
+            if thread is not None and thread.is_alive():
+                thread.join(timeout=flush_timeout or 1.0)
             days = self.consent.retention_days
             self.outbox.retention_sweep(ack_days=days, pending_days=days)
             if flush_timeout is not None:

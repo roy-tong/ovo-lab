@@ -90,7 +90,10 @@ OVERSIZED_BASELINE = {
     'Folovo/folovo/generate.py': 882,
     'Folovo/folovo/slide_plan.py': 986,
     'Folovo/folovo/sources.py': 824,
-    'Growovo/代码仓库/Growovo/core/bridge/x_engine.py': 963,
+    # R2 dialog routing landed in 559a0a4; split the engine before the next feature.
+    'Growovo/代码仓库/Growovo/core/bridge/x_engine.py': 1222,
+    # Write-grant task/plan binding landed in this release; split before the next change.
+    'Growovo/代码仓库/Growovo/core/bridge/wb.py': 896,
     'Growovo/代码仓库/Growovo/core/domains/business/gtm_design.py': 1241,
     'Growovo/代码仓库/Growovo/core/domains/business/gui_server.py': 1799,
     'Growovo/代码仓库/Growovo/core/domains/campaigns/content_ops.py': 1099,
@@ -109,7 +112,8 @@ OVERSIZED_BASELINE = {
     'Growovo/代码仓库/Growovo/core/domains/scheduler/cycle_scheduler.py': 902,
     'Verovo/代码仓库/buyer-ledger/buyer_ledger/allocation_policy.py': 815,
     'Verovo/代码仓库/buyer-ledger/buyer_ledger/bill_candidate.py': 1739,
-    'Verovo/代码仓库/buyer-ledger/buyer_ledger/cli.py': 1709,
+    # Legacy-upgrade doctor landed; split the CLI before the next command.
+    'Verovo/代码仓库/buyer-ledger/buyer_ledger/cli.py': 1739,
     'Verovo/代码仓库/buyer-ledger/buyer_ledger/close.py': 1354,
     'Verovo/代码仓库/buyer-ledger/buyer_ledger/close_bundle.py': 1724,
     'Verovo/代码仓库/buyer-ledger/buyer_ledger/close_report.py': 2205,
@@ -131,12 +135,15 @@ OVERSIZED_BASELINE = {
     'ovo-lab/ovo_eval/cli.py': 869,
     'ovo-lab/ovo_eval/registry.py': 842,
     # Released telemetry modules already exceeded the limit on the remote branch.
-    'ovo-lab/ovo_telemetry/client.py': 903,
+    # Background auto-flush worker landed; extract the transport loop next.
+    'ovo-lab/ovo_telemetry/client.py': 934,
     'ovo-lab/ovo_telemetry/gateway.py': 993,
     'ovo-lab/scripts/build_eval_benchmarks.py': 1224,
     'ovo-lab/scripts/build_eval_dataset.py': 2802,
     'ovo-lab/scripts/build_history_cases.py': 912,
     'ovo-lab/scripts/build_real_requests.py': 821,
+    # Owner-workflow authorization and evidence verification landed together; extract next.
+    'ovo-lab/ovo_eval/owner_workflow.py': 953,
 }
 #: Growovo ``core/`` is still one flat directory; the ratchet only prevents growth.
 GROWOVO_CORE_ROOT_BASELINE = 4

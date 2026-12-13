@@ -233,6 +233,32 @@ jobs:
           # already published; the artifact hashes are what users verify.
           skip-existing: true
 
+  verify-pypi:
+    # Source-tree tests prove the checkout; this job proves the published
+    # distribution an external user actually installs.
+    if: ${{ vars.PUBLISH_PYPI == 'true' }}
+    runs-on: ubuntu-latest
+    needs: [pypi-publish]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - name: Install the exact PyPI version in a clean virtual environment
+        run: |
+          set -euo pipefail
+          VER="$(python3 setup.py --version)"
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if python3 scripts/check_pypi_install.py --version "$VER" --json; then
+              exit 0
+            fi
+            echo "PyPI version $VER not installable yet (attempt $attempt); retrying" >&2
+            sleep 30
+          done
+          exit 1
+
   github-release:
     runs-on: ubuntu-latest
     needs: [verify]

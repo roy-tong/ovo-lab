@@ -231,8 +231,14 @@ def _host_status() -> Dict[str, Any]:
         return {"adapters": {}, "verified": False, "boundary": "host-adapters.json unreadable"}
     rows = {}
     for name, adapter in (document.get("adapters") or {}).items():
+        status = str(adapter.get("status") or "")
+        if not status:
+            status = "smoke_tested" if adapter.get("verified") is True else "declared"
         rows[name] = {
-            "verified": bool(adapter.get("verified")),
+            "status": status,
+            "evidence": list(adapter.get("evidence") or []),
+            "verified": status in ("smoke_tested", "workflow_verified",
+                                   "release_verified"),
             "transports": adapter.get("transports") or {},
             "identity_strength": adapter.get("identity_strength") or "unknown",
         }
@@ -345,7 +351,9 @@ def build_manifest() -> Dict[str, Any]:
         "products": products,
         "boundary": (
             "每个产品的版本、渠道、包名、CLI、MCP 默认/全量工具数、Skill 哈希、共享层下限与合同版本"
-            "来自源码和 versions.json；supported_hosts 的 verified=false 表示未完成宿主验收；"
+            "来自源码和 versions.json；supported_hosts.adapters.status 是宿主级声明，"
+            "能力级 not_supported 表示该能力不在场景 applicable_hosts 范围，不代表否定宿主；"
+            "verified=false 表示未完成宿主验收；"
             "release_evidence.verified=false 表示未独立核验 PyPI/线上发布。"
         ),
     }

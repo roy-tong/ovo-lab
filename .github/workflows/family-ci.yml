@@ -20,19 +20,54 @@ jobs:
       matrix: ${{ steps.build.outputs.matrix }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: website-ref
+        name: Resolve pinned website commit from family-checkout
+        run: |
+          echo "ref=$(python3 -c 'import json; print(json.load(open("contracts/family-checkout.json"))["repositories"]["website"]["ref"])')" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          # Pinned release channel source. Keep it equal to
-          # contracts/family-checkout.json repositories.website.ref.
+          # Pinned release channel source comes from family-checkout.json.
           repository: roy-tong/ovo
-          ref: 7e1b3ced98cc7a90d328ee1d3745ef012aeab446
+          ref: ${{ steps.website-ref.outputs.ref }}
           path: website
       - id: build
         name: Build released/main checkout matrices
         run: python3 scripts/family_matrix.py --github-output
 
+  release-sync:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: website-ref
+        name: Resolve pinned website commit from family-checkout
+        run: |
+          echo "ref=$(python3 -c 'import json; print(json.load(open("contracts/family-checkout.json"))["repositories"]["website"]["ref"])')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # Pinned release channel source comes from family-checkout.json.
+          repository: roy-tong/ovo
+          ref: ${{ steps.website-ref.outputs.ref }}
+          path: website
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # Current website main: a pinned checkout that lags main is itself a
+          # release-channel defect, even when every other check is green.
+          repository: roy-tong/ovo
+          ref: main
+          path: website-main
+      - name: Compare pinned channels, live releases and PyPI floors
+        run: |
+          python3 scripts/check_release_sync.py \
+            --website website \
+            --website-main website-main \
+            --config contracts/family-checkout.json \
+            --tag-source github \
+            --json
+
   family:
-    needs: matrix
+    needs: [matrix, release-sync]
     name: family (${{ matrix.family }})
     runs-on: ubuntu-latest
     strategy:

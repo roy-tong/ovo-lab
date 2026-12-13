@@ -1,6 +1,6 @@
 {
   "version": "2026-12-01",
-  "generated_at": "2026-12-01T23:00:00+08:00",
+  "generated_at": "2026-12-13",
   "datasets": [
     {
       "schema": "ovo.eval-dataset/1",
@@ -84,8 +84,8 @@
   "boundary": "Real request does not equal real business outcome; delivery_status is historical.",
   "case_bindings": [],
   "private_split": {
-    "private_cases": 37,
-    "private_requests": 37,
+    "private_cases": 49,
+    "private_requests": 42,
     "private_root": "benchmarks-private"
   }
 }

@@ -144,6 +144,7 @@ class BrowserSession:
         require_site_lease: bool = False,
         auto_renew_lease: bool = False,
         task_id: str = "",
+        plan_sha256: str = "",
         family_trace_id: str = "",
     ) -> None:
         if scope not in VALID_SCOPES:
@@ -159,6 +160,7 @@ class BrowserSession:
         self.revocation_checker = revocation_checker
         self.require_site_lease = bool(require_site_lease)
         self.task_id = str(task_id or "")
+        self.plan_sha256 = str(plan_sha256 or "")
         self.family_trace_id = str(family_trace_id or self.audit.family_trace_id or "")
         self.site_lease = site_lease
         self.authorization_grant: Optional[AuthorizationGrant] = None
@@ -200,6 +202,8 @@ class BrowserSession:
                     site=site,
                     secret=grant_secret,
                     account_ref=self.account_ref,
+                    task_id=self.task_id,
+                    plan_sha256=self.plan_sha256,
                     trusted_issuers=self.trusted_issuers,
                     require_signature=self.require_signature,
                     require_account_binding=self.require_account_binding,
@@ -285,6 +289,8 @@ class BrowserSession:
                 script=script,
                 cdp_method=cdp_method,
                 account_ref=self.account_ref,
+                task_id=self.task_id,
+                plan_sha256=self.plan_sha256,
                 trusted_issuers=self.trusted_issuers,
                 require_signature=self.require_signature,
                 require_account_binding=self.require_account_binding,
