@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.4 — 2026-12-13
+
+### Fixed
+
+- Regenerate `contracts/capability-registry.json` from the real family checkout: the 1.1.3 wheel recorded bare `SKILL.md` paths because it was generated through a symlinked release root.
+
+### Verification
+
+- 901 tests pass (3 skipped); capability registry, release manifest and version surfaces are green.
+
 ## 1.1.3 — 2026-12-13
 
 ### Added
