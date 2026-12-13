@@ -78,9 +78,10 @@ def _validate_arm(name: str, arm: Dict[str, Any], budget: float) -> List[Dict[st
     if not isinstance(arm.get("accepted"), bool):
         errors.append(_error("ACCEPTED", path + ".accepted", "must be a boolean"))
     minutes = arm.get("human_minutes")
-    if not isinstance(minutes, (int, float)) or isinstance(minutes, bool) or minutes < 0:
+    if minutes is not None and (not isinstance(minutes, (int, float))
+                                or isinstance(minutes, bool) or minutes < 0):
         errors.append(_error("MINUTES", path + ".human_minutes",
-                             "must be a nonnegative number"))
+                             "must be null or a nonnegative number"))
     if not isinstance(arm.get("human_edits"), list):
         errors.append(_error("EDITS", path + ".human_edits", "must be an array"))
     deliverable = arm.get("deliverable")
@@ -134,6 +135,9 @@ def _validate_arm(name: str, arm: Dict[str, Any], budget: float) -> List[Dict[st
             if effort is None:
                 errors.append(_error("EFFORT", path + ".human_effort",
                                      "accepted arms record human effort phases"))
+            if not isinstance(minutes, (int, float)) or isinstance(minutes, bool):
+                errors.append(_error("MINUTES", path + ".human_minutes",
+                                     "accepted arms need measured human minutes"))
     return errors
 
 
@@ -274,12 +278,12 @@ def init_workflow(*, workflow_id: str, product: str, title: str, summary: str,
         "acceptance_budget_minutes": budget_minutes,
         "arms": {
             "host_only": {"run_status": "NOT_RUN", "verdict": "UNCHECKED",
-                          "accepted": False, "human_minutes": 0.0,
+                          "accepted": False, "human_minutes": None,
                           "human_edits": [],
                           "deliverable": {"path": "", "sha256": ""},
                           "reviewed_by": "", "evidence_refs": []},
             "host_plus_ovo": {"run_status": "NOT_RUN", "verdict": "UNCHECKED",
-                              "accepted": False, "human_minutes": 0.0,
+                              "accepted": False, "human_minutes": None,
                               "human_edits": [],
                               "deliverable": {"path": "", "sha256": ""},
                               "reviewed_by": "", "evidence_refs": []},

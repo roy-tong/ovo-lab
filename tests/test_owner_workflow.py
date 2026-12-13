@@ -107,6 +107,21 @@ class OwnerWorkflowTest(unittest.TestCase):
         self.assertIn("DELIVERABLE", codes)
         self.assertIn("REFS", codes)
 
+    def test_pending_arm_may_leave_human_minutes_unknown(self):
+        document = _workflow(status="ready", authorization_ref="")
+        document["arms"]["host_plus_ovo"] = _arm(accepted=False, minutes=0.0)
+        document["arms"]["host_plus_ovo"]["human_minutes"] = None
+        document["arms"]["host_plus_ovo"]["human_effort"] = None
+        document["acceptance"] = {"status": "pending", "decided_by": "",
+                                  "decided_at": "", "notes": ""}
+        self.assertEqual([], owner_workflow.validate(document))
+
+    def test_accepted_arm_requires_measured_minutes(self):
+        document = _workflow()
+        document["arms"]["host_plus_ovo"]["human_minutes"] = None
+        problems = owner_workflow.validate(document)
+        self.assertTrue(any(problem["code"] == "MINUTES" for problem in problems))
+
     def test_human_effort_must_sum_to_minutes(self):
         document = _workflow()
         document["arms"]["host_plus_ovo"]["human_effort"]["supervision"] += 5

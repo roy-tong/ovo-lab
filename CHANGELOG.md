@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.5 — 2026-12-13
+
+### Changed
+
+- `ovo.owner-workflow/1` allows `human_minutes: null` on a pending arm; an accepted arm still requires measured human minutes. A pending run no longer fabricates a zero.
+
+### Verification
+
+- 903 tests pass (3 skipped).
+
 ## 1.1.4 — 2026-12-13
 
 ### Fixed

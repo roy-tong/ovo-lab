@@ -219,7 +219,10 @@
           "type": "boolean"
         },
         "human_minutes": {
-          "type": "number",
+          "type": [
+            "number",
+            "null"
+          ],
           "minimum": 0
         },
         "human_effort": {
