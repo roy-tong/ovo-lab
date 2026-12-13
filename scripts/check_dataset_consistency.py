@@ -43,6 +43,7 @@ def check(root: Path = ROOT) -> Dict[str, Any]:
     case_docs = {path.parent.name: _load(path)
                  for path in sorted(cases_dir.glob("*/case.json"))}
     requests = _jsonl(real / "requests.jsonl")
+    private_available = (root / "benchmarks-private").is_dir()
     private_requests = _jsonl(root / "benchmarks-private" / "datasets"
                               / "real-requests" / "requests-private.jsonl")
     private_cases = list((root / "benchmarks-private" / "cases").glob("*/case.json"))
@@ -78,12 +79,13 @@ def check(root: Path = ROOT) -> Dict[str, Any]:
                                 % (dataset.get("dataset_id"), dataset.get("record_count"),
                                    by_product[product]))
         split = catalog.get("private_split") or {}
-        if split.get("private_requests") != len(private_requests):
-            problems.append("catalog private_requests=%s, private tree=%d"
-                            % (split.get("private_requests"), len(private_requests)))
-        if split.get("private_cases") != len(private_cases):
-            problems.append("catalog private_cases=%s, private tree=%d"
-                            % (split.get("private_cases"), len(private_cases)))
+        if private_available:
+            if split.get("private_requests") != len(private_requests):
+                problems.append("catalog private_requests=%s, private tree=%d"
+                                % (split.get("private_requests"), len(private_requests)))
+            if split.get("private_cases") != len(private_cases):
+                problems.append("catalog private_cases=%s, private tree=%d"
+                                % (split.get("private_cases"), len(private_cases)))
     else:
         problems.append("missing %s" % catalog_path.relative_to(root))
 
@@ -99,12 +101,13 @@ def check(root: Path = ROOT) -> Dict[str, Any]:
             problems.append("quality capability cases=%s, suite=%d"
                             % (suite_cases, len(capability.get("case_ids") or [])))
         private_root = quality.get("private_root") or {}
-        if private_root.get("requests") != len(private_requests):
-            problems.append("quality private requests=%s, private tree=%d"
-                            % (private_root.get("requests"), len(private_requests)))
-        if private_root.get("cases") != len(private_cases):
-            problems.append("quality private cases=%s, private tree=%d"
-                            % (private_root.get("cases"), len(private_cases)))
+        if private_available:
+            if private_root.get("requests") != len(private_requests):
+                problems.append("quality private requests=%s, private tree=%d"
+                                % (private_root.get("requests"), len(private_requests)))
+            if private_root.get("cases") != len(private_cases):
+                problems.append("quality private cases=%s, private tree=%d"
+                                % (private_root.get("cases"), len(private_cases)))
     else:
         problems.append("missing %s" % quality_path.relative_to(root))
 
@@ -112,6 +115,7 @@ def check(root: Path = ROOT) -> Dict[str, Any]:
         "schema": SCHEMA,
         "cases": len(case_docs),
         "requests": len(requests),
+        "private_root_available": private_available,
         "private_requests": len(private_requests),
         "private_cases": len(private_cases),
         "capability_cases": len(capability.get("case_ids") or []),
