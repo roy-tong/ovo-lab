@@ -66,7 +66,7 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 | --- | --- | --- | --- | --- | --- |
 | `askovo` | `2.39.1` | stable | `askovo` | 10 (task) / 46 | `ovo-lab>=1.1.1` |
 | `growovo` | `1.18.1` | stable | `mkt` | 10 (task) / 50 | `ovo-lab>=1.1.1` |
-| `verovo` | `1.12.1` | stable | `verovo` | 8 (full) / 8 | `ovo-lab>=1.1.1` |
+| `verovo` | `1.12.2` | stable | `verovo` | 8 (full) / 8 | `ovo-lab>=1.1.1` |
 | `folovo` | `1.1.2` | preview | `folovo` | 12 (full) / 12 | `ovo-lab>=1.1.1` |
 | `vidovo` | `1.12.1` | preview | `vidovo` | 30 (full) / 30 | `ovo-lab>=1.1.1` |
 <!--/OVO:RELEASE-MANIFEST-->
