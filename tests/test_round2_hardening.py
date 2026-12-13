@@ -139,6 +139,9 @@ class Round2HardeningTests(unittest.TestCase):
                 )
                 time.sleep(0.25)
                 sess.dispatch("fill", {"selector": "textarea", "text": "hello"})
+                # Stop the renew thread first, or it can recreate the file between
+                # the unlink and the dispatch and mask the fail-closed check.
+                held.stop_auto_renew()
                 # Simulate lease stolen/deleted externally -> next action must block fail-closed
                 held.path.unlink()
                 with self.assertRaises(browser.BrowserRuntimeError):
