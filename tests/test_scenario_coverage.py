@@ -51,10 +51,10 @@ class ScenarioCoverageTest(unittest.TestCase):
     def test_outcome_catalog_uses_the_existing_coverage_contract(self):
         catalog = json.loads((ROOT / "e2e" / "outcome-scenarios.json").read_text(encoding="utf-8"))
         result = scenario_coverage.summarize(catalog)
-        self.assertEqual(26, result["coverage"]["total"])
-        self.assertEqual({"askovo": 6, "growovo": 6, "verovo": 6, "folovo": 8, "vidovo": 0},
+        self.assertEqual(32, result["coverage"]["total"])
+        self.assertEqual({"askovo": 6, "growovo": 6, "verovo": 6, "folovo": 8, "vidovo": 6},
                          result["coverage"]["by_product"])
-        self.assertEqual(26, result["coverage"]["not_accepted"])
+        self.assertEqual(32, result["coverage"]["not_accepted"])
 
     def test_acceptance_requires_cases_and_no_open_missing_conditions(self):
         row = scenario("V-S06", "accepted_real")

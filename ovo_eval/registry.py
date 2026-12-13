@@ -735,92 +735,10 @@ def coverage(root: Optional[Path] = None) -> Dict[str, Any]:
 
 def validate_all(root: Optional[Path] = None,
                  private_root: Optional[Path] = None) -> Dict[str, Any]:
-    root = Path(root) if root else default_root()
-    errors: List[Dict[str, str]] = []
-    private_count = 0
-    try:
-        data = load_catalog(root)
-    except ValueError as exc:
-        return {"schema": "ovo.eval-validation/1", "ok": False,
-                "errors": [_error("REGISTRY", "root", str(exc))],
-                "root": str(root)}
-    errors.extend(validate_capability_catalog(data["capabilities_doc"]))
-    if data.get("family_capabilities_doc"):
-        errors.extend(validate_capability_catalog(data["family_capabilities_doc"]))
-    errors.extend(validate_scenario_catalog(data["scenarios_doc"], data["capabilities"]))
+    """Validate catalogs and case directories; see :mod:`ovo_eval.inventory`."""
+    from .inventory import validate_all as _validate_all
 
-    product_by_scenario = {key: row.get("product")
-                           for key, row in data["scenarios"].items()}
-    case_ids = set()
-    for case_dir in list_cases(root):
-        doc = load(case_dir / "case.json")
-        case_ids.add(doc.get("case_id"))
-        for item in validate_case(case_dir, doc, data["scenarios"], data["capabilities"]):
-            errors.append(_error("CASE." + item["code"],
-                                 "%s/%s" % (doc.get("case_id"), item["path"]),
-                                 item["message"]))
-    if private_root is not None:
-        private_root = Path(private_root)
-        for case_dir in list_cases(private_root):
-            doc = load(case_dir / "case.json")
-            case_ids.add(doc.get("case_id"))
-            private_count += 1
-            for item in validate_case(case_dir, doc, data["scenarios"],
-                                      data["capabilities"]):
-                errors.append(_error("PRIVATE_CASE." + item["code"],
-                                     "%s/%s" % (doc.get("case_id"), item["path"]),
-                                     item["message"]))
-
-    for path in iter_scenario_contracts(root):
-        try:
-            contract = load(path)
-        except ValueError as exc:
-            errors.append(_error("SCENARIO_CONTRACT", str(path), str(exc)))
-            continue
-        for item in model.validate_document(contract):
-            errors.append(_error("SCENARIO_CONTRACT." + item["code"],
-                                 "%s:%s" % (path.name, item["path"]), item["message"]))
-        scenario_id = contract.get("scenario_id")
-        scenario = data["scenarios"].get(scenario_id)
-        if scenario is None:
-            errors.append(_error("SCENARIO_CONTRACT", str(path),
-                                 "%r is not in the scenario catalog" % scenario_id))
-            continue
-        if scenario.get("eval_contract_ref") != str(
-                path.relative_to(root)).replace("\\", "/"):
-            errors.append(_error("CONTRACT_REF", str(path),
-                                 "scenario catalog eval_contract_ref does not point here"))
-        if set(contract.get("case_refs") or []) - set(scenario.get("case_refs") or []):
-            errors.append(_error("CONTRACT_CASES", str(path),
-                                 "contract case_refs are not indexed by the scenario catalog: %s"
-                                 % ", ".join(sorted(set(contract.get("case_refs") or [])
-                                                    - set(scenario.get("case_refs") or [])))))
-        for case_id in contract.get("case_refs") or []:
-            if case_id not in case_ids:
-                errors.append(_error("UNKNOWN_CASE", str(path),
-                                     "%r is not a built case" % case_id))
-        for capability_id in contract.get("capability_ids") or []:
-            entry = data["capabilities"].get(capability_id)
-            if entry is None or entry.get("product") != contract.get("product"):
-                errors.append(_error("UNKNOWN_CAPABILITY", str(path),
-                                     "%r is not a capability of %s"
-                                     % (capability_id, contract.get("product"))))
-
-    errors.extend(validate_suite_catalog(data["suites_doc"], case_ids))
-    return {
-        "schema": "ovo.eval-validation/1",
-        "ok": not errors,
-        "root": str(root),
-        "counts": {
-            "capabilities": len(data["capabilities"]),
-            "scenarios": len(data["scenarios"]),
-            "cases": len(case_ids),
-            "private_cases": private_count,
-            "suites": len(data["suites"]),
-        },
-        "errors": errors,
-        "boundary": "结构校验通过不等于评测通过；它只说明资产可以被调度。私有集只读校验，不进入公开仓库。",
-    }
+    return _validate_all(root, private_root)
 
 
 def products_in_catalog(root: Optional[Path] = None) -> Dict[str, int]:

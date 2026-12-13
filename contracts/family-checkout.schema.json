@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "ovo.family-checkout/1",
+  "title": "OVO family checkout matrix",
+  "description": "Repository refs for the released-family and main-family CI matrices. product refs come from website/versions.json (released) or main; non-product repositories are pinned to explicit commits.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "products",
+    "repositories",
+    "boundary",
+    "updated_at"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ovo.family-checkout/1"
+    },
+    "products": {
+      "type": "object",
+      "minProperties": 5,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "path",
+          "tag_prefix"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "pattern": "^roy-tong/[A-Za-z0-9._-]+$"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tag_prefix": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "repositories": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "ref",
+          "path"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "pattern": "^roy-tong/[A-Za-z0-9._-]+$"
+          },
+          "ref": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "boundary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "updated_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    }
+  }
+}

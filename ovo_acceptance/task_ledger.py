@@ -35,12 +35,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-try:  # POSIX; the fallback keeps the module importable elsewhere.
-    import fcntl
-except ImportError:  # pragma: no cover - only on non-POSIX platforms
-    fcntl = None  # type: ignore
-
 from . import model
+from .file_locks import LOCK_TIMEOUT_SECONDS, LockTimeout, atomic_write, file_lock
 
 TASK_STATE_SCHEMA = "ovo.task-state/1"
 TASK_EVENT_SCHEMA = "ovo.task-event/1"
@@ -135,13 +131,7 @@ def _safe_id(value: Any) -> str:
 
 
 def _atomic_write(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    with temporary.open("w", encoding="utf-8") as handle:
-        handle.write(text)
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(temporary, path)
+    atomic_write(path, text)
 
 
 def _read_json(path: Path) -> Dict[str, Any]:
@@ -162,17 +152,13 @@ def _event_hash(event: Dict[str, Any]) -> str:
 
 
 @contextmanager
-def _file_lock(root: Path):
-    root.mkdir(parents=True, exist_ok=True)
-    lock_path = root / ".lock"
-    with lock_path.open("a+", encoding="utf-8") as handle:
-        if fcntl is not None:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-        try:
+def _file_lock(root: Path, timeout: float = LOCK_TIMEOUT_SECONDS):
+    """Cross-process exclusive lock; see :mod:`ovo_acceptance.file_locks`."""
+    try:
+        with file_lock(root, timeout=timeout):
             yield
-        finally:
-            if fcntl is not None:
-                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    except LockTimeout as exc:
+        raise TaskLedgerError(str(exc)) from exc
 
 
 class TaskLedger:

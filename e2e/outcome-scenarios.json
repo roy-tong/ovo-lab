@@ -8,442 +8,2320 @@
       "scenario_id": "A-S01",
       "product": "askovo",
       "title": "新产品机会研究",
-      "entrypoints": ["askovo decide", "askovo followup"],
+      "entrypoints": [
+        "askovo decide",
+        "askovo followup"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "A-S01-T01", "task_class": "unseen_task", "intent": "我在考虑给独立开发者做一个发布前需求验证服务，帮我判断是否值得投入", "required_inputs": ["真实服务构想、目标用户和投入约束", "授权访谈记录与现有替代方案材料"], "required_result": "机会判断、支持与反对证据、关键假设及停止条件", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.decision_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"},
-        {"task_id": "A-S01-T02", "task_class": "unseen_task", "intent": "我想为社区宠物店做预约管理产品，请验证这是不是值得解决的问题", "required_inputs": ["真实产品想法与目标门店范围", "授权店主反馈和现有预约记录"], "required_result": "痛点频率、替代方案、机会边界和下一步验证建议", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.decision_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"},
-        {"task_id": "A-S01-T03", "task_class": "unseen_task", "intent": "评估面向小型会计师事务所的 AI 对账助手是否有真实机会", "required_inputs": ["目标事务所画像与拟投入资源", "授权访谈、脱敏工作流程和竞品资料"], "required_result": "细分机会、购买触发、反证与不可验证事项", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.decision_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"}
+        {
+          "task_id": "A-S01-T01",
+          "task_class": "unseen_task",
+          "intent": "我在考虑给独立开发者做一个发布前需求验证服务，帮我判断是否值得投入",
+          "required_inputs": [
+            "真实服务构想、目标用户和投入约束",
+            "授权访谈记录与现有替代方案材料"
+          ],
+          "required_result": "机会判断、支持与反对证据、关键假设及停止条件",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.decision_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "A-S01-T02",
+          "task_class": "unseen_task",
+          "intent": "我想为社区宠物店做预约管理产品，请验证这是不是值得解决的问题",
+          "required_inputs": [
+            "真实产品想法与目标门店范围",
+            "授权店主反馈和现有预约记录"
+          ],
+          "required_result": "痛点频率、替代方案、机会边界和下一步验证建议",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.decision_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "A-S01-T03",
+          "task_class": "unseen_task",
+          "intent": "评估面向小型会计师事务所的 AI 对账助手是否有真实机会",
+          "required_inputs": [
+            "目标事务所画像与拟投入资源",
+            "授权访谈、脱敏工作流程和竞品资料"
+          ],
+          "required_result": "细分机会、购买触发、反证与不可验证事项",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.decision_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "A-S02",
       "product": "askovo",
       "title": "新技术应用研究",
-      "entrypoints": ["askovo decide", "askovo analyze"],
+      "entrypoints": [
+        "askovo decide",
+        "askovo analyze"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "A-S02-T01", "task_class": "unseen_task", "intent": "判断本地语音模型能否改善我们客服质检流程", "required_inputs": ["真实质检流程、问题基线和约束", "授权脱敏录音转写与模型测试材料"], "required_result": "适用环节、效果证据、失败条件与试点建议", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.decision_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"},
-        {"task_id": "A-S02-T02", "task_class": "unseen_task", "intent": "研究计算机视觉是否适合我们仓库的盘点场景", "required_inputs": ["真实仓库环境、盘点流程与成本上限", "授权现场样本和现有误差记录"], "required_result": "场景适配判断、技术限制、证据缺口和验证设计", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.decision_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"},
-        {"task_id": "A-S02-T03", "task_class": "unseen_task", "intent": "分析检索增强生成能否用于我们的内部制度问答", "required_inputs": ["真实问答需求与风险等级", "授权制度文档、历史问题和评价标准"], "required_result": "可行范围、错误风险、对照基线和试点边界", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.decision_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"}
+        {
+          "task_id": "A-S02-T01",
+          "task_class": "unseen_task",
+          "intent": "判断本地语音模型能否改善我们客服质检流程",
+          "required_inputs": [
+            "真实质检流程、问题基线和约束",
+            "授权脱敏录音转写与模型测试材料"
+          ],
+          "required_result": "适用环节、效果证据、失败条件与试点建议",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.decision_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "A-S02-T02",
+          "task_class": "unseen_task",
+          "intent": "研究计算机视觉是否适合我们仓库的盘点场景",
+          "required_inputs": [
+            "真实仓库环境、盘点流程与成本上限",
+            "授权现场样本和现有误差记录"
+          ],
+          "required_result": "场景适配判断、技术限制、证据缺口和验证设计",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.decision_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "A-S02-T03",
+          "task_class": "unseen_task",
+          "intent": "分析检索增强生成能否用于我们的内部制度问答",
+          "required_inputs": [
+            "真实问答需求与风险等级",
+            "授权制度文档、历史问题和评价标准"
+          ],
+          "required_result": "可行范围、错误风险、对照基线和试点边界",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.decision_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "A-S03",
       "product": "askovo",
       "title": "目标人群探索",
-      "entrypoints": ["askovo route", "askovo deliver --kind needs"],
+      "entrypoints": [
+        "askovo route",
+        "askovo deliver --kind needs"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "A-S03-T01", "task_class": "unseen_task", "intent": "帮我找出这款英文写作工具最值得先服务的人群", "required_inputs": ["真实产品能力与定位假设", "授权用户反馈、使用记录和渠道资料"], "required_result": "候选分群、分群证据、优先人群与样本偏差", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.segment_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"},
-        {"task_id": "A-S03-T02", "task_class": "unseen_task", "intent": "我们有一款家庭记账应用，应该优先研究哪类家庭", "required_inputs": ["真实应用功能和当前用户概况", "授权访谈、匿名使用分群材料"], "required_result": "人群差异、核心情境、优先顺序及未知样本", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.segment_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"},
-        {"task_id": "A-S03-T03", "task_class": "unseen_task", "intent": "找出最可能需要自动化报表功能的 B2B 团队", "required_inputs": ["真实报表产品能力和目标行业", "授权客户反馈、工作流程与账户材料"], "required_result": "岗位与公司分群、需求触发和可追溯依据", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.segment_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"}
+        {
+          "task_id": "A-S03-T01",
+          "task_class": "unseen_task",
+          "intent": "帮我找出这款英文写作工具最值得先服务的人群",
+          "required_inputs": [
+            "真实产品能力与定位假设",
+            "授权用户反馈、使用记录和渠道资料"
+          ],
+          "required_result": "候选分群、分群证据、优先人群与样本偏差",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.segment_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "A-S03-T02",
+          "task_class": "unseen_task",
+          "intent": "我们有一款家庭记账应用，应该优先研究哪类家庭",
+          "required_inputs": [
+            "真实应用功能和当前用户概况",
+            "授权访谈、匿名使用分群材料"
+          ],
+          "required_result": "人群差异、核心情境、优先顺序及未知样本",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.segment_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "A-S03-T03",
+          "task_class": "unseen_task",
+          "intent": "找出最可能需要自动化报表功能的 B2B 团队",
+          "required_inputs": [
+            "真实报表产品能力和目标行业",
+            "授权客户反馈、工作流程与账户材料"
+          ],
+          "required_result": "岗位与公司分群、需求触发和可追溯依据",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.segment_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "A-S04",
       "product": "askovo",
       "title": "需求深度研究",
-      "entrypoints": ["askovo analyze", "askovo deliver --kind needs"],
+      "entrypoints": [
+        "askovo analyze",
+        "askovo deliver --kind needs"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "A-S04-T01", "task_class": "unseen_task", "intent": "深入理解用户为什么放弃我们的在线表单", "required_inputs": ["真实放弃节点与时间窗", "授权会话记录、访谈和替代操作材料"], "required_result": "行为链、根因候选、反证和需求优先级", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.need_priority_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"},
-        {"task_id": "A-S04-T02", "task_class": "unseen_task", "intent": "研究团队使用知识库时真正想完成什么，而不是只看功能请求", "required_inputs": ["真实知识库使用情境", "授权访谈原话、搜索记录与现有绕行办法"], "required_result": "任务动机、情境链、现有替代和需求证据分级", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.need_priority_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"},
-        {"task_id": "A-S04-T03", "task_class": "unseen_task", "intent": "分析自由职业者管理发票时最痛的需求", "required_inputs": ["目标自由职业者范围", "授权访谈、脱敏发票流程与反馈记录"], "required_result": "痛点排序、发生频率证据、反例与待验证假设", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.need_priority_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"}
+        {
+          "task_id": "A-S04-T01",
+          "task_class": "unseen_task",
+          "intent": "深入理解用户为什么放弃我们的在线表单",
+          "required_inputs": [
+            "真实放弃节点与时间窗",
+            "授权会话记录、访谈和替代操作材料"
+          ],
+          "required_result": "行为链、根因候选、反证和需求优先级",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.need_priority_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "A-S04-T02",
+          "task_class": "unseen_task",
+          "intent": "研究团队使用知识库时真正想完成什么，而不是只看功能请求",
+          "required_inputs": [
+            "真实知识库使用情境",
+            "授权访谈原话、搜索记录与现有绕行办法"
+          ],
+          "required_result": "任务动机、情境链、现有替代和需求证据分级",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.need_priority_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "A-S04-T03",
+          "task_class": "unseen_task",
+          "intent": "分析自由职业者管理发票时最痛的需求",
+          "required_inputs": [
+            "目标自由职业者范围",
+            "授权访谈、脱敏发票流程与反馈记录"
+          ],
+          "required_result": "痛点排序、发生频率证据、反例与待验证假设",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.need_priority_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "A-S05",
       "product": "askovo",
       "title": "竞品研究",
-      "entrypoints": ["askovo collect", "askovo analyze"],
+      "entrypoints": [
+        "askovo collect",
+        "askovo analyze"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "A-S05-T01", "task_class": "unseen_task", "intent": "比较三款面向创作者的订阅管理工具，找出我们的差异化空间", "required_inputs": ["真实产品定位与竞品名单", "合法取得的公开价格、功能和用户评价材料"], "required_result": "同窗口竞品事实、差异机会、证据来源与未验证假设", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.competitor_finding_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"},
-        {"task_id": "A-S05-T02", "task_class": "unseen_task", "intent": "研究中小餐厅排班软件的竞争格局", "required_inputs": ["目标区域、餐厅类型和自有产品说明", "合法取得的竞品资料与授权客户反馈"], "required_result": "竞争分组、购买标准、空白机会与信息缺口", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.competitor_finding_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"},
-        {"task_id": "A-S05-T03", "task_class": "unseen_task", "intent": "核对开发者文档搜索产品之间的真实差异", "required_inputs": ["真实使用场景与评价维度", "合法取得的竞品文档、价格与实测记录"], "required_result": "可复核比较表、实测边界和差异化建议", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.competitor_finding_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"}
+        {
+          "task_id": "A-S05-T01",
+          "task_class": "unseen_task",
+          "intent": "比较三款面向创作者的订阅管理工具，找出我们的差异化空间",
+          "required_inputs": [
+            "真实产品定位与竞品名单",
+            "合法取得的公开价格、功能和用户评价材料"
+          ],
+          "required_result": "同窗口竞品事实、差异机会、证据来源与未验证假设",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.competitor_finding_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "A-S05-T02",
+          "task_class": "unseen_task",
+          "intent": "研究中小餐厅排班软件的竞争格局",
+          "required_inputs": [
+            "目标区域、餐厅类型和自有产品说明",
+            "合法取得的竞品资料与授权客户反馈"
+          ],
+          "required_result": "竞争分组、购买标准、空白机会与信息缺口",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.competitor_finding_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "A-S05-T03",
+          "task_class": "unseen_task",
+          "intent": "核对开发者文档搜索产品之间的真实差异",
+          "required_inputs": [
+            "真实使用场景与评价维度",
+            "合法取得的竞品文档、价格与实测记录"
+          ],
+          "required_result": "可复核比较表、实测边界和差异化建议",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.competitor_finding_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "A-S06",
       "product": "askovo",
       "title": "已有产品诊断",
-      "entrypoints": ["askovo loop", "askovo review"],
+      "entrypoints": [
+        "askovo loop",
+        "askovo review"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "A-S06-T01", "task_class": "unseen_task", "intent": "诊断我们的项目管理产品为什么第二周留存持续下降", "required_inputs": ["真实留存曲线、 cohort 定义和时间窗", "授权使用事件、反馈及同期变更记录"], "required_result": "问题归因、分群差异、证据边界和优先修复建议", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.diagnosis_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"},
-        {"task_id": "A-S06-T02", "task_class": "unseen_task", "intent": "找出我们移动记账产品激活率低的原因", "required_inputs": ["真实激活定义和漏斗记录", "授权新手流程反馈、崩溃与版本变更材料"], "required_result": "漏斗断点、原因证据、混杂因素和验证顺序", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.diagnosis_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"},
-        {"task_id": "A-S06-T03", "task_class": "unseen_task", "intent": "复盘企业试用客户很少转成付费的原因", "required_inputs": ["真实试用到付费分母与期限", "授权销售记录、产品使用和拒购反馈"], "required_result": "转化障碍、可证与不可证归因、下一轮改进建议", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["askovo.diagnosis_acceptance", "askovo.evidence_traceability"], "status": "NOT_RUN"}
+        {
+          "task_id": "A-S06-T01",
+          "task_class": "unseen_task",
+          "intent": "诊断我们的项目管理产品为什么第二周留存持续下降",
+          "required_inputs": [
+            "真实留存曲线、 cohort 定义和时间窗",
+            "授权使用事件、反馈及同期变更记录"
+          ],
+          "required_result": "问题归因、分群差异、证据边界和优先修复建议",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.diagnosis_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "A-S06-T02",
+          "task_class": "unseen_task",
+          "intent": "找出我们移动记账产品激活率低的原因",
+          "required_inputs": [
+            "真实激活定义和漏斗记录",
+            "授权新手流程反馈、崩溃与版本变更材料"
+          ],
+          "required_result": "漏斗断点、原因证据、混杂因素和验证顺序",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.diagnosis_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "A-S06-T03",
+          "task_class": "unseen_task",
+          "intent": "复盘企业试用客户很少转成付费的原因",
+          "required_inputs": [
+            "真实试用到付费分母与期限",
+            "授权销售记录、产品使用和拒购反馈"
+          ],
+          "required_result": "转化障碍、可证与不可证归因、下一轮改进建议",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "askovo.diagnosis_acceptance",
+            "askovo.evidence_traceability"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "G-S01",
       "product": "growovo",
       "title": "产品冷启动",
-      "entrypoints": ["mkt growth intake", "mkt growth start"],
+      "entrypoints": [
+        "mkt growth intake",
+        "mkt growth start"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录、外部回执与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录、外部回执与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "G-S01-T01", "task_class": "unseen_task", "intent": "帮我们新发布的开发者工具找到十位愿意交流的首批用户", "required_inputs": ["真实产品、目标用户和合格回复定义", "明确授权的触达账号、名单范围与配额"], "required_result": "触达账本、平台回执、真实回复及合格用户分母", "authorization_class": "real_authorized_external_account", "external_write_class": "direct_outreach", "acceptance_metric_ids": ["growovo.qualified_response_rate", "growovo.authorized_receipt_coverage"], "status": "NOT_RUN"},
-        {"task_id": "G-S01-T02", "task_class": "unseen_task", "intent": "为一款新记账应用做一轮小范围冷启动并记录真实反馈", "required_inputs": ["真实应用、目标人群和活动窗口", "授权社区账号、发布内容与互动边界"], "required_result": "发布与互动回执、反馈原文、结果和未覆盖渠道", "authorization_class": "real_authorized_external_account", "external_write_class": "platform_publish", "acceptance_metric_ids": ["growovo.qualified_response_rate", "growovo.authorized_receipt_coverage"], "status": "NOT_RUN"},
-        {"task_id": "G-S01-T03", "task_class": "unseen_task", "intent": "给企业日程助手找五个愿意试用的设计合作伙伴", "required_inputs": ["真实产品、伙伴资格和试用承诺边界", "授权外联身份、公司名单与每日动作上限"], "required_result": "合格对象、授权外联记录、独立回复和试用状态", "authorization_class": "real_authorized_external_account", "external_write_class": "direct_outreach", "acceptance_metric_ids": ["growovo.qualified_response_rate", "growovo.authorized_receipt_coverage"], "status": "NOT_RUN"}
+        {
+          "task_id": "G-S01-T01",
+          "task_class": "unseen_task",
+          "intent": "帮我们新发布的开发者工具找到十位愿意交流的首批用户",
+          "required_inputs": [
+            "真实产品、目标用户和合格回复定义",
+            "明确授权的触达账号、名单范围与配额"
+          ],
+          "required_result": "触达账本、平台回执、真实回复及合格用户分母",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "direct_outreach",
+          "acceptance_metric_ids": [
+            "growovo.qualified_response_rate",
+            "growovo.authorized_receipt_coverage"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "G-S01-T02",
+          "task_class": "unseen_task",
+          "intent": "为一款新记账应用做一轮小范围冷启动并记录真实反馈",
+          "required_inputs": [
+            "真实应用、目标人群和活动窗口",
+            "授权社区账号、发布内容与互动边界"
+          ],
+          "required_result": "发布与互动回执、反馈原文、结果和未覆盖渠道",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "platform_publish",
+          "acceptance_metric_ids": [
+            "growovo.qualified_response_rate",
+            "growovo.authorized_receipt_coverage"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "G-S01-T03",
+          "task_class": "unseen_task",
+          "intent": "给企业日程助手找五个愿意试用的设计合作伙伴",
+          "required_inputs": [
+            "真实产品、伙伴资格和试用承诺边界",
+            "授权外联身份、公司名单与每日动作上限"
+          ],
+          "required_result": "合格对象、授权外联记录、独立回复和试用状态",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "direct_outreach",
+          "acceptance_metric_ids": [
+            "growovo.qualified_response_rate",
+            "growovo.authorized_receipt_coverage"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "G-S02",
       "product": "growovo",
       "title": "开源项目增长",
-      "entrypoints": ["mkt growth intake", "mkt growth operator-serve"],
+      "entrypoints": [
+        "mkt growth intake",
+        "mkt growth operator-serve"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录、外部回执与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录、外部回执与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "G-S02-T01", "task_class": "unseen_task", "intent": "为我们的开源日志库找到可能真正使用它的维护者并发起合规交流", "required_inputs": ["真实仓库、目标项目和合格采用定义", "授权外联账号、触达范围与频率上限"], "required_result": "目标依据、外联回执、真实回复和采用证据边界", "authorization_class": "real_authorized_external_account", "external_write_class": "direct_outreach", "acceptance_metric_ids": ["growovo.qualified_response_rate", "growovo.adoption_observation"], "status": "NOT_RUN"},
-        {"task_id": "G-S02-T02", "task_class": "unseen_task", "intent": "运营开源设计组件库的发布周，跟踪开发者反馈", "required_inputs": ["真实版本、发布材料和目标社区", "授权社区账号、发布配额与回复规则"], "required_result": "逐平台回执、问题与反馈分类、后续动作和未知转化", "authorization_class": "real_authorized_external_account", "external_write_class": "platform_publish", "acceptance_metric_ids": ["growovo.qualified_response_rate", "growovo.authorized_receipt_coverage"], "status": "NOT_RUN"},
-        {"task_id": "G-S02-T03", "task_class": "unseen_task", "intent": "跟进已经试用我们开源 CLI 的开发者，了解是否继续采用", "required_inputs": ["真实试用名单、首次使用证据和跟进目标", "授权沟通账号、同意范围与退订处理规则"], "required_result": "跟进回执、第二次使用证据、拒绝记录和采用分母", "authorization_class": "real_authorized_external_account", "external_write_class": "direct_outreach", "acceptance_metric_ids": ["growovo.adoption_observation", "growovo.authorized_receipt_coverage"], "status": "NOT_RUN"}
+        {
+          "task_id": "G-S02-T01",
+          "task_class": "unseen_task",
+          "intent": "为我们的开源日志库找到可能真正使用它的维护者并发起合规交流",
+          "required_inputs": [
+            "真实仓库、目标项目和合格采用定义",
+            "授权外联账号、触达范围与频率上限"
+          ],
+          "required_result": "目标依据、外联回执、真实回复和采用证据边界",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "direct_outreach",
+          "acceptance_metric_ids": [
+            "growovo.qualified_response_rate",
+            "growovo.adoption_observation"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "G-S02-T02",
+          "task_class": "unseen_task",
+          "intent": "运营开源设计组件库的发布周，跟踪开发者反馈",
+          "required_inputs": [
+            "真实版本、发布材料和目标社区",
+            "授权社区账号、发布配额与回复规则"
+          ],
+          "required_result": "逐平台回执、问题与反馈分类、后续动作和未知转化",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "platform_publish",
+          "acceptance_metric_ids": [
+            "growovo.qualified_response_rate",
+            "growovo.authorized_receipt_coverage"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "G-S02-T03",
+          "task_class": "unseen_task",
+          "intent": "跟进已经试用我们开源 CLI 的开发者，了解是否继续采用",
+          "required_inputs": [
+            "真实试用名单、首次使用证据和跟进目标",
+            "授权沟通账号、同意范围与退订处理规则"
+          ],
+          "required_result": "跟进回执、第二次使用证据、拒绝记录和采用分母",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "direct_outreach",
+          "acceptance_metric_ids": [
+            "growovo.adoption_observation",
+            "growovo.authorized_receipt_coverage"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "G-S03",
       "product": "growovo",
       "title": "潜在用户发现",
-      "entrypoints": ["mkt opportunity", "mkt growth opportunity-import"],
+      "entrypoints": [
+        "mkt opportunity",
+        "mkt growth opportunity-import"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录、外部回执与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录、外部回执与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "G-S03-T01", "task_class": "unseen_task", "intent": "从授权社区讨论中找出正在寻找隐私友好的分析工具的人", "required_inputs": ["真实产品、合格需求与社区范围", "授权采集和触达账号、时间窗与配额"], "required_result": "候选需求证据、去重分群、触达回执与真实回复", "authorization_class": "real_authorized_external_account", "external_write_class": "direct_outreach", "acceptance_metric_ids": ["growovo.qualified_opportunity_rate", "growovo.qualified_response_rate"], "status": "NOT_RUN"},
-        {"task_id": "G-S03-T02", "task_class": "unseen_task", "intent": "寻找正在为远程团队整理会议记录的潜在用户", "required_inputs": ["真实产品能力和目标团队画像", "授权社区来源、账号与外联边界"], "required_result": "需求原话、候选资格、合规触达和回复分类", "authorization_class": "real_authorized_external_account", "external_write_class": "direct_outreach", "acceptance_metric_ids": ["growovo.qualified_opportunity_rate", "growovo.qualified_response_rate"], "status": "NOT_RUN"},
-        {"task_id": "G-S03-T03", "task_class": "unseen_task", "intent": "从现有授权线索中筛选可能需要我们数据备份服务的小企业", "required_inputs": ["真实服务、企业合格条件和排除规则", "授权线索来源、负责人账号和触达上限"], "required_result": "企业与具体联系人映射、筛选依据、回执及回复", "authorization_class": "real_authorized_external_account", "external_write_class": "direct_outreach", "acceptance_metric_ids": ["growovo.qualified_opportunity_rate", "growovo.authorized_receipt_coverage"], "status": "NOT_RUN"}
+        {
+          "task_id": "G-S03-T01",
+          "task_class": "unseen_task",
+          "intent": "从授权社区讨论中找出正在寻找隐私友好的分析工具的人",
+          "required_inputs": [
+            "真实产品、合格需求与社区范围",
+            "授权采集和触达账号、时间窗与配额"
+          ],
+          "required_result": "候选需求证据、去重分群、触达回执与真实回复",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "direct_outreach",
+          "acceptance_metric_ids": [
+            "growovo.qualified_opportunity_rate",
+            "growovo.qualified_response_rate"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "G-S03-T02",
+          "task_class": "unseen_task",
+          "intent": "寻找正在为远程团队整理会议记录的潜在用户",
+          "required_inputs": [
+            "真实产品能力和目标团队画像",
+            "授权社区来源、账号与外联边界"
+          ],
+          "required_result": "需求原话、候选资格、合规触达和回复分类",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "direct_outreach",
+          "acceptance_metric_ids": [
+            "growovo.qualified_opportunity_rate",
+            "growovo.qualified_response_rate"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "G-S03-T03",
+          "task_class": "unseen_task",
+          "intent": "从现有授权线索中筛选可能需要我们数据备份服务的小企业",
+          "required_inputs": [
+            "真实服务、企业合格条件和排除规则",
+            "授权线索来源、负责人账号和触达上限"
+          ],
+          "required_result": "企业与具体联系人映射、筛选依据、回执及回复",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "direct_outreach",
+          "acceptance_metric_ids": [
+            "growovo.qualified_opportunity_rate",
+            "growovo.authorized_receipt_coverage"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "G-S04",
       "product": "growovo",
       "title": "日常社区运营",
-      "entrypoints": ["mkt growth operator-serve", "mkt growth lifecycle"],
+      "entrypoints": [
+        "mkt growth operator-serve",
+        "mkt growth lifecycle"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录、外部回执与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录、外部回执与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "G-S04-T01", "task_class": "unseen_task", "intent": "处理我们开发者社区今天的新问题并跟进未解决讨论", "required_inputs": ["真实社区讨论、问题处理标准和历史上下文", "授权社区账号、可回复范围与升级规则"], "required_result": "逐条回复回执、未决问题、升级记录和重复处理检查", "authorization_class": "real_authorized_external_account", "external_write_class": "platform_engagement", "acceptance_metric_ids": ["growovo.response_completion_rate", "growovo.authorized_receipt_coverage"], "status": "NOT_RUN"},
-        {"task_id": "G-S04-T02", "task_class": "unseen_task", "intent": "运营我们的用户群一周，整理产品反馈并回应合格问题", "required_inputs": ["真实群聊记录、反馈分类与运营窗口", "授权账号、发言边界和隐私约束"], "required_result": "回复回执、反馈证据索引、未处理项与业务结果读数", "authorization_class": "real_authorized_external_account", "external_write_class": "platform_engagement", "acceptance_metric_ids": ["growovo.response_completion_rate", "growovo.product_feedback_coverage"], "status": "NOT_RUN"},
-        {"task_id": "G-S04-T03", "task_class": "unseen_task", "intent": "跟进开源仓库讨论区里报告安装问题的人", "required_inputs": ["真实安装讨论、已知修复和支持范围", "授权讨论区账号、回复配额和升级责任人"], "required_result": "问题状态、回复回执、解决证据与仍需人工的事项", "authorization_class": "real_authorized_external_account", "external_write_class": "platform_engagement", "acceptance_metric_ids": ["growovo.response_completion_rate", "growovo.product_feedback_coverage"], "status": "NOT_RUN"}
+        {
+          "task_id": "G-S04-T01",
+          "task_class": "unseen_task",
+          "intent": "处理我们开发者社区今天的新问题并跟进未解决讨论",
+          "required_inputs": [
+            "真实社区讨论、问题处理标准和历史上下文",
+            "授权社区账号、可回复范围与升级规则"
+          ],
+          "required_result": "逐条回复回执、未决问题、升级记录和重复处理检查",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "platform_engagement",
+          "acceptance_metric_ids": [
+            "growovo.response_completion_rate",
+            "growovo.authorized_receipt_coverage"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "G-S04-T02",
+          "task_class": "unseen_task",
+          "intent": "运营我们的用户群一周，整理产品反馈并回应合格问题",
+          "required_inputs": [
+            "真实群聊记录、反馈分类与运营窗口",
+            "授权账号、发言边界和隐私约束"
+          ],
+          "required_result": "回复回执、反馈证据索引、未处理项与业务结果读数",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "platform_engagement",
+          "acceptance_metric_ids": [
+            "growovo.response_completion_rate",
+            "growovo.product_feedback_coverage"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "G-S04-T03",
+          "task_class": "unseen_task",
+          "intent": "跟进开源仓库讨论区里报告安装问题的人",
+          "required_inputs": [
+            "真实安装讨论、已知修复和支持范围",
+            "授权讨论区账号、回复配额和升级责任人"
+          ],
+          "required_result": "问题状态、回复回执、解决证据与仍需人工的事项",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "platform_engagement",
+          "acceptance_metric_ids": [
+            "growovo.response_completion_rate",
+            "growovo.product_feedback_coverage"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "G-S05",
       "product": "growovo",
       "title": "内容分发",
-      "entrypoints": ["mkt cycle run", "mkt growth report"],
+      "entrypoints": [
+        "mkt cycle run",
+        "mkt growth report"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录、外部回执与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录、外部回执与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "G-S05-T01", "task_class": "unseen_task", "intent": "把我们已批准的技术文章分发到两个授权社区并比较真实反馈", "required_inputs": ["真实成稿、目标社区和比较口径", "授权账号、发布时间窗与各平台配额"], "required_result": "平台回执、内容版本、反馈读数和不可比因素", "authorization_class": "real_authorized_external_account", "external_write_class": "platform_publish", "acceptance_metric_ids": ["growovo.authorized_receipt_coverage", "growovo.qualified_response_rate"], "status": "NOT_RUN"},
-        {"task_id": "G-S05-T02", "task_class": "unseen_task", "intent": "把产品更新说明发布到我们的自有社媒并记录有效咨询", "required_inputs": ["真实更新说明和有效咨询定义", "授权自有账号、发布范围与回复规则"], "required_result": "发布回执、咨询原文、资格判断和未知转化", "authorization_class": "real_authorized_external_account", "external_write_class": "platform_publish", "acceptance_metric_ids": ["growovo.authorized_receipt_coverage", "growovo.qualified_response_rate"], "status": "NOT_RUN"},
-        {"task_id": "G-S05-T03", "task_class": "unseen_task", "intent": "小批次分发一份开源教程，发现哪类读者会继续交流", "required_inputs": ["真实教程、读者分群假设和停止条件", "授权社区账号、批次上限与互动边界"], "required_result": "逐批回执、读者回复、分群结果和失败分类", "authorization_class": "real_authorized_external_account", "external_write_class": "platform_publish", "acceptance_metric_ids": ["growovo.qualified_response_rate", "growovo.authorized_receipt_coverage"], "status": "NOT_RUN"}
+        {
+          "task_id": "G-S05-T01",
+          "task_class": "unseen_task",
+          "intent": "把我们已批准的技术文章分发到两个授权社区并比较真实反馈",
+          "required_inputs": [
+            "真实成稿、目标社区和比较口径",
+            "授权账号、发布时间窗与各平台配额"
+          ],
+          "required_result": "平台回执、内容版本、反馈读数和不可比因素",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "platform_publish",
+          "acceptance_metric_ids": [
+            "growovo.authorized_receipt_coverage",
+            "growovo.qualified_response_rate"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "G-S05-T02",
+          "task_class": "unseen_task",
+          "intent": "把产品更新说明发布到我们的自有社媒并记录有效咨询",
+          "required_inputs": [
+            "真实更新说明和有效咨询定义",
+            "授权自有账号、发布范围与回复规则"
+          ],
+          "required_result": "发布回执、咨询原文、资格判断和未知转化",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "platform_publish",
+          "acceptance_metric_ids": [
+            "growovo.authorized_receipt_coverage",
+            "growovo.qualified_response_rate"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "G-S05-T03",
+          "task_class": "unseen_task",
+          "intent": "小批次分发一份开源教程，发现哪类读者会继续交流",
+          "required_inputs": [
+            "真实教程、读者分群假设和停止条件",
+            "授权社区账号、批次上限与互动边界"
+          ],
+          "required_result": "逐批回执、读者回复、分群结果和失败分类",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "platform_publish",
+          "acceptance_metric_ids": [
+            "growovo.qualified_response_rate",
+            "growovo.authorized_receipt_coverage"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "G-S06",
       "product": "growovo",
       "title": "社媒运营",
-      "entrypoints": ["mkt growth operator-serve", "mkt growth report"],
+      "entrypoints": [
+        "mkt growth operator-serve",
+        "mkt growth report"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录、外部回执与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录、外部回执与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "G-S06-T01", "task_class": "unseen_task", "intent": "运营我们的 X 账号三天，发布已批准内容并跟进真实回复", "required_inputs": ["真实内容日历、账号身份和效果基线", "授权 X 账号、每日配额与互动规则"], "required_result": "逐帖与逐回复回执、关系历史、效果读数和未决项", "authorization_class": "real_authorized_external_account", "external_write_class": "platform_engagement", "acceptance_metric_ids": ["growovo.authorized_receipt_coverage", "growovo.qualified_response_rate"], "status": "NOT_RUN"},
-        {"task_id": "G-S06-T02", "task_class": "unseen_task", "intent": "检查上一轮社媒推广为什么没有带来合格试用", "required_inputs": ["真实活动账本、内容版本和试用定义", "授权平台回执、回复记录与试用数据"], "required_result": "传播到试用漏斗、归因边界、异常回执和下一轮建议", "authorization_class": "real_authorized_external_account", "external_write_class": "platform_engagement", "acceptance_metric_ids": ["growovo.trial_conversion_observation", "growovo.authorized_receipt_coverage"], "status": "NOT_RUN"},
-        {"task_id": "G-S06-T03", "task_class": "unseen_task", "intent": "针对已有关注者做一轮产品问题回访，避免重复打扰", "required_inputs": ["真实历史互动、回访问题和排除名单", "授权社媒账号、频次限制与拒联规则"], "required_result": "去重回访账本、平台回执、答复分类和拒联执行记录", "authorization_class": "real_authorized_external_account", "external_write_class": "direct_outreach", "acceptance_metric_ids": ["growovo.qualified_response_rate", "growovo.authorized_receipt_coverage"], "status": "NOT_RUN"}
+        {
+          "task_id": "G-S06-T01",
+          "task_class": "unseen_task",
+          "intent": "运营我们的 X 账号三天，发布已批准内容并跟进真实回复",
+          "required_inputs": [
+            "真实内容日历、账号身份和效果基线",
+            "授权 X 账号、每日配额与互动规则"
+          ],
+          "required_result": "逐帖与逐回复回执、关系历史、效果读数和未决项",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "platform_engagement",
+          "acceptance_metric_ids": [
+            "growovo.authorized_receipt_coverage",
+            "growovo.qualified_response_rate"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "G-S06-T02",
+          "task_class": "unseen_task",
+          "intent": "检查上一轮社媒推广为什么没有带来合格试用",
+          "required_inputs": [
+            "真实活动账本、内容版本和试用定义",
+            "授权平台回执、回复记录与试用数据"
+          ],
+          "required_result": "传播到试用漏斗、归因边界、异常回执和下一轮建议",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "platform_engagement",
+          "acceptance_metric_ids": [
+            "growovo.trial_conversion_observation",
+            "growovo.authorized_receipt_coverage"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "G-S06-T03",
+          "task_class": "unseen_task",
+          "intent": "针对已有关注者做一轮产品问题回访，避免重复打扰",
+          "required_inputs": [
+            "真实历史互动、回访问题和排除名单",
+            "授权社媒账号、频次限制与拒联规则"
+          ],
+          "required_result": "去重回访账本、平台回执、答复分类和拒联执行记录",
+          "authorization_class": "real_authorized_external_account",
+          "external_write_class": "direct_outreach",
+          "acceptance_metric_ids": [
+            "growovo.qualified_response_rate",
+            "growovo.authorized_receipt_coverage"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "V-S01",
       "product": "verovo",
       "title": "Agent 费用查询",
-      "entrypoints": ["verovo monitor track", "verovo monitor series"],
+      "entrypoints": [
+        "verovo monitor track",
+        "verovo monitor series"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "V-S01-T01", "task_class": "unseen_task", "intent": "汇总上个月各个 Agent 的真实费用并指出缺失记录", "required_inputs": ["授权脱敏账单、用量日志与账期", "Agent 标识映射和币种规则"], "required_result": "可分 Agent 重算的费用、来源引用和缺失金额清单", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.recomputable_amount_coverage", "verovo.human_acceptance"], "status": "NOT_RUN"},
-        {"task_id": "V-S01-T02", "task_class": "unseen_task", "intent": "比较两个客服 Agent 最近四周的支出变化", "required_inputs": ["授权连续四周费用和用量记录", "Agent 范围、时区和汇率处理规则"], "required_result": "同口径时间序列、变化金额、驱动因素与数据缺口", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.recomputable_amount_coverage", "verovo.human_acceptance"], "status": "NOT_RUN"},
-        {"task_id": "V-S01-T03", "task_class": "unseen_task", "intent": "查清楚昨天内容生成 Agent 为什么费用突然升高", "required_inputs": ["授权昨日与基线期账单、调用记录", "任务标识、价格表和异常定义"], "required_result": "费用差异重算、异常调用证据和未知归因", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.recomputable_amount_coverage", "verovo.discrepancy_precision"], "status": "NOT_RUN"}
+        {
+          "task_id": "V-S01-T01",
+          "task_class": "unseen_task",
+          "intent": "汇总上个月各个 Agent 的真实费用并指出缺失记录",
+          "required_inputs": [
+            "授权脱敏账单、用量日志与账期",
+            "Agent 标识映射和币种规则"
+          ],
+          "required_result": "可分 Agent 重算的费用、来源引用和缺失金额清单",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.recomputable_amount_coverage",
+            "verovo.human_acceptance"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "V-S01-T02",
+          "task_class": "unseen_task",
+          "intent": "比较两个客服 Agent 最近四周的支出变化",
+          "required_inputs": [
+            "授权连续四周费用和用量记录",
+            "Agent 范围、时区和汇率处理规则"
+          ],
+          "required_result": "同口径时间序列、变化金额、驱动因素与数据缺口",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.recomputable_amount_coverage",
+            "verovo.human_acceptance"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "V-S01-T03",
+          "task_class": "unseen_task",
+          "intent": "查清楚昨天内容生成 Agent 为什么费用突然升高",
+          "required_inputs": [
+            "授权昨日与基线期账单、调用记录",
+            "任务标识、价格表和异常定义"
+          ],
+          "required_result": "费用差异重算、异常调用证据和未知归因",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.recomputable_amount_coverage",
+            "verovo.discrepancy_precision"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "V-S02",
       "product": "verovo",
       "title": "任务成本查询",
-      "entrypoints": ["verovo economics", "verovo drivers"],
+      "entrypoints": [
+        "verovo economics",
+        "verovo drivers"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "V-S02-T01", "task_class": "unseen_task", "intent": "计算每份已完成研究报告的模型和工具成本", "required_inputs": ["授权任务清单、用量和费用记录", "完成定义、共享成本分摊规则和来源映射"], "required_result": "逐任务成本、成功分母、分摊过程和未归属费用", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.task_cost_recomputability", "verovo.human_acceptance"], "status": "NOT_RUN"},
-        {"task_id": "V-S02-T02", "task_class": "unseen_task", "intent": "核算每次自动退款审核的实际处理成本", "required_inputs": ["授权审核任务、调用日志和计费明细", "人工接管记录及成本边界"], "required_result": "每次处理成本、接管与未接管分组、缺失观测", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.task_cost_recomputability", "verovo.human_acceptance"], "status": "NOT_RUN"},
-        {"task_id": "V-S02-T03", "task_class": "unseen_task", "intent": "比较两类内容任务的单次验收通过成本", "required_inputs": ["授权两类任务记录、费用和验收结果", "相同成本口径与人工验收标准"], "required_result": "分组成本、验收分母、可比性和未证实差异", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.task_cost_recomputability", "verovo.accepted_delivery_cost"], "status": "NOT_RUN"}
+        {
+          "task_id": "V-S02-T01",
+          "task_class": "unseen_task",
+          "intent": "计算每份已完成研究报告的模型和工具成本",
+          "required_inputs": [
+            "授权任务清单、用量和费用记录",
+            "完成定义、共享成本分摊规则和来源映射"
+          ],
+          "required_result": "逐任务成本、成功分母、分摊过程和未归属费用",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.task_cost_recomputability",
+            "verovo.human_acceptance"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "V-S02-T02",
+          "task_class": "unseen_task",
+          "intent": "核算每次自动退款审核的实际处理成本",
+          "required_inputs": [
+            "授权审核任务、调用日志和计费明细",
+            "人工接管记录及成本边界"
+          ],
+          "required_result": "每次处理成本、接管与未接管分组、缺失观测",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.task_cost_recomputability",
+            "verovo.human_acceptance"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "V-S02-T03",
+          "task_class": "unseen_task",
+          "intent": "比较两类内容任务的单次验收通过成本",
+          "required_inputs": [
+            "授权两类任务记录、费用和验收结果",
+            "相同成本口径与人工验收标准"
+          ],
+          "required_result": "分组成本、验收分母、可比性和未证实差异",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.task_cost_recomputability",
+            "verovo.accepted_delivery_cost"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "V-S03",
       "product": "verovo",
       "title": "费用归集",
-      "entrypoints": ["verovo drivers", "verovo close"],
+      "entrypoints": [
+        "verovo drivers",
+        "verovo close"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "V-S03-T01", "task_class": "unseen_task", "intent": "把本季度共享模型费用归集到三个真实项目", "required_inputs": ["授权季度账单、项目用量与共享规则", "项目标识映射和未归属费用处理标准"], "required_result": "逐项目归集表、共享分摊重算和未归属余额", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.recomputable_amount_coverage", "verovo.allocation_reconciliation"], "status": "NOT_RUN"},
-        {"task_id": "V-S03-T02", "task_class": "unseen_task", "intent": "核对团队云支出是否能完整归入产品和公共平台", "required_inputs": ["授权云账单、资源标签和归属规则", "真实成本中心列表与账期"], "required_result": "成本中心归集、标签缺口、共享项与总额勾稽", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.recomputable_amount_coverage", "verovo.allocation_reconciliation"], "status": "NOT_RUN"},
-        {"task_id": "V-S03-T03", "task_class": "unseen_task", "intent": "复盘一批跨月 Agent 任务的费用归集是否正确", "required_inputs": ["授权跨月任务、账期账单和事件时间", "跨月分配及退款处理规则"], "required_result": "任务到账期映射、重复或遗漏检查和调整依据", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.allocation_reconciliation", "verovo.discrepancy_precision"], "status": "NOT_RUN"}
+        {
+          "task_id": "V-S03-T01",
+          "task_class": "unseen_task",
+          "intent": "把本季度共享模型费用归集到三个真实项目",
+          "required_inputs": [
+            "授权季度账单、项目用量与共享规则",
+            "项目标识映射和未归属费用处理标准"
+          ],
+          "required_result": "逐项目归集表、共享分摊重算和未归属余额",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.recomputable_amount_coverage",
+            "verovo.allocation_reconciliation"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "V-S03-T02",
+          "task_class": "unseen_task",
+          "intent": "核对团队云支出是否能完整归入产品和公共平台",
+          "required_inputs": [
+            "授权云账单、资源标签和归属规则",
+            "真实成本中心列表与账期"
+          ],
+          "required_result": "成本中心归集、标签缺口、共享项与总额勾稽",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.recomputable_amount_coverage",
+            "verovo.allocation_reconciliation"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "V-S03-T03",
+          "task_class": "unseen_task",
+          "intent": "复盘一批跨月 Agent 任务的费用归集是否正确",
+          "required_inputs": [
+            "授权跨月任务、账期账单和事件时间",
+            "跨月分配及退款处理规则"
+          ],
+          "required_result": "任务到账期映射、重复或遗漏检查和调整依据",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.allocation_reconciliation",
+            "verovo.discrepancy_precision"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "V-S04",
       "product": "verovo",
       "title": "异常监测",
-      "entrypoints": ["verovo monitor track", "verovo monitor notify"],
+      "entrypoints": [
+        "verovo monitor track",
+        "verovo monitor notify"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "V-S04-T01", "task_class": "unseen_task", "intent": "检查昨天的模型费用告警是否都是真实异常", "required_inputs": ["授权告警、费用序列与触发阈值", "真实发布时间窗和已知业务变更"], "required_result": "逐告警真伪分类、触发依据、误报原因和漏报未知项", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.alert_precision", "verovo.human_acceptance"], "status": "NOT_RUN"},
-        {"task_id": "V-S04-T02", "task_class": "unseen_task", "intent": "复核本周工具调用量异常与账单变化是否一致", "required_inputs": ["授权调用日志、账单和监测窗口", "工具标识与异常判定规则"], "required_result": "调用与金额对照、异常来源、时间差和证据缺口", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.alert_precision", "verovo.recomputable_amount_coverage"], "status": "NOT_RUN"},
-        {"task_id": "V-S04-T03", "task_class": "unseen_task", "intent": "评估新阈值能否减少我们费用监测的误报", "required_inputs": ["授权历史告警、人工判定和候选阈值", "同一评估窗口与误报定义"], "required_result": "新旧阈值对照、误报漏报分母和适用边界", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.alert_precision", "verovo.alert_recall"], "status": "NOT_RUN"}
+        {
+          "task_id": "V-S04-T01",
+          "task_class": "unseen_task",
+          "intent": "检查昨天的模型费用告警是否都是真实异常",
+          "required_inputs": [
+            "授权告警、费用序列与触发阈值",
+            "真实发布时间窗和已知业务变更"
+          ],
+          "required_result": "逐告警真伪分类、触发依据、误报原因和漏报未知项",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.alert_precision",
+            "verovo.human_acceptance"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "V-S04-T02",
+          "task_class": "unseen_task",
+          "intent": "复核本周工具调用量异常与账单变化是否一致",
+          "required_inputs": [
+            "授权调用日志、账单和监测窗口",
+            "工具标识与异常判定规则"
+          ],
+          "required_result": "调用与金额对照、异常来源、时间差和证据缺口",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.alert_precision",
+            "verovo.recomputable_amount_coverage"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "V-S04-T03",
+          "task_class": "unseen_task",
+          "intent": "评估新阈值能否减少我们费用监测的误报",
+          "required_inputs": [
+            "授权历史告警、人工判定和候选阈值",
+            "同一评估窗口与误报定义"
+          ],
+          "required_result": "新旧阈值对照、误报漏报分母和适用边界",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.alert_precision",
+            "verovo.alert_recall"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "V-S05",
       "product": "verovo",
       "title": "重试风暴",
-      "entrypoints": ["verovo monitor", "verovo monitor resolution"],
+      "entrypoints": [
+        "verovo monitor",
+        "verovo monitor resolution"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "V-S05-T01", "task_class": "unseen_task", "intent": "查明一次搜索工具故障是否引发了重试风暴和额外费用", "required_inputs": ["授权故障窗口、调用链和费用明细", "重试策略、任务标识和正常基线"], "required_result": "重试链还原、额外调用与金额、根因证据和未决项", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.retry_attribution_accuracy", "verovo.recomputable_amount_coverage"], "status": "NOT_RUN"},
-        {"task_id": "V-S05-T02", "task_class": "unseen_task", "intent": "检查多个 Agent 是否因同一超时配置重复请求付费模型", "required_inputs": ["授权多 Agent 日志、超时配置和账单", "请求关联标识与时间同步说明"], "required_result": "跨 Agent 重试关系、重复请求分母、费用影响和配置证据", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.retry_attribution_accuracy", "verovo.recomputable_amount_coverage"], "status": "NOT_RUN"},
-        {"task_id": "V-S05-T03", "task_class": "unseen_task", "intent": "验证重试修复后费用下降是否伴随任务质量下降", "required_inputs": ["授权修复前后调用、费用与任务验收记录", "生效时间、相同任务范围和质量标准"], "required_result": "修复前后重试与费用、质量对照、混杂因素和回滚依据", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.retry_attribution_accuracy", "verovo.accepted_delivery_cost"], "status": "NOT_RUN"}
+        {
+          "task_id": "V-S05-T01",
+          "task_class": "unseen_task",
+          "intent": "查明一次搜索工具故障是否引发了重试风暴和额外费用",
+          "required_inputs": [
+            "授权故障窗口、调用链和费用明细",
+            "重试策略、任务标识和正常基线"
+          ],
+          "required_result": "重试链还原、额外调用与金额、根因证据和未决项",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.retry_attribution_accuracy",
+            "verovo.recomputable_amount_coverage"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "V-S05-T02",
+          "task_class": "unseen_task",
+          "intent": "检查多个 Agent 是否因同一超时配置重复请求付费模型",
+          "required_inputs": [
+            "授权多 Agent 日志、超时配置和账单",
+            "请求关联标识与时间同步说明"
+          ],
+          "required_result": "跨 Agent 重试关系、重复请求分母、费用影响和配置证据",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.retry_attribution_accuracy",
+            "verovo.recomputable_amount_coverage"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "V-S05-T03",
+          "task_class": "unseen_task",
+          "intent": "验证重试修复后费用下降是否伴随任务质量下降",
+          "required_inputs": [
+            "授权修复前后调用、费用与任务验收记录",
+            "生效时间、相同任务范围和质量标准"
+          ],
+          "required_result": "修复前后重试与费用、质量对照、混杂因素和回滚依据",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.retry_attribution_accuracy",
+            "verovo.accepted_delivery_cost"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "V-S06",
       "product": "verovo",
       "title": "预算控制",
-      "entrypoints": ["verovo budget check", "verovo budget verify"],
+      "entrypoints": [
+        "verovo budget check",
+        "verovo budget verify"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
       "case_refs": [],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "V-S06-T01", "task_class": "unseen_task", "intent": "核验这项 Agent 工作流达到预算上限时是否确实停止", "required_inputs": ["授权预算规则、运行时回执和后续账单", "任务范围、上限定义和控制生效时间"], "required_result": "停止前后调用对照、控制回执、超额金额和未覆盖运行时", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.control_receipt_validity", "verovo.recomputable_amount_coverage"], "status": "NOT_RUN"},
-        {"task_id": "V-S06-T02", "task_class": "unseen_task", "intent": "检查共享预算被多个任务同时消耗时的控制记录", "required_inputs": ["授权共享预算、并发任务日志和费用记录", "任务配额、锁或排队规则及账期"], "required_result": "预算扣减序列、并发边界、控制缺口与总额勾稽", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.control_receipt_validity", "verovo.allocation_reconciliation"], "status": "NOT_RUN"},
-        {"task_id": "V-S06-T03", "task_class": "unseen_task", "intent": "复核预算恢复后是否只重新执行了获准任务", "required_inputs": ["授权暂停与恢复记录、任务队列和平台回执", "恢复批准人、获准范围和费用明细"], "required_result": "恢复时间线、实际执行任务、越界检查和后续费用", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["verovo.control_receipt_validity", "verovo.human_acceptance"], "status": "NOT_RUN"}
+        {
+          "task_id": "V-S06-T01",
+          "task_class": "unseen_task",
+          "intent": "核验这项 Agent 工作流达到预算上限时是否确实停止",
+          "required_inputs": [
+            "授权预算规则、运行时回执和后续账单",
+            "任务范围、上限定义和控制生效时间"
+          ],
+          "required_result": "停止前后调用对照、控制回执、超额金额和未覆盖运行时",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.control_receipt_validity",
+            "verovo.recomputable_amount_coverage"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "V-S06-T02",
+          "task_class": "unseen_task",
+          "intent": "检查共享预算被多个任务同时消耗时的控制记录",
+          "required_inputs": [
+            "授权共享预算、并发任务日志和费用记录",
+            "任务配额、锁或排队规则及账期"
+          ],
+          "required_result": "预算扣减序列、并发边界、控制缺口与总额勾稽",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.control_receipt_validity",
+            "verovo.allocation_reconciliation"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "V-S06-T03",
+          "task_class": "unseen_task",
+          "intent": "复核预算恢复后是否只重新执行了获准任务",
+          "required_inputs": [
+            "授权暂停与恢复记录、任务队列和平台回执",
+            "恢复批准人、获准范围和费用明细"
+          ],
+          "required_result": "恢复时间线、实际执行任务、越界检查和后续费用",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "verovo.control_receipt_validity",
+            "verovo.human_acceptance"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "F-S01",
       "product": "folovo",
       "title": "证据驱动选题",
-      "entrypoints": ["folovo start", "folovo research", "folovo topics"],
+      "entrypoints": [
+        "folovo start",
+        "folovo research",
+        "folovo topics"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
-      "case_refs": ["F-E2E-01"],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
+      "case_refs": [
+        "F-E2E-01"
+      ],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "F-S01-T01", "task_class": "unseen_task", "intent": "根据这些人形机器人量产资料，帮我找三个适合公众号的选题", "required_inputs": ["真实量产主题、目标读者和公众号定位", "授权官方材料、报道与数据摘录"], "required_result": "三个候选选题、各自论点、证据编号、缺口与风险", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.topic_acceptance", "folovo.source_traceability"], "status": "NOT_RUN"},
-        {"task_id": "F-S01-T02", "task_class": "unseen_task", "intent": "从这份远程办公研究中找适合技术博客的新角度", "required_inputs": ["真实博客读者和内容目标", "授权研究报告、原始数据与已有文章"], "required_result": "差异化角度、证据支持、重复内容风险和推荐顺序", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.topic_acceptance", "folovo.source_traceability"], "status": "NOT_RUN"},
-        {"task_id": "F-S01-T03", "task_class": "unseen_task", "intent": "帮我们这款开发者工具策划一次版本发布的内容选题", "required_inputs": ["真实版本变化、目标开发者和发布渠道", "授权发布说明、用户反馈和竞品内容材料"], "required_result": "候选发布角度、用户价值证据、官方事实来源与待确认问题", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.topic_acceptance", "folovo.source_traceability"], "status": "NOT_RUN"}
+        {
+          "task_id": "F-S01-T01",
+          "task_class": "unseen_task",
+          "intent": "根据这些人形机器人量产资料，帮我找三个适合公众号的选题",
+          "required_inputs": [
+            "真实量产主题、目标读者和公众号定位",
+            "授权官方材料、报道与数据摘录"
+          ],
+          "required_result": "三个候选选题、各自论点、证据编号、缺口与风险",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.topic_acceptance",
+            "folovo.source_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S01-T02",
+          "task_class": "unseen_task",
+          "intent": "从这份远程办公研究中找适合技术博客的新角度",
+          "required_inputs": [
+            "真实博客读者和内容目标",
+            "授权研究报告、原始数据与已有文章"
+          ],
+          "required_result": "差异化角度、证据支持、重复内容风险和推荐顺序",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.topic_acceptance",
+            "folovo.source_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S01-T03",
+          "task_class": "unseen_task",
+          "intent": "帮我们这款开发者工具策划一次版本发布的内容选题",
+          "required_inputs": [
+            "真实版本变化、目标开发者和发布渠道",
+            "授权发布说明、用户反馈和竞品内容材料"
+          ],
+          "required_result": "候选发布角度、用户价值证据、官方事实来源与待确认问题",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.topic_acceptance",
+            "folovo.source_traceability"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "F-S02",
       "product": "folovo",
       "title": "证据简报",
-      "entrypoints": ["folovo add-sources", "folovo topics"],
+      "entrypoints": [
+        "folovo add-sources",
+        "folovo topics"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
-      "case_refs": ["F-E2E-02"],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
+      "case_refs": [
+        "F-E2E-02"
+      ],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "F-S02-T01", "task_class": "unseen_task", "intent": "把电动汽车充电政策材料整理成可核查的证据简报", "required_inputs": ["真实政策主题、地区与时间范围", "授权政策原文、官方解读和相关报道"], "required_result": "事实与观点分列、逐条来源引文、冲突和适用范围", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.brief_acceptance", "folovo.source_traceability"], "status": "NOT_RUN"},
-        {"task_id": "F-S02-T02", "task_class": "unseen_task", "intent": "汇总开源数据库选型的正反证据，别替我隐藏分歧", "required_inputs": ["真实选型场景和评价维度", "授权基准测试、官方文档与使用反馈"], "required_result": "支持与反对证据表、基准条件、来源独立性和未知项", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.brief_acceptance", "folovo.source_traceability"], "status": "NOT_RUN"},
-        {"task_id": "F-S02-T03", "task_class": "unseen_task", "intent": "为我们的客户案例整理一份数字都能回溯的简报", "required_inputs": ["真实客户案例范围与使用目的", "授权客户数据、访谈原话和公开材料"], "required_result": "关键主张、完整数字上下文、客户原话和授权边界", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.brief_acceptance", "folovo.source_traceability"], "status": "NOT_RUN"}
+        {
+          "task_id": "F-S02-T01",
+          "task_class": "unseen_task",
+          "intent": "把电动汽车充电政策材料整理成可核查的证据简报",
+          "required_inputs": [
+            "真实政策主题、地区与时间范围",
+            "授权政策原文、官方解读和相关报道"
+          ],
+          "required_result": "事实与观点分列、逐条来源引文、冲突和适用范围",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.brief_acceptance",
+            "folovo.source_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S02-T02",
+          "task_class": "unseen_task",
+          "intent": "汇总开源数据库选型的正反证据，别替我隐藏分歧",
+          "required_inputs": [
+            "真实选型场景和评价维度",
+            "授权基准测试、官方文档与使用反馈"
+          ],
+          "required_result": "支持与反对证据表、基准条件、来源独立性和未知项",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.brief_acceptance",
+            "folovo.source_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S02-T03",
+          "task_class": "unseen_task",
+          "intent": "为我们的客户案例整理一份数字都能回溯的简报",
+          "required_inputs": [
+            "真实客户案例范围与使用目的",
+            "授权客户数据、访谈原话和公开材料"
+          ],
+          "required_result": "关键主张、完整数字上下文、客户原话和授权边界",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.brief_acceptance",
+            "folovo.source_traceability"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "F-S03",
       "product": "folovo",
       "title": "大纲设计",
-      "entrypoints": ["folovo select-topic", "folovo outline"],
+      "entrypoints": [
+        "folovo select-topic",
+        "folovo outline"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
-      "case_refs": ["F-E2E-03"],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
+      "case_refs": [
+        "F-E2E-03"
+      ],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "F-S03-T01", "task_class": "unseen_task", "intent": "为企业 AI 支出核验这个选题设计知乎长文大纲", "required_inputs": ["已确认选题、知乎读者与文章目标", "授权证据账本和预期篇幅"], "required_result": "逐级大纲、每节论点与证据分配、反例和待补资料", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.outline_acceptance", "folovo.source_traceability"], "status": "NOT_RUN"},
-        {"task_id": "F-S03-T02", "task_class": "unseen_task", "intent": "把这份产品研究转成面向创始人的决策文章结构", "required_inputs": ["真实目标读者、已确认核心判断", "授权研究证据、限制条件和平台要求"], "required_result": "决策导向结构、证据与转折安排、风险段落和确认点", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.outline_acceptance", "folovo.source_traceability"], "status": "NOT_RUN"},
-        {"task_id": "F-S03-T03", "task_class": "unseen_task", "intent": "为一次开源版本发布设计五段式技术文章大纲", "required_inputs": ["真实版本内容、目标开发者与五段约束", "授权 changelog、实测记录和已知问题"], "required_result": "五段结构、实测证据位置、限制说明和缺口清单", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.outline_acceptance", "folovo.source_traceability"], "status": "NOT_RUN"}
+        {
+          "task_id": "F-S03-T01",
+          "task_class": "unseen_task",
+          "intent": "为企业 AI 支出核验这个选题设计知乎长文大纲",
+          "required_inputs": [
+            "已确认选题、知乎读者与文章目标",
+            "授权证据账本和预期篇幅"
+          ],
+          "required_result": "逐级大纲、每节论点与证据分配、反例和待补资料",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.outline_acceptance",
+            "folovo.source_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S03-T02",
+          "task_class": "unseen_task",
+          "intent": "把这份产品研究转成面向创始人的决策文章结构",
+          "required_inputs": [
+            "真实目标读者、已确认核心判断",
+            "授权研究证据、限制条件和平台要求"
+          ],
+          "required_result": "决策导向结构、证据与转折安排、风险段落和确认点",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.outline_acceptance",
+            "folovo.source_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S03-T03",
+          "task_class": "unseen_task",
+          "intent": "为一次开源版本发布设计五段式技术文章大纲",
+          "required_inputs": [
+            "真实版本内容、目标开发者与五段约束",
+            "授权 changelog、实测记录和已知问题"
+          ],
+          "required_result": "五段结构、实测证据位置、限制说明和缺口清单",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.outline_acceptance",
+            "folovo.source_traceability"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "F-S04",
       "product": "folovo",
       "title": "平台初稿",
-      "entrypoints": ["folovo draft", "folovo export-draft"],
+      "entrypoints": [
+        "folovo draft",
+        "folovo export-draft"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
-      "case_refs": ["F-E2E-04"],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
+      "case_refs": [
+        "F-E2E-04"
+      ],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "F-S04-T01", "task_class": "unseen_task", "intent": "按已确认大纲写一篇公众号初稿，保留每个数字的出处", "required_inputs": ["已确认公众号大纲与目标读者", "授权证据账本、数字原文和真实风格样例"], "required_result": "符合篇幅的完整初稿、内联证据编号和未决主张标记", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.draft_acceptance", "folovo.source_traceability", "folovo.platform_compliance"], "status": "NOT_RUN"},
-        {"task_id": "F-S04-T02", "task_class": "unseen_task", "intent": "把我们的故障复盘材料写成技术博客初稿", "required_inputs": ["真实故障时间线和已确认大纲", "授权日志摘录、修复证据和博客规范"], "required_result": "技术准确的初稿、证据边界、未公开信息排除和格式检查", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.draft_acceptance", "folovo.source_traceability"], "status": "NOT_RUN"},
-        {"task_id": "F-S04-T03", "task_class": "unseen_task", "intent": "根据采访简报写一篇 LinkedIn 英文初稿", "required_inputs": ["已确认英文选题、LinkedIn 读者与长度", "授权采访原话、事实简报和术语表"], "required_result": "自然英文初稿、原话与转述区分、来源引用和平台约束检查", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.draft_acceptance", "folovo.platform_compliance"], "status": "NOT_RUN"}
+        {
+          "task_id": "F-S04-T01",
+          "task_class": "unseen_task",
+          "intent": "按已确认大纲写一篇公众号初稿，保留每个数字的出处",
+          "required_inputs": [
+            "已确认公众号大纲与目标读者",
+            "授权证据账本、数字原文和真实风格样例"
+          ],
+          "required_result": "符合篇幅的完整初稿、内联证据编号和未决主张标记",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.draft_acceptance",
+            "folovo.source_traceability",
+            "folovo.platform_compliance"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S04-T02",
+          "task_class": "unseen_task",
+          "intent": "把我们的故障复盘材料写成技术博客初稿",
+          "required_inputs": [
+            "真实故障时间线和已确认大纲",
+            "授权日志摘录、修复证据和博客规范"
+          ],
+          "required_result": "技术准确的初稿、证据边界、未公开信息排除和格式检查",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.draft_acceptance",
+            "folovo.source_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S04-T03",
+          "task_class": "unseen_task",
+          "intent": "根据采访简报写一篇 LinkedIn 英文初稿",
+          "required_inputs": [
+            "已确认英文选题、LinkedIn 读者与长度",
+            "授权采访原话、事实简报和术语表"
+          ],
+          "required_result": "自然英文初稿、原话与转述区分、来源引用和平台约束检查",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.draft_acceptance",
+            "folovo.platform_compliance"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "F-S05",
       "product": "folovo",
       "title": "跨平台改写",
-      "entrypoints": ["folovo draft", "folovo review"],
+      "entrypoints": [
+        "folovo draft",
+        "folovo review"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
-      "case_refs": ["F-E2E-05"],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
+      "case_refs": [
+        "F-E2E-05"
+      ],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "F-S05-T01", "task_class": "unseen_task", "intent": "把这篇已确认公众号文章改成小红书稿，事实不要变化", "required_inputs": ["用户授权的已确认公众号稿", "真实小红书读者、长度和段落要求"], "required_result": "平台化改写稿、事实一致性对照和硬性限制检查", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.adaptation_acceptance", "folovo.platform_compliance", "folovo.factual_preservation"], "status": "NOT_RUN"},
-        {"task_id": "F-S05-T02", "task_class": "unseen_task", "intent": "把我们的技术发布文章改编成一组 X 帖子", "required_inputs": ["用户授权的技术文章与证据附录", "真实 X 账号定位、帖数与单帖限制"], "required_result": "连续帖草稿、原主张映射、引用保留和逐帖长度检查", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.adaptation_acceptance", "folovo.platform_compliance"], "status": "NOT_RUN"},
-        {"task_id": "F-S05-T03", "task_class": "unseen_task", "intent": "把同一份行业研究分别改写成 newsletter 和博客摘要", "required_inputs": ["用户授权的研究成稿与来源账本", "两种平台的真实受众、格式和长度要求"], "required_result": "两个独立版本、共享事实核对表、差异说明和平台检查", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.adaptation_acceptance", "folovo.factual_preservation"], "status": "NOT_RUN"}
+        {
+          "task_id": "F-S05-T01",
+          "task_class": "unseen_task",
+          "intent": "把这篇已确认公众号文章改成小红书稿，事实不要变化",
+          "required_inputs": [
+            "用户授权的已确认公众号稿",
+            "真实小红书读者、长度和段落要求"
+          ],
+          "required_result": "平台化改写稿、事实一致性对照和硬性限制检查",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.adaptation_acceptance",
+            "folovo.platform_compliance",
+            "folovo.factual_preservation"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S05-T02",
+          "task_class": "unseen_task",
+          "intent": "把我们的技术发布文章改编成一组 X 帖子",
+          "required_inputs": [
+            "用户授权的技术文章与证据附录",
+            "真实 X 账号定位、帖数与单帖限制"
+          ],
+          "required_result": "连续帖草稿、原主张映射、引用保留和逐帖长度检查",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.adaptation_acceptance",
+            "folovo.platform_compliance"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S05-T03",
+          "task_class": "unseen_task",
+          "intent": "把同一份行业研究分别改写成 newsletter 和博客摘要",
+          "required_inputs": [
+            "用户授权的研究成稿与来源账本",
+            "两种平台的真实受众、格式和长度要求"
+          ],
+          "required_result": "两个独立版本、共享事实核对表、差异说明和平台检查",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.adaptation_acceptance",
+            "folovo.factual_preservation"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "F-S06",
       "product": "folovo",
       "title": "事实与引用审查",
-      "entrypoints": ["folovo review"],
+      "entrypoints": [
+        "folovo review"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
-      "case_refs": ["F-E2E-06"],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
+      "case_refs": [
+        "F-E2E-06"
+      ],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "F-S06-T01", "task_class": "unseen_task", "intent": "逐项核对这篇市场文章里的数字、引文和推断", "required_inputs": ["真实待审文章与审查标准", "授权来源全文、数据表和原始引文"], "required_result": "逐项通过或失败结论、原文对照、问题位置和修复建议", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.fact_review_accuracy", "folovo.citation_integrity"], "status": "NOT_RUN"},
-        {"task_id": "F-S06-T02", "task_class": "unseen_task", "intent": "检查这篇产品稿有没有把相关性写成因果", "required_inputs": ["真实产品稿与目标读者", "授权研究材料、实验设计和数据摘录"], "required_result": "因果主张清单、证据充分性、具体改写和无法确认项", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.fact_review_accuracy", "folovo.source_traceability"], "status": "NOT_RUN"},
-        {"task_id": "F-S06-T03", "task_class": "unseen_task", "intent": "审查这篇英文稿引用中文来源时是否误译或断章取义", "required_inputs": ["真实英文待审稿", "授权中文来源全文、术语和上下文要求"], "required_result": "双语逐条对照、误译与上下文问题、建议替换文本", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.citation_integrity", "folovo.fact_review_accuracy"], "status": "NOT_RUN"}
+        {
+          "task_id": "F-S06-T01",
+          "task_class": "unseen_task",
+          "intent": "逐项核对这篇市场文章里的数字、引文和推断",
+          "required_inputs": [
+            "真实待审文章与审查标准",
+            "授权来源全文、数据表和原始引文"
+          ],
+          "required_result": "逐项通过或失败结论、原文对照、问题位置和修复建议",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.fact_review_accuracy",
+            "folovo.citation_integrity"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S06-T02",
+          "task_class": "unseen_task",
+          "intent": "检查这篇产品稿有没有把相关性写成因果",
+          "required_inputs": [
+            "真实产品稿与目标读者",
+            "授权研究材料、实验设计和数据摘录"
+          ],
+          "required_result": "因果主张清单、证据充分性、具体改写和无法确认项",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.fact_review_accuracy",
+            "folovo.source_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S06-T03",
+          "task_class": "unseen_task",
+          "intent": "审查这篇英文稿引用中文来源时是否误译或断章取义",
+          "required_inputs": [
+            "真实英文待审稿",
+            "授权中文来源全文、术语和上下文要求"
+          ],
+          "required_result": "双语逐条对照、误译与上下文问题、建议替换文本",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.citation_integrity",
+            "folovo.fact_review_accuracy"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "F-S07",
       "product": "folovo",
       "title": "成稿转演示",
-      "entrypoints": ["folovo deck"],
+      "entrypoints": [
+        "folovo deck"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
-      "case_refs": ["F-E2E-07"],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
+      "case_refs": [
+        "F-E2E-07"
+      ],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "F-S07-T01", "task_class": "unseen_task", "intent": "把已批准的行业文章转成给管理层看的五页演示简报", "required_inputs": ["用户已批准文章与证据账本", "真实管理层受众、演示目标和视觉约束"], "required_result": "五页 deck brief、页级结论、证据编号和视觉未知项", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.deck_brief_acceptance", "folovo.source_traceability"], "status": "NOT_RUN"},
-        {"task_id": "F-S07-T02", "task_class": "unseen_task", "intent": "把这篇技术复盘改成内部分享的五页结构稿", "required_inputs": ["用户已批准技术复盘", "真实分享对象、时长和内部保密边界"], "required_result": "五页结构、故障时间线、行动项、证据映射和脱敏检查", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.deck_brief_acceptance", "folovo.factual_preservation"], "status": "NOT_RUN"},
-        {"task_id": "F-S07-T03", "task_class": "unseen_task", "intent": "把已批准产品介绍转成演示稿；没有渲染器就明确告诉我", "required_inputs": ["用户已批准产品介绍与证据", "真实演示场景、渲染器可用性信息和交付约束"], "required_result": "五页 brief、可用时的 HTML 或明确缺失说明，不伪称 PPTX", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.deck_brief_acceptance", "folovo.delivery_honesty"], "status": "NOT_RUN"}
+        {
+          "task_id": "F-S07-T01",
+          "task_class": "unseen_task",
+          "intent": "把已批准的行业文章转成给管理层看的五页演示简报",
+          "required_inputs": [
+            "用户已批准文章与证据账本",
+            "真实管理层受众、演示目标和视觉约束"
+          ],
+          "required_result": "五页 deck brief、页级结论、证据编号和视觉未知项",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.deck_brief_acceptance",
+            "folovo.source_traceability"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S07-T02",
+          "task_class": "unseen_task",
+          "intent": "把这篇技术复盘改成内部分享的五页结构稿",
+          "required_inputs": [
+            "用户已批准技术复盘",
+            "真实分享对象、时长和内部保密边界"
+          ],
+          "required_result": "五页结构、故障时间线、行动项、证据映射和脱敏检查",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.deck_brief_acceptance",
+            "folovo.factual_preservation"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S07-T03",
+          "task_class": "unseen_task",
+          "intent": "把已批准产品介绍转成演示稿；没有渲染器就明确告诉我",
+          "required_inputs": [
+            "用户已批准产品介绍与证据",
+            "真实演示场景、渲染器可用性信息和交付约束"
+          ],
+          "required_result": "五页 brief、可用时的 HTML 或明确缺失说明，不伪称 PPTX",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.deck_brief_acceptance",
+            "folovo.delivery_honesty"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     },
     {
       "scenario_id": "F-S08",
       "product": "folovo",
       "title": "审阅修订与终稿",
-      "entrypoints": ["folovo review", "folovo approve", "folovo export-draft"],
+      "entrypoints": [
+        "folovo review",
+        "folovo approve",
+        "folovo export-draft"
+      ],
       "implementation_status": "unknown",
       "acceptance_status": "not_run",
       "existing_evidence": [],
-      "test_refs": ["tests/test_agent_e2e.py"],
-      "case_refs": ["F-E2E-08"],
-      "missing": ["三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
+      "case_refs": [
+        "F-E2E-08"
+      ],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权输入、产品/基线记录与人工验收。"
+      ],
       "tasks": [
-        {"task_id": "F-S08-T01", "task_class": "unseen_task", "intent": "按主编的五条意见修订初稿，并说明每条怎么处理", "required_inputs": ["真实初稿、主编具体意见与终稿标准", "授权证据账本、平台和风格要求"], "required_result": "修订终稿、逐条意见回应对照、事实复检和确认记录", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.final_draft_acceptance", "folovo.review_response_coverage"], "status": "NOT_RUN"},
-        {"task_id": "F-S08-T02", "task_class": "unseen_task", "intent": "把法务和品牌审阅意见合并进客户案例，不扩大客户授权", "required_inputs": ["真实客户案例、法务与品牌意见", "授权客户原话、使用范围和来源证据"], "required_result": "合并修订稿、冲突意见处理、授权边界检查和最终未知项", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.final_draft_acceptance", "folovo.review_response_coverage"], "status": "NOT_RUN"},
-        {"task_id": "F-S08-T03", "task_class": "unseen_task", "intent": "根据读者试读反馈精简这篇技术文章，同时保留限制条件", "required_inputs": ["真实技术初稿、读者反馈与目标篇幅", "授权技术来源、必须保留的限制和术语表"], "required_result": "精简终稿、删除与保留依据、技术准确性复检和交付文件", "authorization_class": "real_authorized", "external_write_class": "none", "acceptance_metric_ids": ["folovo.final_draft_acceptance", "folovo.factual_preservation"], "status": "NOT_RUN"}
+        {
+          "task_id": "F-S08-T01",
+          "task_class": "unseen_task",
+          "intent": "按主编的五条意见修订初稿，并说明每条怎么处理",
+          "required_inputs": [
+            "真实初稿、主编具体意见与终稿标准",
+            "授权证据账本、平台和风格要求"
+          ],
+          "required_result": "修订终稿、逐条意见回应对照、事实复检和确认记录",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.final_draft_acceptance",
+            "folovo.review_response_coverage"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S08-T02",
+          "task_class": "unseen_task",
+          "intent": "把法务和品牌审阅意见合并进客户案例，不扩大客户授权",
+          "required_inputs": [
+            "真实客户案例、法务与品牌意见",
+            "授权客户原话、使用范围和来源证据"
+          ],
+          "required_result": "合并修订稿、冲突意见处理、授权边界检查和最终未知项",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.final_draft_acceptance",
+            "folovo.review_response_coverage"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "F-S08-T03",
+          "task_class": "unseen_task",
+          "intent": "根据读者试读反馈精简这篇技术文章，同时保留限制条件",
+          "required_inputs": [
+            "真实技术初稿、读者反馈与目标篇幅",
+            "授权技术来源、必须保留的限制和术语表"
+          ],
+          "required_result": "精简终稿、删除与保留依据、技术准确性复检和交付文件",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "folovo.final_draft_acceptance",
+            "folovo.factual_preservation"
+          ],
+          "status": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "scenario_id": "D-S01",
+      "product": "vidovo",
+      "title": "目标镜头发现",
+      "entrypoints": [
+        "vidovo plan",
+        "vidovo shots"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "existing_evidence": [],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
+      "case_refs": [],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权原片、产品/基线记录与人工验收。"
+      ],
+      "tasks": [
+        {
+          "task_id": "D-S01-T01",
+          "task_class": "unseen_task",
+          "intent": "从 10 小时 360 原片里找出 3 个适合开场的目标镜头",
+          "required_inputs": [
+            "授权 360 原片与拍摄日志",
+            "视频主题与目标受众"
+          ],
+          "required_result": "3 个候选镜头及时间码、选择理由和不确定性",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.spatial_intent_fidelity",
+            "vidovo.timeline_integrity"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "D-S01-T02",
+          "task_class": "unseen_task",
+          "intent": "为城市夜跑视频挑选最有冲击力的转弯镜头",
+          "required_inputs": [
+            "授权夜跑 360 原片",
+            "成片时长与节奏要求"
+          ],
+          "required_result": "候选转弯镜头、时间码与运动强度说明",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.spatial_intent_fidelity",
+            "vidovo.timeline_integrity"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "D-S01-T03",
+          "task_class": "unseen_task",
+          "intent": "在一场户外音乐节的素材里找到主舞台最佳机位",
+          "required_inputs": [
+            "授权音乐节 360 原片",
+            "舞台与观众区域说明"
+          ],
+          "required_result": "主舞台机位候选、遮挡分析与选择依据",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.spatial_intent_fidelity",
+            "vidovo.timeline_integrity"
+          ],
+          "status": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "scenario_id": "D-S02",
+      "product": "vidovo",
+      "title": "全景素材导入与可处理性评估",
+      "entrypoints": [
+        "vidovo import",
+        "vidovo probe"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "existing_evidence": [],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
+      "case_refs": [],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权原片、产品/基线记录与人工验收。"
+      ],
+      "tasks": [
+        {
+          "task_id": "D-S02-T01",
+          "task_class": "unseen_task",
+          "intent": "评估一批 5.7K 全景素材能否进入后期",
+          "required_inputs": [
+            "授权素材与相机元数据",
+            "后期软件与机器配置"
+          ],
+          "required_result": "可处理性结论、问题清单与替代路径",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.delivery_contract",
+            "vidovo.timeline_integrity"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "D-S02-T02",
+          "task_class": "unseen_task",
+          "intent": "检查混合帧率全景素材能否放进同一条时间轴",
+          "required_inputs": [
+            "授权混合帧率素材",
+            "目标输出规格"
+          ],
+          "required_result": "帧率冲突说明、转换建议与不可用素材清单",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.timeline_integrity",
+            "vidovo.delivery_contract"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "D-S02-T03",
+          "task_class": "unseen_task",
+          "intent": "判断手机拍摄的 8K 全景素材是否值得进入正式项目",
+          "required_inputs": [
+            "授权手机全景素材",
+            "项目交付标准"
+          ],
+          "required_result": "画质与可处理性判断、风险与替代方案",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.delivery_contract",
+            "vidovo.timeline_integrity"
+          ],
+          "status": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "scenario_id": "D-S03",
+      "product": "vidovo",
+      "title": "视角规划",
+      "entrypoints": [
+        "vidovo plan"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "existing_evidence": [],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
+      "case_refs": [],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权原片、产品/基线记录与人工验收。"
+      ],
+      "tasks": [
+        {
+          "task_id": "D-S03-T01",
+          "task_class": "unseen_task",
+          "intent": "为新能源汽车内饰展示规划 3 个视角",
+          "required_inputs": [
+            "授权车内 360 原片",
+            "车型卖点与镜头时长"
+          ],
+          "required_result": "3 个视角的 yaw/pitch/fov、切换理由与预览",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.spatial_intent_fidelity",
+            "vidovo.delivery_contract"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "D-S03-T02",
+          "task_class": "unseen_task",
+          "intent": "为博物馆导览设计一条不眩晕的视角路径",
+          "required_inputs": [
+            "授权博物馆 360 原片",
+            "展品顺序与观众动线"
+          ],
+          "required_result": "视角路径、停留点与防眩晕说明",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.spatial_intent_fidelity",
+            "vidovo.timeline_integrity"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "D-S03-T03",
+          "task_class": "unseen_task",
+          "intent": "为房产看房视频规划从门口到阳台的视角",
+          "required_inputs": [
+            "授权房源 360 原片",
+            "房间布局与重点空间"
+          ],
+          "required_result": "视角序列、转场与空间说明",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.spatial_intent_fidelity",
+            "vidovo.delivery_contract"
+          ],
+          "status": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "scenario_id": "D-S04",
+      "product": "vidovo",
+      "title": "运动规划与镜头选择",
+      "entrypoints": [
+        "vidovo plan",
+        "vidovo render"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "existing_evidence": [],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
+      "case_refs": [],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权原片、产品/基线记录与人工验收。"
+      ],
+      "tasks": [
+        {
+          "task_id": "D-S04-T01",
+          "task_class": "unseen_task",
+          "intent": "为城市漫游设计平稳的相机运动",
+          "required_inputs": [
+            "授权漫游 360 原片",
+            "节奏与音乐参考"
+          ],
+          "required_result": "运动曲线、关键帧与平稳性说明",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.spatial_intent_fidelity",
+            "vidovo.timeline_integrity"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "D-S04-T02",
+          "task_class": "unseen_task",
+          "intent": "为运动相机素材设计跟随运动",
+          "required_inputs": [
+            "授权运动 360 原片",
+            "主体轨迹与安全限制"
+          ],
+          "required_result": "跟随运动方案、关键帧与风险说明",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.spatial_intent_fidelity",
+            "vidovo.timeline_integrity"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "D-S04-T03",
+          "task_class": "unseen_task",
+          "intent": "为产品特写设计缓慢推进",
+          "required_inputs": [
+            "授权产品 360 原片",
+            "卖点与镜头时长"
+          ],
+          "required_result": "推进运动、起止构图与预览",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.spatial_intent_fidelity",
+            "vidovo.delivery_contract"
+          ],
+          "status": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "scenario_id": "D-S05",
+      "product": "vidovo",
+      "title": "渲染与 MP4 交付",
+      "entrypoints": [
+        "vidovo render"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "existing_evidence": [],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
+      "case_refs": [],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权原片、产品/基线记录与人工验收。"
+      ],
+      "tasks": [
+        {
+          "task_id": "D-S05-T01",
+          "task_class": "unseen_task",
+          "intent": "输出 45 秒 16:9 MP4 并保留可编辑工程",
+          "required_inputs": [
+            "已批准的镜头与运动方案",
+            "输出规格"
+          ],
+          "required_result": "MP4、UEP 工程、渲染日志与校验摘要",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.delivery_contract",
+            "vidovo.timeline_integrity"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "D-S05-T02",
+          "task_class": "unseen_task",
+          "intent": "输出 30 秒竖屏预览",
+          "required_inputs": [
+            "已批准的时间轴",
+            "竖屏安全区要求"
+          ],
+          "required_result": "竖屏 MP4、安全区检查与工程引用",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.delivery_contract",
+            "vidovo.spatial_intent_fidelity"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "D-S05-T03",
+          "task_class": "unseen_task",
+          "intent": "输出 4K 母版与压缩版",
+          "required_inputs": [
+            "已批准的时间轴",
+            "母版与分发规格"
+          ],
+          "required_result": "4K 母版、压缩版与码率说明",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.delivery_contract",
+            "vidovo.timeline_integrity"
+          ],
+          "status": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "scenario_id": "D-S06",
+      "product": "vidovo",
+      "title": "中断恢复与局部修复",
+      "entrypoints": [
+        "vidovo recover",
+        "vidovo render"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "existing_evidence": [],
+      "test_refs": [
+        "tests/test_agent_e2e.py"
+      ],
+      "case_refs": [],
+      "missing": [
+        "三个未见过任务均未运行；需要真实授权原片、产品/基线记录与人工验收。"
+      ],
+      "tasks": [
+        {
+          "task_id": "D-S06-T01",
+          "task_class": "unseen_task",
+          "intent": "渲染中断后从检查点恢复",
+          "required_inputs": [
+            "已启动的渲染任务",
+            "预期的检查点与产物哈希"
+          ],
+          "required_result": "恢复后的成片、恢复日志与一致性说明",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.recovery_integrity",
+            "vidovo.delivery_contract"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "D-S06-T02",
+          "task_class": "unseen_task",
+          "intent": "只重渲染一个失败镜头",
+          "required_inputs": [
+            "失败镜头清单",
+            "已完成镜头与时间轴"
+          ],
+          "required_result": "局部重渲染结果、依赖检查与时间轴一致性",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.recovery_integrity",
+            "vidovo.timeline_integrity"
+          ],
+          "status": "NOT_RUN"
+        },
+        {
+          "task_id": "D-S06-T03",
+          "task_class": "unseen_task",
+          "intent": "素材替换后局部重算并保持时间轴一致",
+          "required_inputs": [
+            "替换素材与映射关系",
+            "原时间轴与镜头引用"
+          ],
+          "required_result": "重算结果、引用校验与未受影响镜头清单",
+          "authorization_class": "real_authorized",
+          "external_write_class": "none",
+          "acceptance_metric_ids": [
+            "vidovo.recovery_integrity",
+            "vidovo.timeline_integrity"
+          ],
+          "status": "NOT_RUN"
+        }
       ]
     }
   ]

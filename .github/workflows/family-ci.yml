@@ -10,53 +10,77 @@ permissions:
   contents: read
 
 jobs:
-  family:
+  matrix:
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.build.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # Pinned release channel source. Keep it equal to
+          # contracts/family-checkout.json repositories.website.ref.
+          repository: roy-tong/ovo
+          ref: 2a322d6e3c5c621fae73481daf56f029e625b6d2
+          path: website
+      - id: build
+        name: Build released/main checkout matrices
+        run: python3 scripts/family_matrix.py --github-output
+
+  family:
+    needs: matrix
+    name: family (${{ matrix.family }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.matrix.outputs.matrix) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: roy-tong/Askovo
-          ref: v2.38.0
+          ref: ${{ matrix.askovo }}
           path: Askovo
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: roy-tong/Growovo
-          ref: v1.18.0
+          ref: ${{ matrix.growovo }}
           path: Growovo/代码仓库/Growovo
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: roy-tong/Verovo
-          ref: v1.12.0
+          ref: ${{ matrix.verovo }}
           path: Verovo/代码仓库
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: roy-tong/Folovo
-          ref: v1.1.0
+          ref: ${{ matrix.folovo }}
           path: Folovo
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: roy-tong/Vidovo
-          ref: v1.12.0
+          ref: ${{ matrix.vidovo }}
           path: Vidovo
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: roy-tong/ovo
-          ref: 2a322d6e3c5c621fae73481daf56f029e625b6d2
+          ref: ${{ matrix.website }}
           path: website
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: roy-tong/agent-tool-center
-          ref: ba0e005627e0d88558aae87192f87bbf6798ddd0
+          ref: ${{ matrix.tool_center }}
           path: agent-tool-center
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
+      - name: Install CJK fonts for real GIF rendering
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
       - name: Install ovo-lab and test dependencies
         run: |
           python3 -m pip install -e .
           python3 -m pip install -e Vidovo/uep
-          python3 -m pip install playwright pypdf python-docx openpyxl jieba zstandard build pytest jsonschema 'pydantic>=2.10,<3' 'typer>=0.12,<1' 'mcp>=1.12.1,<2'
+          python3 -m pip install playwright pypdf python-docx openpyxl jieba zstandard build pytest jsonschema 'pydantic>=2.10,<3' 'typer>=0.12,<1' 'mcp>=1.12.1,<2' 'Pillow>=10'
       - name: Family quick checks
         env:
           ASKKOVO_HOME: ${{ github.workspace }}/Askovo

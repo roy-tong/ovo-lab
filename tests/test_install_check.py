@@ -34,6 +34,32 @@ class InstallCheckTest(unittest.TestCase):
         self.assertTrue(callable(mod._standalone))
         self.assertTrue(callable(mod._family))
 
+    def test_compat_version_matches_unified_release(self):
+        mod = _load_install_check()
+        results = []
+        mod._compat_version_check(
+            {"verovo": Path("verovo-1.12.0-py3-none-any.whl"),
+             "verovo-buyer-ledger": Path("verovo_buyer_ledger-1.12.0-py3-none-any.whl")},
+            results,
+        )
+        self.assertEqual("ok", results[-1]["status"])
+        self.assertEqual("1.12.0", results[-1]["verovo"])
+        self.assertEqual("1.12.0", results[-1]["verovo_buyer_ledger"])
+
+        results = []
+        mod._compat_version_check(
+            {"verovo": Path("verovo-1.12.0-py3-none-any.whl"),
+             "verovo-buyer-ledger": Path("verovo_buyer_ledger-0.1.0-py3-none-any.whl")},
+            results,
+        )
+        self.assertEqual("version_mismatch", results[-1]["status"])
+
+    def test_compat_version_skips_when_a_wheel_is_missing(self):
+        mod = _load_install_check()
+        results = []
+        mod._compat_version_check({"verovo": Path("verovo-1.12.0-py3-none-any.whl")}, results)
+        self.assertEqual("skipped", results[-1]["status"])
+
 
 if __name__ == "__main__":
     unittest.main()

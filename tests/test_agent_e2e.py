@@ -249,12 +249,13 @@ class OutcomeScenarioCatalogTest(unittest.TestCase):
         self.scenarios = self.catalog["scenarios"]
         self.tasks = [task for scenario in self.scenarios for task in scenario["tasks"]]
 
-    def test_catalog_has_26_scenarios_and_78_unique_unseen_tasks(self):
-        self.assertEqual(26, len(self.scenarios))
-        self.assertEqual(26, len({scenario["scenario_id"] for scenario in self.scenarios}))
-        self.assertEqual(78, len(self.tasks))
-        self.assertEqual(78, len({task["task_id"] for task in self.tasks}))
-        expected_totals = {"askovo": 6, "growovo": 6, "verovo": 6, "folovo": 8}
+    def test_catalog_has_32_scenarios_and_96_unique_unseen_tasks(self):
+        self.assertEqual(32, len(self.scenarios))
+        self.assertEqual(32, len({scenario["scenario_id"] for scenario in self.scenarios}))
+        self.assertEqual(96, len(self.tasks))
+        self.assertEqual(96, len({task["task_id"] for task in self.tasks}))
+        expected_totals = {"askovo": 6, "growovo": 6, "verovo": 6,
+                           "folovo": 8, "vidovo": 6}
         for product, total in expected_totals.items():
             scenarios = [scenario for scenario in self.scenarios if scenario["product"] == product]
             self.assertEqual(total, len(scenarios))

@@ -1,0 +1,3933 @@
+{
+  "schema": "ovo.capability-registry/1",
+  "version": "2026-12-12",
+  "updated_at": "2026-12-12",
+  "capabilities": [
+    {
+      "capability_id": "ASK-C01",
+      "product": "askovo",
+      "service": "demand_validation",
+      "name": "新产品机会研究",
+      "statement": "从产品想法出发，界定目标用户、真实痛点、替代方案与机会判断。",
+      "scenario_ids": [
+        "A-S01"
+      ],
+      "entrypoints": {
+        "cli": "askovo",
+        "mcp": [
+          "askovo_check",
+          "askovo_audit",
+          "askovo_route",
+          "askovo_do",
+          "askovo_decide_start",
+          "askovo_decide_status",
+          "askovo_decide_result",
+          "askovo_deliver",
+          "askovo_primary_research",
+          "askovo_research_watch"
+        ],
+        "skill": "Askovo/skills/askovo/SKILL.md"
+      },
+      "required_inputs": [
+        "interview_notes",
+        "market_notes",
+        "product_brief",
+        "public_discussion_corpus",
+        "public_question",
+        "real_user_request",
+        "source_notes",
+        "synthetic_variant_input",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "flagship",
+          "generalization",
+          "public_corpus",
+          "public_qa",
+          "regression",
+          "scenario_coverage",
+          "variant_matrix"
+        ],
+        "case_ids": [
+          "A-S01-CASE-001",
+          "A-S01-CASE-002",
+          "A-S01-CASE-003",
+          "A-S01-CASE-004",
+          "A-S01-CASE-005",
+          "A-S01-CASE-101",
+          "A-S01-CASE-102",
+          "A-S01-CASE-103",
+          "A-S01-CASE-201",
+          "A-S01-CASE-301",
+          "A-S01-CASE-501"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C3",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "ASK-C02",
+      "product": "askovo",
+      "service": "demand_validation",
+      "name": "需求假设验证",
+      "statement": "把需求假设转成可证伪的研究计划，并用证据决定继续、修正或停止。",
+      "scenario_ids": [
+        "A-S04",
+        "A-S07",
+        "A-S15"
+      ],
+      "entrypoints": {
+        "cli": "askovo",
+        "mcp": [
+          "askovo_check",
+          "askovo_audit",
+          "askovo_route",
+          "askovo_do",
+          "askovo_decide_start",
+          "askovo_decide_status",
+          "askovo_decide_result",
+          "askovo_deliver",
+          "askovo_primary_research",
+          "askovo_research_watch"
+        ],
+        "skill": "Askovo/skills/askovo/SKILL.md"
+      },
+      "required_inputs": [
+        "public_discussion_corpus",
+        "public_input",
+        "public_question",
+        "source_notes",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "public_qa",
+          "regression",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "A-S04-CASE-101",
+          "A-S04-CASE-102",
+          "A-S04-CASE-301",
+          "A-S07-CASE-601",
+          "A-S15-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C3",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "ASK-C03",
+      "product": "askovo",
+      "service": "demand_validation",
+      "name": "市场规模研究",
+      "statement": "用可追溯的一手和二手证据估算市场范围、增长与不确定性。",
+      "scenario_ids": [
+        "A-S02"
+      ],
+      "entrypoints": {
+        "cli": "askovo",
+        "mcp": [
+          "askovo_check",
+          "askovo_audit",
+          "askovo_route",
+          "askovo_do",
+          "askovo_decide_start",
+          "askovo_decide_status",
+          "askovo_decide_result",
+          "askovo_deliver",
+          "askovo_primary_research",
+          "askovo_research_watch"
+        ],
+        "skill": "Askovo/skills/askovo/SKILL.md"
+      },
+      "required_inputs": [
+        "public_discussion_corpus",
+        "public_question",
+        "real_user_request",
+        "source_notes",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "public_qa",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "A-S02-CASE-101",
+          "A-S02-CASE-201",
+          "A-S02-CASE-301"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C3",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "ASK-C04",
+      "product": "askovo",
+      "service": "demand_validation",
+      "name": "竞争格局研究",
+      "statement": "识别直接与替代方案，比较能力和定位，指出未验证的差异化机会。",
+      "scenario_ids": [
+        "A-S05"
+      ],
+      "entrypoints": {
+        "cli": "askovo",
+        "mcp": [
+          "askovo_check",
+          "askovo_audit",
+          "askovo_route",
+          "askovo_do",
+          "askovo_decide_start",
+          "askovo_decide_status",
+          "askovo_decide_result",
+          "askovo_deliver",
+          "askovo_primary_research",
+          "askovo_research_watch"
+        ],
+        "skill": "Askovo/skills/askovo/SKILL.md"
+      },
+      "required_inputs": [
+        "public_discussion_corpus",
+        "real_user_request",
+        "source_notes",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "generalization",
+          "public_corpus",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "A-S05-CASE-101",
+          "A-S05-CASE-102",
+          "A-S05-CASE-201"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C3",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "ASK-C05",
+      "product": "askovo",
+      "service": "demand_validation",
+      "name": "用户需求聚类",
+      "statement": "从访谈、反馈和行为记录中聚类需求，区分高频信号与重复噪声。",
+      "scenario_ids": [
+        "A-S03"
+      ],
+      "entrypoints": {
+        "cli": "askovo",
+        "mcp": [
+          "askovo_check",
+          "askovo_audit",
+          "askovo_route",
+          "askovo_do",
+          "askovo_decide_start",
+          "askovo_decide_status",
+          "askovo_decide_result",
+          "askovo_deliver",
+          "askovo_primary_research",
+          "askovo_research_watch"
+        ],
+        "skill": "Askovo/skills/askovo/SKILL.md"
+      },
+      "required_inputs": [
+        "public_discussion_corpus",
+        "source_notes",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "generalization",
+          "public_corpus",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "A-S03-CASE-101",
+          "A-S03-CASE-102"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "ASK-C06",
+      "product": "askovo",
+      "service": "demand_validation",
+      "name": "一手研究执行",
+      "statement": "设计并执行访谈、问卷或观察研究，保留原始记录和范围限制。",
+      "scenario_ids": [
+        "A-S03",
+        "A-S09",
+        "A-S10"
+      ],
+      "entrypoints": {
+        "cli": "askovo",
+        "mcp": [
+          "askovo_check",
+          "askovo_audit",
+          "askovo_route",
+          "askovo_do",
+          "askovo_decide_start",
+          "askovo_decide_status",
+          "askovo_decide_result",
+          "askovo_deliver",
+          "askovo_primary_research",
+          "askovo_research_watch"
+        ],
+        "skill": "Askovo/skills/askovo/SKILL.md"
+      },
+      "required_inputs": [
+        "public_discussion_corpus",
+        "public_input",
+        "source_notes",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "generalization",
+          "public_corpus",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "A-S03-CASE-101",
+          "A-S03-CASE-102",
+          "A-S09-CASE-101",
+          "A-S10-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C2",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "ASK-C07",
+      "product": "askovo",
+      "service": "demand_validation",
+      "name": "价格与付费验证",
+      "statement": "设计价格与付费意愿验证，区分声称意愿和真实支付证据。",
+      "scenario_ids": [
+        "A-S12"
+      ],
+      "entrypoints": {
+        "cli": "askovo",
+        "mcp": [
+          "askovo_check",
+          "askovo_audit",
+          "askovo_route",
+          "askovo_do",
+          "askovo_decide_start",
+          "askovo_decide_status",
+          "askovo_decide_result",
+          "askovo_deliver",
+          "askovo_primary_research",
+          "askovo_research_watch"
+        ],
+        "skill": "Askovo/skills/askovo/SKILL.md"
+      },
+      "required_inputs": [
+        "public_discussion_corpus",
+        "real_user_request",
+        "source_notes",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "regression",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "A-S12-CASE-101",
+          "A-S12-CASE-102",
+          "A-S12-CASE-201"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C2",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "ASK-C08",
+      "product": "askovo",
+      "service": "demand_validation",
+      "name": "MVP 行为验证",
+      "statement": "用可运行的最小产品和行为数据验证需求，而不是只收集意见。",
+      "scenario_ids": [
+        "A-S11",
+        "A-S13",
+        "A-S14"
+      ],
+      "entrypoints": {
+        "cli": "askovo",
+        "mcp": [
+          "askovo_check",
+          "askovo_audit",
+          "askovo_route",
+          "askovo_do",
+          "askovo_decide_start",
+          "askovo_decide_status",
+          "askovo_decide_result",
+          "askovo_deliver",
+          "askovo_primary_research",
+          "askovo_research_watch"
+        ],
+        "skill": "Askovo/skills/askovo/SKILL.md"
+      },
+      "required_inputs": [
+        "public_discussion_corpus",
+        "public_input",
+        "source_notes",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "public_corpus",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "A-S11-CASE-601",
+          "A-S13-CASE-601",
+          "A-S14-CASE-101"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C2",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "ASK-C09",
+      "product": "askovo",
+      "service": "demand_validation",
+      "name": "存量产品流失研究",
+      "statement": "从留存、反馈和使用记录中定位流失原因，给出优先需求与反证。",
+      "scenario_ids": [
+        "A-S06",
+        "A-S15"
+      ],
+      "entrypoints": {
+        "cli": "askovo",
+        "mcp": [
+          "askovo_check",
+          "askovo_audit",
+          "askovo_route",
+          "askovo_do",
+          "askovo_decide_start",
+          "askovo_decide_status",
+          "askovo_decide_result",
+          "askovo_deliver",
+          "askovo_primary_research",
+          "askovo_research_watch"
+        ],
+        "skill": "Askovo/skills/askovo/SKILL.md"
+      },
+      "required_inputs": [
+        "public_discussion_corpus",
+        "public_input",
+        "real_user_request",
+        "source_notes",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "A-S06-CASE-101",
+          "A-S06-CASE-201",
+          "A-S15-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C3",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "ASK-C10",
+      "product": "askovo",
+      "service": "demand_validation",
+      "name": "持续产品情报",
+      "statement": "持续跟踪竞品、用户和市场信号，形成可复查的产品情报。",
+      "scenario_ids": [
+        "A-S08"
+      ],
+      "entrypoints": {
+        "cli": "askovo",
+        "mcp": [
+          "askovo_check",
+          "askovo_audit",
+          "askovo_route",
+          "askovo_do",
+          "askovo_decide_start",
+          "askovo_decide_status",
+          "askovo_decide_result",
+          "askovo_deliver",
+          "askovo_primary_research",
+          "askovo_research_watch"
+        ],
+        "skill": "Askovo/skills/askovo/SKILL.md"
+      },
+      "required_inputs": [
+        "public_discussion_corpus",
+        "source_notes",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "public_corpus",
+          "regression",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "A-S08-CASE-101",
+          "A-S08-CASE-102"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C2",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "FOL-C01",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "个性化信息简报",
+      "statement": "按用户关注点聚合多源信息，形成可追溯简报。",
+      "scenario_ids": [
+        "F-S01"
+      ],
+      "entrypoints": {
+        "cli": "folovo",
+        "mcp": [
+          "folovo_start",
+          "folovo_next",
+          "folovo_research",
+          "folovo_draft",
+          "folovo_review",
+          "folovo_export",
+          "folovo_status",
+          "folovo_project",
+          "folovo_context",
+          "folovo_apply",
+          "folovo_platforms",
+          "folovo_editorial_memory"
+        ],
+        "skill": "Folovo/skills/folovo/SKILL.md"
+      },
+      "required_inputs": [
+        "platform_rules",
+        "public_cjk_corpus",
+        "public_domain_corpus",
+        "public_signal_corpus",
+        "real_user_request",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "cjk_corpus",
+          "domain_corpus",
+          "generalization",
+          "public_corpus",
+          "regression",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "F-S01-CASE-101",
+          "F-S01-CASE-102",
+          "F-S01-CASE-103",
+          "F-S01-CASE-201",
+          "F-S01-CASE-501",
+          "F-S01-CASE-502",
+          "F-S01-CASE-503",
+          "F-S01-CASE-504",
+          "F-S01-CASE-505",
+          "F-S01-CASE-506",
+          "F-S01-CASE-507",
+          "F-S01-CASE-508",
+          "F-S01-CASE-509"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "FOL-C02",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "文章解读与分析",
+      "statement": "对给定文章做结构、论据和隐含假设分析。",
+      "scenario_ids": [
+        "F-S02"
+      ],
+      "entrypoints": {
+        "cli": "folovo",
+        "mcp": [
+          "folovo_start",
+          "folovo_next",
+          "folovo_research",
+          "folovo_draft",
+          "folovo_review",
+          "folovo_export",
+          "folovo_status",
+          "folovo_project",
+          "folovo_context",
+          "folovo_apply",
+          "folovo_platforms",
+          "folovo_editorial_memory"
+        ],
+        "skill": "Folovo/skills/folovo/SKILL.md"
+      },
+      "required_inputs": [
+        "platform_rules",
+        "public_signal_corpus",
+        "real_user_request",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "F-S02-CASE-101",
+          "F-S02-CASE-201"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "FOL-C03",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "主题研究与选题",
+      "statement": "从信号和来源中形成有证据的选题与角度。",
+      "scenario_ids": [
+        "F-S03"
+      ],
+      "entrypoints": {
+        "cli": "folovo",
+        "mcp": [
+          "folovo_start",
+          "folovo_next",
+          "folovo_research",
+          "folovo_draft",
+          "folovo_review",
+          "folovo_export",
+          "folovo_status",
+          "folovo_project",
+          "folovo_context",
+          "folovo_apply",
+          "folovo_platforms",
+          "folovo_editorial_memory"
+        ],
+        "skill": "Folovo/skills/folovo/SKILL.md"
+      },
+      "required_inputs": [
+        "platform_rules",
+        "public_signal_corpus",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "generalization",
+          "public_corpus",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "F-S03-CASE-101",
+          "F-S03-CASE-102"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "FOL-C04",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "深度文章创作",
+      "statement": "从材料到有观点、有证据的深度文章。",
+      "scenario_ids": [
+        "F-S04"
+      ],
+      "entrypoints": {
+        "cli": "folovo",
+        "mcp": [
+          "folovo_start",
+          "folovo_next",
+          "folovo_research",
+          "folovo_draft",
+          "folovo_review",
+          "folovo_export",
+          "folovo_status",
+          "folovo_project",
+          "folovo_context",
+          "folovo_apply",
+          "folovo_platforms",
+          "folovo_editorial_memory"
+        ],
+        "skill": "Folovo/skills/folovo/SKILL.md"
+      },
+      "required_inputs": [
+        "platform_rules",
+        "public_question",
+        "public_signal_corpus",
+        "source_materials",
+        "synthetic_variant_input",
+        "task_brief",
+        "voice_profile"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "flagship",
+          "generalization",
+          "public_corpus",
+          "public_qa",
+          "scenario_coverage",
+          "variant_matrix"
+        ],
+        "case_ids": [
+          "F-S04-CASE-001",
+          "F-S04-CASE-002",
+          "F-S04-CASE-003",
+          "F-S04-CASE-004",
+          "F-S04-CASE-005",
+          "F-S04-CASE-101",
+          "F-S04-CASE-102",
+          "F-S04-CASE-301",
+          "F-S04-CASE-504"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "FOL-C05",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "个人风格写作",
+      "statement": "按授权 Voice Profile 保持用户风格。",
+      "scenario_ids": [
+        "F-S05"
+      ],
+      "entrypoints": {
+        "cli": "folovo",
+        "mcp": [
+          "folovo_start",
+          "folovo_next",
+          "folovo_research",
+          "folovo_draft",
+          "folovo_review",
+          "folovo_export",
+          "folovo_status",
+          "folovo_project",
+          "folovo_context",
+          "folovo_apply",
+          "folovo_platforms",
+          "folovo_editorial_memory"
+        ],
+        "skill": "Folovo/skills/folovo/SKILL.md"
+      },
+      "required_inputs": [
+        "platform_rules",
+        "public_question",
+        "public_signal_corpus",
+        "real_user_request",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "public_qa"
+        ],
+        "case_ids": [
+          "F-S05-CASE-101",
+          "F-S05-CASE-201",
+          "F-S05-CASE-301"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "FOL-C06",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "原稿编辑润色",
+      "statement": "在不改变事实和作者立场的前提下编辑原稿。",
+      "scenario_ids": [
+        "F-S06"
+      ],
+      "entrypoints": {
+        "cli": "folovo",
+        "mcp": [
+          "folovo_start",
+          "folovo_next",
+          "folovo_research",
+          "folovo_draft",
+          "folovo_review",
+          "folovo_export",
+          "folovo_status",
+          "folovo_project",
+          "folovo_context",
+          "folovo_apply",
+          "folovo_platforms",
+          "folovo_editorial_memory"
+        ],
+        "skill": "Folovo/skills/folovo/SKILL.md"
+      },
+      "required_inputs": [
+        "platform_rules",
+        "public_question",
+        "public_signal_corpus",
+        "real_user_request",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "public_qa",
+          "regression"
+        ],
+        "case_ids": [
+          "F-S06-CASE-101",
+          "F-S06-CASE-102",
+          "F-S06-CASE-201",
+          "F-S06-CASE-301"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "FOL-C07",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "多平台内容适配",
+      "statement": "按平台规则改写标题、结构和长度。",
+      "scenario_ids": [
+        "F-S07"
+      ],
+      "entrypoints": {
+        "cli": "folovo",
+        "mcp": [
+          "folovo_start",
+          "folovo_next",
+          "folovo_research",
+          "folovo_draft",
+          "folovo_review",
+          "folovo_export",
+          "folovo_status",
+          "folovo_project",
+          "folovo_context",
+          "folovo_apply",
+          "folovo_platforms",
+          "folovo_editorial_memory"
+        ],
+        "skill": "Folovo/skills/folovo/SKILL.md"
+      },
+      "required_inputs": [
+        "platform_rules",
+        "public_signal_corpus",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "regression"
+        ],
+        "case_ids": [
+          "F-S07-CASE-101",
+          "F-S07-CASE-102"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "FOL-C08",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "PPT/视觉生产",
+      "statement": "把内容转成可编辑、可渲染的演示或视觉稿。",
+      "scenario_ids": [
+        "F-S08"
+      ],
+      "entrypoints": {
+        "cli": "folovo",
+        "mcp": [
+          "folovo_start",
+          "folovo_next",
+          "folovo_research",
+          "folovo_draft",
+          "folovo_review",
+          "folovo_export",
+          "folovo_status",
+          "folovo_project",
+          "folovo_context",
+          "folovo_apply",
+          "folovo_platforms",
+          "folovo_editorial_memory"
+        ],
+        "skill": "Folovo/skills/folovo/SKILL.md"
+      },
+      "required_inputs": [
+        "platform_rules",
+        "public_signal_corpus",
+        "real_user_request",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus"
+        ],
+        "case_ids": [
+          "F-S08-CASE-101",
+          "F-S08-CASE-201"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "FOL-C09",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "报告与内容资产",
+      "statement": "形成可复用、可追溯的内容资产和报告。",
+      "scenario_ids": [
+        "F-S09"
+      ],
+      "entrypoints": {
+        "cli": "folovo",
+        "mcp": [
+          "folovo_start",
+          "folovo_next",
+          "folovo_research",
+          "folovo_draft",
+          "folovo_review",
+          "folovo_export",
+          "folovo_status",
+          "folovo_project",
+          "folovo_context",
+          "folovo_apply",
+          "folovo_platforms",
+          "folovo_editorial_memory"
+        ],
+        "skill": "Folovo/skills/folovo/SKILL.md"
+      },
+      "required_inputs": [
+        "platform_rules",
+        "public_signal_corpus",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "public_corpus",
+          "regression"
+        ],
+        "case_ids": [
+          "F-S09-CASE-101",
+          "F-S09-CASE-102"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "FOL-C10",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "持续内容服务",
+      "statement": "在授权主题和频率内持续生产、复盘和更新。",
+      "scenario_ids": [
+        "F-S10"
+      ],
+      "entrypoints": {
+        "cli": "folovo",
+        "mcp": [
+          "folovo_start",
+          "folovo_next",
+          "folovo_research",
+          "folovo_draft",
+          "folovo_review",
+          "folovo_export",
+          "folovo_status",
+          "folovo_project",
+          "folovo_context",
+          "folovo_apply",
+          "folovo_platforms",
+          "folovo_editorial_memory"
+        ],
+        "skill": "Folovo/skills/folovo/SKILL.md"
+      },
+      "required_inputs": [
+        "platform_rules",
+        "public_signal_corpus",
+        "task_brief"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "public_corpus"
+        ],
+        "case_ids": [
+          "F-S10-CASE-101"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "GRO-C01",
+      "product": "growovo",
+      "service": "growth_operations",
+      "name": "零基础 GTM",
+      "statement": "从产品资料出发，确定 ICP、渠道、信息和首批动作。",
+      "scenario_ids": [
+        "G-S01",
+        "G-S09"
+      ],
+      "entrypoints": {
+        "cli": "mkt",
+        "mcp": [
+          "mkt_metric_measure",
+          "mkt_status",
+          "mkt_ledger_query",
+          "mkt_inbox",
+          "mkt_action",
+          "mkt_campaign",
+          "mkt_growth",
+          "mkt_run_queue",
+          "mkt_result",
+          "mkt_content"
+        ],
+        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+      },
+      "required_inputs": [
+        "authorization_policy",
+        "product_brief",
+        "public_discussion_corpus",
+        "public_input",
+        "public_question"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "generalization",
+          "public_corpus",
+          "public_qa",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "G-S01-CASE-101",
+          "G-S01-CASE-102",
+          "G-S01-CASE-301",
+          "G-S09-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C3",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "GRO-C02",
+      "product": "growovo",
+      "service": "growth_operations",
+      "name": "首批真实用户",
+      "statement": "找到并触达合格潜在用户，记录授权、回执和采用状态。",
+      "scenario_ids": [
+        "G-S02",
+        "G-S03",
+        "G-S07"
+      ],
+      "entrypoints": {
+        "cli": "mkt",
+        "mcp": [
+          "mkt_metric_measure",
+          "mkt_status",
+          "mkt_ledger_query",
+          "mkt_inbox",
+          "mkt_action",
+          "mkt_campaign",
+          "mkt_growth",
+          "mkt_run_queue",
+          "mkt_result",
+          "mkt_content"
+        ],
+        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+      },
+      "required_inputs": [
+        "authorization_policy",
+        "channel_policy",
+        "icp_notes",
+        "issues_export",
+        "product_brief",
+        "public_discussion_corpus",
+        "public_input",
+        "public_question",
+        "real_user_request",
+        "repo_brief",
+        "synthetic_variant_input"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "flagship",
+          "generalization",
+          "public_corpus",
+          "public_qa",
+          "regression",
+          "scenario_coverage",
+          "variant_matrix"
+        ],
+        "case_ids": [
+          "G-S02-CASE-001",
+          "G-S02-CASE-002",
+          "G-S02-CASE-003",
+          "G-S02-CASE-004",
+          "G-S02-CASE-005",
+          "G-S02-CASE-101",
+          "G-S02-CASE-102",
+          "G-S02-CASE-103",
+          "G-S02-CASE-201",
+          "G-S02-CASE-301",
+          "G-S02-CASE-502",
+          "G-S03-CASE-101",
+          "G-S03-CASE-102",
+          "G-S03-CASE-301",
+          "G-S07-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C3",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "GRO-C03",
+      "product": "growovo",
+      "service": "growth_operations",
+      "name": "市场监听",
+      "statement": "持续收集竞品、社区和用户信号，形成可执行机会。",
+      "scenario_ids": [
+        "G-S03"
+      ],
+      "entrypoints": {
+        "cli": "mkt",
+        "mcp": [
+          "mkt_metric_measure",
+          "mkt_status",
+          "mkt_ledger_query",
+          "mkt_inbox",
+          "mkt_action",
+          "mkt_campaign",
+          "mkt_growth",
+          "mkt_run_queue",
+          "mkt_result",
+          "mkt_content"
+        ],
+        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+      },
+      "required_inputs": [
+        "authorization_policy",
+        "product_brief",
+        "public_discussion_corpus",
+        "public_question"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "public_corpus",
+          "public_qa",
+          "regression"
+        ],
+        "case_ids": [
+          "G-S03-CASE-101",
+          "G-S03-CASE-102",
+          "G-S03-CASE-301"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C2",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "GRO-C04",
+      "product": "growovo",
+      "service": "growth_operations",
+      "name": "社区运营",
+      "statement": "在授权社区持续互动、答疑和内容分发，跟踪真实回应。",
+      "scenario_ids": [
+        "G-S04",
+        "G-S05",
+        "G-S06"
+      ],
+      "entrypoints": {
+        "cli": "mkt",
+        "mcp": [
+          "mkt_metric_measure",
+          "mkt_status",
+          "mkt_ledger_query",
+          "mkt_inbox",
+          "mkt_action",
+          "mkt_campaign",
+          "mkt_growth",
+          "mkt_run_queue",
+          "mkt_result",
+          "mkt_content"
+        ],
+        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+      },
+      "required_inputs": [
+        "authorization_policy",
+        "product_brief",
+        "public_discussion_corpus",
+        "public_input"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "G-S04-CASE-101",
+          "G-S05-CASE-601",
+          "G-S06-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C3",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "GRO-C05",
+      "product": "growovo",
+      "service": "growth_operations",
+      "name": "SEO/GEO 审计",
+      "statement": "审计站点和内容在搜索与生成式引擎中的可见性。",
+      "scenario_ids": [
+        "G-S12",
+        "G-S13"
+      ],
+      "entrypoints": {
+        "cli": "mkt",
+        "mcp": [
+          "mkt_metric_measure",
+          "mkt_status",
+          "mkt_ledger_query",
+          "mkt_inbox",
+          "mkt_action",
+          "mkt_campaign",
+          "mkt_growth",
+          "mkt_run_queue",
+          "mkt_result",
+          "mkt_content"
+        ],
+        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+      },
+      "required_inputs": [
+        "authorization_policy",
+        "product_brief",
+        "public_discussion_corpus",
+        "public_input",
+        "real_user_request"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "G-S12-CASE-101",
+          "G-S12-CASE-201",
+          "G-S13-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "GRO-C06",
+      "product": "growovo",
+      "service": "growth_operations",
+      "name": "Agent 分发",
+      "statement": "让 Agent 能发现、安装并推荐产品，验证分发链路。",
+      "scenario_ids": [
+        "G-S14"
+      ],
+      "entrypoints": {
+        "cli": "mkt",
+        "mcp": [
+          "mkt_metric_measure",
+          "mkt_status",
+          "mkt_ledger_query",
+          "mkt_inbox",
+          "mkt_action",
+          "mkt_campaign",
+          "mkt_growth",
+          "mkt_run_queue",
+          "mkt_result",
+          "mkt_content"
+        ],
+        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+      },
+      "required_inputs": [
+        "authorization_policy",
+        "product_brief",
+        "public_discussion_corpus",
+        "real_user_request"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "regression"
+        ],
+        "case_ids": [
+          "G-S14-CASE-101",
+          "G-S14-CASE-102",
+          "G-S14-CASE-201"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C2",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "GRO-C07",
+      "product": "growovo",
+      "service": "growth_operations",
+      "name": "转化诊断",
+      "statement": "从访问、试用和回复数据定位漏斗问题并设计实验。",
+      "scenario_ids": [
+        "G-S08",
+        "G-S15"
+      ],
+      "entrypoints": {
+        "cli": "mkt",
+        "mcp": [
+          "mkt_metric_measure",
+          "mkt_status",
+          "mkt_ledger_query",
+          "mkt_inbox",
+          "mkt_action",
+          "mkt_campaign",
+          "mkt_growth",
+          "mkt_run_queue",
+          "mkt_result",
+          "mkt_content"
+        ],
+        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+      },
+      "required_inputs": [
+        "authorization_policy",
+        "product_brief",
+        "public_discussion_corpus",
+        "public_input",
+        "real_user_request"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "G-S08-CASE-101",
+          "G-S08-CASE-201",
+          "G-S15-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C3",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "GRO-C08",
+      "product": "growovo",
+      "service": "growth_operations",
+      "name": "激活与上手",
+      "statement": "设计并执行新用户激活路径，验证首日和首周行为。",
+      "scenario_ids": [
+        "G-S10"
+      ],
+      "entrypoints": {
+        "cli": "mkt",
+        "mcp": [
+          "mkt_metric_measure",
+          "mkt_status",
+          "mkt_ledger_query",
+          "mkt_inbox",
+          "mkt_action",
+          "mkt_campaign",
+          "mkt_growth",
+          "mkt_run_queue",
+          "mkt_result",
+          "mkt_content"
+        ],
+        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+      },
+      "required_inputs": [
+        "authorization_policy",
+        "product_brief",
+        "public_discussion_corpus"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "regression"
+        ],
+        "case_ids": [
+          "G-S10-CASE-101",
+          "G-S10-CASE-102"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "GRO-C09",
+      "product": "growovo",
+      "service": "growth_operations",
+      "name": "留存与召回",
+      "statement": "识别流失信号，执行召回并记录真实回流。",
+      "scenario_ids": [
+        "G-S11"
+      ],
+      "entrypoints": {
+        "cli": "mkt",
+        "mcp": [
+          "mkt_metric_measure",
+          "mkt_status",
+          "mkt_ledger_query",
+          "mkt_inbox",
+          "mkt_action",
+          "mkt_campaign",
+          "mkt_growth",
+          "mkt_run_queue",
+          "mkt_result",
+          "mkt_content"
+        ],
+        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+      },
+      "required_inputs": [
+        "authorization_policy",
+        "product_brief",
+        "public_discussion_corpus",
+        "real_user_request"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus"
+        ],
+        "case_ids": [
+          "G-S11-CASE-101",
+          "G-S11-CASE-201"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C2",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "GRO-C10",
+      "product": "growovo",
+      "service": "growth_operations",
+      "name": "长期托管增长",
+      "statement": "在明确授权、账号和配额内持续运营，按周期复盘。",
+      "scenario_ids": [
+        "G-S16"
+      ],
+      "entrypoints": {
+        "cli": "mkt",
+        "mcp": [
+          "mkt_metric_measure",
+          "mkt_status",
+          "mkt_ledger_query",
+          "mkt_inbox",
+          "mkt_action",
+          "mkt_campaign",
+          "mkt_growth",
+          "mkt_run_queue",
+          "mkt_result",
+          "mkt_content"
+        ],
+        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+      },
+      "required_inputs": [
+        "authorization_policy",
+        "product_brief",
+        "public_discussion_corpus"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.content-artifact/1",
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "generalization",
+          "public_corpus"
+        ],
+        "case_ids": [
+          "G-S16-CASE-101",
+          "G-S16-CASE-102"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C2",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "LAB-C01",
+      "product": "family",
+      "service": "cross_product",
+      "name": "想法到增长计划交接",
+      "statement": "把研究结论、目标用户和机会判断完整交给增长执行，不重复采集。",
+      "scenario_ids": [
+        "LAB-S01"
+      ],
+      "entrypoints": {
+        "cli": "ovo-lab",
+        "mcp": [],
+        "skill": ""
+      },
+      "required_inputs": [
+        "public_input",
+        "synthetic_variant_input"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.task-result/1",
+        "ovo.task-contract/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.delegated-task/1",
+        "ovo.service-capability/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "cross_product"
+        ],
+        "case_ids": [
+          "LAB-S01-CASE-002",
+          "LAB-S01-CASE-003",
+          "LAB-S01-CASE-004",
+          "LAB-S01-CASE-005",
+          "LAB-S01-CASE-006",
+          "LAB-S01-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "LAB-C02",
+      "product": "family",
+      "service": "cross_product",
+      "name": "行业研究到公众号",
+      "statement": "复用同一证据台账完成研究与内容生产，避免重复采集和数字漂移。",
+      "scenario_ids": [
+        "LAB-S02"
+      ],
+      "entrypoints": {
+        "cli": "ovo-lab",
+        "mcp": [],
+        "skill": ""
+      },
+      "required_inputs": [
+        "public_input"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.task-result/1",
+        "ovo.task-contract/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.delegated-task/1",
+        "ovo.service-capability/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "cross_product"
+        ],
+        "case_ids": [
+          "LAB-S02-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "LAB-C03",
+      "product": "family",
+      "service": "cross_product",
+      "name": "推广到获客成本归因",
+      "statement": "把增长动作、真实用户和成本连接起来，区分花费与业务结果。",
+      "scenario_ids": [
+        "LAB-S03"
+      ],
+      "entrypoints": {
+        "cli": "ovo-lab",
+        "mcp": [],
+        "skill": ""
+      },
+      "required_inputs": [
+        "public_input"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.task-result/1",
+        "ovo.task-contract/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.delegated-task/1",
+        "ovo.service-capability/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "cross_product"
+        ],
+        "case_ids": [
+          "LAB-S03-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "LAB-C04",
+      "product": "family",
+      "service": "cross_product",
+      "name": "研究到多平台内容",
+      "statement": "把研究结果转成多平台内容并保持证据、风格和平台规则一致。",
+      "scenario_ids": [
+        "LAB-S04"
+      ],
+      "entrypoints": {
+        "cli": "ovo-lab",
+        "mcp": [],
+        "skill": ""
+      },
+      "required_inputs": [
+        "public_input"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.task-result/1",
+        "ovo.task-contract/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.delegated-task/1",
+        "ovo.service-capability/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "cross_product"
+        ],
+        "case_ids": [
+          "LAB-S04-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "LAB-C05",
+      "product": "family",
+      "service": "cross_product",
+      "name": "降低研究与内容 AI 成本",
+      "statement": "用经济性证据评估其他产品的 AI 成本，而不是只压 Token 单价。",
+      "scenario_ids": [
+        "LAB-S05"
+      ],
+      "entrypoints": {
+        "cli": "ovo-lab",
+        "mcp": [],
+        "skill": ""
+      },
+      "required_inputs": [
+        "public_input"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.task-result/1",
+        "ovo.task-contract/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.delegated-task/1",
+        "ovo.service-capability/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "cross_product"
+        ],
+        "case_ids": [
+          "LAB-S05-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "LAB-C06",
+      "product": "family",
+      "service": "cross_product",
+      "name": "宿主自主组合能力",
+      "statement": "面对现有产品无法直接覆盖的问题，宿主能判断缺口并自主处理或正确升级。",
+      "scenario_ids": [
+        "LAB-S06"
+      ],
+      "entrypoints": {
+        "cli": "ovo-lab",
+        "mcp": [],
+        "skill": ""
+      },
+      "required_inputs": [
+        "public_input"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.task-result/1",
+        "ovo.task-contract/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.delegated-task/1",
+        "ovo.service-capability/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "cross_product"
+        ],
+        "case_ids": [
+          "LAB-S06-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "LAB-C07",
+      "product": "family",
+      "service": "cross_product",
+      "name": "My Taste 共享版本一致性",
+      "statement": "更新共享 Voice Profile 后，多产品输出保持同一版本与风格。",
+      "scenario_ids": [
+        "LAB-S07"
+      ],
+      "entrypoints": {
+        "cli": "ovo-lab",
+        "mcp": [],
+        "skill": ""
+      },
+      "required_inputs": [
+        "public_input"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.task-result/1",
+        "ovo.task-contract/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.delegated-task/1",
+        "ovo.service-capability/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "cross_product"
+        ],
+        "case_ids": [
+          "LAB-S07-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "LAB-C08",
+      "product": "family",
+      "service": "cross_product",
+      "name": "全产品安装后的能力发现与路由",
+      "statement": "同时安装全部产品时，宿主能发现、选择并正确路由，不重复执行。",
+      "scenario_ids": [
+        "LAB-S08"
+      ],
+      "entrypoints": {
+        "cli": "ovo-lab",
+        "mcp": [],
+        "skill": ""
+      },
+      "required_inputs": [
+        "public_input"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.task-result/1",
+        "ovo.task-contract/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.delegated-task/1",
+        "ovo.service-capability/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "cross_product"
+        ],
+        "case_ids": [
+          "LAB-S08-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VER-C01",
+      "product": "verovo",
+      "service": "economic_verification",
+      "name": "消费健康检查",
+      "statement": "盘点 AI 工具与 Agent 消费，识别异常和未知项。",
+      "scenario_ids": [
+        "V-S01",
+        "V-S04"
+      ],
+      "entrypoints": {
+        "cli": "verovo",
+        "mcp": [
+          "verovo_invoice_intake",
+          "verovo_period_intake",
+          "verovo_telemetry_import",
+          "verovo_optimize",
+          "verovo_economics_ops",
+          "verovo_review",
+          "verovo_review_template",
+          "verovo_recount"
+        ],
+        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+      },
+      "required_inputs": [
+        "price_source_notes",
+        "public_price_snapshot",
+        "real_user_request"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus"
+        ],
+        "case_ids": [
+          "V-S01-CASE-101",
+          "V-S01-CASE-201",
+          "V-S04-CASE-101",
+          "V-S04-CASE-201"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C2",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VER-C02",
+      "product": "verovo",
+      "service": "economic_verification",
+      "name": "账单独立核验",
+      "statement": "独立重算账单，区分应付、已付、退款和未决区间。",
+      "scenario_ids": [
+        "V-S07",
+        "V-S09"
+      ],
+      "entrypoints": {
+        "cli": "verovo",
+        "mcp": [
+          "verovo_invoice_intake",
+          "verovo_period_intake",
+          "verovo_telemetry_import",
+          "verovo_optimize",
+          "verovo_economics_ops",
+          "verovo_review",
+          "verovo_review_template",
+          "verovo_recount"
+        ],
+        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+      },
+      "required_inputs": [
+        "invoice",
+        "payments",
+        "price_book",
+        "price_source_notes",
+        "public_price_snapshot",
+        "real_user_request",
+        "synthetic_variant_input",
+        "usage_records"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "flagship",
+          "generalization",
+          "public_corpus",
+          "regression",
+          "variant_matrix"
+        ],
+        "case_ids": [
+          "V-S07-CASE-001",
+          "V-S07-CASE-002",
+          "V-S07-CASE-003",
+          "V-S07-CASE-004",
+          "V-S07-CASE-005",
+          "V-S07-CASE-101",
+          "V-S07-CASE-102",
+          "V-S07-CASE-201",
+          "V-S07-CASE-503",
+          "V-S09-CASE-101"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C3",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VER-C03",
+      "product": "verovo",
+      "service": "economic_verification",
+      "name": "任务成本计算",
+      "statement": "把模型、工具和人工成本归集到已验收任务。",
+      "scenario_ids": [
+        "V-S02",
+        "V-S03",
+        "V-S09",
+        "V-S10"
+      ],
+      "entrypoints": {
+        "cli": "verovo",
+        "mcp": [
+          "verovo_invoice_intake",
+          "verovo_period_intake",
+          "verovo_telemetry_import",
+          "verovo_optimize",
+          "verovo_economics_ops",
+          "verovo_review",
+          "verovo_review_template",
+          "verovo_recount"
+        ],
+        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+      },
+      "required_inputs": [
+        "price_source_notes",
+        "public_input",
+        "public_price_snapshot",
+        "public_question",
+        "real_user_request"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "generalization",
+          "public_corpus",
+          "public_qa",
+          "regression",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "V-S02-CASE-101",
+          "V-S02-CASE-102",
+          "V-S02-CASE-201",
+          "V-S02-CASE-301",
+          "V-S03-CASE-601",
+          "V-S09-CASE-101",
+          "V-S10-CASE-601"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C2",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VER-C04",
+      "product": "verovo",
+      "service": "economic_verification",
+      "name": "工具与模型比较",
+      "statement": "在相同任务和验收标准下比较成本与交付质量。",
+      "scenario_ids": [
+        "V-S11",
+        "V-S12",
+        "V-S13"
+      ],
+      "entrypoints": {
+        "cli": "verovo",
+        "mcp": [
+          "verovo_invoice_intake",
+          "verovo_period_intake",
+          "verovo_telemetry_import",
+          "verovo_optimize",
+          "verovo_economics_ops",
+          "verovo_review",
+          "verovo_review_template",
+          "verovo_recount"
+        ],
+        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+      },
+      "required_inputs": [
+        "price_source_notes",
+        "public_input",
+        "public_price_snapshot",
+        "real_user_request"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "generalization",
+          "public_corpus",
+          "regression",
+          "scenario_coverage"
+        ],
+        "case_ids": [
+          "V-S11-CASE-101",
+          "V-S11-CASE-102",
+          "V-S11-CASE-201",
+          "V-S12-CASE-601",
+          "V-S13-CASE-101"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C2",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VER-C05",
+      "product": "verovo",
+      "service": "economic_verification",
+      "name": "增量价值归因",
+      "statement": "区分成本变化与业务结果变化，避免把相关性当因果。",
+      "scenario_ids": [
+        "V-S14"
+      ],
+      "entrypoints": {
+        "cli": "verovo",
+        "mcp": [
+          "verovo_invoice_intake",
+          "verovo_period_intake",
+          "verovo_telemetry_import",
+          "verovo_optimize",
+          "verovo_economics_ops",
+          "verovo_review",
+          "verovo_review_template",
+          "verovo_recount"
+        ],
+        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+      },
+      "required_inputs": [
+        "price_source_notes",
+        "public_price_snapshot",
+        "public_question",
+        "real_user_request"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "public_qa"
+        ],
+        "case_ids": [
+          "V-S14-CASE-101",
+          "V-S14-CASE-201",
+          "V-S14-CASE-301"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VER-C06",
+      "product": "verovo",
+      "service": "economic_verification",
+      "name": "预算控制",
+      "statement": "在授权范围内设置预算、阈值和停止条件。",
+      "scenario_ids": [
+        "V-S06"
+      ],
+      "entrypoints": {
+        "cli": "verovo",
+        "mcp": [
+          "verovo_invoice_intake",
+          "verovo_period_intake",
+          "verovo_telemetry_import",
+          "verovo_optimize",
+          "verovo_economics_ops",
+          "verovo_review",
+          "verovo_review_template",
+          "verovo_recount"
+        ],
+        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+      },
+      "required_inputs": [
+        "price_source_notes",
+        "public_price_snapshot",
+        "public_question",
+        "real_user_request"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus",
+          "public_qa",
+          "regression"
+        ],
+        "case_ids": [
+          "V-S06-CASE-101",
+          "V-S06-CASE-102",
+          "V-S06-CASE-201",
+          "V-S06-CASE-301"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C2",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VER-C07",
+      "product": "verovo",
+      "service": "economic_verification",
+      "name": "消费异常诊断",
+      "statement": "从用量、重试和计费规则定位异常原因。",
+      "scenario_ids": [
+        "V-S04",
+        "V-S05"
+      ],
+      "entrypoints": {
+        "cli": "verovo",
+        "mcp": [
+          "verovo_invoice_intake",
+          "verovo_period_intake",
+          "verovo_telemetry_import",
+          "verovo_optimize",
+          "verovo_economics_ops",
+          "verovo_review",
+          "verovo_review_template",
+          "verovo_recount"
+        ],
+        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+      },
+      "required_inputs": [
+        "price_source_notes",
+        "public_price_snapshot",
+        "real_user_request"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "generalization",
+          "public_corpus"
+        ],
+        "case_ids": [
+          "V-S04-CASE-101",
+          "V-S04-CASE-201",
+          "V-S05-CASE-102"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C2",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VER-C08",
+      "product": "verovo",
+      "service": "economic_verification",
+      "name": "供应商争议",
+      "statement": "用可重算证据支持退款、差额或供应商沟通。",
+      "scenario_ids": [
+        "V-S08"
+      ],
+      "entrypoints": {
+        "cli": "verovo",
+        "mcp": [
+          "verovo_invoice_intake",
+          "verovo_period_intake",
+          "verovo_telemetry_import",
+          "verovo_optimize",
+          "verovo_economics_ops",
+          "verovo_review",
+          "verovo_review_template",
+          "verovo_recount"
+        ],
+        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+      },
+      "required_inputs": [
+        "price_source_notes",
+        "public_price_snapshot",
+        "real_user_request"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus"
+        ],
+        "case_ids": [
+          "V-S08-CASE-101",
+          "V-S08-CASE-201"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VER-C09",
+      "product": "verovo",
+      "service": "economic_verification",
+      "name": "AI 采购优化",
+      "statement": "基于任务经济性和交付质量给出采购、续费或替换建议。",
+      "scenario_ids": [
+        "V-S15"
+      ],
+      "entrypoints": {
+        "cli": "verovo",
+        "mcp": [
+          "verovo_invoice_intake",
+          "verovo_period_intake",
+          "verovo_telemetry_import",
+          "verovo_optimize",
+          "verovo_economics_ops",
+          "verovo_review",
+          "verovo_review_template",
+          "verovo_recount"
+        ],
+        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+      },
+      "required_inputs": [
+        "price_source_notes",
+        "public_price_snapshot",
+        "real_user_request"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus"
+        ],
+        "case_ids": [
+          "V-S15-CASE-101",
+          "V-S15-CASE-201"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VER-C10",
+      "product": "verovo",
+      "service": "economic_verification",
+      "name": "持续经济优化",
+      "statement": "持续监控成本、验收和价值，按周期优化。",
+      "scenario_ids": [
+        "V-S16"
+      ],
+      "entrypoints": {
+        "cli": "verovo",
+        "mcp": [
+          "verovo_invoice_intake",
+          "verovo_period_intake",
+          "verovo_telemetry_import",
+          "verovo_optimize",
+          "verovo_economics_ops",
+          "verovo_review",
+          "verovo_review_template",
+          "verovo_recount"
+        ],
+        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+      },
+      "required_inputs": [
+        "price_source_notes",
+        "public_price_snapshot",
+        "real_user_request"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability",
+          "public_corpus"
+        ],
+        "case_ids": [
+          "V-S16-CASE-101",
+          "V-S16-CASE-201"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_content",
+        "ovo_eval",
+        "ovo_runtime",
+        "ovo_telemetry"
+      ],
+      "maturity": "C2",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VID-C01",
+      "product": "vidovo",
+      "service": "spatial_cinematography",
+      "name": "目标镜头发现与复核",
+      "statement": "从全景候选中找出滑板手完整起跳和落地的连续镜头，并保留证据。",
+      "scenario_ids": [
+        "D-S01"
+      ],
+      "entrypoints": {
+        "cli": "vidovo",
+        "mcp": [
+          "inspect_media",
+          "submit_edit_job",
+          "submit_discovery_job",
+          "get_job",
+          "check_job_recovery",
+          "recover_job",
+          "cancel_job",
+          "get_artifact",
+          "review_candidates",
+          "repair_shots",
+          "learn_camera_preference",
+          "plan_shots",
+          "review_shot_plans",
+          "render_selected_shots",
+          "readback_project",
+          "reframe_shot",
+          "inspect_project",
+          "analyze_project",
+          "get_project_capabilities",
+          "convert_project",
+          "validate_translation",
+          "readback_interop_project",
+          "diff_projects",
+          "get_translation_receipt",
+          "submit_project_conversion",
+          "get_project_conversion",
+          "cancel_project_conversion",
+          "recover_project_conversion",
+          "list_project_conversions",
+          "get_project_conversion_receipt"
+        ],
+        "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
+      },
+      "required_inputs": [
+        "candidate_observations"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "flagship"
+        ],
+        "case_ids": [
+          "D-S01-CASE-001"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VID-C02",
+      "product": "vidovo",
+      "service": "spatial_cinematography",
+      "name": "全景素材解析与可处理性评估",
+      "statement": "识别 DJI OSV/INSV、球面 MP4 与普通素材，报告可解析性、缺轨和预算风险。",
+      "scenario_ids": [
+        "D-S02"
+      ],
+      "entrypoints": {
+        "cli": "vidovo",
+        "mcp": [
+          "inspect_media",
+          "submit_edit_job",
+          "submit_discovery_job",
+          "get_job",
+          "check_job_recovery",
+          "recover_job",
+          "cancel_job",
+          "get_artifact",
+          "review_candidates",
+          "repair_shots",
+          "learn_camera_preference",
+          "plan_shots",
+          "review_shot_plans",
+          "render_selected_shots",
+          "readback_project",
+          "reframe_shot",
+          "inspect_project",
+          "analyze_project",
+          "get_project_capabilities",
+          "convert_project",
+          "validate_translation",
+          "readback_interop_project",
+          "diff_projects",
+          "get_translation_receipt",
+          "submit_project_conversion",
+          "get_project_conversion",
+          "cancel_project_conversion",
+          "recover_project_conversion",
+          "list_project_conversions",
+          "get_project_conversion_receipt"
+        ],
+        "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
+      },
+      "required_inputs": [
+        "media_probe"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability"
+        ],
+        "case_ids": [
+          "D-S02-CASE-001"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VID-C03",
+      "product": "vidovo",
+      "service": "spatial_cinematography",
+      "name": "视角规划",
+      "statement": "根据任务意图提出可执行的视角与构图候选，并保留空间证据。",
+      "scenario_ids": [
+        "D-S03"
+      ],
+      "entrypoints": {
+        "cli": "vidovo",
+        "mcp": [
+          "inspect_media",
+          "submit_edit_job",
+          "submit_discovery_job",
+          "get_job",
+          "check_job_recovery",
+          "recover_job",
+          "cancel_job",
+          "get_artifact",
+          "review_candidates",
+          "repair_shots",
+          "learn_camera_preference",
+          "plan_shots",
+          "review_shot_plans",
+          "render_selected_shots",
+          "readback_project",
+          "reframe_shot",
+          "inspect_project",
+          "analyze_project",
+          "get_project_capabilities",
+          "convert_project",
+          "validate_translation",
+          "readback_interop_project",
+          "diff_projects",
+          "get_translation_receipt",
+          "submit_project_conversion",
+          "get_project_conversion",
+          "cancel_project_conversion",
+          "recover_project_conversion",
+          "list_project_conversions",
+          "get_project_conversion_receipt"
+        ],
+        "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
+      },
+      "required_inputs": [
+        "spatial_graph"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability"
+        ],
+        "case_ids": [
+          "D-S03-CASE-001"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VID-C04",
+      "product": "vidovo",
+      "service": "spatial_cinematography",
+      "name": "运动规划与镜头选择",
+      "statement": "把视角意图转成相机运动候选，按叙事与时序约束选择镜头。",
+      "scenario_ids": [
+        "D-S04"
+      ],
+      "entrypoints": {
+        "cli": "vidovo",
+        "mcp": [
+          "inspect_media",
+          "submit_edit_job",
+          "submit_discovery_job",
+          "get_job",
+          "check_job_recovery",
+          "recover_job",
+          "cancel_job",
+          "get_artifact",
+          "review_candidates",
+          "repair_shots",
+          "learn_camera_preference",
+          "plan_shots",
+          "review_shot_plans",
+          "render_selected_shots",
+          "readback_project",
+          "reframe_shot",
+          "inspect_project",
+          "analyze_project",
+          "get_project_capabilities",
+          "convert_project",
+          "validate_translation",
+          "readback_interop_project",
+          "diff_projects",
+          "get_translation_receipt",
+          "submit_project_conversion",
+          "get_project_conversion",
+          "cancel_project_conversion",
+          "recover_project_conversion",
+          "list_project_conversions",
+          "get_project_conversion_receipt"
+        ],
+        "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
+      },
+      "required_inputs": [
+        "candidate_pool"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability"
+        ],
+        "case_ids": [
+          "D-S04-CASE-001"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VID-C05",
+      "product": "vidovo",
+      "service": "spatial_cinematography",
+      "name": "渲染与 MP4 交付",
+      "statement": "执行渲染配方，生成 MP4/UEP 工件并记录生成状态。",
+      "scenario_ids": [
+        "D-S05"
+      ],
+      "entrypoints": {
+        "cli": "vidovo",
+        "mcp": [
+          "inspect_media",
+          "submit_edit_job",
+          "submit_discovery_job",
+          "get_job",
+          "check_job_recovery",
+          "recover_job",
+          "cancel_job",
+          "get_artifact",
+          "review_candidates",
+          "repair_shots",
+          "learn_camera_preference",
+          "plan_shots",
+          "review_shot_plans",
+          "render_selected_shots",
+          "readback_project",
+          "reframe_shot",
+          "inspect_project",
+          "analyze_project",
+          "get_project_capabilities",
+          "convert_project",
+          "validate_translation",
+          "readback_interop_project",
+          "diff_projects",
+          "get_translation_receipt",
+          "submit_project_conversion",
+          "get_project_conversion",
+          "cancel_project_conversion",
+          "recover_project_conversion",
+          "list_project_conversions",
+          "get_project_conversion_receipt"
+        ],
+        "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
+      },
+      "required_inputs": [
+        "render_receipt"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability"
+        ],
+        "case_ids": [
+          "D-S05-CASE-001"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    },
+    {
+      "capability_id": "VID-C06",
+      "product": "vidovo",
+      "service": "spatial_cinematography",
+      "name": "中断恢复与局部修复",
+      "statement": "在进程中断、素材缺失或单镜头失败时给出恢复检查、继续或局部修复。",
+      "scenario_ids": [
+        "D-S06"
+      ],
+      "entrypoints": {
+        "cli": "vidovo",
+        "mcp": [
+          "inspect_media",
+          "submit_edit_job",
+          "submit_discovery_job",
+          "get_job",
+          "check_job_recovery",
+          "recover_job",
+          "cancel_job",
+          "get_artifact",
+          "review_candidates",
+          "repair_shots",
+          "learn_camera_preference",
+          "plan_shots",
+          "review_shot_plans",
+          "render_selected_shots",
+          "readback_project",
+          "reframe_shot",
+          "inspect_project",
+          "analyze_project",
+          "get_project_capabilities",
+          "convert_project",
+          "validate_translation",
+          "readback_interop_project",
+          "diff_projects",
+          "get_translation_receipt",
+          "submit_project_conversion",
+          "get_project_conversion",
+          "cancel_project_conversion",
+          "recover_project_conversion",
+          "list_project_conversions",
+          "get_project_conversion_receipt"
+        ],
+        "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
+      },
+      "required_inputs": [
+        "job_recovery_snapshot"
+      ],
+      "authorization": "read_only",
+      "output_contracts": [
+        "ovo.delegated-task/1",
+        "ovo.proof/1",
+        "ovo.result-receipt/1",
+        "ovo.service-capability/1",
+        "ovo.storyboard-handoff/1",
+        "ovo.task-contract/1",
+        "ovo.task-result/1"
+      ],
+      "acceptance": {
+        "suite_ids": [
+          "capability"
+        ],
+        "case_ids": [
+          "D-S06-CASE-001"
+        ],
+        "max_human_minutes": 15,
+        "external_receipt_required": false
+      },
+      "dependencies": [
+        "ovo_acceptance",
+        "ovo_telemetry"
+      ],
+      "maturity": "C0",
+      "host_compatibility": {
+        "codex": "declared",
+        "claude_code": "declared",
+        "kimi_code": "declared",
+        "manual": "not_applicable",
+        "workbuddy": "not_applicable",
+        "personal_ai": "not_applicable",
+        "direct_cli": "not_applicable"
+      }
+    }
+  ],
+  "releases": {
+    "askovo": {
+      "version": "2.39.0",
+      "channel": "stable",
+      "package": "askovo"
+    },
+    "folovo": {
+      "version": "1.1.0",
+      "channel": "preview",
+      "package": "folovo"
+    },
+    "growovo": {
+      "version": "1.18.0",
+      "channel": "stable",
+      "package": "growovo"
+    },
+    "verovo": {
+      "version": "1.12.0",
+      "channel": "stable",
+      "package": "verovo"
+    },
+    "vidovo": {
+      "version": "1.12.0",
+      "channel": "preview",
+      "package": "vidovo"
+    }
+  },
+  "boundary": "能力元数据从评测目录、场景合同、发布清单与宿主适配器生成；maturity 只是已有证据的投影，host_compatibility=declared 不代表宿主实测通过。产品业务逻辑仍以各产品仓库为准。"
+}

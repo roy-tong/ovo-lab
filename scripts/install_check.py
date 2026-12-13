@@ -130,6 +130,39 @@ def _build_products(wheelhouse: Path, results):
     return built
 
 
+def _wheel_version(wheel: Path) -> str:
+    """Extract the distribution version from a wheel filename."""
+    parts = wheel.name.split("-")
+    return parts[1] if len(parts) >= 3 else ""
+
+
+def _compat_version_check(built, results):
+    """The compatibility distribution must carry the unified Verovo version.
+
+    ``verovo-buyer-ledger`` replaces historical wheels that owned ``buyer_ledger``
+    files. A lower version number makes ``pip --upgrade`` keep the legacy files,
+    so two distributions end up owning the same module. Version equality is the
+    guard that keeps the upgrade path monotonic.
+    """
+    verovo = built.get("verovo")
+    compat = built.get("verovo-buyer-ledger")
+    if verovo is None or compat is None:
+        results.append({
+            "product": "*compat-version*", "status": "skipped",
+            "detail": "both verovo and verovo-buyer-ledger wheels are required",
+        })
+        return
+    expected = _wheel_version(verovo)
+    actual = _wheel_version(compat)
+    results.append({
+        "product": "*compat-version*",
+        "status": "ok" if expected and expected == actual else "version_mismatch",
+        "verovo": expected,
+        "verovo_buyer_ledger": actual,
+        "detail": "verovo-buyer-ledger must equal the unified verovo version",
+    })
+
+
 def _standalone(work: Path, wheelhouse: Path, shared_wheel, built, args, results):
     for name, repo, package, import_name, command in PRODUCTS:
         wheel = built.get(name)
@@ -384,6 +417,7 @@ def main() -> int:
     try:
         shared_wheel = None if args.shared_from_index else _build_shared(wheelhouse, results)
         built = _build_products(wheelhouse, results)
+        _compat_version_check(built, results)
         if not args.skip_standalone:
             _standalone(work, wheelhouse, shared_wheel, built, args, results)
         if not args.skip_family:

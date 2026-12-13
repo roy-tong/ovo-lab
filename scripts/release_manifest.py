@@ -368,6 +368,17 @@ def render_versions_json(manifest: Dict[str, Any], existing_text: str) -> str:
     return json.dumps(document, ensure_ascii=False, indent=2) + "\n"
 
 
+def render_agent_tools(text: str, shared_version: str) -> str:
+    """Sync the agent directory's install command with the shared runtime version."""
+    document = json.loads(text) if text.strip() else {}
+    product = document.setdefault("products", {}).setdefault("ovo-lab", {})
+    installation = product.setdefault("installation", {})
+    command = "pip install ovo-lab==%s" % shared_version
+    installation["stable"] = command
+    installation["preview"] = command
+    return json.dumps(document, ensure_ascii=False, indent=2) + "\n"
+
+
 def render_readme_table(manifest: Dict[str, Any]) -> str:
     """Render the managed Markdown product matrix from the release manifest."""
     shared = manifest.get("shared_runtime") or {}
@@ -419,7 +430,10 @@ def main() -> int:
     path = Path(args.out).expanduser()
     versions_path = FAMILY / "website" / "versions.json"
     readme_path = ROOT / "README.md"
+    agent_tools_paths = [ROOT / "agent-tools.json",
+                         FAMILY / "website" / "agent-tools.json"]
     sync_script = FAMILY / "website" / "assets" / "sync_versions.py"
+    shared_version = str((payload.get("shared_runtime") or {}).get("source_version") or "")
 
     if args.check_all:
         stale = []
@@ -430,6 +444,12 @@ def main() -> int:
             existing_v = versions_path.read_text(encoding="utf-8")
             if render_versions_json(payload, existing_v) != existing_v:
                 stale.append(str(versions_path))
+        for agent_tools_path in agent_tools_paths:
+            if not agent_tools_path.is_file():
+                continue
+            existing_a = agent_tools_path.read_text(encoding="utf-8")
+            if render_agent_tools(existing_a, shared_version) != existing_a:
+                stale.append(str(agent_tools_path))
         if not sync_readme_block(readme_path, payload, check=True):
             stale.append(str(readme_path))
         if sync_script.is_file():
@@ -459,6 +479,13 @@ def main() -> int:
             updated_v = render_versions_json(payload, existing_v)
             if updated_v != existing_v:
                 versions_path.write_text(updated_v, encoding="utf-8")
+        for agent_tools_path in agent_tools_paths:
+            if not agent_tools_path.is_file():
+                continue
+            existing_a = agent_tools_path.read_text(encoding="utf-8")
+            updated_a = render_agent_tools(existing_a, shared_version)
+            if updated_a != existing_a:
+                agent_tools_path.write_text(updated_a, encoding="utf-8")
         sync_readme_block(readme_path, payload, check=False)
         if sync_script.is_file():
             res = subprocess.run([sys.executable, str(sync_script)],

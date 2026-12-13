@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "ovo.host-session/1",
+  "title": "OVO host session record",
+  "description": "One named host run against one product. Dimensions stay separate: local discovery is not delegation, and a startable MCP server is not host conformance. Missing evidence stays UNCHECKED.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "run_id",
+    "generated_at",
+    "host",
+    "products",
+    "workspace",
+    "prompt_sha256",
+    "boundary"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ovo.host-session/1"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 3
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "host": {
+      "type": "object",
+      "required": [
+        "name",
+        "command",
+        "exit_code",
+        "duration_ms"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "command": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "timed_out": {
+          "type": "boolean"
+        },
+        "stdout_sha256": {
+          "type": "string"
+        },
+        "stderr_sha256": {
+          "type": "string"
+        },
+        "transcript_tail": {
+          "type": "string"
+        }
+      }
+    },
+    "products": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "version",
+          "dimensions"
+        ],
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "dimensions": {
+            "type": "object",
+            "required": [
+              "discovery",
+              "installation",
+              "invocation",
+              "context",
+              "authorization",
+              "execution",
+              "recovery",
+              "delivery",
+              "telemetry",
+              "upgrade"
+            ],
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "status"
+              ],
+              "properties": {
+                "status": {
+                  "enum": [
+                    "PASS",
+                    "PASS_WITH_GAP",
+                    "FAIL",
+                    "UNCHECKED"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "evidence": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "sha256",
+          "bytes"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "workspace": {
+      "type": "string"
+    },
+    "prompt_sha256": {
+      "type": "string"
+    },
+    "boundary": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

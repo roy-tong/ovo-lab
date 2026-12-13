@@ -652,6 +652,54 @@
       "product": "verovo",
       "title": "模型组合优化",
       "source": "benchmarks-private/registry/scenarios-private.json"
+    },
+    {
+      "key": "core-outcome-2026-12-02:D-S01",
+      "catalog": "core-outcome-2026-12-02",
+      "scenario_id": "D-S01",
+      "product": "vidovo",
+      "title": "目标镜头发现",
+      "source": "e2e/outcome-scenarios.json"
+    },
+    {
+      "key": "core-outcome-2026-12-02:D-S02",
+      "catalog": "core-outcome-2026-12-02",
+      "scenario_id": "D-S02",
+      "product": "vidovo",
+      "title": "全景素材导入与可处理性评估",
+      "source": "e2e/outcome-scenarios.json"
+    },
+    {
+      "key": "core-outcome-2026-12-02:D-S03",
+      "catalog": "core-outcome-2026-12-02",
+      "scenario_id": "D-S03",
+      "product": "vidovo",
+      "title": "视角规划",
+      "source": "e2e/outcome-scenarios.json"
+    },
+    {
+      "key": "core-outcome-2026-12-02:D-S04",
+      "catalog": "core-outcome-2026-12-02",
+      "scenario_id": "D-S04",
+      "product": "vidovo",
+      "title": "运动规划与镜头选择",
+      "source": "e2e/outcome-scenarios.json"
+    },
+    {
+      "key": "core-outcome-2026-12-02:D-S05",
+      "catalog": "core-outcome-2026-12-02",
+      "scenario_id": "D-S05",
+      "product": "vidovo",
+      "title": "渲染与 MP4 交付",
+      "source": "e2e/outcome-scenarios.json"
+    },
+    {
+      "key": "core-outcome-2026-12-02:D-S06",
+      "catalog": "core-outcome-2026-12-02",
+      "scenario_id": "D-S06",
+      "product": "vidovo",
+      "title": "中断恢复与局部修复",
+      "source": "e2e/outcome-scenarios.json"
     }
   ]
 }

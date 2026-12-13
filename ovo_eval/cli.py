@@ -10,6 +10,7 @@
   ovo-eval compare --runs DIR [--json] [--out FILE]
   ovo-eval diagnose --runs DIR [--out FILE]
   ovo-eval report --runs DIR --out FILE
+  ovo-eval owner init|validate|report   # 真实 owner 任务：产品臂与基线臂的 EADR 对比
 
 Exit codes: 0 ok, 1 validation failed, 2 usage or unreadable input.
 """
@@ -26,8 +27,8 @@ from ovo_acceptance import model
 
 from . import (ablation, adapters, attribution, audit, calibration, constants, controlled_experiments,
                dashboard, experiment, export, gates, graders, intake, judge, lifecycle,
-               metrics as metrics_mod, model_upgrade, policies, policy_health, registry, report,
-               runner, sandbox, selftest, simulator)
+               metrics as metrics_mod, model_upgrade, owner_workflow, policies, policy_health,
+               registry, report, runner, sandbox, selftest, simulator)
 
 
 def _print_json(value: Any) -> None:
@@ -453,15 +454,6 @@ def _cmd_import_human(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_calibration_bootstrap(args: argparse.Namespace) -> int:
-    result = calibration.bootstrap(_root(args.root), samples=args.samples, seed=args.seed)
-    if args.out:
-        calibration.write(result, Path(args.out))
-    _print_json(result)
-    print("这是待专家评分模板，不是已校准结果。")
-    return 0
-
-
 def _cmd_calibration(args: argparse.Namespace) -> int:
     samples = calibration.load(Path(args.samples))
     policy = registry.load(Path(args.policy))
@@ -841,7 +833,7 @@ def build_parser() -> argparse.ArgumentParser:
     calibration_bootstrap_parser.add_argument("--samples", type=int, default=20)
     calibration_bootstrap_parser.add_argument("--seed", type=int, default=7)
     calibration_bootstrap_parser.add_argument("--out", required=True)
-    calibration_bootstrap_parser.set_defaults(func=_cmd_calibration_bootstrap)
+    calibration_bootstrap_parser.set_defaults(func=calibration.cmd_bootstrap)
 
     upgrade_parser = sub.add_parser("model-upgrade", help="从评测运行生成四臂模型升级比较")
     upgrade_parser.add_argument("--runs", required=True)
@@ -853,6 +845,7 @@ def build_parser() -> argparse.ArgumentParser:
     upgrade_parser.add_argument("--out", default="")
     upgrade_parser.set_defaults(func=_cmd_model_upgrade)
     controlled_experiments.register_cli(sub)
+    owner_workflow.register_cli(sub)
     return parser
 
 

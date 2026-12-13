@@ -28,7 +28,7 @@ class HostConformanceTest(unittest.TestCase):
             skill_probe=lambda root, config: {"status": "PASS"})
         row = report["products"]["askovo"]["dimensions"]
         self.assertEqual("PASS", row["discovery"]["status"])
-        self.assertEqual("UNCHECKED", row["delegation"]["status"])
+        self.assertEqual("UNCHECKED", row["invocation"]["status"])
         self.assertEqual("UNCHECKED", report["summary"]["real_host_conformance"])
 
     def test_missing_mcp_is_incomplete_not_pass(self):
@@ -72,7 +72,7 @@ class HostConformanceTest(unittest.TestCase):
             skill_probe=lambda root, config: {"status": "PASS"},
             evidence=evidence)
         self.assertEqual("PASS", report["summary"]["real_host_conformance"])
-        self.assertEqual("PASS", report["products"]["askovo"]["dimensions"]["delegation"]["status"])
+        self.assertEqual("PASS", report["products"]["askovo"]["dimensions"]["invocation"]["status"])
 
 
 if __name__ == "__main__":

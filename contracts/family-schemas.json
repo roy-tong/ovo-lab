@@ -19,8 +19,8 @@
     "product-local": "产品自用，家族层不校验"
   },
   "counts": {
-    "schema": 39,
-    "module": 100,
+    "schema": 43,
+    "module": 105,
     "product-local": 450
   },
   "schemas": {
@@ -1374,7 +1374,7 @@
     "ovo.eval-validation/1": {
       "owner": "family",
       "status": "module",
-      "module": "ovo_eval/registry.py"
+      "module": "ovo_eval/inventory.py"
     },
     "ovo.evaluation-mapping/1": {
       "owner": "family",
@@ -2518,6 +2518,51 @@
     "vidovo.job-store/1": {
       "owner": "vidovo",
       "status": "product-local"
+    },
+    "ovo.family-checkout/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "family-checkout.schema.json"
+    },
+    "ovo.host-session/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "host-session.schema.json"
+    },
+    "ovo.owner-workflow/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "owner-workflow.schema.json"
+    },
+    "ovo.capability-registry/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "capability-registry.schema.json"
+    },
+    "ovo.capability-registry-summary/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_acceptance/capability_registry.py"
+    },
+    "ovo.host-adapters-discovery/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "scripts/host_acceptance.py"
+    },
+    "ovo.host-session-verification/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "scripts/host_acceptance.py"
+    },
+    "ovo.owner-workflow-report/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/owner_workflow.py"
+    },
+    "ovo.owner-workflow-validation/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/owner_workflow.py"
     }
   }
 }

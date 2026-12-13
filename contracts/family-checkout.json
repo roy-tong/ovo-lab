@@ -1,0 +1,44 @@
+{
+  "schema": "ovo.family-checkout/1",
+  "products": {
+    "askovo": {
+      "repository": "roy-tong/Askovo",
+      "path": "Askovo",
+      "tag_prefix": "v"
+    },
+    "growovo": {
+      "repository": "roy-tong/Growovo",
+      "path": "Growovo/代码仓库/Growovo",
+      "tag_prefix": "v"
+    },
+    "verovo": {
+      "repository": "roy-tong/Verovo",
+      "path": "Verovo/代码仓库",
+      "tag_prefix": "v"
+    },
+    "folovo": {
+      "repository": "roy-tong/Folovo",
+      "path": "Folovo",
+      "tag_prefix": "v"
+    },
+    "vidovo": {
+      "repository": "roy-tong/Vidovo",
+      "path": "Vidovo",
+      "tag_prefix": "v"
+    }
+  },
+  "repositories": {
+    "website": {
+      "repository": "roy-tong/ovo",
+      "ref": "2a322d6e3c5c621fae73481daf56f029e625b6d2",
+      "path": "website"
+    },
+    "tool_center": {
+      "repository": "roy-tong/agent-tool-center",
+      "ref": "ba0e005627e0d88558aae87192f87bbf6798ddd0",
+      "path": "agent-tool-center"
+    }
+  },
+  "boundary": "released-family 验证最近一次正式发布的组合；main-family 验证五个产品当前 main 的兼容性。两者都通过才说明家族集成没有只对旧 tag 成立。website 与 agent-tool-center 不是产品，按固定提交锁定。",
+  "updated_at": "2026-12-13"
+}

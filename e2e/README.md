@@ -9,7 +9,7 @@
 
 两边只给自然语言意图和用户合法持有、授权使用的相同材料，不给命令、预期调用链或答案。保存原始会话、工具轨迹、授权与外部回执、最终交付物、人工验收和缺陷编号。人工分钟与费用缺失时保持未知，不填 0。
 
-`outcome-scenarios.json` 是完整结果场景目录：Askovo / Growovo / Verovo 各 6 个、Folovo 8 个，共 26 个核心场景；每个场景恰好预登记三个未见过任务，共 78 个。每个任务都带自然语言意图、必需输入、必需结果、授权类别、外部写类别、产品对应的验收指标 ID 和 `status=NOT_RUN`。目录复用 `ovo.business-scenario-catalog/1` 与 `scenario-coverage`，不新增执行引擎；结构校验和汇总不代表任务已运行或通过。Folovo 与其他产品一样使用现有 `agent-e2e-run` 的 product / baseline 双臂，Folovo 也可作为 experiment contract 的 `origin_product`。
+`outcome-scenarios.json` 是完整结果场景目录：Askovo / Growovo / Verovo / Vidovo 各 6 个、Folovo 8 个，共 32 个核心场景；每个场景恰好预登记三个未见过任务，共 96 个。每个任务都带自然语言意图、必需输入、必需结果、授权类别、外部写类别、产品对应的验收指标 ID 和 `status=NOT_RUN`。目录复用 `ovo.business-scenario-catalog/1` 与 `scenario-coverage`，不新增执行引擎；结构校验和汇总不代表任务已运行或通过。Folovo 与其他产品一样使用现有 `agent-e2e-run` 的 product / baseline 双臂，Folovo 也可作为 experiment contract 的 `origin_product`。
 
 ```bash
 python3 -m ovo_acceptance scenario-coverage e2e/outcome-scenarios.json --json

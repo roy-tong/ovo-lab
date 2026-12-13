@@ -24,7 +24,7 @@
 
 ## 公开与私有
 
-- `benchmarks/`：可发布资产（166 个用例、12 个套件、公开语料与公开问答）。
+- `benchmarks/`：可发布资产（用例、套件、公开语料与公开问答；用例与套件数量以 `python3 -m ovo_eval validate --json` 的 `counts` 为准，不在文档里手写合计）。
 - `benchmarks-private/`：私有 cases、请求、suite 与 Rubric 副本；不进入公开仓库、wheel 或导出。数量与结构以 `python3 -m ovo_eval validate --private-root benchmarks-private` 的 `counts` 和错误列表为准，不在文档里手写合计。
 - `real-world` 套件当前为空；真实用户请求用例不等于真实业务结果，EADR 仍需要真实授权输入与具名用户验收。
 - 校验：`python3 -m ovo_eval validate`（公开）；`python3 -m ovo_eval validate --private-root benchmarks-private`（合计）。校验会检查 `planned_case_count == len(case_ids)`、目录日期不早于版本日期、套件用例已构建。
@@ -64,9 +64,9 @@ python3 -m ovo_eval validate
 - `*-CASE-101`：公开语料能力用例（补充，不进入 capability 套件）。
 - `*-CASE-102`：公开语料泛化用例（12 个）。
 - `*-CASE-103`：公开语料回归用例（16 个）。
-- `*-CASE-201`：真实用户请求能力用例（40 个，进入 capability 套件）。
+- `*-CASE-201`：真实用户请求能力用例（45 个，进入 capability 套件）。
 - `*-CASE-301`：精选公开问答（12 个，进入 public_qa 套件；开放域补充）。
-- `*-CASE-401`：场景补齐用例（14 个 `scenario_coverage` + 8 个 `cross_product`）。
+- `*-CASE-401`：场景补齐用例（28 个 `scenario_coverage` + 13 个 `cross_product`）。
 - `*-CASE-501..506`：六个重点领域（互联网/数据/AI/智能硬件/具身智能/泛科技）的公开信号简报。
 
 ## 五臂对照

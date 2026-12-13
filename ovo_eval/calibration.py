@@ -182,3 +182,14 @@ def write(doc: Dict[str, Any], path: Path) -> Path:
 
 __all__ = ["SAMPLES_SCHEMA", "RESULT_SCHEMA", "TEMPLATE_SCHEMA", "validate_samples",
            "evaluate", "bootstrap", "load", "write"]
+
+
+def cmd_bootstrap(args) -> int:
+    """CLI handler kept here so ``cli.py`` stays within its size ratchet."""
+    result = bootstrap(Path(args.root) if args.root else Path.cwd(),
+                       samples=args.samples, seed=args.seed)
+    if args.out:
+        write(result, Path(args.out))
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print("这是待专家评分模板，不是已校准结果。")
+    return 0

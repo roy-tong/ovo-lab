@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Host conformance suite: separate local discovery from real host execution.
 
-The suite covers nine dimensions per product. Local CLI/Skill/MCP discovery can
-be probed here; delegation, authorization, persistence, cancellation, artifact
-transfer, telemetry attribution, acceptance and recovery need a named host
-session with a run record. Those stay ``UNCHECKED`` until such a record exists —
-a startable MCP server is not host conformance.
+The suite covers ten dimensions per product: discovery, installation,
+invocation, context, authorization, execution, recovery, delivery, telemetry
+and upgrade. Local CLI/Skill/MCP discovery can be probed here; the other
+dimensions need a named host session with a run record (`scripts/host_acceptance.py`
+writes one). They stay ``UNCHECKED`` until such a record exists — a startable
+MCP server is not host conformance.
 """
 from __future__ import annotations
 
@@ -24,8 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or ROOT.parent).absolute()
 
 DIMENSIONS = (
-    "discovery", "delegation", "authorization", "persistence", "cancellation",
-    "artifact", "telemetry", "acceptance", "recovery",
+    "discovery", "installation", "invocation", "context", "authorization",
+    "execution", "recovery", "delivery", "telemetry", "upgrade",
 )
 
 MCP_COMMANDS = {
@@ -280,8 +281,8 @@ def build_report(manifest: Dict[str, Any], *, roots: Dict[str, Path] | None = No
             "real_host_conformance": real_host_status,
         },
         "boundary": (
-            "本地只能验证发现层。委托、授权、持久化、取消、产物传递、遥测归因、"
-            "验收与恢复必须有具名宿主运行记录；未运行时保持 UNCHECKED，不能把"
+            "本地只能验证发现层。安装、调用、上下文、授权、执行、恢复、交付、"
+            "遥测与升级必须有具名宿主运行记录；未运行时保持 UNCHECKED，不能把"
             "「MCP 能启动」写成宿主兼容。"
         ),
     }
