@@ -22,6 +22,8 @@ from html import escape
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from . import palettes_catalog
+
 SANS_STACK = '"PingFang SC","Hiragino Sans GB","Noto Sans SC","Inter","Helvetica Neue",system-ui,sans-serif'
 SERIF_STACK = '"Songti SC","Noto Serif SC","Source Han Serif SC","Georgia","Times New Roman",serif'
 MONO_STACK = '"JetBrains Mono","SF Mono","Fira Code",ui-monospace,Menlo,Consolas,monospace'
@@ -303,9 +305,247 @@ DESIGN_SYSTEMS: Dict[str, Dict[str, Any]] = {
         "typography": {"display": SERIF_STACK, "sans": SANS_STACK, "mono": MONO_STACK, "tracking": "-0.014em"},
         "radius": "8px",
     },
+    "cyber-mint": {
+        "name": "暗场光学青 · Cyber Mint",
+        "domain": "AI 硬件 · 视觉计算 · 具身智能 · 对外 GTM",
+        "inspiration": "光学暗房 × 电影工业监视器；曜石碳黑、电光薄荷青与暖金高光",
+        "polarity": "dark",
+        "art_style": "暗房光学精密（Optical Darkroom）",
+        "motif": "ambient-beam",
+        "colors": {
+            "bg": "#0B0E11",
+            "surface": "#131920",
+            "surface_2": "#1A232D",
+            "ink": "#F3F5F7",
+            "muted": "#97A6B4",
+            "accent": "#2DD4BF",
+            "accent_2": "#E2B45C",
+            "line": "#24313D",
+            "line_strong": "#2DD4BF",
+            "glow": "rgba(45, 212, 191, 0.16)",
+        },
+        "chart_series": ["#2DD4BF", "#3B82F6", "#E2B45C", "#F472B6", "#34D399", "#94A3B8"],
+        "typography": {"display": SANS_STACK, "sans": SANS_STACK, "mono": MONO_STACK, "tracking": "-0.016em"},
+        "radius": "6px",
+    },
+    "matcha-coral": {
+        "name": "抹茶珊瑚 · Matcha Coral",
+        "domain": "新消费 · 生活方式 · 创作者经济 · 品牌营销",
+        "inspiration": "2026 春夏画册趋势；低饱和抹茶奶白、深林绿与高辨识珊瑚橘红",
+        "polarity": "light",
+        "art_style": "当代画册风格（Modern Botanical Editorial）",
+        "motif": "atelier-paper",
+        "colors": {
+            "bg": "#F3F4EC",
+            "surface": "#FCFCF8",
+            "surface_2": "#E6E9DC",
+            "ink": "#16261F",
+            "muted": "#4E6157",
+            "accent": "#E25742",
+            "accent_2": "#1C5E48",
+            "line": "#D3D8C8",
+            "line_strong": "#173B2E",
+            "glow": "rgba(226, 87, 66, 0.12)",
+        },
+        "chart_series": ["#E25742", "#1C5E48", "#D99B38", "#3B82F6", "#64748B", "#8B5CF6"],
+        "typography": {"display": SANS_STACK, "sans": SANS_STACK, "mono": MONO_STACK, "tracking": "-0.014em"},
+        "radius": "10px",
+    },
+    "butter-cobalt": {
+        "name": "奶油钴蓝 · Butter Cobalt",
+        "domain": "SaaS 增长 · 产品发布 · 现代商业 BP · 消费科技",
+        "inspiration": "2026 时尚奶油黄 × 国际钴蓝；温暖奶油纸底配锐利电光蓝与琥珀对比",
+        "polarity": "light",
+        "art_style": "时尚摩登商业（Modernist Studio）",
+        "motif": "swiss-rules",
+        "colors": {
+            "bg": "#FAF7EE",
+            "surface": "#FFFFFF",
+            "surface_2": "#F0EBD9",
+            "ink": "#131722",
+            "muted": "#50586B",
+            "accent": "#1D4ED8",
+            "accent_2": "#D97706",
+            "line": "#DFD9C5",
+            "line_strong": "#131722",
+            "glow": "rgba(29, 78, 216, 0.12)",
+        },
+        "chart_series": ["#1D4ED8", "#D97706", "#0D9488", "#E11D48", "#6366F1", "#475569"],
+        "typography": {"display": SANS_STACK, "sans": SANS_STACK, "mono": MONO_STACK, "tracking": "-0.018em"},
+        "radius": "8px",
+    },
+    "acid-noir": {
+        "name": "极夜酸柠 · Acid Noir",
+        "domain": "Agent 经济 · 开发者工具 · 开源基建 · Web3 / AI Infra",
+        "inspiration": "先锋科技实验室 × 瑞士暗场海报；深石墨黑、高能酸柠绿与冰紫信号",
+        "polarity": "dark",
+        "art_style": "先锋极客暗场（Kinetic Tech Lab）",
+        "motif": "tech-spec",
+        "colors": {
+            "bg": "#0D0F12",
+            "surface": "#15181E",
+            "surface_2": "#1E222B",
+            "ink": "#F3F5F8",
+            "muted": "#98A2B3",
+            "accent": "#B9F227",
+            "accent_2": "#A78BFA",
+            "line": "#272C37",
+            "line_strong": "#B9F227",
+            "glow": "rgba(185, 242, 39, 0.16)",
+        },
+        "chart_series": ["#B9F227", "#38BDF8", "#A78BFA", "#FB7185", "#F59E0B", "#94A3B8"],
+        "typography": {"display": SANS_STACK, "sans": SANS_STACK, "mono": MONO_STACK, "tracking": "-0.02em"},
+        "radius": "6px",
+    },
 }
 
 DEFAULT_THEME = "cloud-teal"
+
+THEME_ALIASES: Dict[str, str] = {
+    "light": "executive-editorial",
+    "dark": "brand-keynote",
+    "swiss": "klein-editorial",
+    "luxury": "mocha-lacquer",
+    "hardware": "obsidian-signal",
+    "dusk": "future-dusk",
+    "warm": "terracotta-atelier",
+    "teal": "cloud-teal",
+    "mint": "cyber-mint",
+    "cyber": "cyber-mint",
+    "optical": "cyber-mint",
+    "matcha": "matcha-coral",
+    "coral": "matcha-coral",
+    "consumer": "matcha-coral",
+    "butter": "butter-cobalt",
+    "cobalt": "butter-cobalt",
+    "saas": "butter-cobalt",
+    "acid": "acid-noir",
+    "agent": "acid-noir",
+    "crypto": "acid-noir",
+    "vc": "venture-narrative",
+    "board": "executive-editorial",
+}
+DESIGN_SYSTEMS.update(palettes_catalog.EXTRA_PALETTES)
+THEME_ALIASES.update(palettes_catalog.EXTRA_ALIASES)
+
+#: Dual-polarity editorial pairings: (dark_hero_theme, light_content_theme)
+THEME_PAIRINGS: Dict[str, tuple[str, str]] = {
+    "cyber-mint": ("cyber-mint", "cloud-teal"),
+    "cloud-teal": ("cyber-mint", "cloud-teal"),
+    "obsidian-signal": ("obsidian-signal", "product-minimalism"),
+    "product-minimalism": ("obsidian-signal", "product-minimalism"),
+    "future-dusk": ("future-dusk", "venture-narrative"),
+    "venture-narrative": ("future-dusk", "venture-narrative"),
+    "acid-noir": ("acid-noir", "butter-cobalt"),
+    "butter-cobalt": ("acid-noir", "butter-cobalt"),
+    "matcha-coral": ("cyber-mint", "matcha-coral"),
+    "mocha-lacquer": ("brand-keynote", "mocha-lacquer"),
+    "brand-keynote": ("brand-keynote", "mocha-lacquer"),
+    "terracotta-atelier": ("brand-keynote", "terracotta-atelier"),
+    "klein-editorial": ("future-dusk", "klein-editorial"),
+    "executive-editorial": ("cyber-mint", "executive-editorial"),
+    "technical-precision": ("technical-precision", "cloud-teal"),
+    "research-intelligence": ("technical-precision", "research-intelligence"),
+}
+THEME_PAIRINGS.update(palettes_catalog.EXTRA_PAIRINGS)
+
+#: Industry × Purpose art-direction routing table
+_INDUSTRY_RULES: tuple[tuple[str, tuple[str, ...], str, tuple[str, str], str], ...] = (
+    ("automotive_cinema", ("汽车", "suv", "智驾", "新能源", "销量", "交付", "车企", "理想", "问界", "小米汽车", "电动车", "electric vehicle", "automotive"),
+     "midnight-champagne", ("seasalt-abyss", "pine-amber"), "汽车与高密度数据叙事：午夜蓝暗场配香槟金＋莓红对比，复刻电影级数据大屏质感"),
+    ("spatial_hardware", ("硬件", "头盔", "相机", "光学", "面捕", "动捕", "具身", "机器人", "360", "全景", "影像", "芯片", "hardware", "robotics", "camera", "spatial", "video", "nle"),
+     "cyber-mint", ("obsidian-signal", "seasalt-abyss"), "硬件/空间影像与光学产品：曜石暗房开篇突出设备质感，正文转高可读实验室纸面"),
+    ("ai_agent_infra", ("agent", "infra", "基础设施", "开源", "coss", "核验", "计费", "审计", "wasm", "rust", "开发者", "protocol", "sdk", "api", "web3", "crypto", "token"),
+     "acid-noir", ("seasalt-abyss", "butter-cobalt"), "AI 基建与开源协议：先锋暗场开篇建立技术锐度，正文切换高反差奶油钴蓝承载架构与数据"),
+    ("ai_frontier", ("大模型", "llm", "多模态", "ai", "智能体", "模型", "算力", "gpu", "foundation"),
+     "future-dusk", ("midnight-champagne", "post-natural"), "前沿 AI 与大模型：暮夜紫蓝配冰青微光凸显前沿技术感，数据页用机构蓝金"),
+    ("luxury_fashion", ("奢华", "高端", "卡地亚", "爱马仕", "奢品", "珠宝", "高定", "时尚", "走秀", "luxury", "couture", "fashion"),
+     "cartier-obsidian", ("bordeaux-lv", "hermes-caramel"), "高定奢品与时尚发布：卡地亚曜石黑与奶霜白建立戏剧权威感，正文配复古画册纸面"),
+    ("consumer_lifestyle", ("消费", "美妆", "女性", "零售", "餐饮", "文旅", "生活", "创作者", "小红书", "活动", "品牌", "consumer", "lifestyle"),
+     "emerald-coral", ("matcha-coral", "pomegranate-apricot"), "消费与生活方式品牌：深墨绿配珊瑚粉或低饱和抹茶珊瑚，兼具时尚张力与商业转化"),
+    ("humanities_edu", ("教育", "人文", "出版", "书籍", "课程", "艺术", "建筑", "美学", "atelier", "editorial"),
+     "cream-espresso", ("celadon-laurel", "titian-celadon"), "教育人文与美学策展：奶油咖啡棕与青瓷月桂，营造温润书卷感与静奢呼吸感"),
+    ("creative_agency", ("创意", "营销", "广告", "媒体", "campaign", "gtm", "增长", "市场", "发布会", "agency"),
+     "crimson-fog", ("post-natural", "butter-cobalt"), "创意营销与发布会提案：石榴红配雾灰高反差舞台感，或变革青×电光洋红强冲击"),
+    ("research_policy", ("研究", "研报", "白皮书", "政策", "宏观", "智库", "行业分析", "survey", "benchmark", "research"),
+     "prussian-shinbashi", ("research-intelligence", "veronese-ink"), "行业研报与智库洞察：普鲁士蓝配新桥青与象牙白，古典理性且数据层次清晰"),
+    ("board_finance", ("年报", "述职", "立项", "董事会", "预算", "财报", "融资", "bp", "pitch", "vc", "投资", "商业计划", "investor", "board"),
+     "pine-amber", ("midnight-champagne", "venture-narrative"), "高管述职、年报与融资 BP：松针绿×琥珀金静奢质感，或午夜蓝×香槟金暗场提案"),
+)
+
+
+def paired_themes(theme: str = DEFAULT_THEME) -> Dict[str, str]:
+    """Return harmonized (dark_hero, light_content) theme IDs for dual-polarity rhythm."""
+    raw = str(theme or DEFAULT_THEME).strip().lower()
+    key = THEME_ALIASES.get(raw, raw)
+    if key not in DESIGN_SYSTEMS:
+        key = DEFAULT_THEME
+    hero, content = THEME_PAIRINGS.get(key, ("cyber-mint", "cloud-teal"))
+    return {"primary": key, "hero": hero, "content": content}
+
+
+def recommend_design_system(
+    *,
+    industry: str = "",
+    purpose: str = "",
+    audience: str = "",
+    text: str = "",
+    requested_theme: str = "",
+) -> Dict[str, Any]:
+    """Art-direction recommender: select palette, dual-polarity rhythm & layout cadence."""
+    req = str(requested_theme or "").strip().lower()
+    req = THEME_ALIASES.get(req, req)
+    haystack = " ".join([str(industry or ""), str(purpose or ""), str(audience or ""), str(text or "")]).lower()
+    purpose_low = str(purpose or "").strip().lower()
+
+    matched_domain = "general_editorial"
+    chosen = "butter-cobalt"
+    alternatives: List[str] = ["cloud-teal", "venture-narrative"]
+    rationale = "通用现代商业提案：奶油钴蓝主调配暗场封面，清爽时尚且数据清晰"
+
+    def _kw_match(kw: str) -> bool:
+        if kw.isascii():
+            return bool(re.search(rf"(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])", haystack))
+        return kw in haystack
+
+    for domain_id, keywords, theme_id, alts, note in _INDUSTRY_RULES:
+        if any(_kw_match(kw) for kw in keywords):
+            matched_domain = domain_id
+            chosen = theme_id
+            alternatives = list(alts)
+            rationale = note
+            break
+
+    if req in DESIGN_SYSTEMS:
+        chosen = req
+        rationale = f"按指定视觉体系「{DESIGN_SYSTEMS[req]['name']}」执行双极性节奏编排"
+
+    if any(k in purpose_low for k in ("keynote", "launch", "发布", "品牌")):
+        rhythm = "darkroom-keynote"
+    elif any(k in purpose_low for k in ("report", "research", "研报", "白皮书", "内部")):
+        rhythm = "gallery-light"
+    else:
+        rhythm = "editorial-contrast"
+
+    pair = paired_themes(chosen)
+    if rhythm == "darkroom-keynote":
+        hero_t, content_t = pair["hero"], pair["hero"]
+    elif rhythm == "gallery-light":
+        hero_t, content_t = pair["content"], pair["content"]
+    else:
+        hero_t, content_t = pair["hero"], pair["content"]
+
+    return {
+        "industry_detected": matched_domain,
+        "purpose": purpose_low or "deck",
+        "theme": chosen,
+        "hero_theme": hero_t,
+        "content_theme": content_t,
+        "rhythm": rhythm,
+        "alternatives": [a for a in alternatives if a != chosen][:2],
+        "rationale": rationale,
+        "spec": get_theme(chosen),
+    }
 
 
 def list_themes() -> List[Dict[str, Any]]:
@@ -328,7 +568,8 @@ def list_themes() -> List[Dict[str, Any]]:
 
 def get_theme(theme: str = DEFAULT_THEME, voice_home: Optional[Path] = None) -> Dict[str, Any]:
     """Resolve one design system with optional declarative tokens.json overlay."""
-    key = str(theme or DEFAULT_THEME).strip().lower()
+    raw = str(theme or DEFAULT_THEME).strip().lower()
+    key = THEME_ALIASES.get(raw, raw)
     if key not in DESIGN_SYSTEMS:
         key = DEFAULT_THEME
     base = DESIGN_SYSTEMS[key]
@@ -508,7 +749,7 @@ def render_showcase_html(out_path: Optional[Path] = None) -> str:
 </article>""")
     doc = f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Folovo / OVO Design Systems — 12 套跨界美学配色与版式体系</title>
+<title>Folovo / OVO Design Systems — 36 套时尚、高定与暗场撞色体系</title>
 <style>
 *{{box-sizing:border-box}}body{{margin:0;background:#111317;color:#f3f4f6;font:400 15px/1.6 {SANS_STACK};padding:40px clamp(18px,4vw,56px)}}
 header{{max-width:1360px;margin:0 auto 36px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1px solid #262932;padding-bottom:24px}}
@@ -529,8 +770,8 @@ header p{{margin:8px 0 0;color:#9ca3af;max-width:52em}}
 .sw{{width:28px;height:18px;border-radius:4px;border:1px solid rgba(128,128,128,.35);display:inline-block}}
 </style></head><body>
 <header><div>
-<h1>Folovo 视觉美学与配色体系 · 12 套跨界设计系统</h1>
-<p>融合 2024–2026 时尚/奢华流行色（Cloud Dancer、Transformative Teal、Mocha Mousse、Cherry Lacquer、Future Dusk）、工业硬件 Tech-Spec、瑞士国际网格与人文画册排版，统一驱动 HTML 报告与 16:9 演示 Deck。</p>
+<h1>Folovo 视觉美学与配色体系 · 36 套时尚、高定与电影感暗场设计系统</h1>
+<p>覆盖 7 组低饱和静奢色（青瓷月桂、松针琥珀等）、6 组高定三色（卡地亚红、爱马仕橙、普鲁士蓝、波尔多等）、7 组高反差暗场 PPT 撞色（午夜蓝×香槟金、墨绿×珊瑚粉、海盐蓝×深墨蓝、WGSN 新奢等）与 16 套现代科技/研报体系，统一驱动 HTML、PDF 与可编辑 PPTX。</p>
 </div></header>
 <main class="grid">{"".join(cards)}</main>
 </body></html>"""

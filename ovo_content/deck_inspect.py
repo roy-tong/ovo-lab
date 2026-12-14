@@ -142,6 +142,51 @@ _UNIVERSAL_PROBE_JS = r"""
         if(img.complete && img.naturalWidth === 0){ broken += 1; }
       });
       var hasVisual = !!slide.querySelector('img, svg, canvas, video, table');
+      // Measure both intra-card mid-gap AND trailing bottom void (stretched half-empty cards).
+      var maxCardGap = 0, maxTrailingVoid = 0;
+      var cardCandidates = [];
+      for(var ci=0; ci<all.length; ci++){
+        var cel = all[ci];
+        if(cel.closest('script, style, .s-head, .s-foot, .chrome-top, .chrome-bottom, footer, .footer, .deck-counter')){ continue; }
+        var cst = getComputedStyle(cel);
+        if(cst.display==='none'||cst.visibility==='hidden'){ continue; }
+        var cr = cel.getBoundingClientRect();
+        if(cr.width < 160 || cr.height < 160 || cr.width > W * 0.92){ continue; }
+        var filled = cst.backgroundColor && cst.backgroundColor !== 'rgba(0, 0, 0, 0)' && cst.backgroundColor !== 'transparent';
+        var bCount = 0;
+        ['Top','Right','Bottom','Left'].forEach(function(side){ if(parseFloat(cst['border'+side+'Width'])){ bCount += 1; } });
+        if(bCount < 2 && !filled){ continue; }
+        cardCandidates.push({el: cel, rect: cr});
+      }
+      var deepestCards = cardCandidates.filter(function(c){
+        return !cardCandidates.some(function(o){ return o !== c && c.el.contains(o.el); });
+      });
+      deepestCards.forEach(function(c){
+        var bands = [];
+        var kids = c.el.querySelectorAll('*');
+        for(var ki=0; ki<kids.length; ki++){
+          var kel = kids[ki];
+          var kst = getComputedStyle(kel);
+          if(kst.display==='none'||kst.visibility==='hidden'){ continue; }
+          var kr = kel.getBoundingClientRect();
+          if(kr.width<=1||kr.height<=1){ continue; }
+          var hasT = false;
+          for(var kn=kel.firstChild; kn; kn=kn.nextSibling){ if(kn.nodeType===3 && kn.textContent.trim()){ hasT=true; break; } }
+          var isM = (kel.tagName==='IMG'||kel.tagName==='SVG'||kel.tagName==='CANVAS'||kel.tagName==='VIDEO'||kel.tagName==='TABLE');
+          if(hasT || isM){ bands.push([kr.top - c.rect.top, kr.bottom - c.rect.top]); }
+        }
+        if(!bands.length){ return; }
+        bands.sort(function(a,b){ return a[0]-b[0]; });
+        var gap = 0, end = bands[0][1];
+        for(var bi=1; bi<bands.length; bi++){
+          if(bands[bi][0] > end){ gap = Math.max(gap, bands[bi][0] - end); }
+          end = Math.max(end, bands[bi][1]);
+        }
+        maxCardGap = Math.max(maxCardGap, gap / (c.rect.height || 1));
+        var padBot = parseFloat(getComputedStyle(c.el).paddingBottom) || 0;
+        var trailing = Math.max(0, c.rect.height - end - padBot);
+        maxTrailingVoid = Math.max(maxTrailingVoid, trailing / (c.rect.height || 1));
+      });
       var declaredTheme = (slide.getAttribute('data-theme') || '').toLowerCase();
       var theme = (declaredTheme === 'light' || declaredTheme === 'dark') ? declaredTheme : null;
       if(!theme){
@@ -180,6 +225,8 @@ _UNIVERSAL_PROBE_JS = r"""
         items: items,
         broken_media: broken,
         has_visual: hasVisual,
+        card_gap: +maxCardGap.toFixed(2),
+        card_trailing_void: +maxTrailingVoid.toFixed(2),
         blocks: blocks
       });
     });
@@ -312,31 +359,50 @@ def inspect_html(html_path: str, *, mode: str = "creative",
     """Measure an HTML deck and build a schema-valid ``ovo.deck-review/1`` doc."""
     path = Path(html_path).expanduser().resolve()
     raw_html = path.read_text(encoding="utf-8")
+    meta_match = re.search(
+        r'<script[^>]*id="ovo-deck-metadata"[^>]*>(.*?)</script>',
+        raw_html,
+        re.S,
+    )
+    deck_meta: Dict[str, Any] = {}
+    if meta_match:
+        try:
+            loaded = json.loads(meta_match.group(1))
+            if isinstance(loaded, dict):
+                deck_meta = loaded
+        except ValueError:
+            deck_meta = {}
+    meta_pages = deck_meta.get("pages") if isinstance(deck_meta.get("pages"), list) else []
+
     measured = measure_html_universal(str(path), chrome=chrome, timeout=timeout)
     pages: List[Dict[str, Any]] = []
     for pos, row in enumerate(measured["pages"], start=1):
         idx = int(row.get("index") or pos)
         title = str(row.get("title") or "").strip()
         text_chars = int(row.get("text_chars") or 0)
-        role = _normalize_role(str(row.get("role") or ""), idx, title, text_chars)
+        pmeta = meta_pages[pos - 1] if pos - 1 < len(meta_pages) and isinstance(meta_pages[pos - 1], dict) else {}
+        role = _normalize_role(str(pmeta.get("role") or row.get("role") or ""), idx, title, text_chars)
         page: Dict[str, Any] = {
             "index": idx,
             "label": str(row.get("label") or idx),
             "role": role,
             "title": title,
-            "claim": title,
+            "claim": str(pmeta.get("claim") or title),
             "text": str(row.get("text") or ""),
             "text_chars": text_chars,
             "has_visual": bool(row.get("has_visual")),
             "overflow": bool(row.get("overflow")),
             "broken_media": int(row.get("broken_media") or 0),
         }
+        for mkey in ("notes", "metrics", "covers"):
+            if pmeta.get(mkey) is not None:
+                page[mkey] = pmeta[mkey]
         if row.get("theme") in deck.THEMES:
             page["theme"] = row["theme"]
         if row.get("track"):
             page["track"] = str(row["track"])
         for key in ("body_font_px", "title_font_px", "items",
-                    "footer_top", "card_gap", "empty_blocks", "geometry", "regions", "blocks"):
+                    "footer_top", "card_gap", "card_trailing_void", "empty_blocks", "geometry", "regions", "blocks"):
             if row.get(key) is not None:
                 page[key] = row[key]
         pages.append(page)
@@ -349,6 +415,10 @@ def inspect_html(html_path: str, *, mode: str = "creative",
         "type_scale": {"body": 18, "title": 34},
         "pages": pages,
     }
+    if deck_meta.get("spine"):
+        doc["spine"] = deck_meta["spine"]
+    if deck_meta.get("narrative"):
+        doc["narrative"] = deck_meta["narrative"]
     if redline:
         doc["redline"] = list(redline)
     review = deck.review(doc)
@@ -602,7 +672,11 @@ def export_html_pdf(html_path: str, pdf_out: str, *, chrome: str = "", timeout: 
 def render_html_pngs(html_path: str, out_dir: str, slide_count: int, *,
                      chrome: str = "", width: int = 1600, height: int = 900,
                      timeout: int = 120) -> List[str]:
-    """Render per-slide PNG screenshots (cleaning stale slide_*.png first)."""
+    """Render per-slide PNG screenshots (cleaning stale slide_*.png first).
+
+    Automatically isolates individual ``.slide`` elements when the target HTML
+    does not natively handle ``?slide=N`` query navigation.
+    """
     src = Path(html_path).expanduser().resolve()
     target = Path(out_dir).expanduser().resolve()
     if not src.is_file():
@@ -611,17 +685,42 @@ def render_html_pngs(html_path: str, out_dir: str, slide_count: int, *,
     for stale in target.glob("slide_*.png"):
         stale.unlink()
     browser = find_chrome(chrome)
+    raw_html = src.read_text(encoding="utf-8")
+    handles_query = "params.get('slide')" in raw_html or 'params.get("slide")' in raw_html
+    tmp_path: Optional[Path] = None
+    render_src = src
+    if not handles_query:
+        isolator = (
+            "<script>(function(){var q=parseInt(new URLSearchParams(location.search).get('slide')||'',10);"
+            "if(!q)return;var ss=[].slice.call(document.querySelectorAll('section.slide,.slide'));"
+            "ss.forEach(function(s,i){s.style.display=(i===q-1)?'flex':'none';if(i===q-1){"
+            "s.style.position='fixed';s.style.inset='0';s.style.margin='0';s.style.boxShadow='none';}});"
+            "document.querySelectorAll('.deck-counter,.deck-track-bar,.nav,.hud').forEach(function(n){n.style.display='none';});"
+            "})();</script>"
+        )
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".html", prefix=".ovo_png_", dir=str(src.parent),
+            delete=False, encoding="utf-8",
+        ) as handle:
+            patched = raw_html.replace("</body>", isolator + "</body>") if "</body>" in raw_html else (raw_html + isolator)
+            handle.write(patched)
+            tmp_path = Path(handle.name)
+            render_src = tmp_path
     written: List[str] = []
-    for idx in range(1, max(0, int(slide_count)) + 1):
-        out_png = target / f"slide_{idx:02d}.png"
-        url = f"{src.as_uri()}?hud=0&slide={idx}"
-        cmd = [
-            browser, "--headless=new", "--disable-gpu", "--no-sandbox",
-            f"--window-size={int(width)},{int(height)}", "--hide-scrollbars",
-            f"--screenshot={out_png}", url,
-        ]
-        subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=True)
-        written.append(str(out_png))
+    try:
+        for idx in range(1, max(0, int(slide_count)) + 1):
+            out_png = target / f"slide_{idx:02d}.png"
+            url = f"{render_src.as_uri()}?hud=0&slide={idx}"
+            cmd = [
+                browser, "--headless=new", "--disable-gpu", "--no-sandbox",
+                f"--window-size={int(width)},{int(height)}", "--hide-scrollbars",
+                f"--screenshot={out_png}", url,
+            ]
+            subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=True)
+            written.append(str(out_png))
+    finally:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
     return written
 
 

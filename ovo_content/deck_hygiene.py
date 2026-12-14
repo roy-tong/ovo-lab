@@ -391,6 +391,66 @@ def review_executive_clarity(pages: Sequence[Dict[str, Any]]) -> List[Dict[str, 
     return findings
 
 
+def review_card_trailing_void(pages: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Catch stretched cards whose lower half is dead blank space (the be9121d8 defect)."""
+    findings: List[Dict[str, Any]] = []
+    for page in pages:
+        if not isinstance(page, dict):
+            continue
+        if page.get("role") in ("cover", "section", "agenda"):
+            continue
+        raw = page.get("card_trailing_void")
+        if raw is None:
+            continue
+        try:
+            void = float(raw)
+        except (TypeError, ValueError):
+            continue
+        index = page.get("index")
+        if void >= 0.52:
+            findings.append(_finding(
+                "card_trailing_void", "error",
+                "第 %s 页存在被拉高的半空卡片（底部留白占比 %.0f%% ≥ 52%%）；请取消强行撑满高度，或改用图表/图文双区结构"
+                % (index, void * 100),
+                index if isinstance(index, int) else None,
+                trailing_void=round(void, 2),
+            ))
+        elif void >= 0.42:
+            findings.append(_finding(
+                "card_trailing_void", "warning",
+                "第 %s 页卡片底部留白偏大（%.0f%% ≥ 42%%）；建议收紧卡片高度并补充指标或图形信息"
+                % (index, void * 100),
+                index if isinstance(index, int) else None,
+                trailing_void=round(void, 2),
+            ))
+    return findings
+
+
+def review_bottom_dead_zone(pages: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Flag interior pages with unbalanced empty lower stage (>24% dead bottom strip)."""
+    findings: List[Dict[str, Any]] = []
+    for page in pages:
+        if not isinstance(page, dict) or page.get("role") in ("cover", "section", "agenda", "appendix"):
+            continue
+        geom = page.get("geometry")
+        if not isinstance(geom, dict):
+            continue
+        try:
+            bottom = float(geom["y"]) + float(geom["h"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if 0.1 < bottom < 0.72:
+            index = page.get("index")
+            findings.append(_finding(
+                "bottom_dead_zone", "warning",
+                "第 %s 页内容止于画布 %.0f%% 高度，底部存在大片不均衡空白；建议拉齐左右双区高度或补充结论条"
+                % (index, bottom * 100),
+                index if isinstance(index, int) else None,
+                content_bottom=round(bottom, 2),
+            ))
+    return findings
+
+
 def review_hygiene(doc: Dict[str, Any], pages: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Run all real-world deck hygiene checks for ``ovo.deck-review/1``."""
     findings: List[Dict[str, Any]] = []
@@ -401,5 +461,7 @@ def review_hygiene(doc: Dict[str, Any], pages: Sequence[Dict[str, Any]]) -> List
     findings.extend(review_defensive_risks(pages))
     findings.extend(review_cross_page_repetition(pages))
     findings.extend(review_visual_density(pages))
+    findings.extend(review_card_trailing_void(pages))
+    findings.extend(review_bottom_dead_zone(pages))
     findings.extend(review_executive_clarity(pages))
     return findings

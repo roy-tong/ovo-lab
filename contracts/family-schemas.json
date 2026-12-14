@@ -20,8 +20,8 @@
   },
   "counts": {
     "schema": 44,
-    "module": 109,
-    "product-local": 455
+    "module": 110,
+    "product-local": 486
   },
   "schemas": {
     "agent360.active-cloud-audit/1": {
@@ -968,7 +968,19 @@
       "owner": "growovo",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.benchmark-suite/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.cache-entry/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.candidate-quality/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.candidate-shot/2": {
       "owner": "org",
       "status": "product-local"
     },
@@ -976,7 +988,27 @@
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.crop-recipe/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.cross-asset-event-graph/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.director-sequence-plan/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.discovery-pool/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.dual-engine-proof/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.edit-intent/2": {
       "owner": "org",
       "status": "product-local"
     },
@@ -992,7 +1024,15 @@
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.event-descriptor/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.event-graph/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.gold-annotation/2": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1000,11 +1040,87 @@
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.highlight-descriptor/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.highlight-metrics/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.highlight-reference/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.incremental-render-dag/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.mixed-render-delivery/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.motion-critic/1": {
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.panoramic-highlight/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.perceptual-qa/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.planar-candidates/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.planar-critic/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.planar-highlight-document/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.planar-highlight-set/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.planar-render-delivery/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.planar-render-plan/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.planar-shots/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.planar-understanding/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.projection-eval-report/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.projection-routing/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.quaternion-trajectory/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.release-readiness/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.render-results/1": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1013,6 +1129,10 @@
       "status": "product-local"
     },
     "org.ovolab.vidovo.semantic-preflight/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.sequence-consistency/1": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1036,6 +1156,10 @@
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.spatial-critic/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.spatial-graph/1": {
       "owner": "org",
       "status": "product-local"
@@ -1044,7 +1168,19 @@
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.spatial-render-plan/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.subject-completeness/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.transform-trajectory/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.viewpoint-recipe/2": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1106,6 +1242,16 @@
       "status": "module",
       "module": "ovo_acceptance/scenario_coverage.py"
     },
+    "ovo.capability-registry-summary/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_acceptance/capability_registry.py"
+    },
+    "ovo.capability-registry/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "capability-registry.schema.json"
+    },
     "ovo.capability-usage-report/1": {
       "owner": "family",
       "status": "module",
@@ -1131,6 +1277,11 @@
       "status": "schema",
       "contract": "content-artifact.schema.json"
     },
+    "ovo.dataset-consistency/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "scripts/check_dataset_consistency.py"
+    },
     "ovo.deck-plan/1": {
       "owner": "family",
       "status": "module",
@@ -1140,6 +1291,11 @@
       "owner": "family",
       "status": "module",
       "module": "ovo_content/deck.py"
+    },
+    "ovo.deck-studio/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_content/deck_studio.py"
     },
     "ovo.delegated-task/1": {
       "owner": "family",
@@ -1426,6 +1582,11 @@
       "status": "module",
       "module": "ovo_acceptance/experiment_stats.py"
     },
+    "ovo.family-checkout/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "family-checkout.schema.json"
+    },
     "ovo.family-ci/1": {
       "owner": "family",
       "status": "schema",
@@ -1461,6 +1622,11 @@
       "status": "module",
       "module": "scripts/run_history_regression.py"
     },
+    "ovo.host-adapters-discovery/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "scripts/host_acceptance.py"
+    },
     "ovo.host-capability-profile/1": {
       "owner": "family",
       "status": "module",
@@ -1476,10 +1642,25 @@
       "status": "module",
       "module": "ovo_acceptance/host_matrix.py"
     },
+    "ovo.host-session-verification/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "scripts/host_acceptance.py"
+    },
+    "ovo.host-session/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "host-session.schema.json"
+    },
     "ovo.install-check/2": {
       "owner": "family",
       "status": "schema",
       "contract": "install-check.schema.json"
+    },
+    "ovo.local-case-ref/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "scripts/import_local_cases.py"
     },
     "ovo.mcp-sdk-probe/1": {
       "owner": "family",
@@ -1495,6 +1676,31 @@
       "owner": "family",
       "status": "module",
       "module": "ovo_acceptance/model_upgrade.py"
+    },
+    "ovo.owner-authorization/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "owner-authorization.schema.json"
+    },
+    "ovo.owner-workflow-import/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "scripts/import_local_cases.py"
+    },
+    "ovo.owner-workflow-report/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/owner_workflow.py"
+    },
+    "ovo.owner-workflow-validation/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/owner_workflow.py"
+    },
+    "ovo.owner-workflow/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "owner-workflow.schema.json"
     },
     "ovo.pack-compatibility/1": {
       "owner": "family",
@@ -1575,6 +1781,11 @@
       "owner": "family",
       "status": "module",
       "module": "scripts/release_manifest.py"
+    },
+    "ovo.release-sync-check/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "scripts/check_release_sync.py"
     },
     "ovo.render-profile/1": {
       "owner": "family",
@@ -1923,6 +2134,10 @@
       "owner": "uep",
       "status": "product-local"
     },
+    "uep.planar-transform-graph/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
     "uep.product-gate-summary/1": {
       "owner": "uep",
       "status": "product-local"
@@ -1940,6 +2155,10 @@
       "status": "product-local"
     },
     "uep.project/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.projection-descriptor/2": {
       "owner": "uep",
       "status": "product-local"
     },
@@ -2517,96 +2736,6 @@
     },
     "vidovo.job-store/1": {
       "owner": "vidovo",
-      "status": "product-local"
-    },
-    "ovo.family-checkout/1": {
-      "owner": "family",
-      "status": "schema",
-      "contract": "family-checkout.schema.json"
-    },
-    "ovo.host-session/1": {
-      "owner": "family",
-      "status": "schema",
-      "contract": "host-session.schema.json"
-    },
-    "ovo.owner-workflow/1": {
-      "owner": "family",
-      "status": "schema",
-      "contract": "owner-workflow.schema.json"
-    },
-    "ovo.capability-registry/1": {
-      "owner": "family",
-      "status": "schema",
-      "contract": "capability-registry.schema.json"
-    },
-    "ovo.capability-registry-summary/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "ovo_acceptance/capability_registry.py"
-    },
-    "ovo.host-adapters-discovery/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "scripts/host_acceptance.py"
-    },
-    "ovo.host-session-verification/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "scripts/host_acceptance.py"
-    },
-    "ovo.owner-workflow-report/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "ovo_eval/owner_workflow.py"
-    },
-    "ovo.owner-workflow-validation/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "ovo_eval/owner_workflow.py"
-    },
-    "ovo.owner-authorization/1": {
-      "owner": "family",
-      "status": "schema",
-      "contract": "owner-authorization.schema.json"
-    },
-    "ovo.dataset-consistency/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "scripts/check_dataset_consistency.py"
-    },
-    "ovo.release-sync-check/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "scripts/check_release_sync.py"
-    },
-    "org.ovolab.vidovo.panoramic-highlight/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.highlight-metrics/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.highlight-reference/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.sequence-consistency/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "ovo.local-case-ref/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "scripts/import_local_cases.py"
-    },
-    "ovo.owner-workflow-import/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "scripts/import_local_cases.py"
-    },
-    "org.ovolab.vidovo.planar-render-delivery/1": {
-      "owner": "org",
       "status": "product-local"
     }
   }

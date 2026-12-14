@@ -338,7 +338,7 @@ def csp_meta(
         '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
         + img + "; style-src 'unsafe-inline' 'self' data:; " + script_src + "; "
         + media + "; font-src 'self' data:; connect-src 'none'; frame-src 'none'; "
-        "object-src 'none'; base-uri 'none'; form-action 'none'>"
+        "object-src 'none'; base-uri 'none'; form-action 'none'\">"
     )
 
 

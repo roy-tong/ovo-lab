@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0 — 2026-12-14
+
+### Added
+
+- `ovo_content.palettes_catalog` & upgraded `ovo_content.design_systems`: 36 curated palettes (including low-saturation quiet luxury, haute-couture tri-color, darkroom high-contrast clash, and WGSN 2026 trend systems) with dual-polarity pairings and word-boundary Industry × Purpose art-direction routing (`recommend_design_system`).
+- `ovo_content.svg_visuals`, `ovo_content.svg_advanced`, `ovo_content.svg_cinema`, `ovo_content.svg_media`: 32 inline icons, 18 vector visual primitives (including broadcast-grade 4D `band_timeline`, metallic gradient `spotlight_bars`, Bloomberg-style `cinematic_trend`, 3D `isometric_stack`, `radar`, `funnel`, `before_after`, `terminal`/`dashboard` mockups), HTML CSS micro-motion with static print/screenshot freeze, and deterministic 2× PNG / looping GIF / optional MP4 rendering.
+- `ovo_content.deck_studio` (`ovo.deck-studio/1`, registered in `contracts/family-schemas.json`): 13 full-height balanced 16:9 slide archetypes (including `cinema_dashboard`) with embedded `#ovo-deck-metadata` (`spine`, `narrative`, `notes`, `metrics`, `covers`) read directly by `deck_inspect.inspect_html`.
+- `deck_inspect` & `deck_hygiene`: universal Chrome probe now measures `card_trailing_void` and `bottom_dead_zone`, and `render_html_pngs` isolates standalone `.slide` elements cleanly.
+
+### Fixed
+
+- `ovo_content.html_safety.csp_meta()`: close the missing double quote on `<meta http-equiv="Content-Security-Policy" content="...">` so Chrome never swallows `<style>` blocks in measured HTML decks.
+
+### Verification
+
+- 82 deck/studio/visual tests pass; `test_skill_context` passes; wheel build and CLI/content smoke checks pass.
+
 ## 1.1.6 — 2026-12-13
 
 ### Added
