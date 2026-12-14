@@ -333,10 +333,11 @@ def _build_slide_body(
     callout = slide.get("callout")
 
     if layout == "hero_split":
+        kpi_cols = 2 if len(kpis) == 4 else min(3, max(2, len(kpis)))
         left = (
             '<div style="display:flex;flex-direction:column;gap:20px">'
             + _title_block(title, lead, hero=True, highlight=hi)
-            + _render_kpi_cards(kpis, cols=min(3, max(2, len(kpis))), accent="left")
+            + _render_kpi_cards(kpis, cols=kpi_cols, accent="left")
             + "</div>"
         )
         right = _render_media_box(visual or {}, colors, chart_series, base_dir=base_dir)
@@ -630,14 +631,22 @@ def render_studio_deck(
         text=f"{title} {spec.get('subtitle') or ''}",
         requested_theme=str(spec.get("theme") or ""),
     )
-    rhythm = str(spec.get("rhythm") or rec["rhythm"]).strip().lower()
+    rhythm = str(spec.get("rhythm") or rec["rhythm"] or "unified").strip().lower()
     pair = design_systems.paired_themes(rec["theme"])
-    hero_theme = pair["hero"] if rhythm != "gallery-light" else pair["content"]
-    content_theme = pair["hero"] if rhythm == "darkroom-keynote" else pair["content"]
+    if rhythm == "editorial-contrast":
+        hero_theme, content_theme = pair["hero"], pair["content"]
+    elif rhythm == "darkroom-keynote":
+        hero_theme, content_theme = pair["hero"], pair["hero"]
+    elif rhythm == "gallery-light":
+        hero_theme, content_theme = pair["content"], pair["content"]
+    else:
+        hero_theme, content_theme = rec["theme"], rec["theme"]
     total = len(raw_slides)
     footer_default = str(spec.get("footer") or f"{brand} · {title[:40]}")
 
     rendered_slides: List[Dict[str, Any]] = []
+    themes_used: List[str] = []
+    visual_kinds: List[str] = []
     for idx, slide in enumerate(raw_slides, start=1):
         layout = str(slide.get("layout") or ("hero_bento" if idx == 1 else "icon_pillars")).strip().lower()
         explicit_theme = str(slide.get("theme") or "").strip().lower()
@@ -651,6 +660,12 @@ def render_studio_deck(
             s_theme = hero_theme
         else:
             s_theme = content_theme
+        themes_used.append(s_theme)
+        vis_obj = slide.get("visual") or slide.get("left_visual")
+        vk = str(vis_obj.get("kind") or vis_obj.get("type") or "").strip().lower() if isinstance(vis_obj, dict) else ""
+        if not vk and slide.get("milestones"):
+            vk = "roadmap"
+        visual_kinds.append(vk)
 
         t_spec = design_systems.get_theme(s_theme)
         label = str(slide.get("label") or f"{idx:02d}")
@@ -692,15 +707,19 @@ def render_studio_deck(
         {k: slide[k] for k in ("notes", "metrics", "covers", "claim", "role") if slide.get(k) is not None}
         for slide in raw_slides
     ]
-    if spec.get("spine") or spec.get("narrative") or any(meta_pages):
-        meta_payload: Dict[str, Any] = {"pages": meta_pages}
-        if spec.get("spine"):
-            meta_payload["spine"] = spec["spine"]
-        if spec.get("narrative"):
-            meta_payload["narrative"] = spec["narrative"]
-        meta_json = json.dumps(meta_payload, ensure_ascii=False).replace("</", "<\\/")
-        meta_tag = f'<script type="application/json" id="ovo-deck-metadata">{meta_json}</script>'
-        html_doc = html_doc.replace("</body>", meta_tag + "\n</body>", 1) if "</body>" in html_doc else (html_doc + meta_tag)
+    meta_payload: Dict[str, Any] = {
+        "pages": meta_pages,
+        "rhythm": rhythm,
+        "themes_used": themes_used,
+        "visual_kinds": visual_kinds,
+    }
+    if spec.get("spine"):
+        meta_payload["spine"] = spec["spine"]
+    if spec.get("narrative"):
+        meta_payload["narrative"] = spec["narrative"]
+    meta_json = json.dumps(meta_payload, ensure_ascii=False).replace("</", "<\\/")
+    meta_tag = f'<script type="application/json" id="ovo-deck-metadata">{meta_json}</script>'
+    html_doc = html_doc.replace("</body>", meta_tag + "\n</body>", 1) if "</body>" in html_doc else (html_doc + meta_tag)
     if out_path is not None:
         target = Path(out_path).expanduser()
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -734,8 +753,11 @@ def studio_catalog() -> Dict[str, Any]:
             "horizontal_bars", "vertical_bars", "donut", "sparkline", "quadrant",
             "pipeline", "hub_spoke", "roadmap", "isometric_stack", "mockup",
             "terminal", "dashboard", "funnel", "radar", "before_after",
-            "band_timeline", "spotlight_bars", "cinematic_trend", "svg",
+            "band_timeline", "spotlight_bars", "cinematic_trend",
+            "receipt_audit", "trust_boundary", "spatial_projection", "feedback_loop",
+            "protocol_sequence", "gantt_schedule", "fanout_architecture", "metric_matrix",
+            "svg",
         ],
         "icons": svg_visuals.list_icons(),
-        "rhythms": ["editorial-contrast", "darkroom-keynote", "gallery-light"],
+        "rhythms": ["unified", "darkroom-keynote", "gallery-light", "editorial-contrast"],
     }

@@ -640,7 +640,8 @@ def render_visual_spec(visual: Dict[str, Any], colors: Dict[str, str],
         return svg_sparkline(visual.get("points") or [], colors, title=str(visual.get("title") or ""))
     if kind in ("quadrant", "matrix", "2x2"):
         return svg_quadrant_matrix(
-            str(visual.get("x_label") or "能力覆盖"), str(visual.get("y_label") or "精度与可靠性"),
+            str(visual.get("x_label") or visual.get("x_axis") or "能力覆盖"),
+            str(visual.get("y_label") or visual.get("y_axis") or "精度与可靠性"),
             visual.get("points") or [], colors,
         )
     if kind in ("pipeline", "flow", "architecture"):
@@ -668,10 +669,15 @@ def render_visual_spec(visual: Dict[str, Any], colors: Dict[str, str],
         return svg_advanced.svg_radar_chart(visual.get("axes") or [], visual.get("series") or [], colors, chart_series=chart_series)
     if kind in ("before_after", "contrast", "compare_flow"):
         from . import svg_advanced
-        return svg_advanced.svg_before_after(
-            visual.get("before") or {}, visual.get("after") or {}, colors,
-            delta=str(visual.get("delta") or ""),
+        before = visual.get("before") or (
+            {"title": visual.get("before_title") or "", "items": visual.get("before_points") or []}
+            if visual.get("before_title") or visual.get("before_points") else {}
         )
+        after = visual.get("after") or (
+            {"title": visual.get("after_title") or "", "items": visual.get("after_points") or []}
+            if visual.get("after_title") or visual.get("after_points") else {}
+        )
+        return svg_advanced.svg_before_after(before, after, colors, delta=str(visual.get("delta") or ""))
     if kind in ("band_timeline", "price_timeline", "range_timeline"):
         from . import svg_cinema
         return svg_cinema.svg_band_timeline(visual, colors, chart_series=chart_series)
@@ -681,6 +687,31 @@ def render_visual_spec(visual: Dict[str, Any], colors: Dict[str, str],
     if kind in ("cinematic_trend", "multi_trend"):
         from . import svg_cinema
         return svg_cinema.svg_cinematic_trend(visual, colors, chart_series=chart_series)
+    if kind in ("receipt_audit", "invoice_diff", "billing_receipt"):
+        from . import svg_diagrams
+        return svg_diagrams.svg_receipt_audit(visual, colors)
+    if kind in ("trust_boundary", "enclave", "zero_upload"):
+        from . import svg_diagrams
+        return svg_diagrams.svg_trust_boundary(visual, colors)
+    if kind in ("spatial_projection", "sphere_frustum", "nle_timeline"):
+        from . import svg_diagrams
+        return svg_diagrams.svg_spatial_projection(visual, colors)
+    if kind in ("feedback_loop", "flywheel", "pivot_loop"):
+        from . import svg_diagrams
+        return svg_diagrams.svg_feedback_loop(visual, colors)
+    if kind in ("protocol_sequence", "sequence", "settlement_gate"):
+        from . import svg_diagrams
+        return svg_diagrams.svg_protocol_sequence(visual, colors)
+    if kind in ("gantt_schedule", "gantt", "milestone_gantt"):
+        from . import svg_diagrams
+        return svg_diagrams.svg_gantt_schedule(visual, colors)
+    if kind in ("fanout_architecture", "fanout", "neutral_hub"):
+        from . import svg_diagrams
+        return svg_diagrams.svg_fanout_architecture(visual, colors)
+    if kind in ("metric_matrix", "scorecard", "kpi_matrix"):
+        from . import svg_diagrams
+        return svg_diagrams.svg_metric_matrix(visual, colors)
     if kind == "svg" and str(visual.get("svg") or "").strip():
-        return str(visual["svg"])
+        from . import svg_diagrams
+        return svg_diagrams.render_bespoke_svg(str(visual["svg"]), colors)
     return ""

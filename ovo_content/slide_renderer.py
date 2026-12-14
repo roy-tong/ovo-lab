@@ -219,11 +219,14 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none
       if(style.display==='none'||style.visibility==='hidden'){continue;}
       var rect=element.getBoundingClientRect();
       if(rect.width*rect.height<=0){continue;}
+      var tagLow=(element.tagName||'').toLowerCase();
+      var inSvg=!!(element.closest&&element.closest('svg')&&tagLow!=='svg');
+      if(inSvg){continue;}
       var hasText=false;
       for(var node=element.firstChild;node;node=node.nextSibling){
         if(node.nodeType===3&&node.textContent.trim()){hasText=true;break;}
       }
-      var media=element.tagName==='IMG'||element.tagName==='SVG'||element.tagName==='CANVAS'||element.tagName==='VIDEO';
+      var media=tagLow==='img'||tagLow==='svg'||tagLow==='canvas'||tagLow==='video';
       if(!hasText&&!media){continue;}
       rows.push({element:element,rect:rect,hasText:hasText,media:media,
                  font:parseFloat(style.fontSize),

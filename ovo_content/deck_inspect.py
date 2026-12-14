@@ -75,12 +75,15 @@ _UNIVERSAL_PROBE_JS = r"""
         if(st.display === 'none' || st.visibility === 'hidden'){ continue; }
         var r = el.getBoundingClientRect();
         if(r.width <= 1 || r.height <= 1){ continue; }
+        var tagLow = (el.tagName || '').toLowerCase();
+        var inSvg = !!(el.closest && el.closest('svg') && tagLow !== 'svg');
+        if(inSvg){ continue; }
         var hasDirectText = false;
         for(var n=el.firstChild; n; n=n.nextSibling){
           if(n.nodeType === 3 && n.textContent.trim()){ hasDirectText = true; break; }
         }
         var isChrome = !!el.closest('.s-head, .s-foot, .chrome-top, .chrome-bottom, footer, .footer');
-        var isMedia = (el.tagName==='IMG'||el.tagName==='SVG'||el.tagName==='CANVAS'||el.tagName==='VIDEO');
+        var isMedia = (tagLow==='img'||tagLow==='svg'||tagLow==='canvas'||tagLow==='video');
         if(!isChrome && (hasDirectText || isMedia)){
           minTop = Math.min(minTop, r.top - sr.top);
           minLeft = Math.min(minLeft, r.left - sr.left);
@@ -419,6 +422,9 @@ def inspect_html(html_path: str, *, mode: str = "creative",
         doc["spine"] = deck_meta["spine"]
     if deck_meta.get("narrative"):
         doc["narrative"] = deck_meta["narrative"]
+    for mkey in ("rhythm", "themes_used", "visual_kinds"):
+        if deck_meta.get(mkey) is not None:
+            doc[mkey] = deck_meta[mkey]
     if redline:
         doc["redline"] = list(redline)
     review = deck.review(doc)

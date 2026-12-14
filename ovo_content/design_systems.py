@@ -525,15 +525,17 @@ def recommend_design_system(
     elif any(k in purpose_low for k in ("report", "research", "研报", "白皮书", "内部")):
         rhythm = "gallery-light"
     else:
-        rhythm = "editorial-contrast"
+        rhythm = "unified"
 
     pair = paired_themes(chosen)
     if rhythm == "darkroom-keynote":
         hero_t, content_t = pair["hero"], pair["hero"]
     elif rhythm == "gallery-light":
         hero_t, content_t = pair["content"], pair["content"]
-    else:
+    elif rhythm == "editorial-contrast":
         hero_t, content_t = pair["hero"], pair["content"]
+    else:
+        hero_t, content_t = chosen, chosen
 
     return {
         "industry_detected": matched_domain,

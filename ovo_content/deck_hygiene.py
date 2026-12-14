@@ -451,6 +451,61 @@ def review_bottom_dead_zone(pages: Sequence[Dict[str, Any]]) -> List[Dict[str, A
     return findings
 
 
+def review_palette_cohesion(doc: Dict[str, Any], pages: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Enforce single unified palette family per deck (prevent jarring multi-theme/polarity jumps)."""
+    findings: List[Dict[str, Any]] = []
+    themes_used = [str(t).strip().lower() for t in (doc.get("themes_used") or []) if str(t).strip()]
+    rhythm = str(doc.get("rhythm") or "unified").strip().lower()
+    unique_themes = list(dict.fromkeys(themes_used))
+    if len(unique_themes) >= 3:
+        findings.append(_finding(
+            "palette_drift", "error",
+            "整份 Deck 混用了 %d 套色系（%s）；应锁定单一主色调体系，通过同色系明度层级与版式变化建立节奏"
+            % (len(unique_themes), " / ".join(unique_themes[:4])),
+            themes=unique_themes,
+        ))
+    elif len(unique_themes) == 2 and rhythm != "editorial-contrast":
+        findings.append(_finding(
+            "palette_drift", "warning",
+            "整份 Deck 切换了 2 套不同色系（%s）；建议保持全篇单一统一色调，避免前后深浅割裂"
+            % " / ".join(unique_themes),
+            themes=unique_themes,
+        ))
+    return findings
+
+
+def review_visual_variety(doc: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Flag repetitive generic SVG templates (>=3 uses or consecutive duplicates)."""
+    findings: List[Dict[str, Any]] = []
+    kinds = [str(k).strip().lower() for k in (doc.get("visual_kinds") or [])]
+    if len(kinds) < 3:
+        return findings
+    counts: Dict[str, List[int]] = {}
+    prev_k = ""
+    for idx, k in enumerate(kinds, start=1):
+        if not k or k in ("svg", "image"):
+            prev_k = ""
+            continue
+        counts.setdefault(k, []).append(idx)
+        if k == prev_k:
+            findings.append(_finding(
+                "visual_kind_overuse", "warning",
+                "第 %d 页与第 %d 页连续重复使用同一图形模板「%s」；请按本页内容形态切换或定制 SVG"
+                % (idx - 1, idx, k),
+                idx, kind=k,
+            ))
+        prev_k = k
+    for k, page_nums in counts.items():
+        if len(page_nums) >= 3:
+            findings.append(_finding(
+                "visual_kind_overuse", "error",
+                "整份 Deck 重复套用同一图形模板「%s」达 %d 次（第 %s 页）；请按每页业务心智模型选用或定制不同图形"
+                % (k, len(page_nums), "、".join(str(p) for p in page_nums)),
+                kind=k, pages=page_nums,
+            ))
+    return findings
+
+
 def review_hygiene(doc: Dict[str, Any], pages: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Run all real-world deck hygiene checks for ``ovo.deck-review/1``."""
     findings: List[Dict[str, Any]] = []
@@ -463,5 +518,7 @@ def review_hygiene(doc: Dict[str, Any], pages: Sequence[Dict[str, Any]]) -> List
     findings.extend(review_visual_density(pages))
     findings.extend(review_card_trailing_void(pages))
     findings.extend(review_bottom_dead_zone(pages))
+    findings.extend(review_palette_cohesion(doc, pages))
+    findings.extend(review_visual_variety(doc))
     findings.extend(review_executive_clarity(pages))
     return findings

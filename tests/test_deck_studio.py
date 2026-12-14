@@ -30,7 +30,9 @@ class DeckStudioTest(unittest.TestCase):
 
         hw = design_systems.recommend_design_system(industry="空间影像与精密硬件", purpose="gtm_sales")
         self.assertEqual(hw["theme"], "cyber-mint")
-        self.assertEqual(hw["rhythm"], "editorial-contrast")
+        self.assertEqual(hw["rhythm"], "unified")
+        self.assertEqual(hw["hero_theme"], "cyber-mint")
+        self.assertEqual(hw["content_theme"], "cyber-mint")
 
         ai_infra = design_systems.recommend_design_system(industry="开源 AI Agent 基础设施", purpose="investor_bp")
         self.assertEqual(ai_infra["theme"], "acid-noir")
@@ -127,15 +129,50 @@ class DeckStudioTest(unittest.TestCase):
             {"kind": "cinematic_trend", "title": "开源增长动能", "x_labels": ["W1", "W2", "W3", "W4"],
              "peak_title": "14天峰值", "peak_delta": "+241%",
              "series": [{"name": "Verovo", "values": [92, 168, 246, 314], "peak_label": "314★"}]},
+            {"kind": "receipt_audit", "title": "AGENT INVOICE DIFF", "billed_total": "$4.50", "verified_total": "$2.84"},
+            {"kind": "trust_boundary", "local_title": "LOCAL ENCLAVE", "receipt_title": "SHA-256 RECEIPT"},
+            {"kind": "spatial_projection", "title": "360 SPHERE TO NLE"},
+            {"kind": "feedback_loop", "center_title": "复利飞轮", "dead_end": {"title": "73 推文 → 0★", "pivot": "转向审计 →"}},
+            {"kind": "protocol_sequence", "actors": ["Buyer", "Agent", "WASM", "Escrow"]},
+            {"kind": "gantt_schedule", "phases": ["M1–M3", "M4–M6", "M7–M12"]},
+            {"kind": "fanout_architecture", "center": {"title": "UEP", "sub": "编译核心"},
+             "inputs": [{"title": "Insta360 .insv"}], "outputs": [{"title": "CapCut 9.9", "highlight": True}, {"title": "剪映 11.9", "blocked": True}]},
+            {"kind": "metric_matrix", "title": "工程实测", "items": [{"value": "488 仓", "label": "0 封号"}, {"value": "6,000+", "label": "单测"}]},
+            {"kind": "svg", "svg": '<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="{{surface}}"/><text x="20" y="90" fill="{{accent}}">Bespoke</text></svg>'},
         ]
         for spec in specs:
             out = svg_visuals.render_visual_spec(spec, colors, series)
             self.assertIn("<svg", out, f"failed for {spec['kind']}")
             self.assertIn("viewBox=", out)
+            if spec["kind"] == "svg":
+                self.assertIn(colors["accent"], out)
+                self.assertNotIn("{{accent}}", out)
             w, h = svg_media.parse_svg_size(out)
             self.assertGreater(w, 100)
             self.assertGreater(h, 80)
         self.assertIn("@media print", svg_advanced.SVG_MOTION_CSS)
+
+    def test_palette_cohesion_and_visual_variety_guards(self):
+        drift = deck_hygiene.review_palette_cohesion(
+            {"rhythm": "unified", "themes_used": ["midnight-champagne", "pine-amber", "seasalt-abyss"]}, []
+        )
+        self.assertTrue(any(f["code"] == "palette_drift" and f["severity"] == "error" for f in drift))
+
+        ok_unified = deck_hygiene.review_palette_cohesion(
+            {"rhythm": "unified", "themes_used": ["pine-amber", "pine-amber", "pine-amber"]}, []
+        )
+        self.assertEqual([], ok_unified)
+
+        overuse = deck_hygiene.review_visual_variety(
+            {"visual_kinds": ["spotlight_bars", "spotlight_bars", "radar", "spotlight_bars"]}
+        )
+        self.assertTrue(any(f["code"] == "visual_kind_overuse" and f["severity"] == "error" for f in overuse))
+        self.assertTrue(any(f["code"] == "visual_kind_overuse" and f["severity"] == "warning" for f in overuse))
+
+        bespoke_ok = deck_hygiene.review_visual_variety(
+            {"visual_kinds": ["receipt_audit", "trust_boundary", "svg", "svg", "gantt_schedule"]}
+        )
+        self.assertEqual([], bespoke_ok)
 
     def test_all_12_studio_layouts_compile_to_measured_html(self):
         slides = [

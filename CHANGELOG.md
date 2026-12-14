@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.3.0 — 2026-12-14
+
+### Added
+
+- **Content-Native Domain SVG Engine** (`ovo_content/svg_diagrams.py`, `ovo_content/svg_diagrams_ext.py`): 8 bespoke structural/narrative diagram primitives (`receipt_audit`, `trust_boundary`, `spatial_projection`, `feedback_loop`, `protocol_sequence`, `gantt_schedule`, `fanout_architecture`, `metric_matrix`) plus `{{token}}`-interpolated bespoke inline `svg` support bound to the active unified palette.
+- **Anti-Drift & Anti-Monotony Hygiene Guards** (`ovo_content/deck_hygiene.py`): `review_palette_cohesion` (`palette_drift`) prevents mixing multiple unrelated palettes or random light/dark jumps inside one deck; `review_visual_variety` (`visual_kind_overuse`) flags repeating the same generic visual template ≥ 3 times or on consecutive slides.
+
+### Changed
+
+- **Unified Single-Tone Default** (`ovo_content/design_systems.py`, `ovo_content/deck_studio.py`): `rhythm="unified"` is now the default so every deck stays within ONE cohesive palette family unless `editorial-contrast` is explicitly requested.
+- `hero_split` renders 4 KPIs in a balanced 2×2 grid instead of a 3+1 orphan row.
+
+### Fixed
+
+- Exclude interior `<svg><text>` chart tick annotations from HTML body prose font measurement in `deck_inspect.py` and `slide_renderer.py`, and match lowercase `<svg>` tags as media properly.
+
+### Verification
+
+- 96 deck/studio/design/skill tests pass; all new modules stay strictly under the 800-line architecture guard.
+
 ## 1.2.2 — 2026-12-14
 
 ### Fixed
