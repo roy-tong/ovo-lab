@@ -422,7 +422,7 @@ def inspect_html(html_path: str, *, mode: str = "creative",
         doc["spine"] = deck_meta["spine"]
     if deck_meta.get("narrative"):
         doc["narrative"] = deck_meta["narrative"]
-    for mkey in ("rhythm", "themes_used", "visual_kinds"):
+    for mkey in ("rhythm", "themes_used", "visual_kinds", "page_routes"):
         if deck_meta.get(mkey) is not None:
             doc[mkey] = deck_meta[mkey]
     if redline:

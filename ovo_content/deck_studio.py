@@ -15,7 +15,7 @@ from html import escape
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-from . import design_systems, slide_renderer, svg_advanced, svg_visuals
+from . import art_director, deck_routes, design_systems, slide_renderer, svg_advanced, svg_visuals
 
 SCHEMA = "ovo.deck-studio/1"
 
@@ -624,29 +624,30 @@ def render_studio_deck(
 
     title = str(spec.get("title") or "Folovo Studio Deck")
     brand = str(spec.get("brand") or title.split("·")[0].strip()[:24] or "FOLOVO")
-    rec = design_systems.recommend_design_system(
-        industry=str(spec.get("industry") or ""),
-        purpose=str(spec.get("purpose") or ""),
-        audience=str(spec.get("audience") or ""),
-        text=f"{title} {spec.get('subtitle') or ''}",
-        requested_theme=str(spec.get("theme") or ""),
-    )
-    rhythm = str(spec.get("rhythm") or rec["rhythm"] or "unified").strip().lower()
-    pair = design_systems.paired_themes(rec["theme"])
-    if rhythm == "editorial-contrast":
-        hero_theme, content_theme = pair["hero"], pair["content"]
-    elif rhythm == "darkroom-keynote":
-        hero_theme, content_theme = pair["hero"], pair["hero"]
-    elif rhythm == "gallery-light":
-        hero_theme, content_theme = pair["content"], pair["content"]
-    else:
-        hero_theme, content_theme = rec["theme"], rec["theme"]
+    # 3-Stage Creative Director: Content -> Style -> Unified Palette -> Per-Page Routes
+    direction = art_director.direct_deck(spec)
+    s1_style = direction["stage_1_style"]
+    s2_palette = direction["stage_2_palette"]
+    s3_routes = direction["stage_3_page_routes"]
+    master_theme = s2_palette["theme"]
+    rhythm = str(spec.get("rhythm") or "unified").strip().lower()
+    pair = design_systems.paired_themes(master_theme)
+    hero_theme = pair["hero"] if rhythm == "editorial-contrast" else master_theme
+    content_theme = pair["content"] if rhythm == "editorial-contrast" else master_theme
     total = len(raw_slides)
     footer_default = str(spec.get("footer") or f"{brand} · {title[:40]}")
+    tonal = s2_palette["tonal"]
+    tonal_css = (
+        f":root{{--band-bg:{tonal['band_bg']};--band-ink:{tonal['band_ink']};"
+        f"--band-muted:{tonal['band_muted']};--band-accent:{tonal['band_accent']};"
+        f"--band-line:{tonal['band_line']};--wash-bg:{tonal['wash_bg']};"
+        f"--style-radius:{s1_style['radius']};}}"
+    )
 
     rendered_slides: List[Dict[str, Any]] = []
     themes_used: List[str] = []
     visual_kinds: List[str] = []
+    route_names: List[str] = []
     for idx, slide in enumerate(raw_slides, start=1):
         layout = str(slide.get("layout") or ("hero_bento" if idx == 1 else "icon_pillars")).strip().lower()
         explicit_theme = str(slide.get("theme") or "").strip().lower()
@@ -669,17 +670,31 @@ def render_studio_deck(
 
         t_spec = design_systems.get_theme(s_theme)
         label = str(slide.get("label") or f"{idx:02d}")
-        eyebrow = str(slide.get("eyebrow") or f"{idx:02d}")
-        tag = str(slide.get("tag") or "")
         source = str(slide.get("source") or footer_default)
-        body = _build_slide_body(slide, t_spec["colors"], t_spec["chart_series"], base_dir=base_dir)
-        slide_html = (
-            f'<div class="ds-slide" data-polarity="{escape(t_spec["polarity"])}">'
-            f'{_chrome_head(brand, eyebrow, tag)}'
-            f'{body}'
-            f'{_chrome_foot(source, label, total)}'
-            f'</div>'
-        )
+        route_entry = s3_routes[idx - 1] if idx - 1 < len(s3_routes) else {"route": "big_stat_canvas"}
+        page_route = str(route_entry["route"])
+        route_names.append(page_route)
+        if slide.get("legacy_cards"):
+            eyebrow = str(slide.get("eyebrow") or f"{idx:02d}")
+            tag = str(slide.get("tag") or "")
+            body = _build_slide_body(slide, t_spec["colors"], t_spec["chart_series"], base_dir=base_dir)
+            slide_html = (
+                f'<div class="ds-slide" data-polarity="{escape(t_spec["polarity"])}">'
+                f'{_chrome_head(brand, eyebrow, tag)}{body}{_chrome_foot(source, label, total)}</div>'
+            )
+        else:
+            slide_html = deck_routes.render_routed_slide(
+                page_route,
+                slide,
+                brand=brand,
+                label=label,
+                total=total,
+                source=source,
+                polarity=t_spec["polarity"],
+                colors=t_spec["colors"],
+                chart_series=t_spec["chart_series"],
+                media_fallback=lambda m, c=t_spec["colors"], s=t_spec["chart_series"]: _render_media_box(m, c, s, base_dir=base_dir),
+            )
         role = str(slide.get("role") or ("cover" if idx == 1 else ("decision" if layout == "closing_cta" else "argument")))
         rendered_slides.append({
             "label": label,
@@ -691,13 +706,16 @@ def render_studio_deck(
             "html": slide_html,
         })
 
-    css_all = STUDIO_CSS + "\n" + svg_advanced.SVG_MOTION_CSS + ("\n" + extra_css if extra_css else "")
+    css_all = (
+        STUDIO_CSS + "\n" + deck_routes.ROUTE_CSS + "\n" + tonal_css + "\n"
+        + svg_advanced.SVG_MOTION_CSS + ("\n" + extra_css if extra_css else "")
+    )
     html_doc, safety = slide_renderer.render_measured_deck_with_report(
         title,
         css_all,
         rendered_slides,
         {"width": 1600, "height": 900},
-        theme=rec["theme"],
+        theme=master_theme,
         deck_mode="studio",
         trusted_html=True,
         source="ovo_content.deck_studio",
@@ -712,6 +730,7 @@ def render_studio_deck(
         "rhythm": rhythm,
         "themes_used": themes_used,
         "visual_kinds": visual_kinds,
+        "page_routes": route_names,
     }
     if spec.get("spine"):
         meta_payload["spine"] = spec["spine"]
@@ -729,13 +748,22 @@ def render_studio_deck(
         "title": title,
         "slides": total,
         "design_direction": {
-            "theme": rec["theme"],
+            "stage_1_style": s1_style,
+            "stage_2_palette": {
+                "theme": master_theme,
+                "name": s2_palette["name"],
+                "polarity": s2_palette["polarity"],
+                "tonal": tonal,
+                "compatible_pool": s2_palette["compatible_pool"],
+                "rationale": s2_palette["rationale"],
+            },
+            "stage_3_page_routes": s3_routes,
+            "theme": master_theme,
+            "style": s1_style["style"],
             "hero_theme": hero_theme,
             "content_theme": content_theme,
             "rhythm": rhythm,
-            "industry_detected": rec["industry_detected"],
-            "alternatives": rec["alternatives"],
-            "rationale": rec["rationale"],
+            "rationale": f"{s1_style['rationale']} → {s2_palette['rationale']}",
         },
         "html": html_doc,
         "out_path": str(Path(out_path).resolve()) if out_path else "",
@@ -744,9 +772,15 @@ def render_studio_deck(
 
 
 def studio_catalog() -> Dict[str, Any]:
-    """Return full machine-readable catalog of palettes, layouts, icons and visuals."""
+    """Return full machine-readable catalog of styles, palettes, page routes, icons and visuals."""
     return {
         "schema": SCHEMA,
+        "styles": [
+            {"id": k, "name": v["name"], "surface_philosophy": v["surface_philosophy"],
+             "default_palette": v["default_palette"], "preferred_palettes": list(v["preferred_palettes"])}
+            for k, v in art_director.STYLE_ARCHETYPES.items()
+        ],
+        "routes": list(art_director.PAGE_ROUTES),
         "themes": design_systems.list_themes(),
         "layouts": list(LAYOUTS),
         "visuals": [

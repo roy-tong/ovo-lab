@@ -506,6 +506,32 @@ def review_visual_variety(doc: Dict[str, Any]) -> List[Dict[str, Any]]:
     return findings
 
 
+def review_route_variety(doc: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Flag 3+ consecutive interior slides repeating the exact same page design route."""
+    findings: List[Dict[str, Any]] = []
+    raw_routes = doc.get("page_routes") or []
+    routes = [
+        str(r.get("route") if isinstance(r, dict) else r).strip().lower()
+        for r in raw_routes
+    ]
+    if len(routes) < 4:
+        return findings
+    streak = 1
+    for i in range(1, len(routes)):
+        if routes[i] and routes[i] == routes[i - 1]:
+            streak += 1
+            if streak == 3:
+                findings.append(_finding(
+                    "route_monotony", "warning",
+                    "第 %d–%d 页连续 3 页使用同一页面设计路线「%s」；请按配色明度阶梯切换色块分栏、无框大屏或瑞士列表"
+                    % (i - 1, i + 1, routes[i]),
+                    i + 1, route=routes[i],
+                ))
+        else:
+            streak = 1
+    return findings
+
+
 def review_hygiene(doc: Dict[str, Any], pages: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Run all real-world deck hygiene checks for ``ovo.deck-review/1``."""
     findings: List[Dict[str, Any]] = []
@@ -520,5 +546,6 @@ def review_hygiene(doc: Dict[str, Any], pages: Sequence[Dict[str, Any]]) -> List
     findings.extend(review_bottom_dead_zone(pages))
     findings.extend(review_palette_cohesion(doc, pages))
     findings.extend(review_visual_variety(doc))
+    findings.extend(review_route_variety(doc))
     findings.extend(review_executive_clarity(pages))
     return findings

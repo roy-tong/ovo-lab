@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.4.0 — 2026-12-14
+
+### Added
+
+- **3-Stage Creative Director Pipeline** (`ovo_content/art_director.py`): replaces direct industry-to-color shortcuts with an explicit 3-stage design chain — Stage 1 **Content → Style Archetype** (6 archetypes: `quiet-luxury-editorial`, `optical-hardware-atelier`, `cinema-broadcast-data`, `haute-couture-magazine`, `swiss-precision-tech`, `botanical-atelier-story`), Stage 2 **Style → Single Unified Palette + WCAG-AA Same-Hue Tonal Ladder** (`--band-bg`, `--band-ink`, `--band-muted`, `--band-accent`, `--band-line`, `--wash-bg` verified across all 36 palettes), and Stage 3 **Palette + Style → Per-Page Architectural Design Routes** with anti-adjacent-repeat choreography.
+- **8 Non-Boxy Architectural Page Routes** (`ovo_content/deck_routes.py`): replaces repetitive box-in-box SaaS card wireframes with `split_band_cover`, `color_band_thesis`, `frameless_stage`, `big_stat_canvas`, `editorial_table_split`, `full_bleed_diagram`, `editorial_columns`, and `manifesto_closer`.
+- **Route Variety Hygiene Guard** (`ovo_content/deck_hygiene.py`, `ovo_content/deck_inspect.py`): `review_route_variety` (`route_monotony`) flags 3+ consecutive interior slides repeating the exact same page design route.
+
+### Changed
+
+- `ovo_content/deck_studio.py`: wired `art_director.direct_deck()` and `deck_routes.render_routed_slide()` as the default Studio renderer (legacy card renderer retained behind `legacy_cards=True`), injected same-hue tonal CSS variables, exposed `styles` and `routes` in `studio_catalog()`, and emitted `page_routes` in `#ovo-deck-metadata`.
+
+### Fixed
+
+- `ovo_content/svg_diagrams.py`: tightened right-most timecode label spacing in `svg_spatial_projection` so `11:06` stays cleanly inside the timeline frame.
+
 ## 1.3.0 — 2026-12-14
 
 ### Added

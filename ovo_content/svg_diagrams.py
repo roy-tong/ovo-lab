@@ -382,7 +382,7 @@ def svg_spatial_projection(
         f'<line x1="30" y1="294" x2="{width - 30}" y2="294" stroke="{escape(line)}" stroke-width="1"/>',
     ]
     for ti, tc in enumerate(("00:00", "02:45", "05:30", "08:15", "11:06")):
-        tx = 228 + ti * 86
+        tx = 228 + ti * 81
         elems.append(f'<text x="{tx}" y="285" fill="{escape(muted)}" font-size="10.5" font-family="var(--font-mono,monospace)">{tc}</text>')
 
     bar_colors = (accent, accent2, accent)

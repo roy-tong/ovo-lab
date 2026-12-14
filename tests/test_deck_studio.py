@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ovo_content import deck, deck_hygiene, deck_studio, design_systems, html_safety, svg_advanced, svg_media, svg_visuals
+from ovo_content import art_director, deck, deck_hygiene, deck_routes, deck_studio, design_systems, html_safety, svg_advanced, svg_media, svg_visuals
 
 
 class DeckStudioTest(unittest.TestCase):
@@ -228,7 +228,71 @@ class DeckStudioTest(unittest.TestCase):
             html = out_html.read_text(encoding="utf-8")
             self.assertIn('data-deck-mode="studio"', html)
             self.assertIn("data-deck-layout", html)
-            self.assertEqual(res["design_direction"]["theme"], "acid-noir")
+            self.assertIn("data-route=", html)
+            dd = res["design_direction"]
+            self.assertIn("stage_1_style", dd)
+            self.assertIn("stage_2_palette", dd)
+            self.assertIn("stage_3_page_routes", dd)
+            self.assertEqual(len(dd["stage_3_page_routes"]), 12)
+            self.assertEqual(dd["theme"], dd["stage_2_palette"]["theme"])
+            self.assertIn(dd["theme"], dd["stage_2_palette"]["compatible_pool"])
+
+    def test_three_stage_art_director_pipeline_and_all_36_tonal_ladders(self):
+        # Stage 1 -> Stage 2 -> Stage 3 across distinct domains
+        fin = art_director.direct_deck({
+            "title": "Verovo AI 支出审计与财务核验 BP",
+            "industry": "AI 财务审计与开源基础设施",
+            "purpose": "investor_bp",
+            "slides": [
+                {"layout": "hero_split", "title": "收据即事实"},
+                {"layout": "split_media", "title": "账单审计流程", "visual": {"kind": "receipt_audit"}},
+                {"layout": "table_chart", "title": "行业对照表", "table": {"headers": ["A", "B"], "rows": [["1", "2"]]}},
+                {"layout": "closing_cta", "title": "14天试点"},
+            ],
+        })
+        self.assertEqual(fin["stage_1_style"]["style"], "quiet-luxury-editorial")
+        self.assertEqual(fin["stage_2_palette"]["theme"], "pine-amber")
+        routes = [r["route"] for r in fin["stage_3_page_routes"]]
+        self.assertEqual(routes[0], "split_band_cover")
+        self.assertEqual(routes[-1], "manifesto_closer")
+
+        hw = art_director.direct_deck({
+            "title": "Vidovo 360 空间影像与精密硬件引擎",
+            "industry": "空间影像与 360 全景硬件",
+            "purpose": "product_launch",
+            "slides": [{"layout": "hero_split", "title": "全景转导演级镜头"}, {"layout": "closing_cta", "title": "联系"}],
+        })
+        self.assertEqual(hw["stage_1_style"]["style"], "optical-hardware-atelier")
+        self.assertEqual(hw["stage_2_palette"]["theme"], "cyber-mint")
+
+        # Every single one of the 36 palettes must yield a WCAG-AA-verified same-hue tonal ladder
+        for t in design_systems.list_themes():
+            ladder = art_director.compute_tonal_ladder(t["id"])
+            tonal = ladder["tonal"]
+            self.assertGreaterEqual(art_director._contrast(tonal["band_ink"], tonal["band_bg"]), 7.0, t["id"])
+            self.assertGreaterEqual(art_director._contrast(tonal["band_accent"], tonal["band_bg"]), 4.5, t["id"])
+
+    def test_route_monotony_hygiene_gate(self):
+        doc = {
+            "pages": [
+                {"index": 1, "role": "cover"},
+                {"index": 2, "role": "argument"},
+                {"index": 3, "role": "argument"},
+                {"index": 4, "role": "argument"},
+                {"index": 5, "role": "argument"},
+            ],
+            "page_routes": [
+                {"page": 1, "route": "split_band_cover"},
+                {"page": 2, "route": "frameless_stage"},
+                {"page": 3, "route": "frameless_stage"},
+                {"page": 4, "route": "frameless_stage"},
+                {"page": 5, "route": "editorial_columns"},
+            ],
+        }
+        findings = deck_hygiene.review_route_variety(doc)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["code"], "route_monotony")
+        self.assertEqual(findings[0]["page"], 4)
 
     def test_card_trailing_void_hygiene_gate(self):
         doc = {
