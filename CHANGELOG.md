@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1 — 2026-12-14
+
+### Fixed
+
+- Update `tests/test_design_systems.py` to assert all 36 curated palettes pass WCAG AA contrast (`>= 7.0:1` ink, `>= 4.5:1` muted).
+- Keep `contracts/family-schemas.json` clean with only `ovo.deck-studio/1` added, removing stray uncommitted `org.ovolab.vidovo.*` entries so `test_schema_namespaces` passes in public release CI.
+
 ## 1.2.0 — 2026-12-14
 
 ### Added

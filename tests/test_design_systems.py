@@ -25,7 +25,7 @@ def _contrast_ratio(fg: str, bg: str) -> float:
 class DesignSystemsTests(unittest.TestCase):
     def test_twelve_themes_have_valid_palettes_and_wcag_aa_contrast(self):
         themes = design_systems.list_themes()
-        self.assertEqual(12, len(themes))
+        self.assertEqual(36, len(themes))
         for item in themes:
             spec = design_systems.get_theme(item["id"])
             colors = spec["colors"]

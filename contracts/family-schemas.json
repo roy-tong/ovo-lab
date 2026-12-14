@@ -21,7 +21,7 @@
   "counts": {
     "schema": 44,
     "module": 110,
-    "product-local": 486
+    "product-local": 455
   },
   "schemas": {
     "agent360.active-cloud-audit/1": {
@@ -968,19 +968,7 @@
       "owner": "growovo",
       "status": "product-local"
     },
-    "org.ovolab.vidovo.benchmark-suite/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.cache-entry/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
     "org.ovolab.vidovo.candidate-quality/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.candidate-shot/2": {
       "owner": "org",
       "status": "product-local"
     },
@@ -988,27 +976,7 @@
       "owner": "org",
       "status": "product-local"
     },
-    "org.ovolab.vidovo.crop-recipe/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.cross-asset-event-graph/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.director-sequence-plan/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
     "org.ovolab.vidovo.discovery-pool/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.dual-engine-proof/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.edit-intent/2": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1024,23 +992,11 @@
       "owner": "org",
       "status": "product-local"
     },
-    "org.ovolab.vidovo.event-descriptor/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
     "org.ovolab.vidovo.event-graph/1": {
       "owner": "org",
       "status": "product-local"
     },
-    "org.ovolab.vidovo.gold-annotation/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
     "org.ovolab.vidovo.gold-review-bridge/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.highlight-descriptor/2": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1049,14 +1005,6 @@
       "status": "product-local"
     },
     "org.ovolab.vidovo.highlight-reference/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.incremental-render-dag/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.mixed-render-delivery/1": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1072,55 +1020,7 @@
       "owner": "org",
       "status": "product-local"
     },
-    "org.ovolab.vidovo.planar-candidates/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.planar-critic/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.planar-highlight-document/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.planar-highlight-set/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
     "org.ovolab.vidovo.planar-render-delivery/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.planar-render-plan/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.planar-shots/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.planar-understanding/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.projection-eval-report/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.projection-routing/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.quaternion-trajectory/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.release-readiness/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.render-results/1": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1156,10 +1056,6 @@
       "owner": "org",
       "status": "product-local"
     },
-    "org.ovolab.vidovo.spatial-critic/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
     "org.ovolab.vidovo.spatial-graph/1": {
       "owner": "org",
       "status": "product-local"
@@ -1168,19 +1064,7 @@
       "owner": "org",
       "status": "product-local"
     },
-    "org.ovolab.vidovo.spatial-render-plan/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
     "org.ovolab.vidovo.subject-completeness/1": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.transform-trajectory/2": {
-      "owner": "org",
-      "status": "product-local"
-    },
-    "org.ovolab.vidovo.viewpoint-recipe/2": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1294,8 +1178,7 @@
     },
     "ovo.deck-studio/1": {
       "owner": "family",
-      "status": "module",
-      "module": "ovo_content/deck_studio.py"
+      "status": "module"
     },
     "ovo.delegated-task/1": {
       "owner": "family",
@@ -2134,10 +2017,6 @@
       "owner": "uep",
       "status": "product-local"
     },
-    "uep.planar-transform-graph/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
     "uep.product-gate-summary/1": {
       "owner": "uep",
       "status": "product-local"
@@ -2155,10 +2034,6 @@
       "status": "product-local"
     },
     "uep.project/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.projection-descriptor/2": {
       "owner": "uep",
       "status": "product-local"
     },
