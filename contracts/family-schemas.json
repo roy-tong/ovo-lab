@@ -1178,7 +1178,8 @@
     },
     "ovo.deck-studio/1": {
       "owner": "family",
-      "status": "module"
+      "status": "module",
+      "module": "ovo_content/deck_studio.py"
     },
     "ovo.delegated-task/1": {
       "owner": "family",

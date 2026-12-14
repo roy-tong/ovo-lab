@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.2 — 2026-12-14
+
+### Fixed
+
+- Add declaring `"module": "ovo_content/deck_studio.py"` to `ovo.deck-studio/1` in `contracts/family-schemas.json` so registry structural validation and admission tests pass 100% in release CI.
+
 ## 1.2.1 — 2026-12-14
 
 ### Fixed
