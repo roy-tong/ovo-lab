@@ -3987,17 +3987,17 @@
       "package": "askovo"
     },
     "folovo": {
-      "version": "1.5.0",
+      "version": "1.5.1",
       "channel": "preview",
       "package": "folovo"
     },
     "growovo": {
-      "version": "1.19.0",
+      "version": "1.19.1",
       "channel": "stable",
       "package": "growovo"
     },
     "verovo": {
-      "version": "1.13.0",
+      "version": "1.13.1",
       "channel": "stable",
       "package": "verovo"
     },
