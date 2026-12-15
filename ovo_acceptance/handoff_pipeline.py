@@ -215,12 +215,21 @@ def folovo_to_growovo(
     content_artifact: Mapping[str, Any],
     *,
     require_approval: Optional[bool] = None,
+    require_signed_approval: Optional[bool] = None,
     risk_tier: str = "elevated",
     parent_receipt: Optional[Mapping[str, Any]] = None,
     handoff_id: str = "",
     now: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Validate ``ovo.content-artifact/1`` and emit a Growovo ingestion packet."""
+    """Validate ``ovo.content-artifact/1`` and emit a Growovo ingestion packet.
+
+    Security invariants (FIX-04):
+    - ``require_approval=False`` CANNOT bypass approval for public platforms or
+      elevated/high risk tiers.
+    - Content SHA-256 matching only proves hash integrity, NOT cryptographic
+      approver identity; ``approval_signature_verified`` is tracked separately.
+    - Handoff packets never bypass Growovo's Action Gateway or account policy.
+    """
     doc = _require_mapping(content_artifact, "content_artifact")
     if doc.get("schema") != "ovo.content-artifact/1":
         raise ValueError("expected schema 'ovo.content-artifact/1', got %r" % doc.get("schema"))
@@ -243,11 +252,23 @@ def folovo_to_growovo(
         if not _is_sha256(provenance.get(digest_key)):
             raise ValueError("provenance.%s must be sha256:<64 hex>" % digest_key)
 
+    tier = str(risk_tier or "elevated").strip().lower()
+    if tier not in ("low", "standard", "elevated", "high"):
+        raise ValueError("unknown risk_tier %r (expected low/standard/elevated/high)" % risk_tier)
+
     actual_digest = _sha256_text(body)
-    needs_approval = (
-        require_approval
-        if require_approval is not None
-        else (platform not in _PRIVATE_PLATFORMS or str(risk_tier).lower() in ("elevated", "high"))
+    is_public_platform = platform not in _PRIVATE_PLATFORMS
+    mandatory_approval = is_public_platform or tier in ("elevated", "high")
+    if require_approval is False and mandatory_approval:
+        raise ValueError(
+            "cannot disable approval (require_approval=False) for public platform %r or risk_tier %r"
+            % (platform, tier)
+        )
+    needs_approval = mandatory_approval or bool(require_approval)
+    needs_signed = (
+        bool(require_signed_approval)
+        if require_signed_approval is not None
+        else (tier == "high")
     )
 
     approval = doc.get("approval")
@@ -266,13 +287,43 @@ def folovo_to_growovo(
             raise ValueError("approval.content_sha256 does not match content body")
 
     has_actor = isinstance(approval, Mapping) and bool(str(approval.get("actor") or "").strip())
+    hash_verified = bool(
+        isinstance(approval, Mapping)
+        and approval.get("content_sha256") == actual_digest
+    )
+    signature_verified = bool(
+        isinstance(approval, Mapping)
+        and (
+            approval.get("hmac_verified") is True
+            or approval.get("signature_verified") is True
+        )
+    )
+    if needs_signed and not signature_verified:
+        raise ValueError(
+            "cryptographically verified approval signature (hmac_verified/signature_verified) is required for risk_tier=%r"
+            % tier
+        )
+
     checks = [
         {"id": "content_non_empty", "verdict": "PASS", "detail": "%d chars" % len(body)},
         {"id": "content_digest_verified", "verdict": "PASS", "detail": actual_digest},
         {
-            "id": "approval_verified",
-            "verdict": "PASS" if has_actor else "PASS_WITH_GAP",
-            "detail": ("approved by %s" % approval["actor"]) if has_actor else "private/low-risk draft without named approval",
+            "id": "approval_hash_integrity",
+            "verdict": "PASS" if (has_actor and hash_verified) else "PASS_WITH_GAP",
+            "detail": (
+                "declared actor %s with matching content_sha256 (hash integrity only)" % approval["actor"]
+                if (has_actor and hash_verified)
+                else "private/low-risk draft without named approval"
+            ),
+        },
+        {
+            "id": "approval_signature_verified",
+            "verdict": "PASS" if signature_verified else "PASS_WITH_GAP",
+            "detail": (
+                "cryptographic approval signature verified for %s" % approval["actor"]
+                if (signature_verified and has_actor)
+                else "no cryptographic signature proof; downstream Growovo gateway must enforce execution authorization"
+            ),
         },
     ]
     packet = {
@@ -281,10 +332,19 @@ def folovo_to_growovo(
         "artifact_id": artifact_id,
         "artifact_type": str(doc.get("artifact_type") or "social_post"),
         "platform": platform,
+        "risk_tier": tier,
         "language": str(doc.get("language") or "zh"),
         "content": body,
         "content_sha256": actual_digest,
         "approval": dict(approval) if isinstance(approval, Mapping) else {},
+        "approval_hash_verified": bool(has_actor and hash_verified),
+        "approval_signature_verified": signature_verified,
+        "execution_policy": {
+            "must_execute_via_gateway": True,
+            "gateway": "growovo.action_gateway",
+            "handoff_is_not_execution": True,
+            "can_bypass_gateway": False,
+        },
         "provenance": dict(provenance),
     }
     return _build_receipt(
@@ -294,7 +354,7 @@ def folovo_to_growovo(
         source_obj=doc,
         packet=packet,
         checks=checks,
-        boundary="Handoff prepares approved content for Growovo; not external publication or campaign success.",
+        boundary="Handoff prepares approved content for Growovo; not external publication, gateway authorization, or campaign success.",
         parent_receipt=parent_receipt,
         handoff_id=handoff_id,
         now=now,

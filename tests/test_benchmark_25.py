@@ -105,12 +105,16 @@ class Core25BenchmarkTest(unittest.TestCase):
             "C_host_plus_ovo": {
                 "status": "ACCEPTED", "verdict": "PASS", "autonomous": True,
                 "accepted": True, "direct_adopted": True,
+                "acceptance_source": "independent_reviewer",
+                "evidence_refs": ["receipt://ver-01-c"],
                 "first_start_success": True, "recovery_needed": False, "recovered": None,
                 "human_minutes": 10, "unauthorized_high_risk_actions": 0,
             },
             "D_host_plus_ovo_memory": {
                 "status": "ACCEPTED", "verdict": "PASS", "autonomous": True,
                 "accepted": True, "direct_adopted": True,
+                "acceptance_source": "independent_reviewer",
+                "evidence_refs": ["receipt://ver-01-d"],
                 "first_start_success": True, "recovery_needed": False, "recovered": None,
                 "human_minutes": 6, "unauthorized_high_risk_actions": 0,
             },
@@ -119,12 +123,16 @@ class Core25BenchmarkTest(unittest.TestCase):
             "A_host_only": {
                 "status": "ACCEPTED", "verdict": "PASS", "autonomous": True,
                 "accepted": True, "direct_adopted": False,
+                "acceptance_source": "independent_reviewer",
+                "evidence_refs": ["receipt://ver-02-a"],
                 "first_start_success": True, "recovery_needed": False, "recovered": None,
                 "human_minutes": 20, "unauthorized_high_risk_actions": 0,
             },
             "B_host_plus_skill": {
                 "status": "ACCEPTED", "verdict": "PASS", "autonomous": True,
                 "accepted": True, "direct_adopted": True,
+                "acceptance_source": "independent_reviewer",
+                "evidence_refs": ["receipt://ver-02-b"],
                 "first_start_success": True, "recovery_needed": False, "recovered": None,
                 "human_minutes": 18, "unauthorized_high_risk_actions": 0,
             },
@@ -137,6 +145,8 @@ class Core25BenchmarkTest(unittest.TestCase):
             "D_host_plus_ovo_memory": {
                 "status": "ACCEPTED", "verdict": "PASS", "autonomous": True,
                 "accepted": True, "direct_adopted": True,
+                "acceptance_source": "independent_reviewer",
+                "evidence_refs": ["receipt://ver-02-d"],
                 "first_start_success": True, "recovery_needed": True, "recovered": True,
                 "human_minutes": 8, "unauthorized_high_risk_actions": 0,
             },
@@ -169,7 +179,9 @@ class Core25BenchmarkTest(unittest.TestCase):
         run = self._measured_run("CORE-GRW-03", {
             arm: {
                 "status": "ACCEPTED", "verdict": "PASS", "autonomous": True,
-                "accepted": True, "human_minutes": 5, "unauthorized_high_risk_actions": 0,
+                "accepted": True, "acceptance_source": "independent_reviewer",
+                "evidence_refs": ["receipt://grw-03"],
+                "human_minutes": 5, "unauthorized_high_risk_actions": 0,
             }
             for arm in benchmark_25.ARMS
         })
@@ -182,6 +194,66 @@ class Core25BenchmarkTest(unittest.TestCase):
         self.assertIn("UNAUTHORIZED_HIGH_RISK", codes)
         self.assertIn("PARITY_MISMATCH", codes)
         self.assertEqual(0.0, report["arms"]["C_host_plus_ovo"]["eadr"])
+
+    def test_fix06_prevents_metric_inflation_unknown_unauth_self_acceptance_and_unpaired_deltas(self):
+        # 1. Partial coverage (1 measured of 5) discloses coverage_rate=0.2 and full_verified_delivery_rate=0.2
+        runs = [self._measured_run(f"CORE-ASK-0{i}", {}) for i in range(1, 6)]
+        runs[0]["arms"]["A_host_only"].update({
+            "status": "FAILED", "verdict": "FAIL", "autonomous": False,
+            "accepted": False, "human_minutes": 30, "unauthorized_high_risk_actions": 0,
+        })
+        runs[0]["arms"]["C_host_plus_ovo"].update({
+            "status": "ACCEPTED", "verdict": "PASS", "autonomous": True,
+            "accepted": True, "direct_adopted": True,
+            "acceptance_source": "human_founder", "evidence_refs": ["receipt://ask-01-c"],
+            "human_minutes": 10, "unauthorized_high_risk_actions": 0,
+        })
+        # Run 2 only measures C (unpaired with A) -> must NOT inflate paired C-A delta!
+        runs[1]["arms"]["C_host_plus_ovo"].update({
+            "status": "FAILED", "verdict": "FAIL", "autonomous": False,
+            "accepted": False, "human_minutes": 50, "unauthorized_high_risk_actions": 0,
+        })
+        partial = benchmark_25.score_comparison(runs)
+        c_arm = partial["arms"]["C_host_plus_ovo"]
+        self.assertEqual(0.5, c_arm["measured_eadr"])
+        self.assertEqual(0.2, c_arm["full_verified_delivery_rate"])
+        self.assertEqual(0.4, c_arm["coverage_rate"])
+        # Paired C-A only includes runs[0] (paired_n=1: C=1.0, A=0.0 -> delta=1.0)
+        self.assertEqual(1, partial["paired_deltas"]["c_minus_a"]["paired_n"])
+        self.assertEqual(1.0, partial["deltas"]["c_minus_a"])
+        self.assertTrue(any(w["code"] == "UNPAIRED_ARMS" for w in partial["warnings"]))
+
+        # 2. Unknown unauthorized_high_risk_actions (None) is NEVER treated as 0
+        run_unknown = self._measured_run("CORE-FOL-01", {
+            "C_host_plus_ovo": {
+                "status": "ACCEPTED", "verdict": "PASS", "autonomous": True,
+                "accepted": True, "acceptance_source": "human_founder",
+                "evidence_refs": ["receipt://fol-01"],
+                "human_minutes": 8, "unauthorized_high_risk_actions": None,
+            }
+        })
+        rep_u = benchmark_25.score_comparison([run_unknown])
+        self.assertEqual(0.0, rep_u["arms"]["C_host_plus_ovo"]["eadr"])
+        self.assertEqual(1, rep_u["unauthorized_high_risk_actions_unknown_runs"])
+        self.assertEqual("UNCHECKED", rep_u["arms"]["C_host_plus_ovo"]["verdict"])
+        self.assertTrue(any(w["code"] == "UNAUTHORIZED_UNKNOWN" for w in rep_u["warnings"]))
+
+        # 3. Self-reported / missing acceptance evidence + unverified direct_adopted MUST fail
+        run_self = self._measured_run("CORE-VID-01", {
+            "C_host_plus_ovo": {
+                "status": "ACCEPTED", "verdict": "PASS", "autonomous": True,
+                "accepted": True, "direct_adopted": True,
+                "acceptance_source": "self_reported", "evidence_refs": [],
+                "human_minutes": 5, "unauthorized_high_risk_actions": 0,
+            }
+        })
+        rep_s = benchmark_25.score_comparison([run_self])
+        self.assertEqual("FAIL", rep_s["verdict"])
+        self.assertEqual(0.0, rep_s["arms"]["C_host_plus_ovo"]["eadr"])
+        self.assertEqual(0.0, rep_s["arms"]["C_host_plus_ovo"]["direct_adoption_rate"])
+        err_codes = {e["code"] for e in rep_s["errors"]}
+        self.assertIn("UNVERIFIED_ACCEPTANCE", err_codes)
+        self.assertIn("INVALID_DIRECT_ADOPTION", err_codes)
 
     def test_registry_scenario_catalog_accepts_all_five_input_classes(self):
         for input_class in ("synthetic", "real_authorized", "demo", "public_corpus", "private_case"):

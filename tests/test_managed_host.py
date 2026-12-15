@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import tempfile
+import threading
 import unittest
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from ovo_acceptance import adapters, managed_host as mh, verdicts
 from ovo_acceptance.task_ledger import TaskLedger
@@ -204,6 +206,141 @@ class ManagedHostTest(unittest.TestCase):
             self.assertEqual(first["ledger_run_id"], second["ledger_run_id"])
             state_end = ledger.get_task("task-ledger-sync-01")
             self.assertEqual("succeeded", state_end["runs"][-1]["status"])
+
+    def test_concurrent_workers_atomic_claim_prevents_double_execution(self):
+        t0 = datetime(2026, 12, 15, 5, 0, 0, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory(prefix="managed-host-concurrent-") as tmp:
+            store = mh.PersistentHostStore(Path(tmp) / "host.db")
+            sched_a = mh.create_schedule(
+                "task-conc-01", "growovo", interval_seconds=300, risk_tier="elevated", now=t0
+            )
+            sched_b = mh.create_schedule(
+                "task-conc-01", "growovo", interval_seconds=300, risk_tier="elevated", now=t0
+            )
+            entered = threading.Event()
+            release = threading.Event()
+            runs = []
+            results = {}
+
+            def slow_runner(ctx):
+                runs.append((ctx["worker_id"], ctx["idempotency_key"]))
+                entered.set()
+                release.wait(timeout=3.0)
+                return {"sent": 1}
+
+            def run_a():
+                results["a"] = mh.dispatch_tick(
+                    sched_a, slow_runner, now=t0, store=store, worker_id="worker-a"
+                )
+
+            def run_b():
+                entered.wait(timeout=3.0)
+                results["b"] = mh.dispatch_tick(
+                    sched_b, slow_runner, now=t0, store=store, worker_id="worker-b"
+                )
+
+            ta = threading.Thread(target=run_a)
+            tb = threading.Thread(target=run_b)
+            ta.start()
+            tb.start()
+            tb.join(timeout=5.0)
+            release.set()
+            ta.join(timeout=5.0)
+
+            self.assertEqual(1, len(runs))
+            self.assertEqual("succeeded", results["a"]["status"])
+            self.assertEqual("skipped_in_flight", results["b"]["status"])
+            self.assertTrue(results["b"]["duplicate_prevented"])
+
+    def test_crash_after_external_dispatch_enters_write_outcome_unknown_and_reconciles(self):
+        t0 = datetime(2026, 12, 15, 6, 0, 0, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory(prefix="managed-host-crash-") as tmp:
+            store = mh.PersistentHostStore(Path(tmp) / "host.db")
+            sched = mh.create_schedule(
+                "task-ext-01", "growovo", interval_seconds=300, risk_tier="elevated", now=t0
+            )
+            # High/elevated schedule without persistent store MUST fail closed
+            no_store = mh.dispatch_tick(dict(sched), lambda _ctx: {"ok": True}, now=t0)
+            self.assertEqual("BLOCKED", no_store["verdict"])
+            self.assertEqual("persistent_store_required", no_store["blocked_reason_code"])
+
+            # Simulate worker A claiming lease, marking external_dispatched, then hard-crashing
+            # (lease expires without calling finish_execution).
+            window = mh._tick_window(t0, 300)
+            idem = mh._idempotency_key("task-ext-01", window)
+            claim = store.claim_execution(
+                "task-ext-01", idem, window, "worker-dead", now_dt=t0, lease_seconds=30
+            )
+            store.mark_external_dispatched(
+                "task-ext-01", idem, "worker-dead", claim["fence_token"],
+                now_dt=t0 + timedelta(seconds=2), external_ref="ext-post-99",
+            )
+
+            # Worker B arrives after lease expiry WITHOUT reconcile_fn -> MUST fail closed (never re-run!)
+            called = []
+            r_unknown = mh.dispatch_tick(
+                sched,
+                lambda ctx: called.append(ctx),
+                now=t0 + timedelta(seconds=60),
+                store=store,
+                worker_id="worker-b",
+            )
+            self.assertEqual([], called)
+            self.assertEqual("write_outcome_unknown", r_unknown["status"])
+            self.assertEqual("BLOCKED", r_unknown["verdict"])
+            self.assertTrue(r_unknown["escalation_required"])
+            self.assertTrue(sched["paused"])
+
+            # Unpause and recover via external readback reconcile_fn confirming external succeeded
+            sched["paused"] = False
+            sched["status"] = "active"
+            sched["blocked_reason_code"] = ""
+            r_reconciled = mh.dispatch_tick(
+                sched,
+                lambda ctx: called.append(ctx),
+                now=t0 + timedelta(seconds=90),
+                store=store,
+                worker_id="worker-c",
+                reconcile_fn=lambda ctx: {
+                    "outcome": "confirmed_succeeded",
+                    "external_ref": ctx["external_ref"],
+                    "result": {"verified_remote_id": "ext-post-99"},
+                },
+            )
+            self.assertEqual([], called)
+            self.assertEqual("succeeded", r_reconciled["status"])
+            self.assertEqual("reconciled_external_succeeded", r_reconciled["reason"])
+            self.assertEqual(idem, r_reconciled["business_idempotency_key"])
+
+    def test_cross_window_resume_preserves_original_business_idempotency_key(self):
+        t0 = datetime(2026, 12, 15, 7, 0, 0, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory(prefix="managed-host-xwin-") as tmp:
+            store = mh.PersistentHostStore(Path(tmp) / "host.db")
+            sched = mh.create_schedule("task-xwin-01", "askovo", interval_seconds=300, now=t0)
+            seen_keys = []
+
+            def runner(ctx):
+                seen_keys.append((ctx["business_idempotency_key"], ctx["tick_window"], ctx["origin_tick_window"]))
+                if ctx["checkpoint"] is None:
+                    ctx["save_checkpoint"]("step-1", {"done": 1})
+                    raise InterruptedError("budget exhausted before step-2")
+                return {"done": 2}
+
+            r1 = mh.dispatch_tick(sched, runner, now=t0, store=store, worker_id="w1")
+            self.assertEqual("interrupted", r1["status"])
+            orig_key = r1["business_idempotency_key"]
+            orig_win = r1["origin_tick_window"]
+
+            # Resume happens 2 tick windows later (+650s) -> MUST keep original business_idempotency_key
+            r2 = mh.dispatch_tick(
+                sched, runner, now=t0 + timedelta(seconds=650), store=store, worker_id="w2"
+            )
+            self.assertEqual("succeeded", r2["status"])
+            self.assertTrue(r2["resumed_from_checkpoint"])
+            self.assertEqual(orig_key, r2["business_idempotency_key"])
+            self.assertEqual(orig_win, r2["origin_tick_window"])
+            self.assertNotEqual(orig_win, r2["tick_window"])
+            self.assertEqual(seen_keys[0][0], seen_keys[1][0])
 
 
 if __name__ == "__main__":

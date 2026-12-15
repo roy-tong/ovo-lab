@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.1 — 2026-12-15
+
+### Fixed
+
+- **FIX-03 Monotonic Risk-Tier Floor** (`ovo_acceptance/risk_policy.py`): added `enforce_min_tier()` and `classify_risk(..., requested_tier=...)` so callers can escalate risk tiers but never downgrade below the classified baseline; separated `delivery_mode` (`draft` vs `external_action`/`external_publish`) and explicit `evidence_separation` so signed authorization never substitutes for independent review or external receipts.
+- **FIX-04 Handoff Approval & Gateway Separation** (`ovo_acceptance/handoff_pipeline.py`): blocked `require_approval=False` bypasses on public platforms or `elevated`/`high` risk tiers; separated `approval_hash_integrity` from cryptographic `approval_signature_verified`; enforced `must_execute_via_gateway=True` (`growovo.action_gateway`).
+- **FIX-05 Crash-Safe Atomic Managed Host** (`ovo_acceptance/managed_host.py`): added SQLite `BEGIN IMMEDIATE` `PersistentHostStore` with monotonic fencing tokens, atomic multi-worker claim exclusion (`skipped_in_flight`), `external_dispatched` -> `write_outcome_unknown` fail-closed recovery with optional `reconcile_fn` external readback, cross-window business idempotency key preservation, and mandatory persistent store enforcement for elevated/high or external-side-effect schedules.
+- **FIX-06 Core-25 Anti-Inflation Scoring** (`ovo_eval/benchmark_25.py`): added simultaneous `measured_eadr`, `full_verified_delivery_rate`, and `coverage_rate` reporting; stopped treating `unauthorized_high_risk_actions=None` as `0`; required independent acceptance evidence for `ACCEPTED` and `direct_adopted`; switched A/B/C/D deltas and effort reduction to strictly paired measured runs (`paired_deltas`).
+- **FIX-09 30-Combo Task Interface Contracts** (`ovo_acceptance/task_interface.py`, `tests/test_task_interface_contracts.py`): aligned all 30 `(product, verb)` bindings to real product CLI/MCP registries and actions with live execution contract verification.
+- **FIX-10 Module Authority Governance** (`contracts/module-authority.json`, `tests/test_module_authority.py`): codified Single Source of Truth, Single Execution Path, Single Acceptance Semantics, and legacy compatibility across all 10 audited module pairs.
+
 ## 1.5.0 — 2026-12-15
 
 ### Added

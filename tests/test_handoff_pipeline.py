@@ -50,6 +50,7 @@ def _folovo_artifact(body: str = "# 实测报告\n\n开源账单核验减少了 
             "content_sha256": _sha256_text(body),
             "review_id": "rev-001",
             "channel": "cli",
+            "hmac_verified": True,
         }
     return doc
 
@@ -217,6 +218,37 @@ class HandoffPipelineTest(unittest.TestCase):
         self.assertFalse(broken["ok"])
         self.assertEqual("FAIL", broken["verdict"])
         self.assertTrue(any(e["code"] == "CHAIN_DISCONTINUITY" for e in broken["errors"]))
+
+    def test_folovo_to_growovo_blocks_approval_bypass_and_separates_hash_from_signature(self):
+        # Public platform CANNOT bypass approval via require_approval=False
+        with self.assertRaises(ValueError):
+            hp.folovo_to_growovo(
+                _folovo_artifact(platform="x", with_approval=False),
+                require_approval=False,
+            )
+
+        # Elevated risk on private platform also CANNOT bypass approval
+        with self.assertRaises(ValueError):
+            hp.folovo_to_growovo(
+                _folovo_artifact(platform="internal", with_approval=False),
+                require_approval=False,
+                risk_tier="elevated",
+            )
+
+        # Hash-only approval without cryptographic signature verification MUST NOT claim signature verified
+        unsigned = _folovo_artifact(platform="x", with_approval=True)
+        unsigned["approval"].pop("hmac_verified", None)
+        rec = hp.folovo_to_growovo(unsigned, risk_tier="elevated")
+        self.assertEqual("PASS_WITH_GAP", rec["verdict"])
+        self.assertTrue(rec["packet"]["approval_hash_verified"])
+        self.assertFalse(rec["packet"]["approval_signature_verified"])
+        self.assertTrue(rec["packet"]["execution_policy"]["must_execute_via_gateway"])
+        self.assertFalse(rec["packet"]["execution_policy"]["can_bypass_gateway"])
+        self.assertEqual("growovo.action_gateway", rec["packet"]["execution_policy"]["gateway"])
+
+        # High-risk handoff without cryptographic signature is rejected outright
+        with self.assertRaises(ValueError):
+            hp.folovo_to_growovo(unsigned, risk_tier="high")
 
 
 if __name__ == "__main__":

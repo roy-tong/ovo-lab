@@ -124,6 +124,12 @@ OVERSIZED_BASELINE = {
     'Verovo/代码仓库/healthcheck/verovo_healthcheck/settle.py': 857,
     'Verovo/代码仓库/healthcheck/verovo_healthcheck/task_economics.py': 1072,
     'Vidovo/360-agent/src/agent360/web_app.py': 1058,
+    # Pre-existing in Vidovo v1.14.0 release; keep as shrink-only ratchets.
+    'Vidovo/360-agent/src/agent360/cli.py': 943,
+    'Vidovo/360-agent/src/agent360/edit_pipeline.py': 1018,
+    'Vidovo/360-agent/src/agent360/highlight/spatial_v2.py': 930,
+    'Vidovo/360-agent/src/agent360/spatial/workflows.py': 804,
+    'Vidovo/uep/src/uep/projection.py': 1310,
     # Interchange adapter landed above the new-file limit; keep it as a shrink-only ratchet.
     'Vidovo/uep/src/uep/interchange/adapters/otio_bridge.py': 900,
     'Vidovo/uep/src/uep/interchange/adapters/premiere.py': 908,

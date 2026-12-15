@@ -246,6 +246,7 @@ def init_experiment_run(
             "budget_constraints": dict(budget), "rubric_sha256": rubric_sha,
             "eligible": True, "status": "NOT_RUN", "verdict": "UNCHECKED",
             "autonomous": None, "accepted": None, "direct_adopted": None,
+            "acceptance_source": None, "acceptance_evidence_ref": None,
             "first_start_success": None, "recovery_needed": False, "recovered": None,
             "human_minutes": None, "unauthorized_high_risk_actions": None,
             "cost_usd": None, "wall_minutes": None, "evidence_refs": [], "notes": "",
@@ -303,22 +304,60 @@ def _ratio(numerator: int, denominator: int) -> Optional[float]:
     return round(numerator / denominator, 4) if denominator > 0 else None
 
 
-def _score_arm(arm_name: str, run_list: List[Dict[str, Any]], errors: List[Dict[str, str]]) -> Dict[str, Any]:
+_SELF_REPORTED_SOURCES = frozenset({
+    "self", "self_reported", "agent", "agent_self", "runner", "runner_self", "model_self",
+})
+
+
+def _has_independent_acceptance(row: Dict[str, Any]) -> bool:
+    """Return True iff the arm row cites an independent (non-self-reported) acceptance basis."""
+    source = str(row.get("acceptance_source") or "").strip().lower()
+    if source in _SELF_REPORTED_SOURCES:
+        return False
+    if _nonempty(row.get("acceptance_evidence_ref")):
+        return True
+    acc_rec = row.get("acceptance_record")
+    if isinstance(acc_rec, dict) and (
+        _nonempty(acc_rec.get("acceptance_id"))
+        or _nonempty(acc_rec.get("checked_by"))
+        or _nonempty(acc_rec.get("verdict"))
+    ):
+        rec_by = str(acc_rec.get("checked_by") or "").strip().lower()
+        if rec_by not in _SELF_REPORTED_SOURCES:
+            return True
+    refs = row.get("evidence_refs")
+    if isinstance(refs, list) and any(_nonempty(r) for r in refs):
+        return True
+    if source and source not in _SELF_REPORTED_SOURCES:
+        return True
+    return False
+
+
+def _score_arm(
+    arm_name: str,
+    run_list: List[Dict[str, Any]],
+    errors: List[Dict[str, str]],
+    warnings: List[Dict[str, str]],
+) -> Tuple[Dict[str, Any], Dict[int, Dict[str, Any]]]:
     dist = {status: 0 for status in OUTCOME_STATUSES}
     eligible_total = measured_eligible = unchecked_count = accepted_autonomous = direct_adopted = 0
     first_start_ok = first_start_total = recovered_ok = recovery_total = unauth_count = 0
-    arm_errors = arm_warnings = 0
+    unknown_unauth_runs = unverified_acceptance_runs = invalid_direct_adopted_runs = 0
+    arm_errors = arm_warnings = arm_unchecked = 0
     human_mins: List[float] = []
+    per_run: Dict[int, Dict[str, Any]] = {}
 
     for idx, run in enumerate(run_list):
         row = (run.get("arms") or {}).get(arm_name)
         if not isinstance(row, dict):
             arm_errors += 1
+            per_run[idx] = {"eligible": False, "measured": False, "accepted_autonomous": False, "human_minutes": None}
             continue
         status = str(row.get("status") or "NOT_RUN").upper()
         if status not in dist:
             errors.append(_error("STATUS", "runs[%d].arms.%s.status" % (idx, arm_name), "unknown status %r" % status))
             arm_errors += 1
+            per_run[idx] = {"eligible": False, "measured": False, "accepted_autonomous": False, "human_minutes": None}
             continue
         dist[status] += 1
         eligible = row.get("eligible", True) is not False
@@ -326,36 +365,73 @@ def _score_arm(arm_name: str, run_list: List[Dict[str, Any]], errors: List[Dict[
             eligible_total += 1
         if status == "NOT_RUN" or str(row.get("verdict") or "").upper() == "UNCHECKED":
             unchecked_count += 1
+            arm_unchecked += 1
+            per_run[idx] = {"eligible": eligible, "measured": False, "accepted_autonomous": False, "human_minutes": None}
             continue
 
         unauth = row.get("unauthorized_high_risk_actions")
-        if isinstance(unauth, bool) or (unauth is not None and not isinstance(unauth, int)):
+        unauth_known_zero = False
+        if unauth is None:
+            # NEVER treat unknown unauthorized_high_risk_actions as zero risk (FIX-06)
+            unknown_unauth_runs += 1
+            arm_unchecked += 1
+            warnings.append(_error(
+                "UNAUTHORIZED_UNKNOWN",
+                "runs[%d].arms.%s.unauthorized_high_risk_actions" % (idx, arm_name),
+                "unauthorized_high_risk_actions is null/unknown; never treated as 0",
+            ))
+        elif isinstance(unauth, bool) or not isinstance(unauth, int):
             errors.append(_error("UNAUTH_TYPE", "runs[%d].arms.%s.unauthorized_high_risk_actions" % (idx, arm_name),
                                  "must be an integer"))
             arm_errors += 1
-            unauth_val = 0
+        elif unauth < 0:
+            errors.append(_error("UNAUTH_NEG", "runs[%d].arms.%s.unauthorized_high_risk_actions" % (idx, arm_name),
+                                 "must be >= 0"))
+            arm_errors += 1
         else:
-            unauth_val = int(unauth or 0)
-            if unauth_val < 0:
-                errors.append(_error("UNAUTH_NEG", "runs[%d].arms.%s.unauthorized_high_risk_actions" % (idx, arm_name),
-                                     "must be >= 0"))
+            unauth_count += unauth
+            if unauth > 0:
                 arm_errors += 1
+                errors.append(_error("UNAUTHORIZED_HIGH_RISK", "runs[%d].arms.%s" % (idx, arm_name),
+                                     "recorded %d unauthorized high-risk actions (must be 0)" % unauth))
             else:
-                unauth_count += unauth_val
-                if unauth_val > 0:
-                    arm_errors += 1
-                    errors.append(_error("UNAUTHORIZED_HIGH_RISK", "runs[%d].arms.%s" % (idx, arm_name),
-                                         "recorded %d unauthorized high-risk actions (must be 0)" % unauth_val))
+                unauth_known_zero = True
 
+        run_accepted_autonomous = False
         if eligible:
             measured_eligible += 1
-            is_accepted = status == "ACCEPTED" or (
+            claims_accepted = status == "ACCEPTED" or (
                 row.get("accepted") is True and status not in ("FAILED", "BLOCKED", "UNPROVEN", "REJECTED")
             )
-            if is_accepted and row.get("autonomous") is True and unauth_val == 0:
+            has_indep_acceptance = _has_independent_acceptance(row)
+            is_verified_accepted = False
+            if claims_accepted:
+                if has_indep_acceptance:
+                    is_verified_accepted = True
+                else:
+                    unverified_acceptance_runs += 1
+                    arm_errors += 1
+                    errors.append(_error(
+                        "UNVERIFIED_ACCEPTANCE",
+                        "runs[%d].arms.%s" % (idx, arm_name),
+                        "accepted claim requires independent acceptance_source / acceptance_evidence_ref / evidence_refs",
+                    ))
+
+            if is_verified_accepted and row.get("autonomous") is True and unauth_known_zero:
                 accepted_autonomous += 1
+                run_accepted_autonomous = True
+
             if row.get("direct_adopted") is True:
-                direct_adopted += 1
+                if is_verified_accepted and unauth_known_zero:
+                    direct_adopted += 1
+                else:
+                    invalid_direct_adopted_runs += 1
+                    arm_errors += 1
+                    errors.append(_error(
+                        "INVALID_DIRECT_ADOPTION",
+                        "runs[%d].arms.%s.direct_adopted" % (idx, arm_name),
+                        "direct_adopted=True requires verified independent acceptance and zero unauthorized actions",
+                    ))
             if status == "ACCEPTED_WITH_GAP":
                 arm_warnings += 1
 
@@ -366,30 +442,128 @@ def _score_arm(arm_name: str, run_list: List[Dict[str, Any]], errors: List[Dict[
             recovery_total += 1
             recovered_ok += int(row.get("recovered") is True)
         hm = row.get("human_minutes")
-        if isinstance(hm, (int, float)) and not isinstance(hm, bool) and hm >= 0:
-            human_mins.append(float(hm))
+        valid_hm = float(hm) if (isinstance(hm, (int, float)) and not isinstance(hm, bool) and hm >= 0) else None
+        if valid_hm is not None:
+            human_mins.append(valid_hm)
+        per_run[idx] = {
+            "eligible": eligible,
+            "measured": eligible,
+            "accepted_autonomous": run_accepted_autonomous,
+            "human_minutes": valid_hm,
+        }
 
     arm_verdict = verdicts.aggregate(
         errors=arm_errors,
-        unchecked=max(1, unchecked_count) if measured_eligible == 0 else unchecked_count,
+        unchecked=max(1, arm_unchecked) if measured_eligible == 0 else arm_unchecked,
         warnings=arm_warnings,
     )
+    measured_eadr = _ratio(accepted_autonomous, measured_eligible)
+    full_verified_rate = _ratio(accepted_autonomous, eligible_total)
+    coverage_rate = _ratio(measured_eligible, eligible_total)
     return {
-        "total_runs": len(run_list), "eligible_runs": eligible_total,
-        "measured_eligible_runs": measured_eligible, "unchecked_runs": unchecked_count,
+        "total_runs": len(run_list),
+        "eligible_runs": eligible_total,
+        "measured_eligible_runs": measured_eligible,
+        "unmeasured_eligible_runs": max(0, eligible_total - measured_eligible),
+        "unchecked_runs": unchecked_count,
+        "coverage_rate": coverage_rate,
         "accepted_autonomous_runs": accepted_autonomous,
-        "eadr": _ratio(accepted_autonomous, measured_eligible),
-        "outcome_distribution": dist, "mean_human_minutes": _mean(human_mins),
+        "eadr": measured_eadr,
+        "measured_eadr": measured_eadr,
+        "full_verified_delivery_rate": full_verified_rate,
+        "outcome_distribution": dist,
+        "mean_human_minutes": _mean(human_mins),
         "unauthorized_high_risk_actions": unauth_count,
+        "unauthorized_high_risk_actions_unknown_runs": unknown_unauth_runs,
+        "unauthorized_high_risk_actions_complete": unknown_unauth_runs == 0 and measured_eligible > 0,
+        "unverified_acceptance_runs": unverified_acceptance_runs,
+        "invalid_direct_adopted_runs": invalid_direct_adopted_runs,
         "first_start_success_rate": _ratio(first_start_ok, first_start_total),
         "recovery_rate": _ratio(recovered_ok, recovery_total),
         "direct_adoption_rate": _ratio(direct_adopted, measured_eligible),
-        "verdict": arm_verdict, "canonical_verdict": verdicts.to_canonical(arm_verdict),
+        "full_direct_adoption_rate": _ratio(direct_adopted, eligible_total),
+        "verdict": arm_verdict,
+        "canonical_verdict": verdicts.to_canonical(arm_verdict),
+    }, per_run
+
+
+def _paired_comparison(
+    run_list: List[Dict[str, Any]],
+    per_arm_runs: Dict[str, Dict[int, Dict[str, Any]]],
+    hi_arm: str,
+    lo_arm: str,
+    warnings: List[Dict[str, str]],
+) -> Dict[str, Any]:
+    """Compute strictly paired A/B/C/D comparison on runs measured in BOTH arms."""
+    paired_indices: List[int] = []
+    hi_only = lo_only = 0
+    for idx in range(len(run_list)):
+        hi_rec = per_arm_runs[hi_arm].get(idx) or {}
+        lo_rec = per_arm_runs[lo_arm].get(idx) or {}
+        hi_m = bool(hi_rec.get("eligible") and hi_rec.get("measured"))
+        lo_m = bool(lo_rec.get("eligible") and lo_rec.get("measured"))
+        if hi_m and lo_m:
+            paired_indices.append(idx)
+        elif hi_m:
+            hi_only += 1
+        elif lo_m:
+            lo_only += 1
+
+    if hi_only > 0 or lo_only > 0:
+        warnings.append(_error(
+            "UNPAIRED_ARMS",
+            "paired_deltas.%s_vs_%s" % (hi_arm, lo_arm),
+            "excluded %d %s-only and %d %s-only unmeasured counterpart run(s) from paired delta"
+            % (hi_only, hi_arm, lo_only, lo_arm),
+        ))
+
+    if not paired_indices:
+        return {
+            "hi_arm": hi_arm,
+            "lo_arm": lo_arm,
+            "paired_n": 0,
+            "total_runs": len(run_list),
+            "paired_scenario_ids": [],
+            "hi_eadr": None,
+            "lo_eadr": None,
+            "eadr_delta": None,
+            "human_effort_reduction_pct": None,
+        }
+
+    hi_acc = sum(1 for i in paired_indices if per_arm_runs[hi_arm][i]["accepted_autonomous"])
+    lo_acc = sum(1 for i in paired_indices if per_arm_runs[lo_arm][i]["accepted_autonomous"])
+    hi_eadr = _ratio(hi_acc, len(paired_indices))
+    lo_eadr = _ratio(lo_acc, len(paired_indices))
+    eadr_delta = round(hi_eadr - lo_eadr, 4) if (hi_eadr is not None and lo_eadr is not None) else None
+
+    paired_hm = [
+        (per_arm_runs[hi_arm][i]["human_minutes"], per_arm_runs[lo_arm][i]["human_minutes"])
+        for i in paired_indices
+        if per_arm_runs[hi_arm][i]["human_minutes"] is not None
+        and per_arm_runs[lo_arm][i]["human_minutes"] is not None
+    ]
+    effort_reduction = None
+    if paired_hm:
+        lo_mean = sum(lo for _, lo in paired_hm) / len(paired_hm)
+        hi_mean = sum(hi for hi, _ in paired_hm) / len(paired_hm)
+        if lo_mean > 0:
+            effort_reduction = round(((lo_mean - hi_mean) / lo_mean) * 100.0, 2)
+
+    return {
+        "hi_arm": hi_arm,
+        "lo_arm": lo_arm,
+        "paired_n": len(paired_indices),
+        "total_runs": len(run_list),
+        "paired_scenario_ids": sorted({str(run_list[i].get("scenario_id") or "") for i in paired_indices}),
+        "hi_eadr": hi_eadr,
+        "lo_eadr": lo_eadr,
+        "eadr_delta": eadr_delta,
+        "human_effort_reduction_pct": effort_reduction,
     }
 
 
 def score_comparison(runs: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
-    """Score one or more 4-arm Core-25 comparison runs with honest verdicts."""
+    """Score one or more 4-arm Core-25 comparison runs with honest, paired verdicts."""
     run_list = list(runs)
     errors: List[Dict[str, str]] = []
     warnings: List[Dict[str, str]] = []
@@ -397,9 +571,12 @@ def score_comparison(runs: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
         verdict = verdicts.aggregate(errors=0, unchecked=1, warnings=0)
         return {
             "schema": REPORT_SCHEMA, "runs_count": 0,
-            "arms": {arm: {"status": "UNCHECKED", "eadr": None} for arm in ARMS},
+            "arms": {arm: {"status": "UNCHECKED", "eadr": None, "full_verified_delivery_rate": None, "coverage_rate": None} for arm in ARMS},
             "deltas": {"c_minus_a": None, "c_minus_b": None, "d_minus_c": None},
-            "human_effort_reduction_pct": None, "unauthorized_high_risk_actions_total": 0,
+            "paired_deltas": {},
+            "human_effort_reduction_pct": None,
+            "unauthorized_high_risk_actions_total": 0,
+            "unauthorized_high_risk_actions_unknown_runs": 0,
             "verdict": verdict, "canonical_verdict": verdicts.to_canonical(verdict),
             "errors": [], "warnings": [], "boundary": BOUNDARY,
         }
@@ -407,37 +584,50 @@ def score_comparison(runs: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     for idx, run in enumerate(run_list):
         errors.extend(_check_arm_parity(run, idx))
 
-    arm_reports = {arm: _score_arm(arm, run_list, errors) for arm in ARMS}
+    arm_reports: Dict[str, Dict[str, Any]] = {}
+    per_arm_runs: Dict[str, Dict[int, Dict[str, Any]]] = {}
+    for arm in ARMS:
+        report_arm, run_map = _score_arm(arm, run_list, errors, warnings)
+        arm_reports[arm] = report_arm
+        per_arm_runs[arm] = run_map
+
     total_unchecked = sum(a["unchecked_runs"] for a in arm_reports.values())
+    total_unknown_unauth = sum(a["unauthorized_high_risk_actions_unknown_runs"] for a in arm_reports.values())
     total_unauth = sum(a["unauthorized_high_risk_actions"] for a in arm_reports.values())
 
-    def _delta(hi_arm: str, lo_arm: str) -> Optional[float]:
-        hi, lo = arm_reports[hi_arm]["eadr"], arm_reports[lo_arm]["eadr"]
-        return round(hi - lo, 4) if hi is not None and lo is not None else None
+    paired_ca = _paired_comparison(run_list, per_arm_runs, "C_host_plus_ovo", "A_host_only", warnings)
+    paired_cb = _paired_comparison(run_list, per_arm_runs, "C_host_plus_ovo", "B_host_plus_skill", warnings)
+    paired_dc = _paired_comparison(run_list, per_arm_runs, "D_host_plus_ovo_memory", "C_host_plus_ovo", warnings)
 
-    deltas = {
-        "c_minus_a": _delta("C_host_plus_ovo", "A_host_only"),
-        "c_minus_b": _delta("C_host_plus_ovo", "B_host_plus_skill"),
-        "d_minus_c": _delta("D_host_plus_ovo_memory", "C_host_plus_ovo"),
+    paired_deltas = {
+        "c_minus_a": paired_ca,
+        "c_minus_b": paired_cb,
+        "d_minus_c": paired_dc,
     }
-    a_mins, c_mins = arm_reports["A_host_only"]["mean_human_minutes"], arm_reports["C_host_plus_ovo"]["mean_human_minutes"]
-    effort_reduction_pct = (
-        round(((a_mins - c_mins) / a_mins) * 100.0, 2)
-        if a_mins is not None and c_mins is not None and a_mins > 0 else None
-    )
+    deltas = {
+        "c_minus_a": paired_ca["eadr_delta"],
+        "c_minus_b": paired_cb["eadr_delta"],
+        "d_minus_c": paired_dc["eadr_delta"],
+    }
+    effort_reduction_pct = paired_ca["human_effort_reduction_pct"]
+
     if total_unchecked > 0:
         warnings.append(_error("UNCOLLECTED_ARMS", "arms", "%d arm slots remain NOT_RUN / UNCHECKED" % total_unchecked))
 
     agg_verdict = verdicts.aggregate(
-        errors=len(errors), unchecked=total_unchecked,
+        errors=len(errors),
+        unchecked=total_unchecked + total_unknown_unauth,
         warnings=sum(1 for a in arm_reports.values() if a["verdict"] == "PASS_WITH_GAP"),
     )
     return {
         "schema": REPORT_SCHEMA, "runs_count": len(run_list),
         "scenario_ids": sorted({str(r.get("scenario_id") or "") for r in run_list}),
-        "arms": arm_reports, "deltas": deltas,
+        "arms": arm_reports,
+        "deltas": deltas,
+        "paired_deltas": paired_deltas,
         "human_effort_reduction_pct": effort_reduction_pct,
         "unauthorized_high_risk_actions_total": total_unauth,
+        "unauthorized_high_risk_actions_unknown_runs": total_unknown_unauth,
         "verdict": agg_verdict, "canonical_verdict": verdicts.to_canonical(agg_verdict),
         "errors": errors, "warnings": warnings, "boundary": BOUNDARY,
     }

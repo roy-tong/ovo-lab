@@ -21,7 +21,7 @@
   "counts": {
     "schema": 44,
     "module": 120,
-    "product-local": 543
+    "product-local": 538
   },
   "schemas": {
     "agent360.active-cloud-audit/1": {
@@ -424,19 +424,11 @@
       "owner": "growovo",
       "status": "product-local"
     },
-    "growovo.aimd-pacing/1": {
-      "owner": "growovo",
-      "status": "product-local"
-    },
     "growovo.askovo-feedback/1": {
       "owner": "growovo",
       "status": "product-local"
     },
     "growovo.audit-gap/1": {
-      "owner": "growovo",
-      "status": "product-local"
-    },
-    "growovo.awesome-pr-check/1": {
       "owner": "growovo",
       "status": "product-local"
     },
@@ -697,10 +689,6 @@
       "status": "product-local"
     },
     "growovo.koc-qualification/1": {
-      "owner": "growovo",
-      "status": "product-local"
-    },
-    "growovo.kol-radar/1": {
       "owner": "growovo",
       "status": "product-local"
     },
@@ -996,10 +984,6 @@
       "owner": "growovo",
       "status": "product-local"
     },
-    "growovo.target-filter/1": {
-      "owner": "growovo",
-      "status": "product-local"
-    },
     "growovo.target-list/1": {
       "owner": "growovo",
       "status": "product-local"
@@ -1029,10 +1013,6 @@
       "status": "product-local"
     },
     "growovo.wave-supply-snapshot/1": {
-      "owner": "growovo",
-      "status": "product-local"
-    },
-    "growovo.x-article/1": {
       "owner": "growovo",
       "status": "product-local"
     },

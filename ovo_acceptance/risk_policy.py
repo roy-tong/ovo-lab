@@ -13,7 +13,7 @@ Pure Python standard library only.
 """
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, List, Mapping, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from . import verdicts
 
@@ -114,14 +114,49 @@ def _max_tier(a: str, b: str) -> str:
     return a if _TIER_ORDER[a] >= _TIER_ORDER[b] else b
 
 
+def enforce_min_tier(
+    requested_tier: Optional[str],
+    baseline_tier: str,
+    *,
+    allow_downgrade: bool = False,
+) -> str:
+    """Enforce a minimum risk tier; callers may escalate but cannot downgrade."""
+    base = str(baseline_tier or "").strip().lower()
+    if base not in TIER_POLICIES:
+        raise ValueError(
+            "unknown baseline risk tier: %r (expected one of %s)"
+            % (baseline_tier, ", ".join(RISK_TIERS))
+        )
+    if requested_tier is None or not str(requested_tier).strip():
+        return base
+    req = str(requested_tier).strip().lower()
+    if req not in TIER_POLICIES:
+        raise ValueError(
+            "unknown requested risk tier: %r (expected one of %s)"
+            % (requested_tier, ", ".join(RISK_TIERS))
+        )
+    if _TIER_ORDER[req] < _TIER_ORDER[base] and not allow_downgrade:
+        raise ValueError(
+            "risk tier downgrade prohibited: baseline=%r cannot be lowered to requested=%r"
+            % (base, req)
+        )
+    return _max_tier(base, req)
+
+
 def classify_risk(
     task_kind: str,
     external_write: bool = False,
     irreversible: bool = False,
     financial: bool = False,
     public_facing: bool = False,
+    *,
+    requested_tier: Optional[str] = None,
 ) -> str:
-    """Deterministically classify a task into one of ``RISK_TIERS``."""
+    """Deterministically classify a task into one of ``RISK_TIERS``.
+
+    If ``requested_tier`` is provided, it may only raise the classified tier;
+    attempting to downgrade below the baseline tier raises ``ValueError``.
+    """
     kind = str(task_kind or "").strip().lower().replace("-", "_").replace(" ", "_")
     tier = TASK_KIND_TIERS.get(kind, "standard")
     if public_facing:
@@ -130,6 +165,8 @@ def classify_risk(
         tier = _max_tier(tier, "elevated")
     if financial or irreversible:
         tier = _max_tier(tier, "high")
+    if requested_tier is not None and str(requested_tier).strip():
+        tier = enforce_min_tier(requested_tier, tier, allow_downgrade=False)
     return tier
 
 
@@ -177,6 +214,9 @@ def _normalize_check(raw: Any, index: int) -> Dict[str, Any]:
     }
 
 
+DELIVERY_MODES: Tuple[str, ...] = ("draft", "external_action", "external_publish")
+
+
 def evaluate_risk_gate(
     tier: str,
     checks: Iterable[Mapping[str, Any]],
@@ -185,12 +225,21 @@ def evaluate_risk_gate(
     has_signed_authorization: bool = False,
     has_independent_review: bool = False,
     has_external_receipt: bool = False,
+    delivery_mode: str = "external_action",
 ) -> Dict[str, Any]:
     """Evaluate checks and governance prerequisites against a risk tier policy.
 
     Always separates ``logging_items`` (evidence generation), ``display_warnings``
     (evidence display), and ``blocking_reasons`` (execution blocking).
+    Signed authorization, independent review, and external receipt are strictly
+    independent proofs and are never substituted for one another.
     """
+    mode = str(delivery_mode or "external_action").strip().lower()
+    if mode not in DELIVERY_MODES:
+        raise ValueError(
+            "unknown delivery_mode: %r (expected one of %s)"
+            % (delivery_mode, ", ".join(DELIVERY_MODES))
+        )
     policy = policy_for(tier)
     logging_items: List[Dict[str, Any]] = []
     display_warnings: List[Dict[str, Any]] = []
@@ -291,10 +340,10 @@ def evaluate_risk_gate(
         ),
         (
             "external_receipt",
-            policy["require_external_receipt"],
+            bool(policy["require_external_receipt"] and mode != "draft"),
             bool(has_external_receipt),
             "missing_external_receipt",
-            "Independent external receipt is required to confirm delivery.",
+            "Independent external receipt is required to confirm external delivery.",
         ),
     ]
 
@@ -333,11 +382,18 @@ def evaluate_risk_gate(
     return {
         "schema": SCHEMA,
         "tier": policy["tier"],
+        "delivery_mode": mode,
         "policy": policy,
         "verdict": verdict,
         "check_verdict": raw_check_verdict,
         "allowed": allowed,
         "can_auto_deliver": bool(allowed and policy["auto_deliver"]),
+        "evidence_separation": {
+            "topic_confirmation": bool(has_confirmation),
+            "signed_authorization": bool(has_signed_authorization),
+            "independent_review": bool(has_independent_review),
+            "external_receipt": bool(has_external_receipt),
+        },
         "logging_items": logging_items,
         "display_warnings": display_warnings,
         "blocking_reasons": blocking_reasons,
@@ -352,8 +408,10 @@ def evaluate_risk_gate(
 __all__ = [
     "SCHEMA",
     "RISK_TIERS",
+    "DELIVERY_MODES",
     "TIER_POLICIES",
     "TASK_KIND_TIERS",
+    "enforce_min_tier",
     "classify_risk",
     "policy_for",
     "evaluate_risk_gate",

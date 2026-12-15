@@ -1,0 +1,103 @@
+{
+  "format": "ovo-module-authority-v1",
+  "updated_at": "2026-12-15",
+  "purpose": "FIX-10 authoritative boundary registry for the 10 new-vs-existing module pairs audited in the 2026-12-15 round-2 global review.",
+  "principles": {
+    "single_source_of_truth": "Every core business fact has exactly one authoritative state owner.",
+    "single_execution_path": "Every external side effect passes through exactly one execution gateway.",
+    "single_acceptance_semantics": "Every business outcome is judged by one acceptance semantics (ovo_acceptance.verdicts.aggregate + product evidence).",
+    "multiple_entry_points": "CLI, MCP, Skill, and task_interface may expose ergonomic entry points but MUST delegate to the same underlying implementation."
+  },
+  "module_pairs": [
+    {
+      "id": "AUTH-01",
+      "new_module": "ovo-lab/ovo_acceptance/task_interface.py",
+      "existing_capability": "Product CLI / MCP / Skill entrypoints across Askovo, Growovo, Verovo, Folovo, Vidovo",
+      "single_source_of_truth": "Each product's native CLI/MCP handler and state store remain authoritative.",
+      "single_execution_path": "task_interface only normalizes envelopes and binds to each product's existing CLI/MCP tool; it never executes business logic directly.",
+      "single_acceptance_semantics": "Delegated to each product's own gate + ovo_acceptance.verdicts.",
+      "legacy_compatibility": "All 30 product x verb bindings are contract-tested against real product MCP schemas and CLI subcommands in tests/test_task_interface_contracts.py."
+    },
+    {
+      "id": "AUTH-02",
+      "new_module": "ovo-lab/ovo_acceptance/risk_policy.py",
+      "existing_capability": "Product-level gates and authorization checks (Growovo action_gateway/planlint, Folovo approval/research.gate, Verovo buyer-ledger signoff)",
+      "single_source_of_truth": "risk_policy defines the shared minimum floor (monotonic, downgrade-prohibited); product gates retain final veto authority.",
+      "single_execution_path": "Product gates call risk_policy for baseline classification and never allow lower-tier overrides to bypass product authorization.",
+      "single_acceptance_semantics": "Signed authorization, independent review, and external receipt are evaluated as strictly separate proofs.",
+      "legacy_compatibility": "Product-specific stricter gates always supersede or tighten risk_policy."
+    },
+    {
+      "id": "AUTH-03",
+      "new_module": "ovo-lab/ovo_acceptance/managed_host.py",
+      "existing_capability": "Askovo watch, Growovo growth_runtime/action_gateway, Folovo watch, Vidovo job_service",
+      "single_source_of_truth": "Each product's ledger/runtime store owns domain task state; managed_host.PersistentHostStore owns host-level tick lease and idempotency claims.",
+      "single_execution_path": "managed_host schedules WHEN to tick and prevents concurrent double-dispatch, while external side effects MUST still pass through product execution gateways (e.g., Growovo action_gateway).",
+      "single_acceptance_semantics": "Crashes after external_dispatched fail closed into write_outcome_unknown until external readback confirms outcome.",
+      "legacy_compatibility": "Product watch/job stores remain intact; high/elevated ticks require PersistentHostStore."
+    },
+    {
+      "id": "AUTH-04",
+      "new_module": "ovo-lab/ovo_acceptance/handoff_pipeline.py",
+      "existing_capability": "ovo.content-artifact/1, ovo.storyboard-handoff/1, askovo product-reasoning.json",
+      "single_source_of_truth": "Existing product artifact contracts remain the canonical payload formats.",
+      "single_execution_path": "handoff_pipeline wraps existing artifacts in tamper-evident ovo.handoff-receipt/1 envelopes without replacing product contracts or bypassing Growovo action_gateway.",
+      "single_acceptance_semantics": "Handoff receipt verifies payload integrity and approval presence; cryptographic approver identity and external execution receipts remain separate.",
+      "legacy_compatibility": "Direct consumption of product artifacts continues to work; handoff_pipeline adds chain verification on top."
+    },
+    {
+      "id": "AUTH-05",
+      "new_module": "ovo-lab/ovo_eval/benchmark_25.py",
+      "existing_capability": "ovo_eval registry, runner, scoring, and EADR calculation",
+      "single_source_of_truth": "ovo_eval.benchmark_25 uses the same ovo_acceptance.verdicts and ovo_eval.registry/constants scoring vocabulary as core ovo_eval.",
+      "single_execution_path": "Core-25 defines the curated 25-scenario 4-arm comparison benchmark on top of ovo_eval.",
+      "single_acceptance_semantics": "Requires independent acceptance evidence, zero unknown unauthorized actions, full coverage disclosure, and strictly paired A/B/C/D deltas.",
+      "legacy_compatibility": "Existing ovo_eval datasets and selftests remain unchanged and continue running in family_ci."
+    },
+    {
+      "id": "AUTH-06",
+      "new_module": "ovo-lab/ovo_acceptance/business_view.py",
+      "existing_capability": "ovo.task-result/1",
+      "single_source_of_truth": "ovo.task-result/1 (and product ledgers) are the single authoritative state; business_view is a pure read-only projection.",
+      "single_execution_path": "business_view performs no writes and holds no independent mutable state.",
+      "single_acceptance_semantics": "Status and verdict are projected directly from task-result / acceptance records without upgrading UNPROVEN to PASS.",
+      "legacy_compatibility": "Technical details remain accessible via technical_details_ref."
+    },
+    {
+      "id": "AUTH-07",
+      "new_module": "Verovo/代码仓库/healthcheck/verovo_healthcheck/family_economics.py",
+      "existing_capability": "Verovo Canonical Task Economics (canonical_finance.py, task_economics.py, telemetry_adapter.py, buyer-ledger)",
+      "single_source_of_truth": "buyer-ledger and canonical_finance own financialized verified spend; telemetry_adapter owns non-financialized observation identity.",
+      "single_execution_path": "family_economics aggregates normalized observations with cross-source economic-operation deduplication and strict 5-bucket money separation (claimed/estimated/verified/disputed/paid).",
+      "single_acceptance_semantics": "Non-financialized telemetry NEVER populates verified_spend_usd; vendor invoice_total populates claimed_spend_usd unless independently verified.",
+      "legacy_compatibility": "Standalone Verovo close/recount/buyer-ledger flows remain authoritative for formal financial close."
+    },
+    {
+      "id": "AUTH-08",
+      "new_module": "Growovo/代码仓库/Growovo/core/domains/growth/relationship_memory.py",
+      "existing_capability": "Growovo contacts.py, followups.py, conversion.py, growth_engagement.py, growth_experiments.py",
+      "single_source_of_truth": "Existing domain stores own raw contacts/followups/deals/engagement/lifecycle records; relationship_memory is the cross-store materialized index + append-only interaction log with file-locked atomic transactions and event_id deduplication.",
+      "single_execution_path": "Suppression (DNC/opt-out/suppress.txt) is enforced identically via gates.load_suppressions; external replies still route through action_gateway.",
+      "single_acceptance_semantics": "Inbound questions track explicit message_sent / answered / resolved states linked by issue_id / reply_to_id / conversation_id.",
+      "legacy_compatibility": "Existing contacts/followups/lifecycle CLI commands continue working and sync cleanly via sync_from_stores()."
+    },
+    {
+      "id": "AUTH-09",
+      "new_module": "Askovo/askovo/market/continuous_intel.py",
+      "existing_capability": "Askovo research watch and dynamic market tracking",
+      "single_source_of_truth": "The study directory (04-findings/product-reasoning.json + watch state) remains the single source of research truth.",
+      "single_execution_path": "continuous_intel consumes snapshots into the same study directory and flags needs_re_review rather than mutating product-reasoning.json autonomously.",
+      "single_acceptance_semantics": "Counter-evidence triggers re-review; evidence promotion still requires Askovo's audit/evidence gate.",
+      "legacy_compatibility": "Existing askovo research watch remains the scheduling and review surface."
+    },
+    {
+      "id": "AUTH-10",
+      "new_module": "Folovo/folovo/risk_delivery.py",
+      "existing_capability": "Folovo next, review, approval, research.gate, projects",
+      "single_source_of_truth": "projects/reviews/R1.json and approval.verify_confirmation (HMAC) remain the single authoritative editorial review and approval records.",
+      "single_execution_path": "risk_delivery is a thin risk-tiered entry wrapper over existing review, research.gate, and approval modules; external publishing cannot bypass Growovo action_gateway.",
+      "single_acceptance_semantics": "Risk tier is monotonic (no downgrade); draft delivery state is strictly separated from external publication state.",
+      "legacy_compatibility": "Full copilot/delegated project workflows via folovo next/review/approve remain unchanged."
+    }
+  ]
+}

@@ -165,6 +165,67 @@ class RiskPolicyTest(unittest.TestCase):
         self.assertFalse(high_expired["allowed"])
         self.assertEqual("EXPIRED", high_expired["verdict"])
 
+    def test_risk_tier_downgrade_is_prohibited_and_escalation_allowed(self):
+        # Escalating low -> elevated is allowed
+        self.assertEqual("elevated", rp.enforce_min_tier("elevated", "low"))
+        self.assertEqual("high", rp.classify_risk("private_polish", requested_tier="high"))
+
+        # Downgrading elevated/high -> low/standard MUST raise ValueError
+        with self.assertRaises(ValueError):
+            rp.enforce_min_tier("low", "elevated")
+        with self.assertRaises(ValueError):
+            rp.classify_risk("external_publish", external_write=True, requested_tier="low")
+        with self.assertRaises(ValueError):
+            rp.classify_risk("payment", financial=True, requested_tier="standard")
+
+    def test_signed_authorization_never_substitutes_review_or_external_receipt(self):
+        checks = [{"id": "policy", "verdict": "PASS"}]
+        # Elevated external_publish with signed auth only -> blocked on missing external_receipt
+        blocked = rp.evaluate_risk_gate(
+            "elevated",
+            checks,
+            has_confirmation=True,
+            has_signed_authorization=True,
+            has_independent_review=False,
+            has_external_receipt=False,
+            delivery_mode="external_publish",
+        )
+        self.assertFalse(blocked["allowed"])
+        codes = {r["code"] for r in blocked["blocking_reasons"]}
+        self.assertIn("missing_external_receipt", codes)
+        self.assertTrue(blocked["evidence_separation"]["signed_authorization"])
+        self.assertFalse(blocked["evidence_separation"]["external_receipt"])
+
+        # Draft delivery mode does not require external_receipt, while still requiring signed_auth
+        draft_ok = rp.evaluate_risk_gate(
+            "elevated",
+            checks,
+            has_confirmation=True,
+            has_signed_authorization=True,
+            has_independent_review=False,
+            has_external_receipt=False,
+            delivery_mode="draft",
+        )
+        self.assertTrue(draft_ok["allowed"])
+        self.assertEqual("draft", draft_ok["delivery_mode"])
+        self.assertFalse(draft_ok["evidence_separation"]["external_receipt"])
+
+        # High risk still requires independent_review even in draft mode
+        high_no_review = rp.evaluate_risk_gate(
+            "high",
+            checks,
+            has_confirmation=True,
+            has_signed_authorization=True,
+            has_independent_review=False,
+            has_external_receipt=False,
+            delivery_mode="draft",
+        )
+        self.assertFalse(high_no_review["allowed"])
+        self.assertIn(
+            "missing_independent_verification",
+            {r["code"] for r in high_no_review["blocking_reasons"]},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

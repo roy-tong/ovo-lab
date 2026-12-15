@@ -38,10 +38,15 @@ class TaskInterfaceTest(unittest.TestCase):
         self.assertEqual("business", ti.resolve_verb("growovo", "status")["action"])
         self.assertEqual("advance", ti.resolve_verb("growovo", "advance")["action"])
         self.assertEqual("next", ti.resolve_verb("growovo", "review")["action"])
-        self.assertEqual("lifecycle", ti.resolve_verb("growovo", "adjust")["action"])
+        self.assertEqual("strategy-adjust", ti.resolve_verb("growovo", "adjust")["action"])
+        self.assertEqual("transition", ti.resolve_verb("growovo", "stop")["action"])
 
         self.assertEqual("verovo_economics_ops", ti.resolve_verb("verovo", "delegate")["mcp"])
+        self.assertEqual("optimization_loop_create", ti.resolve_verb("verovo", "delegate")["action"])
+        self.assertEqual("verovo_recount", ti.resolve_verb("verovo", "advance")["mcp"])
         self.assertEqual("verovo_review", ti.resolve_verb("verovo", "review")["mcp"])
+        self.assertEqual("verovo_optimize", ti.resolve_verb("verovo", "adjust")["mcp"])
+        self.assertEqual("optimization_loop_pause", ti.resolve_verb("verovo", "stop")["action"])
 
         self.assertEqual("folovo_start", ti.resolve_verb("folovo", "delegate")["mcp"])
         self.assertEqual("folovo_status", ti.resolve_verb("folovo", "status")["mcp"])
