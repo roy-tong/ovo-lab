@@ -32,6 +32,16 @@ class BuildPy(build_py):
                        str(Path(self.build_lib) / "ovo_eval" / "eval_policies"))
 
 
+EXTRAS_REQUIRE = {
+    "content": ["pypdf>=4.0", "python-docx>=1.0", "openpyxl>=3.1", "Pillow>=10.0"],
+    "deck": ["Pillow>=10.0", "python-pptx>=0.6.23"],
+    "runtime": ["playwright>=1.40"],
+    "eval": ["jsonschema>=4.18"],
+    "telemetry": [],
+}
+EXTRAS_REQUIRE["all"] = sorted({dep for deps in EXTRAS_REQUIRE.values() for dep in deps})
+
+
 setup(
     name="ovo-lab",
     version="1.4.0",
@@ -40,6 +50,8 @@ setup(
     long_description_content_type="text/markdown",
     python_requires=">=3.9",
     license="MIT",
+    install_requires=[],
+    extras_require=EXTRAS_REQUIRE,
     packages=find_packages(exclude=("tests", "tests.*", "scripts", "scripts.*")),
     package_data={"ovo_acceptance": ["contracts/*.json"],
                   "ovo_content": ["contracts/*.json", "knowledge/*.json", "knowledge/*/*.json"],

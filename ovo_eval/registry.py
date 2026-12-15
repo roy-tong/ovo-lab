@@ -238,7 +238,7 @@ def validate_scenario_catalog(doc: Dict[str, Any],
             errors.append(_error("CONTRACT_REF", path + ".eval_contract_ref",
                                  "must be null or a path string"))
         if row.get("input_class") is not None and row.get("input_class") not in (
-                "synthetic", "real_authorized", "demo"):
+                "synthetic", "public_corpus", "private_case", "real_authorized", "demo"):
             errors.append(_error("INPUT_CLASS", path + ".input_class",
                                  "unknown input class"))
         if row.get("target_maturity") is not None \

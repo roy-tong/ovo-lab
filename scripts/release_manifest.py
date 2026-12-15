@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html as html_module
 import json
 import os
 import re
@@ -178,6 +179,14 @@ def _mcp_surface(name: str, path: Path) -> Dict[str, Any]:
         if 'DEFAULT_MCP_PROFILE = "task"' in text:
             default_profile = "task"
             m = re.search(r"TASK_TOOL_NAMES\s*=\s*frozenset\(\{(.*?)\}\)", text, re.S)
+            if m:
+                allowed = set(re.findall(r'"([^"]+)"', m.group(1)))
+                default_count = len(allowed)
+                default_tools = [t for t in all_tools if t["name"] in allowed]
+    elif name == "vidovo":
+        if 'DEFAULT_MCP_PROFILE = "task"' in text:
+            default_profile = "task"
+            m = re.search(r"TASK_PROFILE_TOOLS\s*=\s*frozenset\(\s*\{(.*?)\}\s*\)", text, re.S)
             if m:
                 allowed = set(re.findall(r'"([^"]+)"', m.group(1)))
                 default_count = len(allowed)
@@ -364,6 +373,12 @@ def render_versions_json(manifest: Dict[str, Any], existing_text: str) -> str:
     document = json.loads(existing_text) if existing_text.strip() else {
         "schema": "ovo.release-channels/1", "updated_at": "", "products": {},
     }
+    shared_ver = str((manifest.get("shared_runtime") or {}).get("source_version") or "")
+    if shared_ver:
+        shared_row = document.setdefault("shared_runtime", {})
+        shared_row["stable"] = shared_ver
+        shared_row["package"] = "ovo-lab"
+        shared_row["command"] = "ovo-lab"
     products = document.setdefault("products", {})
     for name, info in manifest["products"].items():
         row = products.setdefault(name, {})
@@ -390,9 +405,12 @@ def render_agent_tools(text: str, shared_version: str) -> str:
 def render_readme_table(manifest: Dict[str, Any]) -> str:
     """Render the managed Markdown product matrix from the release manifest."""
     shared = manifest.get("shared_runtime") or {}
+    shared_ver = str(shared.get("source_version") or "")
     lines = [
         "| Product | Version | Channel | CLI | MCP (default / full) | Shared Floor |",
         "| --- | --- | --- | --- | --- | --- |",
+        "| `ovo-lab` | `%s` | shared runtime | `ovo-lab` | - | `L1 stdlib + L2 extras` |"
+        % shared_ver,
     ]
     for name, info in manifest["products"].items():
         mcp_desc = "%d (%s) / %d" % (
@@ -401,26 +419,95 @@ def render_readme_table(manifest: Dict[str, Any]) -> str:
             "| `%s` | `%s` | %s | `%s` | %s | `ovo-lab>=%s` |"
             % (name, info["version"], info["release_channel"],
                info["cli_entrypoint"] or "-", mcp_desc,
-               info["runtime_min_version"] or shared.get("source_version", "")))
+               info["runtime_min_version"] or shared_ver))
     return "\n".join(lines)
 
 
 def sync_readme_block(readme_path: Path, manifest: Dict[str, Any], *, check: bool = False) -> bool:
-    """Sync or check the <!--OVO:RELEASE-MANIFEST--> block in a README file."""
+    """Sync or check managed release blocks in a README file."""
     if not readme_path.is_file():
         return True
     original = readme_path.read_text(encoding="utf-8")
+    updated = original
     pattern = re.compile(
         r"(<!--OVO:RELEASE-MANIFEST-->)(.*?)(<!--/OVO:RELEASE-MANIFEST-->)", re.S)
-    if not pattern.search(original):
-        return True
-    table = "\n" + render_readme_table(manifest) + "\n"
-    updated = pattern.sub(lambda m: m.group(1) + table + m.group(3), original, count=1)
+    if pattern.search(updated):
+        table = "\n" + render_readme_table(manifest) + "\n"
+        updated = pattern.sub(lambda m: m.group(1) + table + m.group(3), updated, count=1)
+    shared_ver = str((manifest.get("shared_runtime") or {}).get("source_version") or "")
+    if shared_ver:
+        ver_pattern = re.compile(
+            r"(<!--OVO:ovo-lab-version-->)(.*?)(<!--/OVO:ovo-lab-version-->)", re.S)
+        if ver_pattern.search(updated):
+            updated = ver_pattern.sub(lambda m: m.group(1) + shared_ver + m.group(3), updated)
     if updated == original:
         return True
     if check:
         return False
     readme_path.write_text(updated, encoding="utf-8")
+    return True
+
+
+def render_compat_matrix_html(manifest: Dict[str, Any], *, lang: str = "zh") -> str:
+    """Render the managed HTML family version & compatibility matrix."""
+    shared_ver = html_module.escape(
+        str((manifest.get("shared_runtime") or {}).get("source_version") or ""))
+    if lang == "en":
+        headers = ("Component", "Version", "Channel", "CLI", "MCP (default / full)", "Shared Runtime Floor")
+        shared_channel = "shared runtime"
+        shared_floor = "L1 stdlib core + L2 extras"
+    else:
+        headers = ("组件", "版本", "渠道", "CLI", "MCP（默认 / 全量）", "共享层下限")
+        shared_channel = "共享运行时"
+        shared_floor = "L1 零依赖核心 + L2 可选扩展"
+    rows = [
+        (
+            "<code>ovo-lab</code>",
+            "<code>%s</code>" % shared_ver,
+            shared_channel,
+            "<code>ovo-lab</code>",
+            "-",
+            "<code>%s</code>" % html_module.escape(shared_floor),
+        ),
+    ]
+    for name, info in manifest["products"].items():
+        mcp_desc = "%d (%s) / %d" % (
+            info["mcp_tool_count"], info["mcp_default_profile"], info["mcp_full_tool_count"])
+        floor = info["runtime_min_version"] or shared_ver
+        rows.append((
+            "<code>%s</code>" % html_module.escape(name),
+            "<code>%s</code>" % html_module.escape(str(info["version"])),
+            html_module.escape(str(info["release_channel"])),
+            "<code>%s</code>" % html_module.escape(str(info["cli_entrypoint"] or "-")),
+            html_module.escape(mcp_desc),
+            "<code>ovo-lab&gt;=%s</code>" % html_module.escape(str(floor)),
+        ))
+    thead = "".join("<th>%s</th>" % h for h in headers)
+    tbody = "".join("<tr>" + "".join("<td>%s</td>" % c for c in row) + "</tr>" for row in rows)
+    return (
+        '<div class="table-wrap"><table class="compat-matrix">'
+        "<thead><tr>%s</tr></thead><tbody>%s</tbody>"
+        "</table></div>" % (thead, tbody)
+    )
+
+
+def sync_compat_matrix(page_path: Path, manifest: Dict[str, Any], *,
+                       lang: str = "zh", check: bool = False) -> bool:
+    """Sync or check <!--OVO:COMPAT-MATRIX--> in website/ovo-lab pages."""
+    if not page_path.is_file():
+        return True
+    original = page_path.read_text(encoding="utf-8")
+    pattern = re.compile(
+        r"(<!--OVO:COMPAT-MATRIX-->)(.*?)(<!--/OVO:COMPAT-MATRIX-->)", re.S)
+    if not pattern.search(original):
+        return True
+    rendered = render_compat_matrix_html(manifest, lang=lang)
+    updated = pattern.sub(lambda m: m.group(1) + rendered + m.group(3), original, count=1)
+    if updated == original:
+        return True
+    if check:
+        return False
+    page_path.write_text(updated, encoding="utf-8")
     return True
 
 
@@ -440,6 +527,10 @@ def main() -> int:
     readme_path = ROOT / "README.md"
     agent_tools_paths = [ROOT / "agent-tools.json",
                          FAMILY / "website" / "agent-tools.json"]
+    compat_pages = [
+        (FAMILY / "website" / "ovo-lab" / "index.html", "zh"),
+        (FAMILY / "website" / "ovo-lab" / "en.html", "en"),
+    ]
     sync_script = FAMILY / "website" / "assets" / "sync_versions.py"
     shared_version = str((payload.get("shared_runtime") or {}).get("source_version") or "")
 
@@ -460,6 +551,9 @@ def main() -> int:
                 stale.append(str(agent_tools_path))
         if not sync_readme_block(readme_path, payload, check=True):
             stale.append(str(readme_path))
+        for page_path, lang in compat_pages:
+            if not sync_compat_matrix(page_path, payload, lang=lang, check=True):
+                stale.append(str(page_path))
         if sync_script.is_file():
             res = subprocess.run([sys.executable, str(sync_script), "--check"],
                                  cwd=FAMILY / "website", text=True, capture_output=True)
@@ -495,6 +589,8 @@ def main() -> int:
             if updated_a != existing_a:
                 agent_tools_path.write_text(updated_a, encoding="utf-8")
         sync_readme_block(readme_path, payload, check=False)
+        for page_path, lang in compat_pages:
+            sync_compat_matrix(page_path, payload, lang=lang, check=False)
         if sync_script.is_file():
             res = subprocess.run([sys.executable, str(sync_script)],
                                  cwd=FAMILY / "website", text=True, capture_output=True)

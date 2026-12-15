@@ -70,7 +70,11 @@ SURFACES = (
     "website/folovo/en.html",
     "website/vidovo/index.html",
     "website/vidovo/en.html",
+    "website/ovo-lab/index.html",
+    "website/ovo-lab/en.html",
     "website/README.md",
+    "ovo-lab/README.md",
+    "ovo-lab/agent-tools.json",
     "Folovo/README.md",
     "Folovo/README.zh-CN.md",
     "Folovo/llms.txt",
@@ -84,6 +88,8 @@ FOLOVO_TAG_RE = re.compile(r"Folovo\.git@v(\d+\.\d+\.\d+)")
 MIN_EXPECTED_SURFACES = 15
 
 PIN_RE = re.compile(r"(askovo|growovo|verovo|vidovo)==(\d+\.\d+\.\d+)")
+FOLOVO_PIN_RE = re.compile(r"folovo==(\d+\.\d+\.\d+)")
+OVO_LAB_PIN_RE = re.compile(r"ovo-lab==(\d+\.\d+\.\d+)")
 OVO_BLOCK_RE = re.compile(
     r"<!--OVO:(askovo|growovo|verovo)-(stable|preview)-->(.*?)<!--/OVO:\1-\2-->",
     re.S)
@@ -114,6 +120,15 @@ def _version(product: str) -> str:
     return got
 
 
+def _ovo_lab_version() -> str:
+    setup_text = (ROOT / "setup.py").read_text(encoding="utf-8")
+    match = re.search(r'version\s*=\s*"([^"]+)"', setup_text)
+    got = match.group(1) if match else ""
+    if not re.fullmatch(r"\d+\.\d+\.\d+", got):
+        raise AssertionError("读不出 ovo-lab 的版本（setup.py）：%r" % (got,))
+    return got
+
+
 class VersionSurfacesAgreeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -121,6 +136,7 @@ class VersionSurfacesAgreeTest(unittest.TestCase):
         if len(missing) == len(VERSION_SOURCES):
             raise unittest.SkipTest("族工作区不在，版本正本不可达")
         cls.versions = {product: _version(product) for product in VERSION_SOURCES}
+        cls.ovo_lab_version = _ovo_lab_version()
         cls.present = [p for p in SURFACES if (FAMILY / p).exists()]
 
     def setUp(self):
@@ -240,6 +256,39 @@ class VersionSurfacesAgreeTest(unittest.TestCase):
                     for name, pinned in PIN_RE.findall(str(command)):
                         self.assertEqual(self.versions[name], pinned,
                                          "agent-tools.json %s.%s" % (product, channel))
+
+    def test_ovo_lab_version_pins_and_metadata_agree(self):
+        pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        match = re.search(r'^version\s*=\s*"([^"]+)"', pyproject, re.M)
+        self.assertIsNotNone(match, "ovo-lab/pyproject.toml 缺 version")
+        self.assertEqual(self.ovo_lab_version, match.group(1),
+                         "ovo-lab/pyproject.toml 与 setup.py 版本不一致")
+        versions_path = FAMILY / "website" / "versions.json"
+        if versions_path.exists():
+            doc = json.loads(versions_path.read_text(encoding="utf-8"))
+            shared = doc.get("shared_runtime") or {}
+            self.assertEqual(self.ovo_lab_version, shared.get("stable"),
+                             "website/versions.json shared_runtime.stable 与 ovo-lab/setup.py 不一致")
+        checked, wrong = 0, []
+        for relative in self.present:
+            for pinned in OVO_LAB_PIN_RE.findall(_read(relative)):
+                checked += 1
+                if pinned != self.ovo_lab_version:
+                    wrong.append("%s: ovo-lab==%s（当前 %s）"
+                                 % (relative, pinned, self.ovo_lab_version))
+        self.assertGreater(checked, 0, "一条 ovo-lab==X.Y.Z 安装命令都没扫到")
+        self.assertEqual([], wrong, "ovo-lab 安装版本不一致：\n  " + "\n  ".join(wrong))
+
+        folovo_ver = self.versions.get("folovo")
+        if folovo_ver:
+            folovo_wrong = []
+            for relative in self.present:
+                if not relative.startswith("website/"):
+                    continue
+                for pinned in FOLOVO_PIN_RE.findall(_read(relative)):
+                    if pinned != folovo_ver:
+                        folovo_wrong.append("%s: folovo==%s（已发布 %s）" % (relative, pinned, folovo_ver))
+            self.assertEqual([], folovo_wrong, "website Folovo 安装版本不一致：\n  " + "\n  ".join(folovo_wrong))
 
     def test_history_directories_are_not_scanned(self):
         """历史目录里的旧 pin 属于快照，这条测试防止有人把它们「顺手改新」。"""

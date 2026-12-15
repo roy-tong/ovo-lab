@@ -3416,6 +3416,8 @@
         "cli": "vidovo",
         "mcp": [
           "inspect_media",
+          "detect_media_projection",
+          "discover_planar_highlights",
           "submit_edit_job",
           "submit_discovery_job",
           "get_job",
@@ -3444,7 +3446,18 @@
           "cancel_project_conversion",
           "recover_project_conversion",
           "list_project_conversions",
-          "get_project_conversion_receipt"
+          "get_project_conversion_receipt",
+          "discover_highlights",
+          "review_highlights",
+          "correct_highlights",
+          "plan_highlight_viewpoints",
+          "direct_highlight_shot",
+          "build_highlight_sequence",
+          "review_job_output",
+          "get_preferences",
+          "set_preferences",
+          "set_task_preferences",
+          "record_user_confirmation"
         ],
         "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
       },
@@ -3499,6 +3512,8 @@
         "cli": "vidovo",
         "mcp": [
           "inspect_media",
+          "detect_media_projection",
+          "discover_planar_highlights",
           "submit_edit_job",
           "submit_discovery_job",
           "get_job",
@@ -3527,7 +3542,18 @@
           "cancel_project_conversion",
           "recover_project_conversion",
           "list_project_conversions",
-          "get_project_conversion_receipt"
+          "get_project_conversion_receipt",
+          "discover_highlights",
+          "review_highlights",
+          "correct_highlights",
+          "plan_highlight_viewpoints",
+          "direct_highlight_shot",
+          "build_highlight_sequence",
+          "review_job_output",
+          "get_preferences",
+          "set_preferences",
+          "set_task_preferences",
+          "record_user_confirmation"
         ],
         "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
       },
@@ -3582,6 +3608,8 @@
         "cli": "vidovo",
         "mcp": [
           "inspect_media",
+          "detect_media_projection",
+          "discover_planar_highlights",
           "submit_edit_job",
           "submit_discovery_job",
           "get_job",
@@ -3610,7 +3638,18 @@
           "cancel_project_conversion",
           "recover_project_conversion",
           "list_project_conversions",
-          "get_project_conversion_receipt"
+          "get_project_conversion_receipt",
+          "discover_highlights",
+          "review_highlights",
+          "correct_highlights",
+          "plan_highlight_viewpoints",
+          "direct_highlight_shot",
+          "build_highlight_sequence",
+          "review_job_output",
+          "get_preferences",
+          "set_preferences",
+          "set_task_preferences",
+          "record_user_confirmation"
         ],
         "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
       },
@@ -3665,6 +3704,8 @@
         "cli": "vidovo",
         "mcp": [
           "inspect_media",
+          "detect_media_projection",
+          "discover_planar_highlights",
           "submit_edit_job",
           "submit_discovery_job",
           "get_job",
@@ -3693,7 +3734,18 @@
           "cancel_project_conversion",
           "recover_project_conversion",
           "list_project_conversions",
-          "get_project_conversion_receipt"
+          "get_project_conversion_receipt",
+          "discover_highlights",
+          "review_highlights",
+          "correct_highlights",
+          "plan_highlight_viewpoints",
+          "direct_highlight_shot",
+          "build_highlight_sequence",
+          "review_job_output",
+          "get_preferences",
+          "set_preferences",
+          "set_task_preferences",
+          "record_user_confirmation"
         ],
         "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
       },
@@ -3748,6 +3800,8 @@
         "cli": "vidovo",
         "mcp": [
           "inspect_media",
+          "detect_media_projection",
+          "discover_planar_highlights",
           "submit_edit_job",
           "submit_discovery_job",
           "get_job",
@@ -3776,7 +3830,18 @@
           "cancel_project_conversion",
           "recover_project_conversion",
           "list_project_conversions",
-          "get_project_conversion_receipt"
+          "get_project_conversion_receipt",
+          "discover_highlights",
+          "review_highlights",
+          "correct_highlights",
+          "plan_highlight_viewpoints",
+          "direct_highlight_shot",
+          "build_highlight_sequence",
+          "review_job_output",
+          "get_preferences",
+          "set_preferences",
+          "set_task_preferences",
+          "record_user_confirmation"
         ],
         "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
       },
@@ -3831,6 +3896,8 @@
         "cli": "vidovo",
         "mcp": [
           "inspect_media",
+          "detect_media_projection",
+          "discover_planar_highlights",
           "submit_edit_job",
           "submit_discovery_job",
           "get_job",
@@ -3859,7 +3926,18 @@
           "cancel_project_conversion",
           "recover_project_conversion",
           "list_project_conversions",
-          "get_project_conversion_receipt"
+          "get_project_conversion_receipt",
+          "discover_highlights",
+          "review_highlights",
+          "correct_highlights",
+          "plan_highlight_viewpoints",
+          "direct_highlight_shot",
+          "build_highlight_sequence",
+          "review_job_output",
+          "get_preferences",
+          "set_preferences",
+          "set_task_preferences",
+          "record_user_confirmation"
         ],
         "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
       },
@@ -3909,7 +3987,7 @@
       "package": "askovo"
     },
     "folovo": {
-      "version": "1.1.2",
+      "version": "1.4.0",
       "channel": "preview",
       "package": "folovo"
     },
@@ -3924,7 +4002,7 @@
       "package": "verovo"
     },
     "vidovo": {
-      "version": "1.12.2",
+      "version": "1.13.0",
       "channel": "preview",
       "package": "vidovo"
     }

@@ -1,8 +1,12 @@
 {
   "schema": "ovo.scenario-catalog-map/1",
-  "updated_at": "2026-12-03",
+  "updated_at": "2026-12-15",
   "note": "同一 scenario_id 在不同目录里可以指不同业务内容，身份由 catalog + scenario_id 组成。任何评测资产、历史案例或报告引用场景时必须带 catalog；只写 F-S06 不算唯一身份。",
   "catalogs": {
+    "core-25-2026-12-15": {
+      "path": "benchmarks/core-25-scenarios.json",
+      "kind": "core_25_benchmark"
+    },
     "core-outcome-2026-12-02": {
       "path": "e2e/outcome-scenarios.json",
       "kind": "outcome_catalog"
@@ -700,6 +704,206 @@
       "product": "vidovo",
       "title": "中断恢复与局部修复",
       "source": "e2e/outcome-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-ASK-01",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-ASK-01",
+      "product": "askovo",
+      "title": "新方向立项前一手需求证伪研究",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-ASK-02",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-ASK-02",
+      "product": "askovo",
+      "title": "开源竞品定位与差异化缺口分析",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-ASK-03",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-ASK-03",
+      "product": "askovo",
+      "title": "多源用户反馈导入、去重与证据分级",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-ASK-04",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-ASK-04",
+      "product": "askovo",
+      "title": "定价与打包假设反证复核",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-ASK-05",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-ASK-05",
+      "product": "askovo",
+      "title": "既有产品激活流失根因诊断与决策重开",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-GRW-01",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-GRW-01",
+      "product": "growovo",
+      "title": "旗舰开源项目周度传播诊断与授权计划",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-GRW-02",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-GRW-02",
+      "product": "growovo",
+      "title": "潜在开发者与生态目录发现与去重入池",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-GRW-03",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-GRW-03",
+      "product": "growovo",
+      "title": "授权窗口内 X 与 GitHub 社区互动及回执核对",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-GRW-04",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-GRW-04",
+      "product": "growovo",
+      "title": "入站回复三态分流、DNC 隔离与跟进推进",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-GRW-05",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-GRW-05",
+      "product": "growovo",
+      "title": "多波次增长活动可行性门禁与逐波复盘",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-VER-01",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-VER-01",
+      "product": "verovo",
+      "title": "多宿主本地 Agent 日志发现与分运行时花费体检",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-VER-02",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-VER-02",
+      "product": "verovo",
+      "title": "供应商单账期账单与用量记录独立核验",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-VER-03",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-VER-03",
+      "product": "verovo",
+      "title": "重试风暴与异常消耗检测及止血建议",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-VER-04",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-VER-04",
+      "product": "verovo",
+      "title": "规范任务经济性与已验收交付单位成本归集",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-VER-05",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-VER-05",
+      "product": "verovo",
+      "title": "跨模型与工具组合价值受控对比",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-FOL-01",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-FOL-01",
+      "product": "folovo",
+      "title": "行业信号多源取证与证据简报交付",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-FOL-02",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-FOL-02",
+      "product": "folovo",
+      "title": "已有长文直接润色与原文数字核查",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-FOL-03",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-FOL-03",
+      "product": "folovo",
+      "title": "单一证据源多平台适配改写（X / 公众号 / 博客）",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-FOL-04",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-FOL-04",
+      "product": "folovo",
+      "title": "证据驱动静态 HTML Studio Deck 与版式自检",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-FOL-05",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-FOL-05",
+      "product": "folovo",
+      "title": "开源发版技术长文与双语发布包交付",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-VID-01",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-VID-01",
+      "product": "vidovo",
+      "title": "双品牌全景原片接入、探测与可处理性诊断",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-VID-02",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-VID-02",
+      "product": "vidovo",
+      "title": "摄影意图驱动的主体发现与候选镜头筛选",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-VID-03",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-VID-03",
+      "product": "vidovo",
+      "title": "相机轨迹规划（Static / Follow / Reveal）与局部重取景",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-VID-04",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-VID-04",
+      "product": "vidovo",
+      "title": "确定性重投影 MP4 成片渲染与回执验收",
+      "source": "benchmarks/core-25-scenarios.json"
+    },
+    {
+      "key": "core-25-2026-12-15:CORE-VID-05",
+      "catalog": "core-25-2026-12-15",
+      "scenario_id": "CORE-VID-05",
+      "product": "vidovo",
+      "title": "UEP 与 NLE 工程交接及中断恢复验证",
+      "source": "benchmarks/core-25-scenarios.json"
     }
   ]
 }

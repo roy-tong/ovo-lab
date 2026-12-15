@@ -1,3 +1,36 @@
 [build-system]
-requires = ["setuptools>=40.8.0"]
+requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "ovo-lab"
+version = "1.4.0"
+description = "OVO Lab shared contracts, acceptance, content knowledge, research registry and evaluation engine"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+# L1 zero-dep core: stdlib-only (ovo_acceptance, contracts)
+dependencies = []
+
+[project.optional-dependencies]
+# L2 optional extras
+content = ["pypdf>=4.0", "python-docx>=1.0", "openpyxl>=3.1", "Pillow>=10.0"]
+deck = ["Pillow>=10.0", "python-pptx>=0.6.23"]
+runtime = ["playwright>=1.40"]
+eval = ["jsonschema>=4.18"]
+telemetry = []
+all = [
+  "Pillow>=10.0",
+  "jsonschema>=4.18",
+  "openpyxl>=3.1",
+  "playwright>=1.40",
+  "pypdf>=4.0",
+  "python-docx>=1.0",
+  "python-pptx>=0.6.23",
+]
+
+[project.scripts]
+ovo-lab = "ovo_acceptance.cli:main"
+ovo-content = "ovo_content.cli:main"
+ovo-eval = "ovo_eval.cli:main"
+ovo-telemetry = "ovo_telemetry.cli:main"

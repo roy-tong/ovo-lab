@@ -41,10 +41,22 @@ class ReleaseManifestTest(unittest.TestCase):
             self.assertGreaterEqual(floor, (1, 1, 1), name)
 
     def test_mcp_surfaces_stay_within_the_ratchet(self):
-        budgets = {"askovo": 46, "growovo": 51, "verovo": 9, "folovo": 12, "vidovo": 30}
+        budgets = {"askovo": 46, "growovo": 51, "verovo": 9, "folovo": 12, "vidovo": 43}
         for name, budget in budgets.items():
             self.assertLessEqual(self.document["products"][name]["mcp_tool_count"],
                                  budget, name)
+
+    def test_shared_runtime_is_projected_to_versions_readme_and_compat_matrix(self):
+        shared_ver = self.document["shared_runtime"]["source_version"]
+        versions_doc = json.loads((FAMILY / "website" / "versions.json").read_text(encoding="utf-8"))
+        self.assertEqual(shared_ver, (versions_doc.get("shared_runtime") or {}).get("stable"))
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("<!--OVO:ovo-lab-version-->%s<!--/OVO:ovo-lab-version-->" % shared_ver, readme)
+        self.assertIn("| `ovo-lab` | `%s` |" % shared_ver, readme)
+        for page in ("index.html", "en.html"):
+            html_text = (FAMILY / "website" / "ovo-lab" / page).read_text(encoding="utf-8")
+            self.assertIn("<!--OVO:COMPAT-MATRIX-->", html_text)
+            self.assertIn("<code>ovo-lab</code></td><td><code>%s</code>" % shared_ver, html_text)
 
     def test_release_evidence_is_not_claimed_as_verified(self):
         for name, product in self.document["products"].items():

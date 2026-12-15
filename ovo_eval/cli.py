@@ -25,10 +25,10 @@ from typing import Any, Dict, List, Optional
 
 from ovo_acceptance import model
 
-from . import (ablation, adapters, attribution, audit, calibration, constants, controlled_experiments,
-               dashboard, experiment, export, gates, graders, intake, judge, lifecycle,
-               metrics as metrics_mod, model_upgrade, owner_workflow, policies, policy_health,
-               registry, report, runner, sandbox, selftest, simulator)
+from . import (ablation, adapters, attribution, audit, benchmark_25, calibration, constants,
+               controlled_experiments, dashboard, experiment, export, gates, graders, intake,
+               judge, lifecycle, metrics as metrics_mod, model_upgrade, owner_workflow, policies,
+               policy_health, registry, report, runner, sandbox, selftest, simulator)
 
 
 def _print_json(value: Any) -> None:
@@ -846,6 +846,7 @@ def build_parser() -> argparse.ArgumentParser:
     upgrade_parser.set_defaults(func=_cmd_model_upgrade)
     controlled_experiments.register_cli(sub)
     owner_workflow.register_cli(sub)
+    benchmark_25.register_cli(sub)
     return parser
 
 

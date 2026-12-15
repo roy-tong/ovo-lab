@@ -1,6 +1,6 @@
 {
   "schema": "ovo.family-schemas/1",
-  "updated_at": "2026-12-13",
+  "updated_at": "2026-12-15",
   "note": "全族的文档类型（schema URI）登记表。ovo-lab/tests/test_schema_registry_coverage.py 会扫描五个产品加共同层的 Python 源码，把里头的每个 schema URI 拿来和这张表比对：代码里出现没登记的 URI 就失败，表里登记了代码里已经不用的 URI 也失败。扫的是代码，不是 example/data/测试里的产物 JSON——生产者才是权威，扫产物会让这张表每次跑分析都过期。状态只有三种：schema（contracts/ 里有 JSON Schema，由 ovo_acceptance 的校验器判）、module（定在 ovo_acceptance 的某个模块里，自带校验函数，没有独立 schema 文件）、product-local（产品自用文档类型，家族层不认识也不校验）。ovo. 前缀只属于前两种：产品自定义的文档必须用自己产品的命名空间。",
   "roots": {
     "family": "ovo-lab",
@@ -20,8 +20,8 @@
   },
   "counts": {
     "schema": 44,
-    "module": 110,
-    "product-local": 455
+    "module": 120,
+    "product-local": 540
   },
   "schemas": {
     "agent360.active-cloud-audit/1": {
@@ -112,6 +112,10 @@
       "owner": "askovo",
       "status": "product-local"
     },
+    "askovo.execution-verification/1": {
+      "owner": "askovo",
+      "status": "product-local"
+    },
     "askovo.external-research/1": {
       "owner": "askovo",
       "status": "product-local"
@@ -148,6 +152,10 @@
       "owner": "askovo",
       "status": "product-local"
     },
+    "askovo.next-step/1": {
+      "owner": "askovo",
+      "status": "product-local"
+    },
     "askovo.opportunity-map/1": {
       "owner": "askovo",
       "status": "product-local"
@@ -157,6 +165,14 @@
       "status": "product-local"
     },
     "askovo.participant-screening/1": {
+      "owner": "askovo",
+      "status": "product-local"
+    },
+    "askovo.product-intel-snapshot/1": {
+      "owner": "askovo",
+      "status": "product-local"
+    },
+    "askovo.product-intel/1": {
       "owner": "askovo",
       "status": "product-local"
     },
@@ -340,6 +356,10 @@
       "owner": "folovo",
       "status": "product-local"
     },
+    "folovo.preference-learning/1": {
+      "owner": "folovo",
+      "status": "product-local"
+    },
     "folovo.production-path/1": {
       "owner": "folovo",
       "status": "product-local"
@@ -361,6 +381,14 @@
       "status": "product-local"
     },
     "folovo.review-submission/1": {
+      "owner": "folovo",
+      "status": "product-local"
+    },
+    "folovo.risk-delivery/1": {
+      "owner": "folovo",
+      "status": "product-local"
+    },
+    "folovo.visual-eval/1": {
       "owner": "folovo",
       "status": "product-local"
     },
@@ -396,7 +424,19 @@
       "owner": "growovo",
       "status": "product-local"
     },
+    "growovo.aimd-pacing/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
+    "growovo.askovo-feedback/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
     "growovo.audit-gap/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
+    "growovo.awesome-pr-check/1": {
       "owner": "growovo",
       "status": "product-local"
     },
@@ -660,6 +700,10 @@
       "owner": "growovo",
       "status": "product-local"
     },
+    "growovo.kol-radar/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
     "growovo.launch-control/1": {
       "owner": "growovo",
       "status": "product-local"
@@ -804,6 +848,18 @@
       "owner": "growovo",
       "status": "product-local"
     },
+    "growovo.relationship-event/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
+    "growovo.relationship-memory/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
+    "growovo.relationship-task/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
     "growovo.reply-case/1": {
       "owner": "growovo",
       "status": "product-local"
@@ -880,6 +936,18 @@
       "owner": "growovo",
       "status": "product-local"
     },
+    "growovo.service-scenario-evaluation/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
+    "growovo.service-scenario-recommendation/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
+    "growovo.service-scenario/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
     "growovo.signal-conflict/1": {
       "owner": "growovo",
       "status": "product-local"
@@ -928,6 +996,10 @@
       "owner": "growovo",
       "status": "product-local"
     },
+    "growovo.target-filter/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
     "growovo.target-list/1": {
       "owner": "growovo",
       "status": "product-local"
@@ -960,6 +1032,10 @@
       "owner": "growovo",
       "status": "product-local"
     },
+    "growovo.x-article/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
     "growovo.x-interactions/1": {
       "owner": "growovo",
       "status": "product-local"
@@ -968,7 +1044,23 @@
       "owner": "growovo",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.benchmark-suite/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.business-result/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.cache-entry/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.candidate-quality/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.candidate-shot/2": {
       "owner": "org",
       "status": "product-local"
     },
@@ -976,7 +1068,39 @@
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.confirmation/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.critic-calibration/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.crop-recipe/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.cross-asset-event-graph/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.delivery-qc/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.director-sequence-plan/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.discovery-pool/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.dual-engine-proof/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.edit-intent/2": {
       "owner": "org",
       "status": "product-local"
     },
@@ -992,11 +1116,43 @@
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.event-descriptor/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.event-graph/1": {
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.external-gates/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.failure-receipt/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.format-matrix/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.gold-annotation/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.gold-review-bridge/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.highlight-calibration/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.highlight-correction/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.highlight-descriptor/2": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1008,7 +1164,39 @@
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.highlight-review/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.highlight-writeback/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.incremental-render-dag/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.input-inspection/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.keyframe-validation/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.media-segment-plan/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.mixed-render-delivery/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.motion-critic/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.output-review/1": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1020,11 +1208,99 @@
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.planar-candidates/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.planar-critic/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.planar-highlight-document/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.planar-highlight-set/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.planar-render-delivery/1": {
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.planar-render-plan/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.planar-shots/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.planar-understanding/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.preferences/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.projection-eval-report/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.projection-routing/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.proxy-batch/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.proxy-plan/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.proxy-receipt/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.quaternion-trajectory/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.release-readiness/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.render-cache/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.render-results/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.resource-estimate/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.safe-area-guides/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.scene-graph/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.segment-checkpoint/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.segment-decode-report/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.segment-resume/1": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1048,11 +1324,19 @@
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.shot-plan-journal/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.shot-plan-set/1": {
       "owner": "org",
       "status": "product-local"
     },
     "org.ovolab.vidovo.shot-plan/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.spatial-critic/2": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1064,7 +1348,39 @@
       "owner": "org",
       "status": "product-local"
     },
+    "org.ovolab.vidovo.spatial-render-plan/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.stage-cache-stats/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.stage-cache/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.stage-trace-view/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.stage-trace/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
     "org.ovolab.vidovo.subject-completeness/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.transform-trajectory/2": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.translation-receipt-summary/1": {
+      "owner": "org",
+      "status": "product-local"
+    },
+    "org.ovolab.vidovo.viewpoint-recipe/2": {
       "owner": "org",
       "status": "product-local"
     },
@@ -1126,6 +1442,11 @@
       "status": "module",
       "module": "ovo_acceptance/scenario_coverage.py"
     },
+    "ovo.business-view/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_acceptance/business_view.py"
+    },
     "ovo.capability-registry-summary/1": {
       "owner": "family",
       "status": "module",
@@ -1160,6 +1481,21 @@
       "owner": "family",
       "status": "schema",
       "contract": "content-artifact.schema.json"
+    },
+    "ovo.core-25-benchmark/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/benchmark_25.py"
+    },
+    "ovo.core-25-report/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/benchmark_25.py"
+    },
+    "ovo.core-25-run/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/benchmark_25.py"
     },
     "ovo.dataset-consistency/1": {
       "owner": "family",
@@ -1446,6 +1782,11 @@
       "status": "schema",
       "contract": "execution-trace.schema.json"
     },
+    "ovo.execution-usage/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_acceptance/execution_usage.py"
+    },
     "ovo.experience-summary/1": {
       "owner": "family",
       "status": "module",
@@ -1501,6 +1842,11 @@
       "status": "module",
       "module": "ovo_acceptance/formal_experiment.py"
     },
+    "ovo.handoff-receipt/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_acceptance/handoff_pipeline.py"
+    },
     "ovo.history-regression/1": {
       "owner": "family",
       "status": "module",
@@ -1526,6 +1872,11 @@
       "status": "module",
       "module": "ovo_acceptance/host_matrix.py"
     },
+    "ovo.host-dispatch/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_acceptance/managed_host.py"
+    },
     "ovo.host-session-verification/1": {
       "owner": "family",
       "status": "module",
@@ -1545,6 +1896,11 @@
       "owner": "family",
       "status": "module",
       "module": "scripts/import_local_cases.py"
+    },
+    "ovo.managed-schedule/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_acceptance/managed_host.py"
     },
     "ovo.mcp-sdk-probe/1": {
       "owner": "family",
@@ -1696,6 +2052,11 @@
       "status": "module",
       "module": "ovo_eval/blind_review.py"
     },
+    "ovo.risk-policy/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_acceptance/risk_policy.py"
+    },
     "ovo.roadmap-coverage/1": {
       "owner": "family",
       "status": "module",
@@ -1765,6 +2126,11 @@
       "owner": "family",
       "status": "module",
       "module": "ovo_acceptance/task_ledger.py"
+    },
+    "ovo.task-interface/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_acceptance/task_interface.py"
     },
     "ovo.task-result/1": {
       "owner": "family",
@@ -2018,6 +2384,10 @@
       "owner": "uep",
       "status": "product-local"
     },
+    "uep.planar-transform-graph/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
     "uep.product-gate-summary/1": {
       "owner": "uep",
       "status": "product-local"
@@ -2035,6 +2405,10 @@
       "status": "product-local"
     },
     "uep.project/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.projection-descriptor/2": {
       "owner": "uep",
       "status": "product-local"
     },
@@ -2294,6 +2668,10 @@
       "owner": "verovo",
       "status": "product-local"
     },
+    "verovo.close-report/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
     "verovo.close-review/1": {
       "owner": "verovo",
       "status": "product-local"
@@ -2315,6 +2693,10 @@
       "status": "product-local"
     },
     "verovo.controlled-task-run/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
+    "verovo.cycle-reuse/1": {
       "owner": "verovo",
       "status": "product-local"
     },
@@ -2343,6 +2725,10 @@
       "status": "product-local"
     },
     "verovo.example-reconciliation/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
+    "verovo.family-task-economics/1": {
       "owner": "verovo",
       "status": "product-local"
     },
@@ -2399,6 +2785,10 @@
       "status": "product-local"
     },
     "verovo.paired-experiment/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
+    "verovo.period-case-compare/1": {
       "owner": "verovo",
       "status": "product-local"
     },
@@ -2550,6 +2940,14 @@
       "owner": "vidovo",
       "status": "product-local"
     },
+    "vidovo.dual-gold-set/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.host-verification/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
     "vidovo.ipd-customer-value/1": {
       "owner": "vidovo",
       "status": "product-local"
@@ -2611,6 +3009,10 @@
       "status": "product-local"
     },
     "vidovo.job-store/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.panoramic-quality/1": {
       "owner": "vidovo",
       "status": "product-local"
     }

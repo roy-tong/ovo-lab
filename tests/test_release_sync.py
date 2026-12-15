@@ -80,6 +80,46 @@ class ReleaseSyncTest(unittest.TestCase):
                     products_root=products)
         self.assertEqual([], payload["problems"])
 
+    def test_local_setup_mismatch_and_nested_vidovo_floor_are_checked(self):
+        module = _load()
+        with tempfile.TemporaryDirectory(prefix="release-sync-local-") as tmp:
+            root = Path(tmp)
+            website, main, config, products = self._workspace(
+                root, "1.12.2", "1.12.2", floor="1.1.1")
+            local_setup = root / "ovo-lab" / "setup.py"
+            local_setup.parent.mkdir(parents=True)
+            local_setup.write_text('setup(name="ovo-lab", version="1.4.0")\n', encoding="utf-8")
+            # Add Vidovo nested 360-agent/pyproject.toml with floor above local & PyPI
+            cfg = json.loads(config.read_text(encoding="utf-8"))
+            cfg["products"]["vidovo"] = {
+                "repository": "roy-tong/Vidovo", "path": "Vidovo", "tag_prefix": "v",
+            }
+            config.write_text(json.dumps(cfg), encoding="utf-8")
+            for directory in (website, main):
+                vdoc = json.loads((directory / "versions.json").read_text(encoding="utf-8"))
+                vdoc["products"]["vidovo"] = {"preview": "1.13.0"}
+                (directory / "versions.json").write_text(json.dumps(vdoc), encoding="utf-8")
+            vidovo_pyproj = products / "Vidovo" / "360-agent" / "pyproject.toml"
+            vidovo_pyproj.parent.mkdir(parents=True)
+            vidovo_pyproj.write_text(
+                '[project]\nname = "vidovo"\ndependencies = ["ovo-lab>=1.5.0"]\n',
+                encoding="utf-8")
+
+            def _fake_tags(repo, *, cwd):
+                return ["v1.13.0"] if "Vidovo" in repo else ["v1.12.2"]
+
+            with mock.patch.object(module, "git_tags", side_effect=_fake_tags), \
+                    mock.patch.object(module, "_pypi_versions",
+                                      return_value={"info": {"version": "1.1.5"}}):
+                payload = module.check(
+                    website=website, config=config, website_main=main,
+                    products_root=products, local_setup=local_setup)
+        problems = "\n".join(payload["problems"])
+        self.assertEqual("1.4.0", payload["runtime_floor"]["local_source"])
+        self.assertEqual("1.5.0", payload["runtime_floor"]["vidovo"])
+        self.assertIn("local ovo-lab/setup.py has 1.4.0, website manifest records 1.1.5", problems)
+        self.assertIn("vidovo requires ovo-lab>=1.5.0, but local ovo-lab/setup.py is 1.4.0", problems)
+
 
 if __name__ == "__main__":
     unittest.main()

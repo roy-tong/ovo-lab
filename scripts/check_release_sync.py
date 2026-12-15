@@ -151,12 +151,24 @@ def _pypi_versions(package: str, timeout: float = 20.0) -> Dict[str, Any]:
     return payload
 
 
+def _local_shared_version(setup_path: Optional[Path]) -> Optional[str]:
+    if setup_path is None or not setup_path.is_file():
+        return None
+    raw = setup_path.read_text(encoding="utf-8")
+    match = re.search(r'version\s*=\s*"([^"]+)"', raw)
+    return match.group(1).strip() if match else None
+
+
 def _runtime_floor(product: str, root: Optional[Path]) -> Optional[str]:
     if root is None:
         return None
     path = root / "pyproject.toml"
     if not path.is_file():
-        return None
+        alt = root / "360-agent" / "pyproject.toml"
+        if alt.is_file():
+            path = alt
+        else:
+            return None
     raw = path.read_text(encoding="utf-8")
     try:
         import tomllib
@@ -180,6 +192,7 @@ def check(
     manifest: Optional[Path] = None,
     website_main: Optional[Path] = None,
     products_root: Optional[Path] = None,
+    local_setup: Optional[Path] = None,
     tag_source: str = "git",
     github_token: str = "",
     timeout: float = 20.0,
@@ -253,6 +266,20 @@ def check(
             "website manifest records shared runtime %s, PyPI latest is %s"
             % (shared_version, released))
     result["runtime_floor"]["manifest"] = shared_version
+
+    resolved_setup = local_setup
+    if resolved_setup is None and products_root is not None:
+        candidate = products_root / "ovo-lab" / "setup.py"
+        if candidate.is_file():
+            resolved_setup = candidate
+    local_shared = _local_shared_version(resolved_setup)
+    if local_shared:
+        result["runtime_floor"]["local_source"] = local_shared
+        if shared_version and parse_version(local_shared) != parse_version(shared_version):
+            result["problems"].append(
+                "local ovo-lab/setup.py has %s, website manifest records %s"
+                % (local_shared, shared_version))
+
     if products_root:
         for product, info in products.items():
             relative = str(info.get("path") or "")
@@ -265,6 +292,11 @@ def check(
                 result["problems"].append(
                     "%s requires ovo-lab>=%s, but PyPI only has %s"
                     % (product, floor, released))
+            if local_shared and parse_version(floor) and parse_version(local_shared) \
+                    and parse_version(floor) > parse_version(local_shared):
+                result["problems"].append(
+                    "%s requires ovo-lab>=%s, but local ovo-lab/setup.py is %s"
+                    % (product, floor, local_shared))
     return result
 
 
@@ -278,6 +310,8 @@ def main() -> int:
     parser.add_argument("--manifest", default="")
     parser.add_argument("--products-root", default="",
                         help="Optional family root with product checkouts for runtime floors")
+    parser.add_argument("--local-setup", default=str(ROOT / "setup.py"),
+                        help="Local ovo-lab/setup.py to verify against manifest shared_runtime")
     parser.add_argument("--tag-source", choices=("git", "github"), default="git")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
@@ -287,6 +321,7 @@ def main() -> int:
             manifest=Path(args.manifest) if args.manifest else None,
             website_main=Path(args.website_main) if args.website_main else None,
             products_root=Path(args.products_root) if args.products_root else None,
+            local_setup=Path(args.local_setup) if args.local_setup else None,
             tag_source=args.tag_source,
             github_token=os.environ.get("GITHUB_TOKEN", ""),
         )
