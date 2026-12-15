@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0 — 2026-12-15
+
+### Added
+
+- **OVO-01 Unified 6-Verb Task Interface** (`ovo_acceptance/task_interface.py`, `ovo.task-interface/1`): maps all 5 OVO products onto consistent `delegate / status / advance / review / adjust / stop` task semantics; extends architecture guards to verify Vidovo's default 12-tool `task` MCP profile.
+- **OVO-02 Core-25 Controlled Benchmark** (`ovo_eval/benchmark_25.py`, `benchmarks/core-25-scenarios.json`, `ovo-eval core25`): 25 founder scenarios (5 per product) with 4-arm A/B/C/D pinning, EADR & net-value delta computation, and honest `UNCHECKED`/`UNPROVEN` handling for uncollected arms.
+- **OVO-03 Risk-Tiered Acceptance Policy** (`ovo_acceptance/risk_policy.py`, `ovo.risk-policy/1`): 4-tier (`low`/`standard`/`elevated`/`high`) policy separating logging, warnings, and blocking gates via `verdicts.aggregate()`.
+- **OVO-04 Business-First Task Result View** (`ovo_acceptance/business_view.py`, `ovo.business-view/1`): defaults to outcome summary, deliverables, blockers, decisions needed, and next step while folding technical internals behind `technical_details_ref`.
+- **OVO-05 Cross-Product Artifact Handoffs** (`ovo_acceptance/handoff_pipeline.py`, `ovo.handoff-receipt/1`): SHA-256-provenanced handoff validators for `Askovo -> Folovo -> Growovo -> Askovo` and `Folovo <-> Vidovo`, plus `tests/test_cross_product_e2e.py`.
+- **OVO-06 Host-Agnostic Managed Scheduler** (`ovo_acceptance/managed_host.py`, `ovo.managed-schedule/1`, `ovo.host-dispatch/1`): bounded tick dispatch with idempotency, checkpoint resume, and fail-closed authorization expiry/revocation.
+- **OVO-07 L1/L2 Optional Extras & Release Single Source of Truth** (`pyproject.toml`, `setup.py`, `scripts/release_manifest.py`, `scripts/check_release_sync.py`): L1 zero-dep stdlib core + L2 optional extras (`content`, `deck`, `runtime`, `eval`, `telemetry`, `all`), `ovo.execution-usage/1` contract helper, website HTML compatibility matrix sync, and 704-entry `family-schemas.json`.
+
 ## 1.4.0 — 2026-12-14
 
 ### Added
