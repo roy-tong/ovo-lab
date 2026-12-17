@@ -72,6 +72,9 @@ class LoopbackCDPTest(unittest.TestCase):
         self.assertFalse(cdp.is_read_only_cdp_call("Page.navigate", {"url": "https://x.com"}))
         self.assertTrue(cdp.is_read_only_cdp_call("DOM.getDocument", {}))
         self.assertTrue(cdp.is_read_only_cdp_call("Page.captureScreenshot", {}))
+        self.assertTrue(cdp.is_read_only_cdp_call("Emulation.setFocusEmulationEnabled", {"enabled": True}))
+        self.assertEqual("safe_read", cdp.classify_cdp_method("Emulation.setFocusEmulationEnabled", {"enabled": True}))
+        self.assertFalse(cdp.is_forbidden_cdp_call("Emulation.setFocusEmulationEnabled"))
         self.assertTrue(cdp.is_read_only_cdp_call("Input.dispatchMouseEvent", {"type": "mouseWheel"}))
         self.assertFalse(cdp.is_read_only_cdp_call("Input.dispatchMouseEvent", {"type": "mousePressed"}))
         self.assertFalse(cdp.is_read_only_cdp_call("Input.insertText", {"text": "hi"}))
@@ -172,6 +175,31 @@ class LoopbackCDPTest(unittest.TestCase):
         opener = FakeOpener()
         self.assertTrue(cdp.cdp_new_page("http://127.0.0.1:9222", "https://example.com/a", opener=opener).endswith("/NEW"))
         self.assertTrue(cdp.cdp_existing_page("http://127.0.0.1:9222", "https://example.com/a", opener=opener).endswith("/EXIST"))
+
+    def test_read_only_session_allows_focus_emulation_without_write_grant(self):
+        calls = []
+
+        class FakeTransport:
+            def execute(self, action, params):
+                calls.append((action, params))
+                return {"ok": True}
+
+        session = browser.BrowserSession(
+            FakeTransport(),
+            product="growovo",
+            scope=browser.SCOPE_READ_ONLY,
+            site="x.com",
+        )
+        got = session.dispatch(
+            "cdp_call",
+            {"tabId": 11, "method": "Emulation.setFocusEmulationEnabled", "params": {"enabled": True}},
+            target="Emulation.setFocusEmulationEnabled",
+            wire_action="cdp",
+        )
+        self.assertTrue(got["ok"])
+        self.assertEqual("cdp_call", calls[-1][0])
+        self.assertEqual("Emulation.setFocusEmulationEnabled", calls[-1][1]["method"])
+        self.assertTrue(session.audit.verify())
 
 
 if __name__ == "__main__":

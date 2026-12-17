@@ -44,6 +44,10 @@ _READ_ONLY_CDP_METHODS = frozenset({
     "DOM.querySelectorAll",
     "DOM.getOuterHTML",
     "DOM.getAttributes",
+    # Virtual focus/visibility emulation lets background tabs render without
+    # activating or stealing the user's foreground browser tab/window. It does
+    # not read cookies/storage, run JS, navigate, or mutate external site state.
+    "Emulation.setFocusEmulationEnabled",
 })
 CDP_SAFE_READ_METHODS = _READ_ONLY_CDP_METHODS
 

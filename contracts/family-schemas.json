@@ -1,6 +1,6 @@
 {
   "schema": "ovo.family-schemas/1",
-  "updated_at": "2026-12-15",
+  "updated_at": "2026-12-16",
   "note": "全族的文档类型（schema URI）登记表。ovo-lab/tests/test_schema_registry_coverage.py 会扫描五个产品加共同层的 Python 源码，把里头的每个 schema URI 拿来和这张表比对：代码里出现没登记的 URI 就失败，表里登记了代码里已经不用的 URI 也失败。扫的是代码，不是 example/data/测试里的产物 JSON——生产者才是权威，扫产物会让这张表每次跑分析都过期。状态只有三种：schema（contracts/ 里有 JSON Schema，由 ovo_acceptance 的校验器判）、module（定在 ovo_acceptance 的某个模块里，自带校验函数，没有独立 schema 文件）、product-local（产品自用文档类型，家族层不认识也不校验）。ovo. 前缀只属于前两种：产品自定义的文档必须用自己产品的命名空间。",
   "roots": {
     "family": "ovo-lab",
@@ -21,7 +21,7 @@
   "counts": {
     "schema": 44,
     "module": 120,
-    "product-local": 538
+    "product-local": 570
   },
   "schemas": {
     "agent360.active-cloud-audit/1": {
@@ -424,11 +424,19 @@
       "owner": "growovo",
       "status": "product-local"
     },
+    "growovo.aimd-pacing/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
     "growovo.askovo-feedback/1": {
       "owner": "growovo",
       "status": "product-local"
     },
     "growovo.audit-gap/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
+    "growovo.awesome-pr-check/1": {
       "owner": "growovo",
       "status": "product-local"
     },
@@ -689,6 +697,10 @@
       "status": "product-local"
     },
     "growovo.koc-qualification/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
+    "growovo.kol-radar/1": {
       "owner": "growovo",
       "status": "product-local"
     },
@@ -984,6 +996,10 @@
       "owner": "growovo",
       "status": "product-local"
     },
+    "growovo.target-filter/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
     "growovo.target-list/1": {
       "owner": "growovo",
       "status": "product-local"
@@ -1013,6 +1029,10 @@
       "status": "product-local"
     },
     "growovo.wave-supply-snapshot/1": {
+      "owner": "growovo",
+      "status": "product-local"
+    },
+    "growovo.x-article/1": {
       "owner": "growovo",
       "status": "product-local"
     },
@@ -2908,6 +2928,18 @@
       "owner": "verovo",
       "status": "product-local"
     },
+    "vidovo.active-multiview/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.audio-render-receipt/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.autonomous-rework-receipt/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
     "vidovo.camera-profile/1": {
       "owner": "vidovo",
       "status": "product-local"
@@ -2916,7 +2948,23 @@
       "owner": "vidovo",
       "status": "product-local"
     },
+    "vidovo.cinematography-proposal/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
     "vidovo.codex-cli-provider-receipt/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.creative-brief/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.cut-aesthetic-critic/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.discovery-v2/1": {
       "owner": "vidovo",
       "status": "product-local"
     },
@@ -2924,7 +2972,31 @@
       "owner": "vidovo",
       "status": "product-local"
     },
+    "vidovo.e2e-nl-task-suite/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.editing-skill/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.fast-preview/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.film-critic/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
     "vidovo.host-verification/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.incremental-render-receipt/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.intent-highlight-ranking/1": {
       "owner": "vidovo",
       "status": "product-local"
     },
@@ -2992,7 +3064,63 @@
       "owner": "vidovo",
       "status": "product-local"
     },
+    "vidovo.long-video-benchmark/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
     "vidovo.panoramic-quality/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.personal-creative-memory/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.pilot-evaluation/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.post-render-visual-verification/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.proposal-comparison/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.proposal-ranking/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.reference-shot-benchmark/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.rhythm-timeline/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.semantic-event/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.semantic-index/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.shot-group-plan/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.subject-association/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.task-revision/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.task-version-history/1": {
       "owner": "vidovo",
       "status": "product-local"
     }

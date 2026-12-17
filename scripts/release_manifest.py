@@ -186,9 +186,13 @@ def _mcp_surface(name: str, path: Path) -> Dict[str, Any]:
     elif name == "vidovo":
         if 'DEFAULT_MCP_PROFILE = "task"' in text:
             default_profile = "task"
-            m = re.search(r"TASK_PROFILE_TOOLS\s*=\s*frozenset\(\s*\{(.*?)\}\s*\)", text, re.S)
+            m = re.search(
+                r"TASK_PROFILE_TOOLS(?:\s*:[^=]+)?\s*=\s*(?:frozenset\(\s*\{(.*?)\}\s*\)|\((.*?)\))",
+                text,
+                re.S,
+            )
             if m:
-                allowed = set(re.findall(r'"([^"]+)"', m.group(1)))
+                allowed = set(re.findall(r'"([^"]+)"', m.group(1) or m.group(2) or ""))
                 default_count = len(allowed)
                 default_tools = [t for t in all_tools if t["name"] in allowed]
     return {

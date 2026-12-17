@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0 — 2026-12-17
+
+### Added
+
+- **Read-Only Focus Emulation in Browser Runtime** (`ovo_runtime/cdp.py`): allows `Emulation.setFocusEmulationEnabled` on `read_only` scoped CDP browser sessions without requiring a write grant, supporting background-tab DOM inspection and reliable focus continuity.
+- **Expanded Family Schema Registry (`734` URIs)** (`contracts/family-schemas.json`): registers Vidovo v1.23 AI Director, 5-axis rhythm/6-layer sound, 31-skill catalog, multi-level film critic, post-render pixel verification, and Growovo v1.20 AIMD/target-filter/KOL-radar/X-article schemas.
+
 ## 1.5.1 — 2026-12-15
 
 ### Fixed
