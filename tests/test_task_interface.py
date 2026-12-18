@@ -8,13 +8,13 @@ from ovo_acceptance import verdicts
 
 
 class TaskInterfaceTest(unittest.TestCase):
-    def test_canonical_verbs_and_all_five_products_bound(self):
+    def test_canonical_verbs_and_all_six_products_bound(self):
         self.assertEqual(
             ("delegate", "status", "advance", "review", "adjust", "stop"),
             ti.CANONICAL_VERBS,
         )
         self.assertEqual(
-            ("askovo", "growovo", "verovo", "folovo", "vidovo"),
+            ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo"),
             ti.PRODUCTS,
         )
         for product in ti.PRODUCTS:

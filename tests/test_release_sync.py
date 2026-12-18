@@ -79,6 +79,49 @@ class ReleaseSyncTest(unittest.TestCase):
                     website=website, config=config, website_main=main,
                     products_root=products)
         self.assertEqual([], payload["problems"])
+        self.assertEqual("aligned", payload["products"]["verovo"]["release_state"])
+        self.assertIsNone(payload["release_order"]["blocking_stage"])
+
+    def test_website_ahead_of_release_names_the_blocking_stage(self):
+        """The 2026-12-17 Family CI failure: the website claimed versions whose
+        tags/releases did not exist yet. The report must name the direction and
+        the release-order stage that is incomplete."""
+        module = _load()
+        with tempfile.TemporaryDirectory(prefix="release-sync-ahead-") as tmp:
+            website, main, config, products = self._workspace(
+                Path(tmp), "1.13.0", "1.13.0")
+            with mock.patch.object(module, "git_tags", return_value=["v1.12.2"]), \
+                    mock.patch.object(module, "_pypi_versions",
+                                      return_value={"info": {"version": "1.1.5"}}):
+                for drift in ("both", "ahead"):
+                    payload = module.check(
+                        website=website, config=config, website_main=main,
+                        products_root=products, drift=drift)
+                    self.assertEqual("website_ahead_of_release",
+                                     payload["products"]["verovo"]["release_state"])
+                    self.assertIn("verovo website_ahead_of_release: pinned website has "
+                                  "1.13.0, latest tag is 1.12.2", payload["problems"])
+                    self.assertEqual(module.RELEASE_ORDER[1],
+                                     payload["release_order"]["blocking_stage"])
+
+    def test_ahead_only_mode_downgrades_a_stale_website_to_a_warning(self):
+        module = _load()
+        with tempfile.TemporaryDirectory(prefix="release-sync-stale-") as tmp:
+            website, main, config, products = self._workspace(
+                Path(tmp), "1.12.1", "1.12.1")
+            with mock.patch.object(module, "git_tags", return_value=["v1.12.2"]), \
+                    mock.patch.object(module, "_pypi_versions",
+                                      return_value={"info": {"version": "1.1.5"}}):
+                strict = module.check(website=website, config=config,
+                                      products_root=products, drift="both")
+                lenient = module.check(website=website, config=config,
+                                       products_root=products, drift="ahead")
+        self.assertEqual(1, len(strict["problems"]))
+        self.assertEqual([], lenient["problems"])
+        self.assertEqual(strict["problems"], lenient["warnings"])
+        self.assertEqual("website_behind_release",
+                         lenient["products"]["verovo"]["release_state"])
+        self.assertIsNone(lenient["release_order"]["blocking_stage"])
 
     def test_local_setup_mismatch_and_nested_vidovo_floor_are_checked(self):
         module = _load()

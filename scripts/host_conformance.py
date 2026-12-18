@@ -35,6 +35,7 @@ MCP_COMMANDS = {
     "verovo": ["verovo-mcp"],
     "folovo": ["folovo-mcp"],
     "vidovo": ["vidovo", "mcp"],
+    "resovo": ["resovo-mcp"],
 }
 
 #: Source-tree fallbacks used when the console scripts are not installed.
@@ -62,6 +63,9 @@ SOURCE_MCP = {
         "env": {"PYTHONPATH": str(FAMILY / "Vidovo/360-agent/src")},
         "python": FAMILY / "Vidovo/.venv/bin/python",
     },
+    "resovo": {
+        "cwd": FAMILY / "Resovo", "argv": ["-m", "resovo.mcp"], "env": {},
+    },
 }
 
 
@@ -72,6 +76,7 @@ def _tool_roots() -> Dict[str, Path]:
         "verovo": FAMILY / "Verovo/代码仓库",
         "folovo": FAMILY / "Folovo",
         "vidovo": FAMILY / "Vidovo",
+        "resovo": FAMILY / "Resovo",
     }
 
 
@@ -126,6 +131,8 @@ def _mcp_exchange(command: List[str], *, cwd: Path, env: Dict[str, str],
 
 
 def _probe_mcp(argv: List[str], *, product: str = "", timeout: float = 30.0) -> Dict[str, Any]:
+    if not argv:
+        return {"status": "UNCHECKED", "reason": "no MCP command is declared for %s" % (product or "this product")}
     executable = shutil.which(argv[0])
     if executable:
         return _mcp_exchange([executable, *argv[1:]], cwd=Path.cwd(), env={},

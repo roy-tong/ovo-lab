@@ -60,6 +60,17 @@ PRODUCTS = {
         "mcp": FAMILY / "Vidovo/360-agent/src/agent360/mcp_server.py",
         "skill": FAMILY / "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md",
     },
+    "resovo": {
+        "repo": FAMILY / "Resovo",
+        "version_source": FAMILY / "Resovo/pyproject.toml",
+        "pyproject": FAMILY / "Resovo/pyproject.toml",
+        "mcp": FAMILY / "Resovo/resovo/mcp.py",
+        "skill": FAMILY / "Resovo/skills/resovo/SKILL.md",
+        # Resovo is distributed through GitHub Releases only; there is no PyPI
+        # project yet, so release evidence points at the tagged release.
+        "evidence": "github_release",
+        "repository": "roy-tong/Resovo",
+    },
 }
 
 CORE_CONTRACTS = (
@@ -286,6 +297,10 @@ PRODUCT_CONTRACTS = {
         "ovo.result-receipt/1", "ovo.delegated-task/1", "ovo.service-capability/1",
         "ovo.storyboard-handoff/1",
     ),
+    "resovo": (
+        "ovo.task-result/1", "ovo.task-contract/1", "ovo.proof/1",
+        "ovo.capability-usage/1",
+    ),
 }
 
 
@@ -322,8 +337,13 @@ def build_manifest() -> Dict[str, Any]:
         version = _version(config)
         mcp_info = _mcp_surface(name, Path(config["mcp"]))
         pkg_name = channel_row.get("package") or name
-        evidence_kind = "pypi"
-        evidence_url = "https://pypi.org/pypi/%s/%s/json" % (pkg_name, version)
+        if config.get("evidence") == "github_release":
+            evidence_kind = "github_release"
+            evidence_url = "https://github.com/%s/releases/tag/v%s" % (
+                config.get("repository") or "roy-tong/%s" % name, version)
+        else:
+            evidence_kind = "pypi"
+            evidence_url = "https://pypi.org/pypi/%s/%s/json" % (pkg_name, version)
         skill_info = _skill_identity(Path(config["skill"]), product_version=version)
         products[name] = {
             "version": version,

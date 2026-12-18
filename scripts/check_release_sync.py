@@ -11,6 +11,14 @@ Two independent checks:
 A tag is not a GitHub Release and a manifest entry is not a published package;
 the output records which source each answer came from. Network failures are
 reported as ``UNKNOWN`` and fail the gate rather than silently passing.
+
+Release order (``release_order`` in the output): shared runtime on PyPI ->
+product tag + GitHub Release -> website ``versions.json`` -> family-checkout
+pin -> family-ci. A website that claims a version before its release exists is
+``website_ahead_of_release`` and is the defect that broke Family CI on
+2026-12-17. ``--drift ahead`` keeps only that direction as a failure, so the
+website's own gate can block premature claims without failing on a merely
+stale website.
 """
 from __future__ import annotations
 
@@ -30,6 +38,14 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "ovo.release-sync-check/1"
 CHANNELS = ("stable", "preview")
 PRERELEASE_MARKERS = ("-", "rc", "alpha", "beta", "dev")
+DRIFT_MODES = ("both", "ahead")
+RELEASE_ORDER = (
+    "ovo-lab published on PyPI",
+    "product tag and GitHub Release (and PyPI where the product is distributed there)",
+    "website versions.json and release-manifest.json",
+    "contracts/family-checkout.json website pin",
+    "family-ci released-family and main-family",
+)
 
 
 class SyncError(ValueError):
@@ -196,7 +212,10 @@ def check(
     tag_source: str = "git",
     github_token: str = "",
     timeout: float = 20.0,
+    drift: str = "both",
 ) -> Dict[str, Any]:
+    if drift not in DRIFT_MODES:
+        raise SyncError("drift must be one of %s" % (DRIFT_MODES,))
     versions = _load(website / "versions.json")
     checkout = _load(config)
     products = checkout.get("products") or {}
@@ -205,29 +224,53 @@ def check(
         "website": str(website),
         "config": str(config),
         "tag_source": tag_source,
+        "drift": drift,
         "products": {},
         "runtime_floor": {},
         "problems": [],
+        "warnings": [],
+        "release_order": {
+            "expected": list(RELEASE_ORDER),
+            "blocking_stage": None,
+        },
         "boundary": (
             "版本同步检查读取固定 Website、website main、产品 tag/Release 与 PyPI；"
             "tag 存在不等于 GitHub Release 已发布，manifest 存在不等于包已上传。"
         ),
     }
+
+    def report(message: str, *, ahead: bool) -> None:
+        # A website ahead of its releases is the release-order defect; a website
+        # merely behind the latest release is a stale-site warning under
+        # ``--drift ahead`` (the website gate) and a failure under ``both``
+        # (family CI).
+        if ahead or drift == "both":
+            result["problems"].append(message)
+        else:
+            result["warnings"].append(message)
+
+    def block(stage: str) -> None:
+        if result["release_order"]["blocking_stage"] is None:
+            result["release_order"]["blocking_stage"] = stage
+
     main_versions = _load(website_main / "versions.json") if website_main else None
     for product, info in products.items():
         repository = str(info.get("repository") or "")
         prefix = str(info.get("tag_prefix") or "v")
         expected = channel_version(versions, product)
         main_expected = channel_version(main_versions, product) if main_versions else None
-        row: Dict[str, Any] = {"pinned": expected, "website_main": main_expected}
+        row: Dict[str, Any] = {"pinned": expected, "website_main": main_expected,
+                               "release_state": "unknown"}
         if not expected:
-            result["problems"].append("%s has no stable/preview channel" % product)
+            row["release_state"] = "not_listed"
+            report("%s has no stable/preview channel" % product, ahead=False)
             result["products"][product] = row
             continue
         if main_expected and main_expected != expected:
             result["problems"].append(
                 "%s pinned website has %s, website main has %s"
                 % (product, expected, main_expected))
+            block(RELEASE_ORDER[3])
         try:
             tags = (github_releases(repository, token=github_token, timeout=timeout)
                     if tag_source == "github" else git_tags(repository, cwd=ROOT))
@@ -242,9 +285,17 @@ def check(
         if not published and "error" not in row:
             result["problems"].append("%s has no readable stable release tag" % product)
         if published and parse_version(published) != parse_version(expected):
-            result["problems"].append(
-                "%s pinned website has %s, latest tag is %s"
-                % (product, expected, published))
+            ahead = bool(parse_version(expected) and parse_version(published)
+                         and parse_version(expected) > parse_version(published))
+            row["release_state"] = ("website_ahead_of_release" if ahead
+                                    else "website_behind_release")
+            report(
+                "%s %s: pinned website has %s, latest tag is %s"
+                % (product, row["release_state"], expected, published), ahead=ahead)
+            if ahead:
+                block(RELEASE_ORDER[1])
+        elif published:
+            row["release_state"] = "aligned"
         result["products"][product] = row
 
     manifest_path = manifest or (website / "release-manifest.json")
@@ -261,10 +312,14 @@ def check(
         released = ""
         result["runtime_floor"]["error"] = str(exc)
         result["problems"].append("PyPI ovo-lab: %s" % exc)
+        block(RELEASE_ORDER[0])
     if shared_version and released and parse_version(shared_version) != parse_version(released):
-        result["problems"].append(
+        ahead = bool(parse_version(shared_version) > parse_version(released))
+        report(
             "website manifest records shared runtime %s, PyPI latest is %s"
-            % (shared_version, released))
+            % (shared_version, released), ahead=ahead)
+        if ahead:
+            block(RELEASE_ORDER[0])
     result["runtime_floor"]["manifest"] = shared_version
 
     resolved_setup = local_setup
@@ -313,6 +368,10 @@ def main() -> int:
     parser.add_argument("--local-setup", default=str(ROOT / "setup.py"),
                         help="Local ovo-lab/setup.py to verify against manifest shared_runtime")
     parser.add_argument("--tag-source", choices=("git", "github"), default="git")
+    parser.add_argument("--drift", choices=DRIFT_MODES, default="both",
+                        help="both: fail on any drift (family CI); ahead: fail only when "
+                             "the website claims a version that is not released yet "
+                             "(the website's own gate)")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     try:
@@ -324,6 +383,7 @@ def main() -> int:
             local_setup=Path(args.local_setup) if args.local_setup else None,
             tag_source=args.tag_source,
             github_token=os.environ.get("GITHUB_TOKEN", ""),
+            drift=args.drift,
         )
     except SyncError as exc:
         print("release sync: %s" % exc, file=sys.stderr)
@@ -333,9 +393,14 @@ def main() -> int:
         print(text)
     else:
         for product, row in payload["products"].items():
-            print("%-8s pinned=%s latest=%s" % (
-                product, row.get("pinned"), row.get("latest_tag") or "UNKNOWN"))
+            print("%-8s pinned=%s latest=%s %s" % (
+                product, row.get("pinned"), row.get("latest_tag") or "UNKNOWN",
+                row.get("release_state") or ""))
         print("PyPI ovo-lab: %s" % (payload["runtime_floor"].get("pypi_latest") or "UNKNOWN"))
+        if payload["release_order"]["blocking_stage"]:
+            print("blocked at: %s" % payload["release_order"]["blocking_stage"])
+    for warning in payload["warnings"]:
+        print("STALE: %s" % warning, file=sys.stderr)
     for problem in payload["problems"]:
         print("DRIFT: %s" % problem, file=sys.stderr)
     return 0 if not payload["problems"] else 1

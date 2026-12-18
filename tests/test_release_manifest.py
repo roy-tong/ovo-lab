@@ -21,8 +21,8 @@ class ReleaseManifestTest(unittest.TestCase):
             self.skipTest("family workspace is not available")
         self.document = release_manifest.build_manifest()
 
-    def test_all_five_products_are_present(self):
-        self.assertEqual({"askovo", "growovo", "verovo", "folovo", "vidovo"},
+    def test_all_six_products_are_present(self):
+        self.assertEqual({"askovo", "growovo", "verovo", "folovo", "vidovo", "resovo"},
                          set(self.document["products"]))
 
     def test_channels_match_the_published_intent(self):
@@ -32,6 +32,15 @@ class ReleaseManifestTest(unittest.TestCase):
         self.assertEqual("stable", products["verovo"]["release_channel"])
         self.assertEqual("preview", products["folovo"]["release_channel"])
         self.assertEqual("preview", products["vidovo"]["release_channel"])
+        self.assertEqual("preview", products["resovo"]["release_channel"])
+
+    def test_resovo_release_evidence_points_at_github_not_pypi(self):
+        evidence = self.document["products"]["resovo"]["release_evidence"]
+        self.assertTrue(evidence)
+        for row in evidence:
+            self.assertEqual("github_release", row["kind"])
+            self.assertIn("github.com/roy-tong/Resovo/releases/tag/v", row["url"])
+            self.assertFalse(row["verified"])
 
     def test_shared_runtime_floor_is_the_current_api_release(self):
         for name, product in self.document["products"].items():
@@ -41,7 +50,8 @@ class ReleaseManifestTest(unittest.TestCase):
             self.assertGreaterEqual(floor, (1, 1, 1), name)
 
     def test_mcp_surfaces_stay_within_the_ratchet(self):
-        budgets = {"askovo": 46, "growovo": 51, "verovo": 9, "folovo": 12, "vidovo": 43}
+        budgets = {"askovo": 46, "growovo": 51, "verovo": 9, "folovo": 12, "vidovo": 43,
+                   "resovo": 15}
         for name, budget in budgets.items():
             self.assertLessEqual(self.document["products"][name]["mcp_tool_count"],
                                  budget, name)

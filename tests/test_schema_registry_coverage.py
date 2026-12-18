@@ -51,7 +51,7 @@ MIN_EXPECTED_URIS = 200
 
 # 和 contracts/family-schemas.json 的键同一形状：`<owner>.<kebab-name>/<n>`。
 # 比这个更松会把 `verovo.evidence/2026/1` 之类当 URI，比它更紧会漏掉带点的名字。
-URI = re.compile(r"^(?:ovo|askovo|growovo|verovo|folovo|topicovo|vidovo|uep|agent360|org)\.[a-z0-9][a-z0-9.\-]*/[0-9]+$")
+URI = re.compile(r"^(?:ovo|askovo|growovo|verovo|folovo|topicovo|vidovo|uep|agent360|org|resovo)\.[a-z0-9][a-z0-9.\-]*/[0-9]+$")
 
 
 def _uri_literals(path: Path):

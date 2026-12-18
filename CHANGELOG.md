@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.7.0 — 2026-12-18
+
+### Added
+
+- **Resovo joins family governance (OVO-172 / CORE-173)**: `contracts/family-checkout.json`, the Family CI matrix and `scripts/family_ci.py` now check out and test Resovo (`resovo-tests`) in both `released` and `main` rows; `scripts/release_manifest.py` projects it as a GitHub-Release-only `preview` product; the schema registry scans `Resovo/` (24 `resovo.*/1` URIs) and the six-verb task interface binds six products (36 envelopes) with Resovo mapped to `episode start/status/action/finish`, `gate` and `record constitution`.
+- **Release-order guard (OVO-171)**: `scripts/check_release_sync.py` reports drift direction (`website_ahead_of_release` / `website_behind_release`) and the first incomplete `release_order` stage; `--drift ahead` keeps only premature website claims as failures so the website's own `gates.yml` can block them.
+- **Environment-control CDP tier (OVO-173)**: `ovo_runtime/cdp.py` classifies `Emulation.setFocusEmulationEnabled` as `environment_control` (no longer a passive read); `BrowserSession(allow_environment_control=True)` opts in, the call is audited as `environment_control` and restored on `close()`.
+- **Core-30 benchmark (CORE-176)**: `benchmarks/core-25-scenarios.json` carries five Resovo scenarios (30 total, six products); file and schema URIs keep the historical `core-25` name; `contracts/scenario-catalog-map.json` is keyed `core-30-2026-12-17`.
+- **Cross-product contracts for Resovo (CORE-174/175)**: `tests/test_cross_product_resovo.py` runs Resovo, Folovo and Verovo in separate processes — a `resovo.scientific-fact-pack/1` reaches Folovo with scope/conditions/limitations intact (and is rejected without them), and `ovo.execution-usage/1` records import into Verovo as quantities only.
+
+### Fixed
+
+- `ovo_acceptance/execution_usage.py` rejects NaN and ±Infinity quantities.
+- `scripts/host_conformance.py` no longer crashes on a product without an installed MCP command (`UNCHECKED` instead of `IndexError`).
+
 ## 1.6.0 — 2026-12-17
 
 ### Added
