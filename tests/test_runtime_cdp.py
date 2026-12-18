@@ -72,8 +72,11 @@ class LoopbackCDPTest(unittest.TestCase):
         self.assertFalse(cdp.is_read_only_cdp_call("Page.navigate", {"url": "https://x.com"}))
         self.assertTrue(cdp.is_read_only_cdp_call("DOM.getDocument", {}))
         self.assertTrue(cdp.is_read_only_cdp_call("Page.captureScreenshot", {}))
-        self.assertTrue(cdp.is_read_only_cdp_call("Emulation.setFocusEmulationEnabled", {"enabled": True}))
-        self.assertEqual("safe_read", cdp.classify_cdp_method("Emulation.setFocusEmulationEnabled", {"enabled": True}))
+        # Focus emulation changes what the page perceives: it is environment
+        # control, not a passive read, and not a forbidden sensitive read.
+        self.assertFalse(cdp.is_read_only_cdp_call("Emulation.setFocusEmulationEnabled", {"enabled": True}))
+        self.assertTrue(cdp.is_environment_control_cdp_call("Emulation.setFocusEmulationEnabled", {"enabled": True}))
+        self.assertEqual("environment_control", cdp.classify_cdp_method("Emulation.setFocusEmulationEnabled", {"enabled": True}))
         self.assertFalse(cdp.is_forbidden_cdp_call("Emulation.setFocusEmulationEnabled"))
         self.assertTrue(cdp.is_read_only_cdp_call("Input.dispatchMouseEvent", {"type": "mouseWheel"}))
         self.assertFalse(cdp.is_read_only_cdp_call("Input.dispatchMouseEvent", {"type": "mousePressed"}))
@@ -176,7 +179,7 @@ class LoopbackCDPTest(unittest.TestCase):
         self.assertTrue(cdp.cdp_new_page("http://127.0.0.1:9222", "https://example.com/a", opener=opener).endswith("/NEW"))
         self.assertTrue(cdp.cdp_existing_page("http://127.0.0.1:9222", "https://example.com/a", opener=opener).endswith("/EXIST"))
 
-    def test_read_only_session_allows_focus_emulation_without_write_grant(self):
+    def test_focus_emulation_needs_session_opt_in_and_is_restored_on_close(self):
         calls = []
 
         class FakeTransport:
@@ -184,22 +187,45 @@ class LoopbackCDPTest(unittest.TestCase):
                 calls.append((action, params))
                 return {"ok": True}
 
-        session = browser.BrowserSession(
-            FakeTransport(),
-            product="growovo",
-            scope=browser.SCOPE_READ_ONLY,
-            site="x.com",
+        def dispatch(session):
+            return session.dispatch(
+                "cdp_call",
+                {"tabId": 11, "method": "Emulation.setFocusEmulationEnabled", "params": {"enabled": True}},
+                target="Emulation.setFocusEmulationEnabled",
+                wire_action="cdp",
+            )
+
+        # Default: focus emulation is environment control, not a passive read.
+        plain = browser.BrowserSession(FakeTransport(), product="growovo",
+                                       scope=browser.SCOPE_READ_ONLY, site="x.com")
+        with self.assertRaises(browser.ScopeViolationError):
+            dispatch(plain)
+        self.assertEqual([], calls)
+        self.assertTrue(plain.audit.verify())
+        plain.close()
+
+        # Opt-in session: allowed, audited as environment_control, and the
+        # emulation is switched off again when the session closes.
+        opted_in = browser.BrowserSession(
+            FakeTransport(), product="growovo", scope=browser.SCOPE_READ_ONLY,
+            site="x.com", allow_environment_control=True,
         )
-        got = session.dispatch(
-            "cdp_call",
-            {"tabId": 11, "method": "Emulation.setFocusEmulationEnabled", "params": {"enabled": True}},
-            target="Emulation.setFocusEmulationEnabled",
-            wire_action="cdp",
-        )
-        self.assertTrue(got["ok"])
+        self.assertTrue(dispatch(opted_in)["ok"])
         self.assertEqual("cdp_call", calls[-1][0])
         self.assertEqual("Emulation.setFocusEmulationEnabled", calls[-1][1]["method"])
-        self.assertTrue(session.audit.verify())
+        self.assertTrue(calls[-1][1]["params"]["enabled"])
+        opted_in.close()
+        self.assertEqual("cdp_call", calls[-1][0])
+        self.assertEqual({"enabled": False}, calls[-1][1]["params"])
+        self.assertEqual(11, calls[-1][1]["tab"])
+        statuses = [(row.get("action"), row.get("status")) for row in opted_in.audit.entries]
+        self.assertIn(("environment_control", "ok"), statuses)
+        self.assertIn(("environment_control", "restored"), statuses)
+        self.assertTrue(opted_in.audit.verify())
+        # Closing twice must not re-send the restore.
+        before = len(calls)
+        opted_in.close()
+        self.assertEqual(before, len(calls))
 
 
 if __name__ == "__main__":

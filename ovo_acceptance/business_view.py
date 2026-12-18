@@ -22,6 +22,7 @@ _PRODUCT_LABELS: Dict[str, str] = {
     "verovo": "Verovo 成本核验",
     "folovo": "Folovo 内容生产",
     "vidovo": "Vidovo 空间剪辑",
+    "resovo": "Resovo 科研接续",
     "family": "OVO 任务",
 }
 

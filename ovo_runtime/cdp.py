@@ -31,10 +31,17 @@ MAX_CDP_HANDSHAKE_BYTES = 64 * 1024
 MAX_CDP_MESSAGE_BYTES = 16 * 1024 * 1024
 CDP_CALL_TIMEOUT_SECONDS = 30.0
 
-#: Three-tier CDP capability classification:
+#: Four-tier CDP capability classification:
 #: - ``safe_read``: bounded DOM/page/screenshot reads allowed under read_only.
+#: - ``environment_control``: local browser environment changes (focus/visibility
+#:   emulation) that alter what the page perceives without touching external
+#:   state. Not a passive read: the session must opt in, the call is audited
+#:   separately and the session restores the previous state when it closes.
 #: - ``sensitive_read``: cookies, storage, raw network/resource bodies — always forbidden.
 #: - ``mutation``: interactive or state-changing calls requiring write_authorized + grant.
+ENVIRONMENT_CONTROL_CDP_METHODS = frozenset({
+    "Emulation.setFocusEmulationEnabled",
+})
 _READ_ONLY_CDP_METHODS = frozenset({
     "Page.enable",
     "Page.captureScreenshot",
@@ -44,10 +51,6 @@ _READ_ONLY_CDP_METHODS = frozenset({
     "DOM.querySelectorAll",
     "DOM.getOuterHTML",
     "DOM.getAttributes",
-    # Virtual focus/visibility emulation lets background tabs render without
-    # activating or stealing the user's foreground browser tab/window. It does
-    # not read cookies/storage, run JS, navigate, or mutate external site state.
-    "Emulation.setFocusEmulationEnabled",
 })
 CDP_SAFE_READ_METHODS = _READ_ONLY_CDP_METHODS
 
@@ -89,9 +92,11 @@ def is_forbidden_cdp_call(method: str) -> bool:
 
 
 def classify_cdp_method(method: str, params: Optional[Dict[str, Any]] = None) -> str:
-    """Classify a raw CDP call as ``safe_read``, ``sensitive_read``, or ``mutation``."""
+    """Classify a raw CDP call as ``safe_read``, ``environment_control``, ``sensitive_read``, or ``mutation``."""
     if is_forbidden_cdp_call(method):
         return "sensitive_read"
+    if is_environment_control_cdp_call(method, params):
+        return "environment_control"
     if is_read_only_cdp_call(method, params):
         return "safe_read"
     return "mutation"
@@ -113,8 +118,20 @@ class CDPTransportError(RuntimeError):
     """The CDP connection is unusable (torn by an earlier timeout or closed)."""
 
 
+def is_environment_control_cdp_call(method: str, params: Optional[Dict[str, Any]] = None) -> bool:
+    """Return True for CDP calls that only change the local browser environment.
+
+    These calls change what the page perceives (for example focus/visibility
+    emulation so a background tab keeps rendering) but never read cookies or
+    storage, run scripts, navigate, or mutate external site state. They are
+    gated separately from passive reads because the page may behave
+    differently while the emulation is active.
+    """
+    return str(method or "") in ENVIRONMENT_CONTROL_CDP_METHODS
+
+
 def is_read_only_cdp_call(method: str, params: Optional[Dict[str, Any]] = None) -> bool:
-    """Return True if a raw CDP method + params is safe under read_only scope."""
+    """Return True if a raw CDP method + params is a passive read under read_only scope."""
     if method in _READ_ONLY_CDP_METHODS:
         return True
     if method == "Input.dispatchMouseEvent":

@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import threading
 from contextlib import contextmanager
-from typing import Any, Callable, Dict, Iterable, Optional, Sequence
+from typing import Any, Callable, Dict, Iterable, Optional, Sequence, Tuple
 
 from .audit import AUDIT_ENTRY_SCHEMA, AuditLedger, _now_iso, site_key
 from .authorization import (
@@ -146,6 +146,7 @@ class BrowserSession:
         task_id: str = "",
         plan_sha256: str = "",
         family_trace_id: str = "",
+        allow_environment_control: bool = False,
     ) -> None:
         if scope not in VALID_SCOPES:
             raise ValueError(f"invalid browser scope: {scope}")
@@ -227,6 +228,11 @@ class BrowserSession:
         self.read_script_catalog = read_script_catalog
         self.lane_lock = lane_lock
         self._closed = False
+        # Local environment control (focus/visibility emulation) is neither a
+        # passive read nor an external mutation. It needs its own opt-in, is
+        # audited as ``environment_control`` and is restored on close.
+        self.allow_environment_control = bool(allow_environment_control)
+        self._environment_changes: Dict[Tuple[str, str], bool] = {}
         if self.site_lease is not None and self._auto_renew_lease:
             self.site_lease.start_auto_renew()
 
@@ -356,11 +362,32 @@ class BrowserSession:
         return result
 
     def close(self) -> None:
-        """Release a held site lease and refuse later actions."""
+        """Restore emulated browser state, release a held site lease and refuse later actions."""
+        self._restore_environment()
         self._closed = True
         if self.site_lease is not None:
             self.site_lease.release()
             self.site_lease = None
+
+    def _restore_environment(self) -> None:
+        """Undo environment control applied through this session (best effort, audited)."""
+        pending, self._environment_changes = self._environment_changes, {}
+        for (tab, method) in pending:
+            params: Dict[str, Any] = {"method": method, "params": {"enabled": False}}
+            if tab:
+                params["tab"] = int(tab) if tab.isdigit() else tab
+            try:
+                self._run("cdp_call", params, target=method)
+            except Exception as exc:  # noqa: BLE001 - a failed restore must not block close
+                self._record_audit(
+                    "environment_control", "error", target=method,
+                    detail="restore on close failed: %s" % str(exc)[:300],
+                )
+            else:
+                self._record_audit(
+                    "environment_control", "restored", target=method,
+                    detail="emulation switched off again on session close",
+                )
 
     def __enter__(self) -> "BrowserSession":
         return self
@@ -500,9 +527,16 @@ class BrowserSession:
             params["operation_id"] = operation_id
         return self._run("evaluate", params)
 
-    def cdp_call(self, method: str, params: Optional[Dict[str, Any]] = None, *,
-                 mutating: bool = False, tab: Optional[int] = None,
-                 timeout: Optional[float] = None, operation_id: str = "") -> Dict[str, Any]:
+    def _authorize_cdp_call(self, method: str, params: Dict[str, Any], *,
+                            mutating: bool, tab: str = "") -> bool:
+        """Apply the four CDP tiers; return whether the call counts as mutating.
+
+        ``sensitive_read`` is never exposed. ``environment_control`` needs the
+        session-level opt-in (or an explicit grant entry under write_authorized)
+        and is recorded so ``close()`` can restore the page's previous state.
+        Everything that is neither a passive read nor environment control is a
+        mutation and needs write_authorized plus an explicit CDP allowlist.
+        """
         from . import cdp as _cdp
 
         if _cdp.is_forbidden_cdp_call(method):
@@ -513,6 +547,33 @@ class BrowserSession:
             raise ScopeViolationError(
                 f"CDP method '{method}' is never exposed by the shared runtime"
             )
+        if _cdp.is_environment_control_cdp_call(method, params):
+            listed_in_grant = (
+                self.scope == SCOPE_WRITE_AUTHORIZED
+                and self.authorization_grant is not None
+                and method in self.authorization_grant.allowed_cdp_methods
+            )
+            if not (self.allow_environment_control or listed_in_grant):
+                self._record_audit(
+                    "cdp_call", "denied", target=method,
+                    detail="environment control CDP requires allow_environment_control on the "
+                           "session or an explicit allowed_cdp_methods entry in the grant",
+                )
+                raise ScopeViolationError(
+                    f"CDP method '{method}' changes the local browser environment; construct the "
+                    "session with allow_environment_control=True or list the method in the grant"
+                )
+            enabled = (params or {}).get("enabled", True)
+            key = (str(tab), method)
+            if enabled:
+                self._environment_changes[key] = True
+            else:
+                self._environment_changes.pop(key, None)
+            self._record_audit(
+                "environment_control", "ok" if enabled else "restored", target=method,
+                detail="local browser environment change; no external site state is mutated",
+            )
+            return False
         is_mutating = mutating or not _cdp.is_read_only_cdp_call(method, params)
         if is_mutating and self.scope != SCOPE_WRITE_AUTHORIZED:
             self._record_audit(
@@ -522,16 +583,8 @@ class BrowserSession:
             raise ScopeViolationError(
                 f"CDP method '{method}' is forbidden under scope '{self.scope}'"
             )
-        wire_params: Dict[str, Any] = {"method": method, "params": params or {}}
-        if tab is not None:
-            wire_params["tab"] = tab
-        if timeout is not None:
-            wire_params["timeout"] = float(timeout)
-        if operation_id:
-            wire_params["operation_id"] = operation_id
         if is_mutating and self.authorization_grant is not None:
-            allowed_methods = self.authorization_grant.allowed_cdp_methods
-            if not allowed_methods:
+            if not self.authorization_grant.allowed_cdp_methods:
                 self._record_audit(
                     "cdp_call", "denied", target=method,
                     detail="mutating CDP requires explicit allowed_cdp_methods in the grant",
@@ -539,6 +592,20 @@ class BrowserSession:
                 raise ScopeViolationError(
                     "mutating CDP requires explicit allowed_cdp_methods in the authorization grant"
                 )
+        return is_mutating
+
+    def cdp_call(self, method: str, params: Optional[Dict[str, Any]] = None, *,
+                 mutating: bool = False, tab: Optional[int] = None,
+                 timeout: Optional[float] = None, operation_id: str = "") -> Dict[str, Any]:
+        is_mutating = self._authorize_cdp_call(
+            method, params or {}, mutating=mutating, tab="" if tab is None else str(tab))
+        wire_params: Dict[str, Any] = {"method": method, "params": params or {}}
+        if tab is not None:
+            wire_params["tab"] = tab
+        if timeout is not None:
+            wire_params["timeout"] = float(timeout)
+        if operation_id:
+            wire_params["operation_id"] = operation_id
         return self._run("cdp_call", wire_params, target=method)
 
     def dispatch(
@@ -567,34 +634,8 @@ class BrowserSession:
         if canonical == "cdp_call":
             method = str(payload.get("method") or "")
             cdp_params = payload.get("params") if isinstance(payload.get("params"), dict) else {}
-            from . import cdp as _cdp
-
-            if _cdp.is_forbidden_cdp_call(method):
-                self._record_audit(
-                    "cdp_call", "denied", target=method,
-                    detail="cookie, storage, sensitive-read and arbitrary script CDP methods are never exposed",
-                )
-                raise ScopeViolationError(
-                    f"CDP method '{method}' is never exposed by the shared runtime"
-                )
-            is_mutating = mutating or not _cdp.is_read_only_cdp_call(method, cdp_params)
-            if is_mutating and self.scope != SCOPE_WRITE_AUTHORIZED:
-                self._record_audit(
-                    "cdp_call", "denied", target=method,
-                    detail=f"mutating CDP {method} forbidden in {self.scope}",
-                )
-                raise ScopeViolationError(
-                    f"CDP method '{method}' is forbidden under scope '{self.scope}'"
-                )
-            if is_mutating and self.authorization_grant is not None:
-                if not self.authorization_grant.allowed_cdp_methods:
-                    self._record_audit(
-                        "cdp_call", "denied", target=method,
-                        detail="mutating CDP requires explicit allowed_cdp_methods in the grant",
-                    )
-                    raise ScopeViolationError(
-                        "mutating CDP requires explicit allowed_cdp_methods in the authorization grant"
-                    )
+            self._authorize_cdp_call(
+                method, cdp_params, mutating=mutating, tab=str(payload.get("tabId") or ""))
             return self._run("cdp_call", payload, target=target or method)
         if canonical == "evaluate":
             script = str(payload.get("script") or payload.get("code") or "")

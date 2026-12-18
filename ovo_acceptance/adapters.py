@@ -43,7 +43,7 @@ def receipt_from_proof_bundle(path: str | Path, *, reviewed_by: str = "",
 
     generated_at = str(proof_doc.get("generated_at") or "") or _now()
     product = str(proof_doc.get("product") or "family")
-    if product not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "family"):
+    if product not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "family"):
         product = "family"
     source_hash = "sha256:" + hashlib.sha256(
         (root / "proof.json").read_bytes()).hexdigest()
@@ -171,6 +171,23 @@ CAPABILITIES: Dict[str, Dict[str, Any]] = {
         "maturity": "synthetic_verified",
         "notes": "Engineering-candidate descriptor; rendering is not editorial or NLE acceptance.",
     },
+    "resovo": {
+        "schema": "ovo.service-capability/1",
+        "service": "resovo.research-continuity",
+        "use_case": "Continue one real research project across sessions: novelty challenge, progress, receipts and graded gates.",
+        "supported_inputs": ["research workspace or paper repository", "episode goal and budget",
+                             "literature references"],
+        "outputs": ["typed research graph and checkpoints", "execution receipts",
+                    "gate report", "scientific fact pack"],
+        "side_effect_level": "local_only",
+        "requires_human_approval": ["human-signed judgments", "primary-source verification",
+                                    "any claim of peer review"],
+        "can_resume": True,
+        "refusal_examples": [
+            "No episode contract in agent mode: refuse before executing.",
+            "A gate pass is never presented as peer review or scientific truth.",
+        ],
+    },
 }
 
 
@@ -220,7 +237,7 @@ def delegated_task_record(
 ) -> Dict[str, Any]:
     """Build and schema-validate an ``ovo.delegated-task/1`` projection."""
     prod = str(product or "").strip().lower()
-    if prod not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "family"):
+    if prod not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "family"):
         raise ValueError("unknown product for delegated task: %s" % product)
     auth = str(authorization_ref or "").strip()
     effective_state = state or ("ready" if auth else "awaiting_authorization")
@@ -397,7 +414,7 @@ def export_artifact_proof_bundle(
 ) -> Path:
     """Write a schema-valid ``ovo.proof/1`` bundle for one product artifact."""
     prod = str(product or "").strip().lower()
-    if prod not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "family"):
+    if prod not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "family"):
         raise ValueError("unknown product: %s" % product)
     root = Path(out_dir)
     root.mkdir(parents=True, exist_ok=True)

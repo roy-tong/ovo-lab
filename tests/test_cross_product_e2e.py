@@ -268,7 +268,7 @@ class CrossProductE2ETest(unittest.TestCase):
             chain = handoff_pipeline.verify_chain([h_fv, h_vf])
             self.assertEqual("PASS", chain["verdict"])
 
-    def test_chain3_all_five_products_to_verovo_family_economics_and_core25(self):
+    def test_chain3_all_six_products_to_verovo_family_economics_and_core30(self):
         from verovo_healthcheck import family_economics as ver_fe
 
         records = []
@@ -331,7 +331,7 @@ class CrossProductE2ETest(unittest.TestCase):
 
         # Verify task interface manifest + business view + risk policy + Core-25 benchmark
         manifest = task_interface.build_interface_manifest()
-        self.assertEqual(5, len(manifest["products"]))
+        self.assertEqual(6, len(manifest["products"]))  # Resovo joined the six-verb interface (CORE-173)
         bv = business_view.project_business_view(records[1], product="askovo", risk_tier="standard")
         self.assertEqual("ovo.business-view/1", bv["schema"])
         self.assertNotIn("evidence_refs", bv)
@@ -340,7 +340,7 @@ class CrossProductE2ETest(unittest.TestCase):
 
         core25 = benchmark_25.validate_core25()
         self.assertEqual("PASS", core25["verdict"])
-        self.assertEqual(25, core25["counts"]["total"])
+        self.assertEqual(30, core25["counts"]["total"])  # Core-30: six products x five
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 {
   "schema": "ovo.family-schemas/1",
-  "updated_at": "2026-12-16",
-  "note": "全族的文档类型（schema URI）登记表。ovo-lab/tests/test_schema_registry_coverage.py 会扫描五个产品加共同层的 Python 源码，把里头的每个 schema URI 拿来和这张表比对：代码里出现没登记的 URI 就失败，表里登记了代码里已经不用的 URI 也失败。扫的是代码，不是 example/data/测试里的产物 JSON——生产者才是权威，扫产物会让这张表每次跑分析都过期。状态只有三种：schema（contracts/ 里有 JSON Schema，由 ovo_acceptance 的校验器判）、module（定在 ovo_acceptance 的某个模块里，自带校验函数，没有独立 schema 文件）、product-local（产品自用文档类型，家族层不认识也不校验）。ovo. 前缀只属于前两种：产品自定义的文档必须用自己产品的命名空间。",
+  "updated_at": "2026-12-17",
+  "note": "全族的文档类型（schema URI）登记表。ovo-lab/tests/test_schema_registry_coverage.py 会扫描六个产品加共同层的 Python 源码，把里头的每个 schema URI 拿来和这张表比对：代码里出现没登记的 URI 就失败，表里登记了代码里已经不用的 URI 也失败。扫的是代码，不是 example/data/测试里的产物 JSON——生产者才是权威，扫产物会让这张表每次跑分析都过期。状态只有三种：schema（contracts/ 里有 JSON Schema，由 ovo_acceptance 的校验器判）、module（定在 ovo_acceptance 的某个模块里，自带校验函数，没有独立 schema 文件）、product-local（产品自用文档类型，家族层不认识也不校验）。ovo. 前缀只属于前两种：产品自定义的文档必须用自己产品的命名空间。",
   "roots": {
     "family": "ovo-lab",
     "askovo": "Askovo",
@@ -11,7 +11,8 @@
     "uep": "Vidovo/uep",
     "agent360": "Vidovo/360-agent",
     "org": "Vidovo",
-    "vidovo": "Vidovo"
+    "vidovo": "Vidovo",
+    "resovo": "Resovo"
   },
   "statuses": {
     "schema": "contracts/<contract> 有 JSON Schema 文件，$id 与本表的键一致",
@@ -19,9 +20,9 @@
     "product-local": "产品自用，家族层不校验"
   },
   "counts": {
-    "schema": 44,
+    "product-local": 603,
     "module": 120,
-    "product-local": 570
+    "schema": 44
   },
   "schemas": {
     "agent360.active-cloud-audit/1": {
@@ -3121,6 +3122,138 @@
       "status": "product-local"
     },
     "vidovo.task-version-history/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "resovo.alignment-report/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.artifact/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.bench-report/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.bench60-report/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.checkpoint/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.claim/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.constitution/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.contribution-ledger/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.cost-event/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.economics-report/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.episode/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.evidence/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.gate-report/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.issue/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.judgment/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.link/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.novelty-dossier/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.opportunity-dossier/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.portfolio-report/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.progress-report/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.research-memory/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.scientific-fact-pack/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.session-handoff/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.six-arm-study/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "folovo.private-data-guard/1": {
+      "owner": "folovo",
+      "status": "product-local"
+    },
+    "askovo.decision-memory/1": {
+      "owner": "askovo",
+      "status": "product-local"
+    },
+    "vidovo.audio-mix-verification/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.rework-comparison/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.skill-retirement-review/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.editing-experience/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.director-increment-eval/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.subject-visibility-eval/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.render-perf/1": {
       "owner": "vidovo",
       "status": "product-local"
     }

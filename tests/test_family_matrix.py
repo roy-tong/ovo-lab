@@ -29,6 +29,7 @@ class FamilyMatrixTest(unittest.TestCase):
                 "verovo": {"stable": "7.7.7"},
                 "folovo": {"preview": "6.6.6"},
                 "vidovo": {"preview": "5.5.5"},
+                "resovo": {"preview": "4.4.4"},
             }
         }
 
@@ -65,6 +66,7 @@ class FamilyMatrixTest(unittest.TestCase):
         self.assertIn("fromJSON(needs.matrix.outputs.matrix)", text)
         self.assertIn("ref: ${{ matrix.folovo }}", text)
         self.assertIn("ref: ${{ matrix.verovo }}", text)
+        self.assertIn("ref: ${{ matrix.resovo }}", text)
         # The matrix job needs versions.json before the product jobs run.
         self.assertIn("path: website", text)
         self.assertIn("OVO_FAMILY_ROOT: ${{ github.workspace }}", text)

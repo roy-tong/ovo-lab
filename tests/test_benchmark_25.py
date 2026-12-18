@@ -20,7 +20,8 @@ class Core25BenchmarkTest(unittest.TestCase):
         result = benchmark_25.validate_core25()
         self.assertTrue(result["ok"], result["errors"])
         self.assertEqual("PASS", result["verdict"])
-        self.assertEqual(25, result["counts"]["total"])
+        self.assertEqual(30, result["counts"]["total"])
+        self.assertEqual({p: 5 for p in benchmark_25.PRODUCT_CODES}, result["counts"]["by_product"])
         for product in constants.PRODUCTS:
             self.assertEqual(5, result["counts"]["by_product"][product], product)
 

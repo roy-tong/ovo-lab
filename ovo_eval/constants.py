@@ -17,6 +17,7 @@ PRODUCT_LABELS = {
     "verovo": "Verovo",
     "folovo": "Folovo",
     "vidovo": "Vidovo",
+    "resovo": "Resovo",
 }
 SERVICES = {
     "askovo": "demand_validation",
@@ -24,13 +25,14 @@ SERVICES = {
     "verovo": "economic_verification",
     "folovo": "content_production",
     "vidovo": "spatial_cinematography",
+    "resovo": "research_continuity",
     "family": "cross_product",
 }
 SCENARIO_PREFIX = {"askovo": "A", "growovo": "G", "verovo": "V", "folovo": "F",
-                   "vidovo": "D", "family": "LAB"}
+                   "vidovo": "D", "resovo": "R", "family": "LAB"}
 CAPABILITY_PREFIX = {"askovo": "ASK", "growovo": "GRO",
                      "verovo": "VER", "folovo": "FOL", "vidovo": "VID",
-                     "family": "LAB"}
+                     "resovo": "RES", "family": "LAB"}
 
 HUMAN_BASELINE_ARM = "human_professional"
 ARMS = ("host_only", "host_plus_public_prompt", "host_plus_ovo", "host_plus_external",

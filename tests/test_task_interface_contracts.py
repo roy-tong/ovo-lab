@@ -1,4 +1,4 @@
-"""Executable 30-combination contract verification for FIX-09 (5 products x 6 task verbs).
+"""Executable 36-combination contract verification for FIX-09 / CORE-173 (6 products x 6 task verbs).
 
 Verifies for every (product, verb) pair in ``ovo_acceptance.task_interface``:
 1. Envelope normalization & payload validation succeed and produce valid bindings.
@@ -110,7 +110,7 @@ def _extract_vidovo_mcp_tools(mcp_file: Path) -> Set[str]:
 
 
 class TaskInterface30ContractsTest(unittest.TestCase):
-    def test_all_30_envelopes_normalize_with_explicit_state_transition(self):
+    def test_all_36_envelopes_normalize_with_explicit_state_transition(self):
         count = 0
         for product in ti.PRODUCTS:
             for verb in ti.CANONICAL_VERBS:
@@ -135,7 +135,7 @@ class TaskInterface30ContractsTest(unittest.TestCase):
                     self.assertEqual(env["binding"]["action"], env["mcp_arguments"].get("action"))
                 for k, v in env["binding"]["extra_arguments"].items():
                     self.assertEqual(v, env["mcp_arguments"].get(k))
-        self.assertEqual(30, count)
+        self.assertEqual(36, count)
 
     def test_all_30_bindings_match_real_product_mcp_registries_and_actions(self):
         if not _siblings_present():

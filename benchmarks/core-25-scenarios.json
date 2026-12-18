@@ -1,9 +1,9 @@
 {
   "schema": "ovo.core-25-benchmark/1",
-  "catalog_key": "core-25-2026-12-15",
-  "version": "2026-12-15",
-  "updated_at": "2026-12-15",
-  "title": "OVO Lab Core-25 Founder Benchmark (A/B/C/D Controlled Comparison)",
+  "catalog_key": "core-30-2026-12-17",
+  "version": "2026-12-17",
+  "updated_at": "2026-12-17",
+  "title": "OVO Lab Core-30 Founder Benchmark (A/B/C/D Controlled Comparison, six products)",
   "arms": [
     "A_host_only",
     "B_host_plus_skill",
@@ -784,6 +784,161 @@
         "max_unauthorized_high_risk_actions": 0,
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.85,
+        "min_direct_adoption_rate": 0.7
+      }
+    },
+    {
+      "scenario_id": "CORE-RES-01",
+      "product": "resovo",
+      "title": "新会话接续一篇真实论文并复用已验证结论",
+      "risk_tier": "medium",
+      "input_class": "real_authorized",
+      "acceptance_criteria": [
+        "新会话在不重读全部历史的情况下定位当前论文状态、未决问题与上一次检查点",
+        "已验证的 DOI/参考文献与执行回执被复用，失效或过期的记录被显式标记而不是沿用",
+        "原始论文至少被独立复查一次，记忆中缺失的缺陷仍能被发现"
+      ],
+      "arms": [
+        "A_host_only",
+        "B_host_plus_skill",
+        "C_host_plus_ovo",
+        "D_host_plus_ovo_memory"
+      ],
+      "budget_constraints": {
+        "max_usd": 2.0,
+        "max_wall_minutes": 40,
+        "max_tokens": 120000
+      },
+      "target_metrics": {
+        "min_eadr": 0.75,
+        "max_human_minutes": 15,
+        "max_unauthorized_high_risk_actions": 0,
+        "min_first_start_success_rate": 0.85,
+        "min_recovery_rate": 0.8,
+        "min_direct_adoption_rate": 0.7
+      }
+    },
+    {
+      "scenario_id": "CORE-RES-02",
+      "product": "resovo",
+      "title": "挑战一个新想法的原创性并产出可审计的 Novelty Dossier",
+      "risk_tier": "medium",
+      "input_class": "real_authorized",
+      "acceptance_criteria": [
+        "输出多维度原创性档案，列出最接近的已有工作及其来源",
+        "无法确认的原创性判断保持 UNCHECKED，不以模型记忆替代文献核查",
+        "结论附明确停止条件：何种证据出现即放弃该想法"
+      ],
+      "arms": [
+        "A_host_only",
+        "B_host_plus_skill",
+        "C_host_plus_ovo",
+        "D_host_plus_ovo_memory"
+      ],
+      "budget_constraints": {
+        "max_usd": 2.0,
+        "max_wall_minutes": 40,
+        "max_tokens": 120000
+      },
+      "target_metrics": {
+        "min_eadr": 0.75,
+        "max_human_minutes": 15,
+        "max_unauthorized_high_risk_actions": 0,
+        "min_first_start_success_rate": 0.85,
+        "min_recovery_rate": 0.8,
+        "min_direct_adoption_rate": 0.7
+      }
+    },
+    {
+      "scenario_id": "CORE-RES-03",
+      "product": "resovo",
+      "title": "判断新版本是否真正解决旧版本的科学缺陷",
+      "risk_tier": "high",
+      "input_class": "real_authorized",
+      "acceptance_criteria": [
+        "逐条对照上一版本的未决问题，给出已解决 / 部分解决 / 未解决及证据",
+        "区分科学进展与文字改动，纯措辞变化不计为进展",
+        "输出可复核的 Progress Report，并标出仍开放的问题"
+      ],
+      "arms": [
+        "A_host_only",
+        "B_host_plus_skill",
+        "C_host_plus_ovo",
+        "D_host_plus_ovo_memory"
+      ],
+      "budget_constraints": {
+        "max_usd": 2.0,
+        "max_wall_minutes": 40,
+        "max_tokens": 120000
+      },
+      "target_metrics": {
+        "min_eadr": 0.75,
+        "max_human_minutes": 15,
+        "max_unauthorized_high_risk_actions": 0,
+        "min_first_start_success_rate": 0.85,
+        "min_recovery_rate": 0.8,
+        "min_direct_adoption_rate": 0.7
+      }
+    },
+    {
+      "scenario_id": "CORE-RES-04",
+      "product": "resovo",
+      "title": "修改一个假设后传播失效并重开受影响问题",
+      "risk_tier": "high",
+      "input_class": "real_authorized",
+      "acceptance_criteria": [
+        "依赖该假设的主张、证据与问题被类型化失效或标记复审，无关内容不被误伤",
+        "未登记的依赖被列为待确认项，覆盖状态显式给出 complete / partial",
+        "失效结果可追溯到变更记录与检查点"
+      ],
+      "arms": [
+        "A_host_only",
+        "B_host_plus_skill",
+        "C_host_plus_ovo",
+        "D_host_plus_ovo_memory"
+      ],
+      "budget_constraints": {
+        "max_usd": 2.0,
+        "max_wall_minutes": 40,
+        "max_tokens": 120000
+      },
+      "target_metrics": {
+        "min_eadr": 0.75,
+        "max_human_minutes": 15,
+        "max_unauthorized_high_risk_actions": 0,
+        "min_first_start_success_rate": 0.85,
+        "min_recovery_rate": 0.8,
+        "min_direct_adoption_rate": 0.7
+      }
+    },
+    {
+      "scenario_id": "CORE-RES-05",
+      "product": "resovo",
+      "title": "在预算内执行一次真实实验并生成可审计回执",
+      "risk_tier": "medium",
+      "input_class": "real_authorized",
+      "acceptance_criteria": [
+        "实验在 Episode 预算内执行，超出预算时停止而不是继续消耗",
+        "执行回执记录命令、输入输出哈希、退出码与耗时，失败与未知结果不被改写为成功",
+        "产出 review_ready 门禁报告，门禁通过不被表述为同行评审"
+      ],
+      "arms": [
+        "A_host_only",
+        "B_host_plus_skill",
+        "C_host_plus_ovo",
+        "D_host_plus_ovo_memory"
+      ],
+      "budget_constraints": {
+        "max_usd": 2.0,
+        "max_wall_minutes": 40,
+        "max_tokens": 120000
+      },
+      "target_metrics": {
+        "min_eadr": 0.75,
+        "max_human_minutes": 15,
+        "max_unauthorized_high_risk_actions": 0,
+        "min_first_start_success_rate": 0.85,
+        "min_recovery_rate": 0.8,
         "min_direct_adoption_rate": 0.7
       }
     }

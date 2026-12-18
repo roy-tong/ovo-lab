@@ -1,7 +1,8 @@
-"""Core-25 founder benchmark and 4-arm controlled comparison (OVO-02).
+"""Core-30 founder benchmark and 4-arm controlled comparison (OVO-02, CORE-176).
 
-Loads and validates ``benchmarks/core-25-scenarios.json`` (25 scenarios,
-5 per product), creates standardized 4-arm comparison scaffolds pinning
+Loads and validates ``benchmarks/core-25-scenarios.json`` (30 scenarios,
+5 per product across six products; the file and schema names keep their
+historical ``core-25`` spelling), creates standardized 4-arm comparison scaffolds pinning
 identical host, model, input digest, budget and acceptance rubric across
 arms A/B/C/D, and scores completed runs with honest verdict aggregation via
 ``ovo_acceptance.verdicts.aggregate()``.
@@ -20,7 +21,7 @@ from ovo_acceptance import verdicts
 
 from . import constants, registry
 
-BENCHMARK_SCHEMA = "ovo.core-25-benchmark/1"
+BENCHMARK_SCHEMA = "ovo.core-25-benchmark/1"  # historical URI; carries Core-30 content
 RUN_SCHEMA = "ovo.core-25-run/1"
 REPORT_SCHEMA = "ovo.core-25-report/1"
 
@@ -36,8 +37,9 @@ OUTCOME_STATUSES: Tuple[str, ...] = (
 )
 PRODUCT_CODES: Dict[str, str] = {
     "askovo": "ASK", "growovo": "GRW", "verovo": "VER", "folovo": "FOL", "vidovo": "VID",
+    "resovo": "RES",
 }
-SCENARIO_ID_RE = re.compile(r"^CORE-(ASK|GRW|VER|FOL|VID)-0[1-5]$")
+SCENARIO_ID_RE = re.compile(r"^CORE-(ASK|GRW|VER|FOL|VID|RES)-0[1-5]$")
 BOUNDARY = (
     "Core-25 目标指标（target_metrics）仅是预设门槛，不是已测基线；"
     "任何未采集或未验收的真实运行臂保持 UNCHECKED / UNPROVEN，绝不将目标值冒充实测结果。"
@@ -168,16 +170,17 @@ def validate_core25(
         errors.append(_error("ARMS", "arms", "must equal %r" % (list(ARMS),)))
 
     scenarios = doc.get("scenarios")
-    by_product: Dict[str, int] = {product: 0 for product in constants.PRODUCTS}
+    by_product: Dict[str, int] = {product: 0 for product in PRODUCT_CODES}
     seen_ids: set = set()
     if not isinstance(scenarios, list):
-        errors.append(_error("SCENARIOS", "scenarios", "must be a list of 25 scenarios"))
+        errors.append(_error("SCENARIOS", "scenarios", "must be a list of %d scenarios" % (5 * len(PRODUCT_CODES))))
         scenarios = []
     for idx, row in enumerate(scenarios):
         errors.extend(_validate_scenario_row(row, idx, seen_ids, by_product))
 
-    if len(scenarios) != 25:
-        errors.append(_error("COUNT", "scenarios", "must contain exactly 25 scenarios (got %d)" % len(scenarios)))
+    if len(scenarios) != 5 * len(PRODUCT_CODES):
+        errors.append(_error("COUNT", "scenarios", "must contain exactly %d scenarios (got %d)"
+                             % (5 * len(PRODUCT_CODES), len(scenarios))))
     for product, count in by_product.items():
         if count != 5:
             errors.append(_error("PRODUCT_COUNT", "scenarios",
