@@ -54,10 +54,14 @@ jobs:
         run: |
           python3 -m venv /tmp/ovo-lab-wheel
           /tmp/ovo-lab-wheel/bin/pip install --no-deps dist/*.whl
-          /tmp/ovo-lab-wheel/bin/python -m ovo_acceptance bundle examples/valid-bundle.json --json
+          EXPECTED="$(python3 setup.py --version)"
+          export EXPECTED
+          cd /tmp
+          /tmp/ovo-lab-wheel/bin/python -m ovo_acceptance bundle "$GITHUB_WORKSPACE/examples/valid-bundle.json" --json
           /tmp/ovo-lab-wheel/bin/python -m ovo_content platforms validate
           /tmp/ovo-lab-wheel/bin/ovo-eval validate
           /tmp/ovo-lab-wheel/bin/python -c 'from ovo_acceptance import model; assert model.load_schema("task_result").get("$id") == "ovo.task-result/1"'
+          /tmp/ovo-lab-wheel/bin/python -c 'import os, importlib.metadata, ovo_acceptance; assert importlib.metadata.version("ovo-lab") == ovo_acceptance.__version__ == os.environ["EXPECTED"]'
 
   open-source-backends:
     runs-on: ubuntu-latest
