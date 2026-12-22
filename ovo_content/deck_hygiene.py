@@ -532,6 +532,21 @@ def review_route_variety(doc: Dict[str, Any]) -> List[Dict[str, Any]]:
     return findings
 
 
+def review_aesthetic_cliche(doc: Dict[str, Any], pages: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Flag legacy boxed-card overuse so Studio decks stay editorial and frameless."""
+    findings: List[Dict[str, Any]] = []
+    legacy = [int(p) for p in (doc.get("legacy_card_slides") or []) if isinstance(p, int)]
+    total = len([p for p in pages if isinstance(p, dict)]) or len(doc.get("page_routes") or [])
+    if total >= 3 and legacy and len(legacy) >= max(2, int(total * 0.5)):
+        findings.append(_finding(
+            "legacy_card_overuse", "warning",
+            "有 %d/%d 页使用旧版圆角套娃卡片模式（legacy_cards，第 %s 页）；建议改用建筑级 1px 裁切网格（gallery_spread / exhibition_grid / frameless_stage）"
+            % (len(legacy), total, "、".join(str(p) for p in legacy[:6])),
+            pages=legacy,
+        ))
+    return findings
+
+
 def review_hygiene(doc: Dict[str, Any], pages: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Run all real-world deck hygiene checks for ``ovo.deck-review/1``."""
     findings: List[Dict[str, Any]] = []
@@ -547,5 +562,6 @@ def review_hygiene(doc: Dict[str, Any], pages: Sequence[Dict[str, Any]]) -> List
     findings.extend(review_palette_cohesion(doc, pages))
     findings.extend(review_visual_variety(doc))
     findings.extend(review_route_variety(doc))
+    findings.extend(review_aesthetic_cliche(doc, pages))
     findings.extend(review_executive_clarity(pages))
     return findings

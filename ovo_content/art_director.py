@@ -106,12 +106,13 @@ STYLE_ARCHETYPES: Dict[str, Dict[str, Any]] = {
     },
     "haute-couture-magazine": {
         "name": "高定画册与品牌时尚风 · Haute Couture Magazine",
-        "surface_philosophy": "大幅非对称纯色切块＋高对比衬线主标题＋画廊留白张力，单页严控两主色",
+        "surface_philosophy": "大幅非对称纯色切块＋高对比衬线主标题＋画廊留白张力，0px 锐角，禁用发光与圆角套娃",
         "border_mode": "split-bleed",
-        "radius": "2px",
+        "radius": "0px",
+        "frameless_widgets": True,
         "preferred_palettes": (
-            "cartier-obsidian", "hermes-caramel", "bordeaux-lv", "emerald-coral",
-            "pomegranate-apricot", "crimson-fog", "titian-celadon",
+            "maison-oxblood", "gallery-monolith", "cartier-obsidian", "hermes-caramel",
+            "bordeaux-lv", "emerald-coral", "pomegranate-apricot", "crimson-fog", "titian-celadon",
         ),
         "default_palette": "emerald-coral",
         "keywords": (
@@ -119,8 +120,46 @@ STYLE_ARCHETYPES: Dict[str, Dict[str, Any]] = {
             "消费", "品牌", "零售", "活动", "女性", "luxury", "fashion", "brand", "consumer",
         ),
         "route_cadence": (
-            "color_band_thesis", "big_stat_canvas", "frameless_stage",
-            "editorial_columns", "editorial_table_split", "full_bleed_diagram",
+            "gallery_spread", "exhibition_grid", "color_band_thesis",
+            "frameless_stage", "editorial_table_split", "full_bleed_diagram",
+        ),
+    },
+    "architectural-monograph": {
+        "name": "建筑静奢画册风 · Architectural Monograph",
+        "surface_philosophy": "建筑级网格＋杂志级留白＋极细 1px 裁切线与角标＋0px 锐角＋无框交互演示器，彻底告别松针绿/暗房 AI 味",
+        "border_mode": "crop-marks",
+        "radius": "0px",
+        "frameless_widgets": True,
+        "preferred_palettes": (
+            "gallery-monolith", "maison-oxblood", "mocha-lacquer", "cream-espresso", "terracotta-atelier",
+        ),
+        "default_palette": "gallery-monolith",
+        "keywords": (
+            "画册", "展陈", "美术馆", "monograph", "gallery", "architecture", "lookbook",
+            "静奢", "建筑网格", "the row", "celine", "kinfolk", "cereal", "策展",
+        ),
+        "route_cadence": (
+            "gallery_spread", "exhibition_grid", "color_band_thesis",
+            "frameless_stage", "editorial_table_split", "full_bleed_diagram",
+        ),
+    },
+    "avant-garde-exhibition": {
+        "name": "先锋时装展陈风 · Avant-Garde Exhibition",
+        "surface_philosophy": "解构式等宽编号索引 [01]＋非对称 34/66 杂志跨页＋1px 极黑裁切线＋纯平单色高反差，零圆角零渐变零光晕",
+        "border_mode": "deconstructed-index",
+        "radius": "0px",
+        "frameless_widgets": True,
+        "preferred_palettes": (
+            "runway-monochrome", "klein-editorial", "maison-oxblood", "cartier-obsidian", "hermes-caramel",
+        ),
+        "default_palette": "runway-monochrome",
+        "keywords": (
+            "先锋", "时装", "runway", "avant-garde", "margiela", "acne", "loewe",
+            "032c", "exhibition", "editorial spread", "解构", "先锋设计",
+        ),
+        "route_cadence": (
+            "exhibition_grid", "gallery_spread", "frameless_stage",
+            "color_band_thesis", "editorial_table_split", "full_bleed_diagram",
         ),
     },
     "swiss-precision-tech": {
@@ -162,7 +201,7 @@ STYLE_ARCHETYPES: Dict[str, Dict[str, Any]] = {
     },
 }
 
-#: All 8 per-page architectural design routes
+#: All 11 per-page architectural design routes
 PAGE_ROUTES: Tuple[str, ...] = (
     "split_band_cover",
     "frameless_stage",
@@ -171,7 +210,17 @@ PAGE_ROUTES: Tuple[str, ...] = (
     "editorial_table_split",
     "full_bleed_diagram",
     "editorial_columns",
+    "keynote_motion",
+    "gallery_spread",
+    "exhibition_grid",
     "manifesto_closer",
+)
+
+#: Fashion / Architectural styles that default to zero-card, 1px hairline grammar
+EDITORIAL_EXHIBITION_STYLES: Tuple[str, ...] = (
+    "architectural-monograph",
+    "avant-garde-exhibition",
+    "haute-couture-magazine",
 )
 
 
@@ -242,6 +291,7 @@ def analyze_content_to_style(spec: Dict[str, Any]) -> Dict[str, Any]:
         "surface_philosophy": cfg["surface_philosophy"],
         "border_mode": cfg["border_mode"],
         "radius": cfg["radius"],
+        "frameless_widgets": bool(cfg.get("frameless_widgets", cfg["border_mode"] in ("crop-marks", "deconstructed-index", "split-bleed", "hairline", "swiss-rule"))),
         "signals": {
             "slide_count": len(slides),
             "table_slides": table_count,
@@ -341,6 +391,58 @@ def select_palette_for_style(
     return ladder
 
 
+#: Presentation delivery modes that govern motion choreography vs static reading
+DELIVERY_MODES: Dict[str, Dict[str, Any]] = {
+    "stage_keynote": {
+        "name": "舞台 Keynote 自动动效模式",
+        "principle": "演讲者手里只有一只翻页键：动效自动演进、画面零干扰、绝不把演示做成满屏滑块的仿真实验",
+        "default_route": "keynote_motion",
+        "prefer_widgets": ("frame_scrubber", "before_after_slider", "scenario_morph"),
+        "avoid_widgets": ("param_simulator",),
+        "defaults": {"autoplay": True, "minimal": True, "max_cards_with_motion": 0},
+    },
+    "executive_read": {
+        "name": "机构精读与静态交付模式",
+        "principle": "适合投资人传阅、董事会材料与 PDF 打印：以二维编辑版式与数据表格为主，不强行堆动效",
+        "default_route": "color_band_thesis",
+        "prefer_widgets": (),
+        "avoid_widgets": ("param_simulator",),
+        "defaults": {"autoplay": False, "minimal": True, "max_cards_with_motion": 3},
+    },
+    "qa_sandbox": {
+        "name": "答疑试算沙盘模式（显式启用）",
+        "principle": "仅当用户明确要求现场调参测算（如财务/定价/参数敏感性）时启用多滑块 param_simulator",
+        "default_route": "big_stat_canvas",
+        "prefer_widgets": ("param_simulator", "before_after_slider", "frame_scrubber"),
+        "avoid_widgets": (),
+        "defaults": {"autoplay": False, "minimal": False, "max_cards_with_motion": 2},
+    },
+}
+
+
+def infer_delivery_mode(spec: Dict[str, Any]) -> str:
+    """Infer presentation delivery mode (stage_keynote / executive_read / qa_sandbox)."""
+    explicit = str(spec.get("delivery_mode") or "").strip().lower()
+    if explicit in DELIVERY_MODES:
+        return explicit
+    purpose = " ".join([
+        str(spec.get("purpose") or ""),
+        str(spec.get("audience") or ""),
+        str(spec.get("title") or ""),
+    ]).lower()
+    slides = [s for s in (spec.get("slides") or []) if isinstance(s, dict)]
+    has_motion = any(
+        isinstance(s.get("interactive"), dict)
+        or str(s.get("layout") or "").strip().lower() == "keynote_motion"
+        for s in slides
+    )
+    if any(k in purpose for k in ("sandbox", "calculator", "试算", "沙盘", "测算器", "仿真")):
+        return "qa_sandbox"
+    if has_motion or any(k in purpose for k in ("keynote", "launch", "stage", "demo", "发布会", "演讲", "舞台", "路演")):
+        return "stage_keynote"
+    return "executive_read"
+
+
 def _classify_slide_route(
     slide: Dict[str, Any],
     index: int,
@@ -356,11 +458,20 @@ def _classify_slide_route(
 
     layout = str(slide.get("layout") or "").strip().lower()
     role = str(slide.get("role") or "").strip().lower()
-    vis = slide.get("visual") or slide.get("left_visual")
+    vis = slide.get("visual") or slide.get("interactive") or slide.get("left_visual")
     v_kind = str(vis.get("kind") or vis.get("type") or "").strip().lower() if isinstance(vis, dict) else ""
+    has_interactive = isinstance(slide.get("interactive"), dict) or v_kind in (
+        "before_after_slider", "before_after_compare", "compare_slider", "auto_wipe",
+        "scenario_morph", "metric_morph", "keynote_scenarios",
+        "frame_scrubber", "sequence_scrubber", "cinema_reel", "panorama_viewer", "angle_scrubber",
+    )
     has_table = isinstance(slide.get("table"), dict)
     has_cards = bool(slide.get("cards"))
     has_kpis = bool(slide.get("kpis"))
+
+    # 0. Explicit keynote_motion or clean interactive motion slide without card clutter
+    if layout == "keynote_motion" or (has_interactive and not has_cards and not has_table):
+        return "keynote_motion", "舞台 Keynote 极简双区：左 34% 核心判断＋右 66% 自动动效主舞台，单键翻页免去细碎操作"
 
     # 1. Cover slide -> split_band_cover
     if index == 1 or role == "cover" or layout in ("hero_split", "hero_bento"):
@@ -382,11 +493,28 @@ def _classify_slide_route(
     if layout == "cinema_dashboard" or v_kind in ("band_timeline", "cinematic_trend", "spotlight_bars"):
         return "frameless_stage", "多维数据大屏采用零外框悬浮画布＋单细线大号数字聚光列"
 
-    # 6. Pure cards / pillars without visual -> editorial_columns
+    # 6. Pure cards / pillars without visual -> exhibition_grid (for fashion/arch) or editorial_columns
     if not vis and (has_cards or has_kpis):
+        if style_id in EDITORIAL_EXHIBITION_STYLES:
+            return "exhibition_grid", "采用建筑级 1px 裁切网格展墙＋等宽编号索引，零圆角卡片与杂志级负空间"
         return "editorial_columns", "多要点论证采用无边框瑞士杂志纵线分栏＋大号序号索引"
 
-    # 7. Visual + cards/bullets -> alternate cleanly between color_band_thesis and big_stat_canvas!
+    # 7. Visual + cards/bullets -> fashion/arch styles prioritize gallery_spread; others alternate cleanly
+    if style_id in EDITORIAL_EXHIBITION_STYLES:
+        ed_candidates = ("gallery_spread", "color_band_thesis", "frameless_stage")
+        for cand in ed_candidates:
+            if cand != prev_route:
+                return cand, (
+                    "采用非对称 35/65 杂志画册跨页：左侧大尺度论点与负空间＋右侧 1px 裁切无框舞台"
+                    if cand == "gallery_spread" else (
+                        "采用同色系实色左栏承载核心判断＋右侧大画幅无框业务图"
+                        if cand == "color_band_thesis"
+                        else "采用零外框数据展陈画布＋极细 1px 聚光指标列"
+                    )
+                )
+        chosen = min(ed_candidates, key=lambda r: route_counts.get(r, 0))
+        return chosen, "按高定画册节奏均衡切换跨页、色块与无框展陈"
+
     #    - Deep structural/protocol/receipt/flywheel diagrams shine with color_band_thesis (solid left thesis rail + unboxed diagram)
     #    - Analytical quadrant/radar/metric_matrix/funnel shine with big_stat_canvas (hairline text column + soft tonal wash stage)
     prefer_band = v_kind in ("receipt_audit", "trust_boundary", "protocol_sequence", "feedback_loop", "spatial_projection", "isometric_stack")
@@ -429,13 +557,81 @@ def plan_page_routes(
     return plan
 
 
+def propose_visual_directions(context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Curate 3 distinct non-AI-cliché visual directions rooted in fashion, architecture & exhibition design.
+
+    Explicitly avoids the overused AI binary ("ivory + pine green + amber" vs
+    "obsidian + neon cyan/blue-purple darkroom") and enforces 0px architectural
+    grids, 1px crop marks, magazine negative space, frameless interactive widgets,
+    and restrained reveal transitions.
+    """
+    ctx = context if isinstance(context, dict) else {}
+    topic = str(ctx.get("title") or ctx.get("industry") or ctx.get("purpose") or "").strip()
+    curated = (
+        (
+            "architectural-monograph",
+            "gallery-monolith",
+            "方向 A · 建筑静奢画册（The Row / Céline / 安藤忠雄 / Kinfolk）",
+            "原生暖石膏纸面 + 炭墨衬线字脊 + 单一美术馆朱砂印记；0px 锐角 + 1px 四角裁切线 + 杂志级大留白 + 无框交互演示器",
+            "适合创始人 BP、战略方案、高定品牌与机构叙事——冷静权威但绝非大众松针绿模板",
+        ),
+        (
+            "avant-garde-exhibition",
+            "runway-monochrome",
+            "方向 B · 先锋时装展陈（Maison Margiela / Acne Studios / 032c）",
+            "展厅骨白 + 纯黑 1px 建筑网格 + Margiela 式等宽编号索引 [01] + 单一国际克莱因钴高反差；非对称 35/65 杂志跨页",
+            "适合前沿科技发布、创意策略、产品方案与高辨识度品牌提案——锋利克制、一眼区别于 SaaS 模板",
+        ),
+        (
+            "haute-couture-magazine",
+            "maison-oxblood",
+            "方向 C · 暗调高定哑光画廊（Bottega Veneta / Saint Laurent / Dries Van Noten）",
+            "烟熏胡桃黑哑光纸底（零蓝紫、零霓虹光斑）+ 骨瓷米衬线 + 氧化暗红与古铜双线秩序；丝滑翻页揭幕与无框数据展陈",
+            "适合旗舰发布、高端消费/资本路演与电影级叙事——深沉戏剧感却彻底摒弃廉价赛博暗房味",
+        ),
+    )
+    directions: List[Dict[str, Any]] = []
+    for style_id, theme_id, label, visual_grammar, fit in curated:
+        st = STYLE_ARCHETYPES[style_id]
+        pal = design_systems.get_theme(theme_id)
+        directions.append({
+            "id": f"{style_id}:{theme_id}",
+            "label": label,
+            "style": style_id,
+            "theme": theme_id,
+            "polarity": pal["polarity"],
+            "border_mode": st["border_mode"],
+            "radius": st["radius"],
+            "frameless": True,
+            "inspiration": pal["inspiration"],
+            "visual_grammar": visual_grammar,
+            "best_for": fit,
+            "colors": dict(pal["colors"]),
+            "routes": list(st["route_cadence"]),
+        })
+    return {
+        "schema": "ovo.visual-directions/1",
+        "topic": topic,
+        "anti_ai_bans": [
+            "禁用大众 AI 二选一（暖白松针绿琥珀金编辑风 / 曜石黑霓虹青蓝紫暗房风）",
+            "禁用圆角套娃卡片（圆角卡内嵌圆角卡）与满屏 999px 胶囊标签",
+            "禁用暗场径向发光光斑、霓虹发光边框、毛玻璃与 AI 蓝紫渐变",
+            "交互演示器必须采用无框建筑网格融入版面，禁止包在厚重 SaaS 仪表盘框内",
+        ],
+        "directions": directions,
+    }
+
+
 def direct_deck(spec: Dict[str, Any]) -> Dict[str, Any]:
     """Run the full 3-stage Art Director pipeline: Content -> Style -> Palette -> Page Routes."""
     slides = [s for s in (spec.get("slides") or []) if isinstance(s, dict)]
     s1 = analyze_content_to_style(spec)
     s2 = select_palette_for_style(s1, requested_theme=str(spec.get("theme") or ""))
     s3 = plan_page_routes(s1, s2, slides)
+    delivery_mode = infer_delivery_mode(spec)
     return {
+        "delivery_mode": delivery_mode,
+        "delivery_policy": DELIVERY_MODES[delivery_mode],
         "stage_1_style": s1,
         "stage_2_palette": s2,
         "stage_3_page_routes": s3,

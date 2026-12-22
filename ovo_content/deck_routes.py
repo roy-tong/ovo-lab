@@ -96,6 +96,72 @@ ROUTE_CSS = """
 /* Sleek inline accent bar callout (not a bulky rounded box) */
 .ds-takeaway-line{display:flex;align-items:center;gap:12px;padding:11px 16px;border-left:3.5px solid var(--accent);background:var(--accent-soft);font:500 17.5px/1.38 var(--font-sans);color:var(--ink);flex:none}
 .ds-takeaway-tag{font:700 13px/1 var(--font-mono);letter-spacing:.06em;color:var(--accent);white-space:nowrap;text-transform:uppercase}
+/* Keynote Motion Stage (34% minimal narrative / 66% full-height cinema canvas) */
+.ds-keynote-grid{display:grid;grid-template-columns:34fr 66fr;gap:42px;flex:1;min-height:0;align-items:center}
+.ds-keynote-copy{display:flex;flex-direction:column;justify-content:center;gap:20px;min-height:0}
+.ds-keynote-kicker{font:700 14px/1.2 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.ds-keynote-h1{margin:0;font:700 46px/1.15 var(--font-display);letter-spacing:-.03em;color:var(--ink)}
+.ds-keynote-h1 .ds-accent{color:var(--accent)}
+.ds-keynote-lead{margin:0;font:400 20px/1.6 var(--font-sans);color:var(--muted)}
+.ds-keynote-stat{display:flex;flex-direction:column;gap:6px;padding:16px 0 0;border-top:1px solid var(--line)}
+.ds-keynote-stat-val{font:700 44px/1.02 var(--font-mono);color:var(--accent);letter-spacing:-.03em}
+.ds-keynote-stat-lbl{font:500 18px/1.38 var(--font-sans);color:var(--muted)}
+.ds-keynote-stage{height:100%;max-height:660px;display:flex;flex-direction:column;justify-content:center;min-height:0}
+@keyframes dsRiseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dsStageIn{from{opacity:0;transform:translateY(22px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes dsCurtainReveal{from{opacity:0;clip-path:inset(0 0 8% 0);transform:translateY(10px)}to{opacity:1;clip-path:inset(0 0 0 0);transform:translateY(0)}}
+.slide[data-active="true"] .ds-keynote-kicker,.slide[data-active="true"] .ds-spread-folio{animation:dsRiseIn .48s cubic-bezier(.22,1,.36,1) both}
+.slide[data-active="true"] .ds-keynote-h1,.slide[data-active="true"] .ds-spread-h1{animation:dsRiseIn .56s cubic-bezier(.22,1,.36,1) .06s both}
+.slide[data-active="true"] .ds-keynote-lead,.slide[data-active="true"] .ds-spread-lead{animation:dsRiseIn .62s cubic-bezier(.22,1,.36,1) .14s both}
+.slide[data-active="true"] .ds-keynote-stat,.slide[data-active="true"] .ds-spread-notes{animation:dsRiseIn .66s cubic-bezier(.22,1,.36,1) .20s both}
+.slide[data-active="true"] .ds-keynote-stage,.slide[data-active="true"] .ds-spread-stage,.slide[data-active="true"] .ds-exh-grid{animation:dsCurtainReveal .68s cubic-bezier(.22,1,.36,1) .10s both}
+html[data-hud="0"] .slide[data-active="true"] *{animation:none!important}
+@media print,(prefers-reduced-motion:reduce){.slide[data-active="true"] .ds-keynote-kicker,.slide[data-active="true"] .ds-keynote-h1,.slide[data-active="true"] .ds-keynote-lead,.slide[data-active="true"] .ds-keynote-stat,.slide[data-active="true"] .ds-keynote-stage,.slide[data-active="true"] .ds-spread-folio,.slide[data-active="true"] .ds-spread-h1,.slide[data-active="true"] .ds-spread-lead,.slide[data-active="true"] .ds-spread-notes,.slide[data-active="true"] .ds-spread-stage,.slide[data-active="true"] .ds-exh-grid{animation:none!important}}
+/* Fashion / Architectural Monograph / Avant-Garde Exhibition Grammar (0px hairline, matte dark, zero pills/cards) */
+.ds-slide[data-border-mode="crop-marks"],.ds-slide[data-border-mode="deconstructed-index"],.ds-slide[data-border-mode="split-bleed"]{background:var(--bg)!important}
+.ds-slide[data-border-mode="crop-marks"] .ds-pad,.ds-slide[data-border-mode="deconstructed-index"] .ds-pad,.ds-slide[data-border-mode="split-bleed"] .ds-pad{padding:42px 72px 28px;gap:16px}
+.ds-slide[data-border-mode="crop-marks"] .ds-dot,.ds-slide[data-border-mode="deconstructed-index"] .ds-dot,.ds-slide[data-border-mode="split-bleed"] .ds-dot{width:6px;height:6px;border-radius:0}
+.ds-slide[data-border-mode="crop-marks"] .ds-tag,.ds-slide[data-border-mode="deconstructed-index"] .ds-tag,.ds-slide[data-border-mode="split-bleed"] .ds-tag{padding:4px 10px;border-radius:0;border:1px solid var(--line-strong);background:transparent;color:var(--ink);font:600 12px/1.1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
+.ds-slide[data-border-mode="crop-marks"] .ds-stage-wash,.ds-slide[data-border-mode="deconstructed-index"] .ds-stage-wash,.ds-slide[data-border-mode="split-bleed"] .ds-stage-wash,.ds-slide[data-border-mode="crop-marks"] .ds-diagram-hero,.ds-slide[data-border-mode="deconstructed-index"] .ds-diagram-hero,.ds-slide[data-border-mode="split-bleed"] .ds-diagram-hero{border-radius:0;background:transparent;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0}
+.ds-slide[data-border-mode="crop-marks"] .ds-takeaway-line,.ds-slide[data-border-mode="deconstructed-index"] .ds-takeaway-line,.ds-slide[data-border-mode="split-bleed"] .ds-takeaway-line{background:transparent;border-left:2px solid var(--accent);border-top:1px solid var(--line);padding:10px 0 6px 14px}
+.ds-slide[data-border-mode="crop-marks"] .ds-band-left::after,.ds-slide[data-border-mode="deconstructed-index"] .ds-band-left::after,.ds-slide[data-border-mode="split-bleed"] .ds-band-left::after{width:1px;opacity:1}
+/* ROUTE 10: Gallery Spread (36/64 Editorial Magazine Spread + 1px Crop-Line Stage) */
+.ds-spread{display:grid;grid-template-columns:36fr 64fr;gap:48px;flex:1;min-height:0;align-items:stretch}
+.ds-spread-left{display:flex;flex-direction:column;justify-content:space-between;gap:18px;padding-right:10px;min-height:0}
+.ds-spread-head{display:flex;flex-direction:column;gap:14px}
+.ds-spread-folio{font:600 13px/1 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:10px}
+.ds-spread-folio::after{content:"";flex:1;height:1px;background:var(--line)}
+.ds-spread-h1{margin:0;font:700 42px/1.16 var(--font-display);letter-spacing:var(--tracking-display);color:var(--ink)}
+.ds-spread-h1 .ds-accent{color:var(--accent)}
+.ds-spread-lead{margin:0;font:400 18.5px/1.55 var(--font-sans);color:var(--muted)}
+.ds-spread-notes{display:flex;flex-direction:column;gap:0;margin-top:auto}
+.ds-spread-note{padding:11px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.ds-spread-note:first-child{border-top:1.5px solid var(--line-strong)}
+.ds-spread-note-k{font:600 12px/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.ds-spread-note-t{margin:0;font:700 18.5px/1.28 var(--font-sans);color:var(--ink)}
+.ds-spread-note-d{margin:0;font:400 17.5px/1.44 var(--font-sans);color:var(--muted)}
+.ds-spread-stage{position:relative;display:flex;flex-direction:column;justify-content:center;padding:18px 22px;border-left:1px solid var(--line);min-height:0;box-sizing:border-box}
+.ds-spread-stage::before,.ds-spread-stage::after{content:"";position:absolute;width:12px;height:12px;pointer-events:none}
+.ds-spread-stage::before{top:0;right:0;border-top:1px solid var(--line-strong);border-right:1px solid var(--line-strong)}
+.ds-spread-stage::after{bottom:0;right:0;border-bottom:1px solid var(--line-strong);border-right:1px solid var(--line-strong)}
+.ds-spread-stage svg{width:100%;max-height:100%;display:block}
+.ds-spread-plate{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font:500 12.5px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);flex:none}
+/* ROUTE 11: Exhibition Grid (Architectural 1px Hairline Wall, Zero Cards, Numbered Spec Index) */
+.ds-exh-grid{display:grid;gap:0;border-top:1.5px solid var(--line-strong);border-bottom:1px solid var(--line);flex:1;min-height:0;align-items:stretch}
+.ds-exh-grid--2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ds-exh-grid--3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ds-exh-grid--4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ds-exh-cell{padding:24px 26px 22px;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-start;gap:18px;min-height:0;box-sizing:border-box}
+.ds-exh-cell:first-child{padding-left:0}
+.ds-exh-cell:last-child{border-right:none;padding-right:0}
+.ds-exh-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.ds-exh-idx{font:700 13px/1 var(--font-mono);letter-spacing:.12em;color:var(--accent)}
+.ds-exh-kicker{font:600 12.5px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ds-exh-val{font:700 44px/1.04 var(--font-display);color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ds-exh-val--accent{color:var(--accent)}
+.ds-exh-title{margin:0;font:700 21px/1.3 var(--font-display);color:var(--ink)}
+.ds-exh-desc{margin:0;font:400 18px/1.5 var(--font-sans);color:var(--muted)}
+.ds-exh-foot{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font:500 13px/1.3 var(--font-mono);color:var(--muted)}
 """.strip()
 
 
@@ -199,8 +265,17 @@ def render_routed_slide(
     colors: Dict[str, str],
     chart_series: Sequence[str],
     media_fallback: Callable[[Dict[str, Any]], str],
+    style_id: str = "",
+    border_mode: str = "",
+    frameless: bool = False,
 ) -> str:
     """Render one full 16:9 slide HTML using the chosen architectural page route."""
+    slide_attrs = (
+        f' data-polarity="{escape(polarity)}" data-route="{escape(route)}"'
+        + (f' data-style="{escape(style_id)}"' if style_id else "")
+        + (f' data-border-mode="{escape(border_mode)}"' if border_mode else "")
+        + (' data-frameless="1"' if frameless else "")
+    )
     eyebrow = str(slide.get("eyebrow") or f"{label}")
     tag = str(slide.get("tag") or "")
     title = str(slide.get("title") or "")
@@ -249,7 +324,7 @@ def render_routed_slide(
             f'</div>'
         )
         return (
-            f'<div class="ds-slide" data-polarity="{escape(polarity)}" data-route="{escape(route)}">'
+            f'<div class="ds-slide"{slide_attrs}>'
             f'<div class="ds-band-shell ds-band-shell--cover">{left}{right}</div></div>'
         )
 
@@ -293,7 +368,7 @@ def render_routed_slide(
             f'</div>'
         )
         return (
-            f'<div class="ds-slide" data-polarity="{escape(polarity)}" data-route="{escape(route)}">'
+            f'<div class="ds-slide"{slide_attrs}>'
             f'<div class="ds-band-shell ds-band-shell--thesis">{left}{right}</div></div>'
         )
 
@@ -335,7 +410,7 @@ def render_routed_slide(
             f'</div>'
         )
         return (
-            f'<div class="ds-slide" data-polarity="{escape(polarity)}" data-route="{escape(route)}">'
+            f'<div class="ds-slide"{slide_attrs}>'
             f'<div class="ds-band-shell ds-band-shell--closer">{left}{right}</div></div>'
         )
 
@@ -423,6 +498,112 @@ def render_routed_slide(
             + '</div>'
         )
 
+    # ── ROUTE 9: keynote_motion (Apple/Linear-style 34/66 minimal cinema stage) ──
+    elif route == "keynote_motion":
+        vis_html = _render_svg_frameless(visual, colors, chart_series, media_fallback=media_fallback)
+        stat_html = ""
+        if kpis:
+            k0 = kpis[0]
+            stat_html = (
+                f'<div class="ds-keynote-stat">'
+                f'<div class="ds-keynote-stat-val" data-role="metric">{escape(str(k0.get("value") or ""))}</div>'
+                f'<div class="ds-keynote-stat-lbl">{escape(str(k0.get("label") or ""))}'
+                + (f' · {escape(str(k0.get("sub") or ""))}' if k0.get("sub") else "")
+                + '</div></div>'
+            )
+        elif callout:
+            stat_html = _render_takeaway(callout)
+        kicker_txt = str(slide.get("kicker") or tag or f"CHAPTER {label}")
+        body = (
+            f'<div class="ds-main"><div class="ds-keynote-grid">'
+            f'<div class="ds-keynote-copy">'
+            f'<div class="ds-keynote-kicker" data-role="label">{escape(kicker_txt)}</div>'
+            f'<h1 class="ds-keynote-h1" data-role="title">{_highlight_html(title, hi)}</h1>'
+            + (f'<p class="ds-keynote-lead">{escape(lead)}</p>' if lead else "")
+            + f'{stat_html}</div>'
+            f'<div class="ds-keynote-stage">{vis_html}</div>'
+            f'</div></div>'
+        )
+
+    # ── ROUTE 10: gallery_spread (Fashion/Architectural 36/64 Magazine Spread + 1px Crop Stage) ──
+    elif route == "gallery_spread":
+        vis_html = _render_svg_frameless(visual, colors, chart_series, media_fallback=media_fallback)
+        notes_html: List[str] = []
+        if cards:
+            for idx, c in enumerate(cards[:3], start=1):
+                m_val = str(c.get("metric") or c.get("value") or "")
+                k_lbl = str(c.get("kicker") or f"[{idx:02d}]")
+                notes_html.append(
+                    f'<div class="ds-spread-note" data-deck-item="1">'
+                    f'<div class="ds-spread-note-k">{escape(k_lbl)}'
+                    + (f' · <span data-role="metric">{escape(m_val)}</span>' if m_val else "")
+                    + '</div>'
+                    f'<h3 class="ds-spread-note-t">{escape(str(c.get("title") or ""))}</h3>'
+                    f'<p class="ds-spread-note-d">{escape(str(c.get("desc") or c.get("text") or ""))}</p>'
+                    f'</div>'
+                )
+        elif kpis:
+            for idx, k in enumerate(kpis[:2], start=1):
+                notes_html.append(
+                    f'<div class="ds-spread-note" data-deck-item="1">'
+                    f'<div class="ds-spread-note-k">[{idx:02d}] {escape(str(k.get("label") or ""))}</div>'
+                    f'<div class="ds-exh-val ds-exh-val--accent" data-role="metric">{escape(str(k.get("value") or ""))}</div>'
+                    + (f'<p class="ds-spread-note-d">{escape(str(k.get("sub") or ""))}</p>' if k.get("sub") else "")
+                    + '</div>'
+                )
+        folio_txt = str(slide.get("kicker") or f"PLATE {label}")
+        is_inter = interactive_widgets.is_interactive_visual(visual)
+        plate_caption = str(
+            slide.get("plate_caption")
+            or ("" if is_inter else (visual.get("caption") if isinstance(visual, dict) else ""))
+            or f"FIG. {label} · {tag or brand}"
+        )
+        body = (
+            f'<div class="ds-main"><div class="ds-spread">'
+            f'<div class="ds-spread-left">'
+            f'<div class="ds-spread-head">'
+            f'<div class="ds-spread-folio" data-role="label">{escape(folio_txt)}</div>'
+            f'<h1 class="ds-spread-h1" data-role="title">{_highlight_html(title, hi)}</h1>'
+            + (f'<p class="ds-spread-lead">{escape(lead)}</p>' if lead else "")
+            + '</div>'
+            + (f'<div class="ds-spread-notes" data-deck-items="1">{"".join(notes_html)}</div>' if notes_html else _render_takeaway(callout))
+            + '</div>'
+            f'<div class="ds-spread-stage"><div style="flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center">{vis_html}</div>'
+            f'<div class="ds-spread-plate"><span>{escape(plate_caption)}</span><span>{escape(label)} / {total:02d}</span></div></div>'
+            f'</div></div>'
+        )
+
+    # ── ROUTE 11: exhibition_grid (Architectural 1px Hairline Wall, Zero Cards, Numbered Spec Index) ──
+    elif route == "exhibition_grid":
+        items = cards if cards else [
+            {"kicker": str(k.get("sub") or ""), "metric": str(k.get("value") or ""), "title": str(k.get("label") or ""), "desc": str(k.get("desc") or "")}
+            for k in kpis
+        ]
+        n_cols = min(4, max(2, len(items)))
+        cells: List[str] = []
+        for idx, item in enumerate(items[:n_cols], start=1):
+            m_val = str(item.get("metric") or item.get("value") or "")
+            k_txt = str(item.get("kicker") or f"SPEC {idx:02d}")
+            foot_txt = str(item.get("foot") or item.get("source") or "")
+            val_cls = "ds-exh-val ds-exh-val--accent" if (idx == 1 or item.get("highlight")) else "ds-exh-val"
+            cells.append(
+                f'<div class="ds-exh-cell" data-deck-item="1">'
+                f'<div class="ds-exh-top"><span class="ds-exh-idx">[{idx:02d}]</span><span class="ds-exh-kicker">{escape(k_txt)}</span></div>'
+                f'<div style="display:flex;flex-direction:column;gap:10px">'
+                + (f'<div class="{val_cls}" data-role="metric">{escape(m_val)}</div>' if m_val else "")
+                + f'<h3 class="ds-exh-title">{escape(str(item.get("title") or ""))}</h3>'
+                f'<p class="ds-exh-desc">{escape(str(item.get("desc") or item.get("text") or ""))}</p>'
+                f'</div>'
+                + (f'<div class="ds-exh-foot">{escape(foot_txt)}</div>' if foot_txt else "")
+                + '</div>'
+            )
+        body = (
+            _title_hdr(title, lead, hi)
+            + f'<div class="ds-main"><div class="ds-exh-grid ds-exh-grid--{n_cols}" data-deck-items="1">{"".join(cells)}</div>'
+            + _render_takeaway(callout)
+            + '</div>'
+        )
+
     # ── ROUTE 8 (default): big_stat_canvas (soft tonal wash stage + hairline editorial rail) ──
     else:
         vis_svg = _render_svg_frameless(visual, colors, chart_series, media_fallback=media_fallback)
@@ -445,6 +626,6 @@ def render_routed_slide(
         )
 
     return (
-        f'<div class="ds-slide" data-polarity="{escape(polarity)}" data-route="{escape(route)}">'
+        f'<div class="ds-slide"{slide_attrs}>'
         f'<div class="ds-pad">{_head_bar(brand, eyebrow, tag)}{body}{_foot_bar(source, label, total)}</div></div>'
     )

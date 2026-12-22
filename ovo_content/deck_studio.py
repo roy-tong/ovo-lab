@@ -651,6 +651,17 @@ def render_studio_deck(
     visual_kinds: List[str] = []
     route_names: List[str] = []
     interactive_used: List[Dict[str, Any]] = []
+    legacy_card_slides: List[int] = []
+    frameless_mode = bool(
+        spec.get("frameless")
+        if spec.get("frameless") is not None
+        else (
+            s1_style.get("frameless_widgets")
+            or s1_style.get("border_mode") in ("crop-marks", "deconstructed-index", "split-bleed", "hairline", "swiss-rule")
+        )
+    )
+    style_id = str(s1_style.get("style") or "")
+    border_mode = str(s1_style.get("border_mode") or "")
     for idx, slide in enumerate(raw_slides, start=1):
         layout = str(slide.get("layout") or ("hero_bento" if idx == 1 else "icon_pillars")).strip().lower()
         explicit_theme = str(slide.get("theme") or "").strip().lower()
@@ -679,14 +690,21 @@ def render_studio_deck(
         source = str(slide.get("source") or footer_default)
         route_entry = s3_routes[idx - 1] if idx - 1 < len(s3_routes) else {"route": "big_stat_canvas"}
         page_route = str(route_entry["route"])
-        if norm_ik:
-            interactive_routes = ("frameless_stage", "big_stat_canvas", "full_bleed_diagram")
+        if layout == "keynote_motion" or (norm_ik and not slide.get("cards") and style_id not in art_director.EDITORIAL_EXHIBITION_STYLES):
+            page_route = "keynote_motion"
+        elif norm_ik:
+            interactive_routes = (
+                ("gallery_spread", "frameless_stage", "full_bleed_diagram")
+                if style_id in art_director.EDITORIAL_EXHIBITION_STYLES
+                else ("frameless_stage", "big_stat_canvas", "full_bleed_diagram")
+            )
             if page_route not in interactive_routes or (route_names and route_names[-1] == page_route):
                 page_route = interactive_routes[(len(interactive_used) - 1) % len(interactive_routes)]
                 if route_names and route_names[-1] == page_route:
                     page_route = interactive_routes[len(interactive_used) % len(interactive_routes)]
         route_names.append(page_route)
         if slide.get("legacy_cards"):
+            legacy_card_slides.append(idx)
             eyebrow = str(slide.get("eyebrow") or f"{idx:02d}")
             tag = str(slide.get("tag") or "")
             body = _build_slide_body(slide, t_spec["colors"], t_spec["chart_series"], base_dir=base_dir)
@@ -706,6 +724,9 @@ def render_studio_deck(
                 colors=t_spec["colors"],
                 chart_series=t_spec["chart_series"],
                 media_fallback=lambda m, c=t_spec["colors"], s=t_spec["chart_series"]: _render_media_box(m, c, s, base_dir=base_dir),
+                style_id=style_id,
+                border_mode=border_mode,
+                frameless=frameless_mode,
             )
         role = str(slide.get("role") or ("cover" if idx == 1 else ("decision" if layout == "closing_cta" else "argument")))
         rendered_slides.append({
@@ -752,9 +773,35 @@ def render_studio_deck(
             media_binding_report = {"ok": False, "verdict": "FAIL", "errors": [{"code": "BINDING_CHECK_ERROR", "detail": str(exc)}]}
     meta_pages = []
     for slide in raw_slides:
+        layout_norm = str(slide.get("layout") or "").strip().lower()
         mp = {k: slide[k] for k in ("notes", "metrics", "covers", "claim", "role") if slide.get(k) is not None}
         vis_obj = slide.get("visual") or slide.get("interactive") or slide.get("left_visual")
-        if interactive_widgets.normalize_widget_kind(vis_obj) == "param_simulator":
+        wkind = interactive_widgets.normalize_widget_kind(vis_obj)
+        if wkind == "scenario_morph":
+            sim_metrics = list(mp.get("metrics") or [])
+            scs = [s for s in (vis_obj.get("scenarios") or []) if isinstance(s, dict)]
+            if scs:
+                init_i = max(0, min(len(scs) - 1, int(vis_obj.get("initial_index", 0))))
+                init_sc = scs[init_i]
+                for m_item in (init_sc.get("metrics") or []):
+                    if isinstance(m_item, dict) and m_item.get("label"):
+                        val = float(m_item.get("value", 0))
+                        dec = int(m_item.get("decimals", 0 if abs(val) >= 100 else 2))
+                        formatted = interactive_widgets._format_num(
+                            val,
+                            prefix=str(m_item.get("prefix") or ""),
+                            unit=str(m_item.get("unit") or ""),
+                            decimals=dec,
+                        )
+                        sim_metrics.append({
+                            "value": formatted,
+                            "label": str(m_item["label"]),
+                            "scope": str(init_sc.get("label") or "演示场景"),
+                            "source": str(slide.get("source") or "Folovo Keynote 场景演进"),
+                        })
+            if sim_metrics:
+                mp["metrics"] = sim_metrics
+        elif wkind == "param_simulator":
             sim_metrics = list(mp.get("metrics") or [])
             sim_env: Dict[str, float] = {}
             for ctrl in (vis_obj.get("controls") or []):
@@ -783,10 +830,25 @@ def render_studio_deck(
                     })
             if sim_metrics:
                 mp["metrics"] = sim_metrics
+        if layout_norm == "keynote_motion" and isinstance(slide.get("kpis"), list) and slide["kpis"]:
+            k0 = slide["kpis"][0]
+            if isinstance(k0, dict) and k0.get("value") and k0.get("label"):
+                k_metrics = list(mp.get("metrics") or [])
+                k_metrics.append({
+                    "value": str(k0["value"]),
+                    "label": str(k0["label"]),
+                    "scope": str(k0.get("sub") or k0.get("scope") or slide.get("kicker") or "演示页主指标"),
+                    "source": str(slide.get("source") or footer_default),
+                })
+                mp["metrics"] = k_metrics
         meta_pages.append(mp)
     meta_payload: Dict[str, Any] = {
         "pages": meta_pages,
         "rhythm": rhythm,
+        "style": style_id,
+        "border_mode": border_mode,
+        "frameless": frameless_mode,
+        "legacy_card_slides": legacy_card_slides,
         "themes_used": themes_used,
         "visual_kinds": visual_kinds,
         "page_routes": route_names,
@@ -810,6 +872,8 @@ def render_studio_deck(
         "title": title,
         "slides": total,
         "design_direction": {
+            "delivery_mode": direction.get("delivery_mode", "executive_read"),
+            "delivery_policy": direction.get("delivery_policy") or {},
             "stage_1_style": s1_style,
             "stage_2_palette": {
                 "theme": master_theme,
@@ -822,6 +886,8 @@ def render_studio_deck(
             "stage_3_page_routes": s3_routes,
             "theme": master_theme,
             "style": s1_style["style"],
+            "border_mode": border_mode,
+            "frameless": frameless_mode,
             "hero_theme": hero_theme,
             "content_theme": content_theme,
             "rhythm": rhythm,
@@ -864,6 +930,20 @@ def studio_catalog() -> Dict[str, Any]:
             "svg",
         ],
         "interactive_widgets": list(interactive_widgets.INTERACTIVE_KINDS),
+        "delivery_modes": art_director.DELIVERY_MODES,
+        "presentation_policy": {
+            "core_thesis": "单一已验证知识源按受众生成多种可验证表达；舞台演示追求炫酷自动化动效与单键推进，不做满屏滑块的仿真实验。",
+            "escalation_ladder": [
+                "1. 二维清晰编辑版式优先（无须动效就能讲清时绝不强行加交互）",
+                "2. 舞台 Keynote 默认用 layout='keynote_motion' + 自动演进动效（frame_scrubber 自动推轨 / mode='panorama' 60fps 真球面巡航 / before_after_slider 自动激光扫幕 / scenario_morph 自动滚动计数）",
+                "3. 多滑块 param_simulator 仅在显式答疑试算（delivery_mode='qa_sandbox'）时启用",
+            ],
+            "anti_patterns": [
+                "舞台页堆砌 >=3 个滑块（仿真实验反模式）",
+                "动效画布同页塞入多张 BP 卡片挤压视觉舞台",
+                "依赖外部 CDN 或由宿主自由拼接 <script>",
+            ],
+        },
         "icons": svg_visuals.list_icons(),
         "rhythms": ["unified", "darkroom-keynote", "gallery-light", "editorial-contrast"],
     }

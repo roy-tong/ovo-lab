@@ -21,7 +21,7 @@
   },
   "counts": {
     "product-local": 613,
-    "module": 121,
+    "module": 122,
     "schema": 44
   },
   "schemas": {
@@ -2207,6 +2207,11 @@
       "owner": "family",
       "status": "schema",
       "contract": "verovo-handoff.schema.json"
+    },
+    "ovo.visual-directions/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_content/art_director.py"
     },
     "ovo.voice-capabilities/1": {
       "owner": "family",

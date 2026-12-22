@@ -1,9 +1,10 @@
-"""Extended curated luxury, fashion editorial & cinema clash color palettes.
+"""Extended curated luxury, fashion editorial, architectural monograph & cinema palettes.
 
-Adds 20 art-directed palettes (7 quiet-luxury low-saturation pairs, 6 haute-
-couture heritage tri-color systems, 5 high-contrast dark PPT clash systems,
-and 2 WGSN 2025/2026 forecast systems) to bring OVO / Folovo to 36 curated
-design systems spanning every industry and presentation mood.
+Adds 23 art-directed palettes (7 quiet-luxury low-saturation pairs, 6 haute-
+couture heritage tri-color systems, 7 high-contrast dark PPT clash / WGSN
+systems, and 3 anti-AI-slop fashion/architectural exhibition systems:
+``gallery-monolith``, ``runway-monochrome``, ``maison-oxblood``) to bring
+OVO / Folovo to 39 curated design systems spanning every presentation mood.
 """
 from __future__ import annotations
 
@@ -241,6 +242,34 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         glow="rgba(200,51,99,0.14)",
         series=["#0F4C5C", "#C83363", "#2A8C96", "#E06D91", "#D99B26", "#5A6B70"], radius="4px",
     ),
+    # ── Collection D: 时尚建筑与先锋展陈色系（3 组，彻底跳出大众 AI 味，0px 锐角） ──
+    "gallery-monolith": _light(
+        "石膏画廊 · Gallery Monolith", "fashion-architecture", "高定商业 BP · 创始人战略 · 建筑与策展画册",
+        "The Row × Céline × 安藤忠雄 × Kinfolk；原生暖石膏纸面、炭墨字脊与单一美术馆朱砂印记",
+        "建筑静奢画册（Architectural Monograph）", "crop-marks",
+        bg="#F2EFEA", surface="#FAF8F4", surface_2="#E7E2D9", ink="#121211", muted="#524E49",
+        accent="#A3261A", accent_2="#7A5C3E", line="#D4CEC4", line_strong="#121211",
+        glow="rgba(163,38,26,0.06)",
+        series=["#121211", "#A3261A", "#7A5C3E", "#3D5459", "#66615B", "#B58D63"], serif=True, radius="0px",
+    ),
+    "runway-monochrome": _light(
+        "先锋展陈 · Runway Monochrome", "fashion-architecture", "先锋科技发布 · 创意策略 · 品牌重塑与时装展陈",
+        "Maison Margiela × Acne Studios × 032c；展厅骨白、极黑裁切线与单一国际克莱因钴高反差",
+        "先锋时装展陈（Avant-Garde Lookbook）", "crop-marks",
+        bg="#F7F6F3", surface="#FFFFFF", surface_2="#ECEAE4", ink="#0B0B0B", muted="#4D4D49",
+        accent="#0A34B5", accent_2="#B5243A", line="#CECDC7", line_strong="#0B0B0B",
+        glow="rgba(10,52,181,0.06)",
+        series=["#0B0B0B", "#0A34B5", "#B5243A", "#4A5A54", "#6A6A66", "#2E4058"], serif=False, radius="0px",
+    ),
+    "maison-oxblood": _dark(
+        "高定烟熏漆 · Maison Oxblood", "fashion-architecture", "旗舰发布 · 高端消费与资本 · 哑光暗场画廊",
+        "Bottega Veneta × Saint Laurent × Dries Van Noten；烟熏胡桃黑哑光纸底配氧化暗红与古铜，零霓虹光斑",
+        "高定哑光画廊（Maison Matte Atelier）", "editorial-frame",
+        bg="#13100F", surface="#1C1816", surface_2="#26201D", ink="#F3EDE3", muted="#B7ADA0",
+        accent="#D66872", accent_2="#C9A472", line="#362E2A", line_strong="#D66872",
+        glow="rgba(214,104,114,0.04)",
+        series=["#D66872", "#C9A472", "#F3EDE3", "#7FA39A", "#968C7F", "#B86B43"], serif=True, radius="0px",
+    ),
 }
 
 EXTRA_PAIRINGS: Dict[str, Tuple[str, str]] = {
@@ -264,6 +293,9 @@ EXTRA_PAIRINGS: Dict[str, Tuple[str, str]] = {
     "cream-espresso": ("cartier-obsidian", "cream-espresso"),
     "neo-opulence": ("neo-opulence", "mist-violet"),
     "post-natural": ("seasalt-abyss", "post-natural"),
+    "gallery-monolith": ("maison-oxblood", "gallery-monolith"),
+    "runway-monochrome": ("maison-oxblood", "runway-monochrome"),
+    "maison-oxblood": ("maison-oxblood", "gallery-monolith"),
 }
 
 EXTRA_ALIASES: Dict[str, str] = {
@@ -285,4 +317,10 @@ EXTRA_ALIASES: Dict[str, str] = {
     "espresso": "cream-espresso",
     "opulence": "neo-opulence",
     "fuchsia": "post-natural",
+    "monolith": "gallery-monolith",
+    "gallery": "gallery-monolith",
+    "runway": "runway-monochrome",
+    "monochrome": "runway-monochrome",
+    "maison": "maison-oxblood",
+    "oxblood": "maison-oxblood",
 }

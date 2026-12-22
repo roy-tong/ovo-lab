@@ -314,6 +314,76 @@ class DeckStudioTest(unittest.TestCase):
         self.assertEqual(by_page.get(2), "error")
         self.assertEqual(by_page.get(3), "warning")
 
+    def test_fashion_architectural_directions_routes_and_frameless_mode(self):
+        proposal = art_director.propose_visual_directions({"title": "高定商业画册"})
+        self.assertEqual(proposal["schema"], "ovo.visual-directions/1")
+        self.assertEqual(len(proposal["directions"]), 3)
+        dir_themes = {d["theme"] for d in proposal["directions"]}
+        self.assertEqual(dir_themes, {"gallery-monolith", "runway-monochrome", "maison-oxblood"})
+        self.assertTrue(all(d["frameless"] for d in proposal["directions"]))
+
+        spec = {
+            "title": "建筑静奢展陈实测",
+            "brand": "ATELIER",
+            "style": "architectural-monograph",
+            "theme": "gallery-monolith",
+            "slides": [
+                {
+                    "label": "01",
+                    "title": "建筑级网格与杂志级留白",
+                    "lead": "彻底告别松针绿与霓虹暗房的大众 AI 味。",
+                    "kpis": [
+                        {"value": "0px", "label": "锐角裁切", "sub": "禁用圆角套娃"},
+                        {"value": "1px", "label": "建筑网格线", "sub": "四角裁切标尺"},
+                    ],
+                },
+                {
+                    "label": "02",
+                    "title": "三项高定版式准则",
+                    "cards": [
+                        {"kicker": "GRID", "metric": "36/64", "title": "非对称跨页", "desc": "左论点右舞台"},
+                        {"kicker": "LINE", "metric": "1px", "title": "裁切线秩序", "desc": "零填充卡片"},
+                        {"kicker": "TYPE", "metric": "4.2×", "title": "字号尺差", "desc": "衬线与等宽对比"},
+                    ],
+                },
+                {
+                    "label": "03",
+                    "title": "无框交互演示：前后效率对比",
+                    "lead": "无圆角框、无霓虹阴影，直接融入 1px 建筑版面。",
+                    "interactive": {
+                        "kind": "before_after_slider",
+                        "before": {"label": "传统 AI 卡片", "metric": "62% 空洞", "caption": "圆角套娃与胶囊标签"},
+                        "after": {"label": "高定建筑画册", "metric": "0 卡片", "caption": "1px 裁切线与无框舞台"},
+                    },
+                    "cards": [
+                        {"kicker": "[01]", "title": "无外框投影", "desc": "取消厚重阴影与毛玻璃"},
+                    ],
+                },
+                {
+                    "label": "04",
+                    "title": "收官与边界",
+                    "boundary": "机械审计外，仍需人眼目检真实渲染图。",
+                },
+            ],
+        }
+        res = deck_studio.render_studio_deck(spec)
+        html = res["html"]
+        self.assertEqual(res["design_direction"]["style"], "architectural-monograph")
+        self.assertEqual(res["design_direction"]["theme"], "gallery-monolith")
+        self.assertTrue(res["design_direction"]["frameless"])
+        self.assertIn('data-border-mode="crop-marks"', html)
+        self.assertIn('data-frameless="1"', html)
+        self.assertIn('data-route="exhibition_grid"', html)
+        self.assertIn('data-route="gallery_spread"', html)
+        self.assertIn('data-motif="crop-marks"', html)
+
+        # Aesthetic cliché guard flags heavy legacy_cards usage
+        cliche = deck_hygiene.review_aesthetic_cliche(
+            {"legacy_card_slides": [1, 2, 3], "page_routes": ["a", "b", "c", "d"]},
+            [{"index": 1}, {"index": 2}, {"index": 3}, {"index": 4}],
+        )
+        self.assertTrue(any(f["code"] == "legacy_card_overuse" for f in cliche))
+
 
 if __name__ == "__main__":
     unittest.main()

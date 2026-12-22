@@ -634,6 +634,7 @@ def theme_css_bundle(primary_theme: str = DEFAULT_THEME, voice_home: Optional[Pa
 .slide[data-motif="editorial-frame"]::before{content:"";position:absolute;left:72px;right:72px;top:36px;height:4px;border-top:2px solid var(--line-strong);border-bottom:1px solid var(--line)}
 .slide[data-motif="optical-axis"]::before{content:"";position:absolute;left:72px;right:72px;top:40px;height:1px;background:linear-gradient(90deg,var(--accent) 0 120px,var(--line) 120px 100%)}
 .slide[data-motif="atelier-paper"]::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--accent)}
+.slide[data-motif="crop-marks"]::before{content:"";position:absolute;inset:22px;background:linear-gradient(var(--line-strong),var(--line-strong)) 0 0/18px 1px no-repeat,linear-gradient(var(--line-strong),var(--line-strong)) 0 0/1px 18px no-repeat,linear-gradient(var(--line-strong),var(--line-strong)) 100% 0/18px 1px no-repeat,linear-gradient(var(--line-strong),var(--line-strong)) 100% 0/1px 18px no-repeat,linear-gradient(var(--line-strong),var(--line-strong)) 0 100%/18px 1px no-repeat,linear-gradient(var(--line-strong),var(--line-strong)) 0 100%/1px 18px no-repeat,linear-gradient(var(--line-strong),var(--line-strong)) 100% 100%/18px 1px no-repeat,linear-gradient(var(--line-strong),var(--line-strong)) 100% 100%/1px 18px no-repeat;opacity:.55}
 .ov-eyebrow{font:600 13px/1.2 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
 .ov-h1{font:700 44px/1.12 var(--font-display);letter-spacing:var(--tracking-display);color:var(--ink);margin:0 0 16px;text-wrap:balance}
 .ov-lead{font:400 20px/1.55 var(--font-sans);color:var(--muted);margin:0 0 24px;max-width:46em}
@@ -751,7 +752,7 @@ def render_showcase_html(out_path: Optional[Path] = None) -> str:
 </article>""")
     doc = f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Folovo / OVO Design Systems — 36 套时尚、高定与暗场撞色体系</title>
+<title>Folovo / OVO Design Systems — 39 套时尚建筑、高定与暗场撞色体系</title>
 <style>
 *{{box-sizing:border-box}}body{{margin:0;background:#111317;color:#f3f4f6;font:400 15px/1.6 {SANS_STACK};padding:40px clamp(18px,4vw,56px)}}
 header{{max-width:1360px;margin:0 auto 36px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1px solid #262932;padding-bottom:24px}}
@@ -772,7 +773,7 @@ header p{{margin:8px 0 0;color:#9ca3af;max-width:52em}}
 .sw{{width:28px;height:18px;border-radius:4px;border:1px solid rgba(128,128,128,.35);display:inline-block}}
 </style></head><body>
 <header><div>
-<h1>Folovo 视觉美学与配色体系 · 36 套时尚、高定与电影感暗场设计系统</h1>
+<h1>Folovo 视觉美学与配色体系 · 39 套时尚建筑、高定与电影感暗场设计系统</h1>
 <p>覆盖 7 组低饱和静奢色（青瓷月桂、松针琥珀等）、6 组高定三色（卡地亚红、爱马仕橙、普鲁士蓝、波尔多等）、7 组高反差暗场 PPT 撞色（午夜蓝×香槟金、墨绿×珊瑚粉、海盐蓝×深墨蓝、WGSN 新奢等）与 16 套现代科技/研报体系，统一驱动 HTML、PDF 与可编辑 PPTX。</p>
 </div></header>
 <main class="grid">{"".join(cards)}</main>

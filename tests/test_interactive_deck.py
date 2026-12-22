@@ -172,9 +172,46 @@ class InteractiveWidgetsTest(unittest.TestCase):
     def test_studio_catalog_exposes_interactive_widgets(self):
         cat = deck_studio.studio_catalog()
         self.assertEqual(
-            ["before_after_slider", "param_simulator", "frame_scrubber"],
+            ["before_after_slider", "scenario_morph", "param_simulator", "frame_scrubber"],
             cat["interactive_widgets"],
         )
+
+    def test_keynote_motion_route_and_scenario_morph(self):
+        spec = {
+            "title": "Keynote 自动动效实测",
+            "brand": "FOLOVO",
+            "slides": [
+                {
+                    "label": "01",
+                    "layout": "keynote_motion",
+                    "title": "自动演进场景",
+                    "lead": "零滑块自动计数与进度条动画。",
+                    "kpis": [{"value": "2.65x", "label": "规模化 POAS", "sub": "测试口径"}],
+                    "interactive": {
+                        "kind": "scenario_morph",
+                        "autoplay": True,
+                        "scenarios": [
+                            {
+                                "label": "基线",
+                                "headline": "基线阶段",
+                                "metrics": [{"label": "POAS", "value": 1.2, "unit": "x", "decimals": 2, "bar_max": 3.0}],
+                            },
+                            {
+                                "label": "放量",
+                                "headline": "放量阶段",
+                                "metrics": [{"label": "POAS", "value": 2.65, "unit": "x", "decimals": 2, "bar_max": 3.0}],
+                            },
+                        ],
+                    },
+                }
+            ],
+        }
+        res = deck_studio.render_studio_deck(spec)
+        self.assertTrue(res["interactive"]["enabled"])
+        self.assertIn('data-route="keynote_motion"', res["html"])
+        self.assertIn('data-ovo-widget="scenario_morph"', res["html"])
+        self.assertIn("1.20x", res["html"])
+        self.assertIn("data-deck-nav-pills", res["html"])
 
     def test_sanitized_slide_renderer_hashes_extra_script_in_csp(self):
         html_doc, safety = slide_renderer.render_measured_deck_with_report(

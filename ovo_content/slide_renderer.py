@@ -138,19 +138,25 @@ html,body{margin:0;height:100%;background:#0d0f0e;color:var(--ink,#f5f3ec);font-
 .deck-stage{position:absolute;left:50%;top:50%;width:@@WIDTH@@px;height:@@HEIGHT@@px;transform:translate(-50%,-50%) scale(var(--deck-zoom,1));transform-origin:center center;background:var(--bg,#0d0f0e);overflow:hidden}
 .slide{position:absolute;inset:0;box-sizing:border-box;overflow:hidden;padding:64px 72px;display:none;background:var(--bg,#0d0f0e);color:var(--ink,#f5f3ec)}
 .deck-stage[data-deck-mode="builtin-editorial"] .slide{padding:0}
-.slide[data-active="true"]{display:block}
+@keyframes deckFadeSlide{from{opacity:0;clip-path:inset(0 0 2.5% 0);transform:translateY(8px)}to{opacity:1;clip-path:inset(0 0 0 0);transform:translateY(0)}}
+.slide[data-active="true"]{display:block;animation:deckFadeSlide .44s cubic-bezier(.22,1,.36,1) both}
+html[data-hud="0"] .slide[data-active="true"]{animation:none!important}
+@media print,(prefers-reduced-motion:reduce){.slide[data-active="true"]{animation:none!important}}
 .slide[data-track-hidden="true"]{display:none!important}
 .slide[data-theme="light"]{background:#f4f2eb;color:#191e1b}
 .slide[data-theme="dark"]{background:#0d0f0e;color:#f5f3ec}
 .deck-counter{position:fixed;right:18px;bottom:14px;font:12px/1 ui-monospace,monospace;color:#8a918c;pointer-events:none}
-.deck-hud{position:fixed;right:82px;bottom:10px;display:flex;gap:6px;align-items:center;z-index:20}
-.deck-hud button{border:1px solid rgba(255,255,255,.16);background:rgba(15,18,17,.78);color:#d7ddd9;font:11.5px/1.2 ui-monospace,monospace;padding:5px 9px;border-radius:999px;cursor:pointer;backdrop-filter:blur(6px)}
+.deck-hud{position:fixed;right:78px;bottom:10px;display:flex;gap:6px;align-items:center;z-index:20;opacity:.38;transition:opacity .25s ease}
+.deck-hud:hover,.deck-hud:focus-within{opacity:1}
+.deck-hud button{border:1px solid rgba(255,255,255,.18);background:rgba(15,18,17,.88);color:#d7ddd9;font:11.5px/1.2 ui-monospace,monospace;padding:5px 10px;border-radius:0;cursor:pointer;transition:background .16s,color .16s,border-color .16s}
 .deck-hud button:hover,.deck-hud button.is-active{background:#f4f2eb;color:#111513;border-color:#f4f2eb}
-.deck-notes-panel{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);width:min(760px,88vw);max-height:30vh;overflow:auto;padding:14px 18px;border-radius:10px;background:rgba(13,16,18,.94);color:#eef2f0;border:1px solid rgba(255,255,255,.16);font:14.5px/1.55 system-ui,-apple-system,"PingFang SC",sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:30;display:none}
+.deck-nav-pills{display:inline-flex;gap:3px;margin-right:4px}
+.deck-nav-pills button{padding:5px 7px;min-width:26px}
+.deck-notes-panel{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);width:min(760px,88vw);max-height:30vh;overflow:auto;padding:16px 20px;border-radius:0;background:rgba(13,16,18,.96);color:#eef2f0;border:1px solid rgba(255,255,255,.22);font:14.5px/1.55 system-ui,-apple-system,"PingFang SC",sans-serif;z-index:30;display:none}
 .deck-notes-panel.is-open{display:block}
 .deck-notes-head{display:flex;align-items:center;justify-content:space-between;font:600 12px/1.2 ui-monospace,monospace;color:#9aa3a0;margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em}
-.deck-track-bar{position:fixed;left:18px;bottom:12px;display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:999px;background:rgba(15,18,17,.86);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);z-index:20}
-.deck-track-bar button{border:0;background:transparent;color:#c7cec9;font:12px/1.2 system-ui,sans-serif;padding:5px 10px;border-radius:999px;cursor:pointer}
+.deck-track-bar{position:fixed;left:18px;bottom:12px;display:flex;gap:4px;align-items:center;padding:4px 6px;border-radius:0;background:rgba(15,18,17,.90);border:1px solid rgba(255,255,255,.18);z-index:20}
+.deck-track-bar button{border:0;background:transparent;color:#c7cec9;font:12px/1.2 ui-monospace,monospace;padding:5px 10px;border-radius:0;cursor:pointer}
 .deck-track-bar button.is-active{background:#f4f2eb;color:#111513;font-weight:600}
 html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hud="0"] .deck-hud,html[data-hud="0"] .deck-notes-panel{display:none!important}
 @@CSS@@
@@ -163,6 +169,9 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
 </div>
 @@TRACK_BAR@@
 <div class="deck-hud" aria-label="演示控制">
+  <div class="deck-nav-pills" data-deck-nav-pills="1"></div>
+  <button type="button" data-deck-prev-btn="1" title="上一页 (←)">←</button>
+  <button type="button" data-deck-next-btn="1" title="下一页 (→)">→</button>
   <button type="button" data-deck-notes-btn="1" title="讲者备注 (N)">备注 N</button>
   <button type="button" data-deck-fs-btn="1" title="全屏演示 (F)">全屏 F</button>
 </div>
@@ -216,6 +225,9 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
     visible[current].setAttribute('data-active','true');
     var counter=document.querySelector('.deck-counter');
     if(counter){counter.textContent=(current+1)+' / '+visible.length;}
+    document.querySelectorAll('[data-deck-jump]').forEach(function(b){
+      b.classList.toggle('is-active',parseInt(b.getAttribute('data-deck-jump')||'0',10)===current);
+    });
     syncNotes();
     try{history.replaceState(null,'',current?'#p='+(current+1):location.pathname+location.search);}catch(error){}
   }
@@ -241,6 +253,24 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
   });
   var printBtn=document.querySelector('[data-track-print]');
   if(printBtn){printBtn.addEventListener('click',function(){window.print();});}
+  var navWrap=document.querySelector('[data-deck-nav-pills]');
+  function buildNavPills(){
+    if(!navWrap){return;}
+    navWrap.innerHTML='';
+    visible.forEach(function(sl,idx){
+      var b=document.createElement('button');
+      b.type='button';
+      b.setAttribute('data-deck-jump',String(idx));
+      b.textContent=sl.getAttribute('data-page-label')||String(idx+1).padStart(2,'0');
+      b.addEventListener('click',function(){show(idx);});
+      navWrap.appendChild(b);
+    });
+  }
+  buildNavPills();
+  var prevBtn=document.querySelector('[data-deck-prev-btn]');
+  if(prevBtn){prevBtn.addEventListener('click',function(){show(current-1);});}
+  var nextBtn=document.querySelector('[data-deck-next-btn]');
+  if(nextBtn){nextBtn.addEventListener('click',function(){show(current+1);});}
   var notesBtn=document.querySelector('[data-deck-notes-btn]');
   if(notesBtn){notesBtn.addEventListener('click',toggleNotes);}
   var fsBtn=document.querySelector('[data-deck-fs-btn]');
@@ -282,7 +312,7 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
     var elements=root.querySelectorAll('*');
     for(var i=0;i<elements.length;i++){
       var element=elements[i];
-      if(element.closest('.chrome-top,.chrome-bottom,.deck-counter,.deck-hud,.deck-notes-panel,.grid-bg,.ovo-ba-divider,.ovo-ba-range,.ovo-sim-track')){continue;}
+      if(element.closest('.chrome-top,.chrome-bottom,.deck-counter,.deck-hud,.deck-notes-panel,.grid-bg,.ovo-ba-divider,.ovo-ba-range,.ovo-sim-track,.ovo-morph-track,.ovo-scrub-progress')){continue;}
       var style=window.getComputedStyle(element);
       if(style.display==='none'||style.visibility==='hidden'){continue;}
       var rect=element.getBoundingClientRect();
@@ -336,7 +366,7 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
     var candidates=[],elements=slide.querySelectorAll('*');
     for(var i=0;i<elements.length;i++){
       var element=elements[i];
-      if(element.closest('.chrome-top,.chrome-bottom,.deck-counter,.deck-hud,.deck-notes-panel,.grid-bg,.ovo-ba-divider,.ovo-ba-range,.ovo-sim-track')){continue;}
+      if(element.closest('.chrome-top,.chrome-bottom,.deck-counter,.deck-hud,.deck-notes-panel,.grid-bg,.ovo-ba-divider,.ovo-ba-range,.ovo-sim-track,.ovo-morph-track,.ovo-scrub-progress')){continue;}
       var style=window.getComputedStyle(element);
       if(style.display==='none'||style.visibility==='hidden'){continue;}
       var rect=element.getBoundingClientRect();
