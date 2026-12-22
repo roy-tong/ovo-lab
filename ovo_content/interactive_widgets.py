@@ -821,13 +821,15 @@ INTERACTIVE_CSS = """
 [data-frameless="1"] .ovo-ba-divider,.ovo-widget[data-ovo-frameless="1"] .ovo-ba-divider{width:1px;box-shadow:none;background:var(--accent)}
 [data-frameless="1"] .ovo-ba-beam,.ovo-widget[data-ovo-frameless="1"] .ovo-ba-beam{display:none}
 [data-frameless="1"] .ovo-ba-knob,.ovo-widget[data-ovo-frameless="1"] .ovo-ba-knob{width:28px;height:28px;border-radius:0;box-shadow:none;background:var(--ink);color:var(--bg);border:1px solid var(--accent);font:600 13px/1 var(--font-mono)}
-[data-frameless="1"] .ovo-morph,.ovo-widget[data-ovo-frameless="1"].ovo-morph{background:transparent;border:none;border-top:1.5px solid var(--line-strong);border-bottom:1px solid var(--line);border-radius:0;padding:18px 0;box-shadow:none}
+[data-frameless="1"] .ovo-morph,.ovo-widget[data-ovo-frameless="1"].ovo-morph{background:transparent;border:none;border-top:1.5px solid var(--line-strong);border-radius:0;padding:18px 0 0;box-shadow:none;gap:20px}
 [data-frameless="1"] .ovo-morph-tabs,.ovo-widget[data-ovo-frameless="1"] .ovo-morph-tabs{gap:0;border-bottom:1px solid var(--line)}
-[data-frameless="1"] .ovo-morph-tab,.ovo-widget[data-ovo-frameless="1"] .ovo-morph-tab{border:none;border-bottom:2px solid transparent;border-radius:0;padding:8px 16px 10px 0;margin-right:18px;background:transparent;color:var(--muted);font:600 14.5px/1.2 var(--font-mono);letter-spacing:.06em;text-transform:uppercase}
+[data-frameless="1"] .ovo-morph-tab,.ovo-widget[data-ovo-frameless="1"] .ovo-morph-tab{border:none;border-bottom:2px solid transparent;border-radius:0;padding:10px 18px 12px 0;margin-right:18px;background:transparent;color:var(--muted);font:600 18px/1.25 var(--font-sans);letter-spacing:.01em;text-transform:none}
 [data-frameless="1"] .ovo-morph-tab.is-active,.ovo-widget[data-ovo-frameless="1"] .ovo-morph-tab.is-active{background:transparent;color:var(--ink);border-bottom-color:var(--accent);box-shadow:none}
-[data-frameless="1"] .ovo-morph-grid,.ovo-widget[data-ovo-frameless="1"] .ovo-morph-grid{gap:0 28px}
-[data-frameless="1"] .ovo-morph-card,.ovo-widget[data-ovo-frameless="1"] .ovo-morph-card{background:transparent;border:none;border-top:1px solid var(--line);border-radius:0;padding:18px 0 12px;box-shadow:none;justify-content:flex-start}
+[data-frameless="1"] .ovo-morph-grid,.ovo-widget[data-ovo-frameless="1"] .ovo-morph-grid{display:flex;flex-direction:column;gap:0;flex:1}
+[data-frameless="1"] .ovo-morph-card,.ovo-widget[data-ovo-frameless="1"] .ovo-morph-card{flex:1;background:transparent;border:none;border-top:1px solid var(--line);border-radius:0;padding:18px 0;box-shadow:none;justify-content:center;gap:12px}
+[data-frameless="1"] .ovo-morph-card:first-child,.ovo-widget[data-ovo-frameless="1"] .ovo-morph-card:first-child{border-top:none}
 [data-frameless="1"] .ovo-morph-card.is-hi,.ovo-widget[data-ovo-frameless="1"] .ovo-morph-card.is-hi{background:transparent;border-top:2px solid var(--accent);box-shadow:none}
+[data-frameless="1"] .ovo-morph-val,.ovo-widget[data-ovo-frameless="1"] .ovo-morph-val{font:700 54px/1.02 var(--font-display);letter-spacing:-.03em}
 [data-frameless="1"] .ovo-morph-track,.ovo-widget[data-ovo-frameless="1"] .ovo-morph-track{height:2px;border-radius:0;background:var(--line)}
 [data-frameless="1"] .ovo-morph-fill,.ovo-widget[data-ovo-frameless="1"] .ovo-morph-fill{border-radius:0;background:var(--accent)}
 [data-frameless="1"] .ovo-sim,.ovo-widget[data-ovo-frameless="1"].ovo-sim{background:transparent;border:none;border-top:1.5px solid var(--line-strong);border-bottom:1px solid var(--line);border-radius:0;padding:16px 0;box-shadow:none}

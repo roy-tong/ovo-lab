@@ -652,16 +652,20 @@ def render_studio_deck(
     route_names: List[str] = []
     interactive_used: List[Dict[str, Any]] = []
     legacy_card_slides: List[int] = []
+    palette_collection = str((design_systems.DESIGN_SYSTEMS.get(master_theme) or {}).get("collection") or "")
     frameless_mode = bool(
         spec.get("frameless")
         if spec.get("frameless") is not None
         else (
             s1_style.get("frameless_widgets")
-            or s1_style.get("border_mode") in ("crop-marks", "deconstructed-index", "split-bleed", "hairline", "swiss-rule")
+            or palette_collection in ("haute-couture", "fashion-architecture", "quiet-luxury")
+            or s1_style.get("border_mode") in (*art_director.EDITORIAL_BORDER_MODES, "hairline", "swiss-rule")
         )
     )
     style_id = str(s1_style.get("style") or "")
     border_mode = str(s1_style.get("border_mode") or "")
+    if palette_collection in ("haute-couture", "fashion-architecture") and border_mode not in art_director.EDITORIAL_BORDER_MODES:
+        border_mode = "poster-spine"
     for idx, slide in enumerate(raw_slides, start=1):
         layout = str(slide.get("layout") or ("hero_bento" if idx == 1 else "icon_pillars")).strip().lower()
         explicit_theme = str(slide.get("theme") or "").strip().lower()
@@ -694,7 +698,7 @@ def render_studio_deck(
             page_route = "keynote_motion"
         elif norm_ik:
             interactive_routes = (
-                ("gallery_spread", "frameless_stage", "full_bleed_diagram")
+                ("lookbook_bleed", "gallery_spread", "frameless_stage")
                 if style_id in art_director.EDITORIAL_EXHIBITION_STYLES
                 else ("frameless_stage", "big_stat_canvas", "full_bleed_diagram")
             )

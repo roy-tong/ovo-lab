@@ -15,7 +15,7 @@ from html import escape
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from . import design_systems, html_safety
+from . import deck_motion, design_systems, html_safety
 
 SCHEMA = "ovo.slide-render-manifest/1"
 DEFAULT_COLORS = dict(design_systems.get_theme("executive-editorial")["colors"])
@@ -135,13 +135,12 @@ def render_measured_deck_with_report(
 <style>
 @@THEMES_CSS@@
 html,body{margin:0;height:100%;background:#0d0f0e;color:var(--ink,#f5f3ec);font-family:system-ui,-apple-system,"PingFang SC",sans-serif;overflow:hidden}
-.deck-stage{position:absolute;left:50%;top:50%;width:@@WIDTH@@px;height:@@HEIGHT@@px;transform:translate(-50%,-50%) scale(var(--deck-zoom,1));transform-origin:center center;background:var(--bg,#0d0f0e);overflow:hidden}
-.slide{position:absolute;inset:0;box-sizing:border-box;overflow:hidden;padding:64px 72px;display:none;background:var(--bg,#0d0f0e);color:var(--ink,#f5f3ec)}
+.deck-stage{position:absolute;left:50%;top:50%;width:@@WIDTH@@px;height:@@HEIGHT@@px;transform:translate(-50%,-50%) scale(var(--deck-zoom,1));transform-origin:center center;background:var(--bg,#0d0f0e);overflow:hidden;perspective:1400px}
+.deck-progress{position:absolute;top:0;left:0;right:0;height:2px;z-index:25;pointer-events:none;background:transparent}
+.deck-progress-fill{height:100%;width:100%;background:var(--accent,#c89d54);transform-origin:0 50%;transform:scaleX(0);transition:transform .62s cubic-bezier(.16,1,.3,1)}
+.slide{position:absolute;inset:0;box-sizing:border-box;overflow:hidden;padding:64px 72px;display:none;background:var(--bg,#0d0f0e);color:var(--ink,#f5f3ec);will-change:transform,opacity;backface-visibility:hidden}
 .deck-stage[data-deck-mode="builtin-editorial"] .slide{padding:0}
-@keyframes deckFadeSlide{from{opacity:0;clip-path:inset(0 0 2.5% 0);transform:translateY(8px)}to{opacity:1;clip-path:inset(0 0 0 0);transform:translateY(0)}}
-.slide[data-active="true"]{display:block;animation:deckFadeSlide .44s cubic-bezier(.22,1,.36,1) both}
-html[data-hud="0"] .slide[data-active="true"]{animation:none!important}
-@media print,(prefers-reduced-motion:reduce){.slide[data-active="true"]{animation:none!important}}
+@@KEYNOTE_CSS@@
 .slide[data-track-hidden="true"]{display:none!important}
 .slide[data-theme="light"]{background:#f4f2eb;color:#191e1b}
 .slide[data-theme="dark"]{background:#0d0f0e;color:#f5f3ec}
@@ -165,6 +164,7 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
 </style>
 </head><body>
 <div class="deck-stage" id="deck-stage"@@DECK_MODE@@>
+<div class="deck-progress" aria-hidden="true"><div class="deck-progress-fill" data-deck-progress="1"></div></div>
 @@SLIDES@@
 </div>
 @@TRACK_BAR@@
@@ -172,6 +172,7 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
   <div class="deck-nav-pills" data-deck-nav-pills="1"></div>
   <button type="button" data-deck-prev-btn="1" title="上一页 (←)">←</button>
   <button type="button" data-deck-next-btn="1" title="下一页 (→)">→</button>
+  <button type="button" data-deck-build-btn="1" title="切换 Keynote 逐条点击演进 (B)">逐条 B</button>
   <button type="button" data-deck-notes-btn="1" title="讲者备注 (N)">备注 N</button>
   <button type="button" data-deck-fs-btn="1" title="全屏演示 (F)">全屏 F</button>
 </div>
@@ -184,9 +185,11 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
 (function(){
   var stage=document.getElementById('deck-stage');
   var slides=[].slice.call(stage.querySelectorAll('.slide'));
-  var visible=slides.slice(),current=0;
+  var visible=slides.slice(),current=-1,leaveTimer=0,buildMode=false,buildStep=0;
   var params=new URLSearchParams(location.search||'');
   if(params.get('hud')==='0'){document.documentElement.setAttribute('data-hud','0');}
+  if(params.get('build')==='step'){buildMode=true;document.documentElement.setAttribute('data-build-mode','step');}
+  @@KEYNOTE_JS@@
   function fit(){
     var scale=Math.min(window.innerWidth/@@WIDTH@@,window.innerHeight/@@HEIGHT@@);
     document.documentElement.style.setProperty('--deck-zoom',String(scale));
@@ -220,14 +223,32 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
   }
   function show(next){
     if(!visible.length){return;}
-    current=Math.max(0,Math.min(visible.length-1,next));
-    slides.forEach(function(slide){slide.setAttribute('data-active','false');});
-    visible[current].setAttribute('data-active','true');
+    var targetIdx=Math.max(0,Math.min(visible.length-1,next));
+    var prevSlide=(current>=0&&current<visible.length&&current!==targetIdx)?visible[current]:null;
+    var dir=(current<0)?'init':(targetIdx>current?'next':'prev');
+    current=targetIdx;
+    if(leaveTimer){clearTimeout(leaveTimer);leaveTimer=0;}
+    slides.forEach(function(slide){
+      slide.removeAttribute('data-leaving');
+      slide.removeAttribute('data-enter');
+      slide.setAttribute('data-active','false');
+    });
+    var active=visible[current];
+    var items=prepSlideMotion(active);
+    buildStep=buildMode?0:items.length;
+    if(prevSlide&&!motionOff()){
+      prevSlide.setAttribute('data-leaving',dir);
+      leaveTimer=setTimeout(function(){prevSlide.removeAttribute('data-leaving');},600);
+    }
+    active.setAttribute('data-enter',dir);
+    active.setAttribute('data-active','true');
+    if(!buildMode){rollMetrics(active);}
     var counter=document.querySelector('.deck-counter');
     if(counter){counter.textContent=(current+1)+' / '+visible.length;}
     document.querySelectorAll('[data-deck-jump]').forEach(function(b){
       b.classList.toggle('is-active',parseInt(b.getAttribute('data-deck-jump')||'0',10)===current);
     });
+    syncProgress();
     syncNotes();
     try{history.replaceState(null,'',current?'#p='+(current+1):location.pathname+location.search);}catch(error){}
   }
@@ -268,9 +289,14 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
   }
   buildNavPills();
   var prevBtn=document.querySelector('[data-deck-prev-btn]');
-  if(prevBtn){prevBtn.addEventListener('click',function(){show(current-1);});}
+  if(prevBtn){prevBtn.addEventListener('click',function(){stepNav(-1);});}
   var nextBtn=document.querySelector('[data-deck-next-btn]');
-  if(nextBtn){nextBtn.addEventListener('click',function(){show(current+1);});}
+  if(nextBtn){nextBtn.addEventListener('click',function(){stepNav(1);});}
+  var buildBtn=document.querySelector('[data-deck-build-btn]');
+  if(buildBtn){
+    if(buildMode){buildBtn.classList.add('is-active');}
+    buildBtn.addEventListener('click',toggleBuildMode);
+  }
   var notesBtn=document.querySelector('[data-deck-notes-btn]');
   if(notesBtn){notesBtn.addEventListener('click',toggleNotes);}
   var fsBtn=document.querySelector('[data-deck-fs-btn]');
@@ -281,10 +307,12 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
     var tag=target&&target.tagName?target.tagName.toLowerCase():'';
     if(tag==='input'||tag==='textarea'||tag==='select'){return;}
     var key=event.key;
-    if(key==='ArrowRight'||key==='PageDown'||key===' '){event.preventDefault();show(current+1);}
-    else if(key==='ArrowLeft'||key==='PageUp'){event.preventDefault();show(current-1);}
+    if(key==='ArrowRight'||key==='PageDown'||key===' '){event.preventDefault();stepNav(1);}
+    else if(key==='ArrowLeft'||key==='PageUp'){event.preventDefault();stepNav(-1);}
     else if(key==='Home'){show(0);}
     else if(key==='End'){show(visible.length-1);}
+    else if(key==='b'||key==='B'){event.preventDefault();toggleBuildMode();}
+    else if(key==='r'||key==='R'){event.preventDefault();replaySlide();}
     else if(key==='f'||key==='F'){event.preventDefault();toggleFullscreen();}
     else if(key==='n'||key==='N'){event.preventDefault();toggleNotes();}
   });
@@ -300,7 +328,7 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
     var dy=event.changedTouches[0].clientY-touchY;
     touchX=null;
     if(Math.abs(dx)>56&&Math.abs(dx)>Math.abs(dy)*1.4){
-      if(dx<0){show(current+1);}else{show(current-1);}
+      if(dx<0){stepNav(1);}else{stepNav(-1);}
     }
   },{passive:true});
   if(params.get('track')){applyTrack(params.get('track'));}
@@ -500,7 +528,9 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
   }
   function measure(){
     var layout=[];
+    document.documentElement.setAttribute('data-measuring','1');
     slides.forEach(function(slide,index){
+      restoreMetrics(slide);
       var previous=slide.style.display;
       slide.style.display='block';
       var box=slide.getBoundingClientRect();
@@ -566,6 +596,7 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
         blocks:pageBlocks
       });
     });
+    document.documentElement.removeAttribute('data-measuring');
     window.__deckLayout=layout;
     try{document.documentElement.setAttribute('data-deck-layout',JSON.stringify(layout));}catch(error){}
     var overflow=layout.filter(function(row){return row.overflow;}).map(function(row){return row.index;});
@@ -589,6 +620,8 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hu
                          ("@@TRACK_BAR@@", track_bar),
                          ("@@DECK_MODE@@", mode_attr),
                          ("@@TOTAL@@", str(len(slides))),
+                         ("@@KEYNOTE_CSS@@", deck_motion.KEYNOTE_TRANSITION_CSS),
+                         ("@@KEYNOTE_JS@@", deck_motion.KEYNOTE_RUNTIME_JS),
                          ("@@EXTRA_SCRIPT@@", str(extra_script or ""))):
         shell = shell.replace(token, value)
     # Compute the exact SHA-256 CSP hash of the built-in deck script after width/height substitution.

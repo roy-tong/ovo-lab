@@ -373,9 +373,187 @@ class DeckStudioTest(unittest.TestCase):
         self.assertTrue(res["design_direction"]["frameless"])
         self.assertIn('data-border-mode="crop-marks"', html)
         self.assertIn('data-frameless="1"', html)
-        self.assertIn('data-route="exhibition_grid"', html)
-        self.assertIn('data-route="gallery_spread"', html)
+        self.assertIn('data-route="poster_manifesto_cover"', html)
+        self.assertIn('data-route="editorial_asymmetry"', html)
+        self.assertIn('data-route="lookbook_bleed"', html)
+        self.assertIn('data-route="colophon_poster"', html)
+        self.assertIn('class="ds-spine chrome-top"', html)
+        self.assertIn('class="ds-cross"', html)
         self.assertIn('data-motif="crop-marks"', html)
+
+        # Brutalist luxury poster style activates poster-spine border mode and 4 avant-garde routes
+        brut = art_director.direct_deck({
+            "title": "2026 先锋海报与时装周画册版式系统",
+            "industry": "先锋海报设计",
+            "slides": [
+                {"title": "封面宣言"},
+                {"title": "错位瑞士广幅栏", "cards": [{"title": "A", "desc": "1"}, {"title": "B", "desc": "2"}]},
+                {"title": "满幅出血跨页", "visual": {"kind": "before_after_slider", "before": {"label": "旧"}, "after": {"label": "新"}}, "cards": [{"title": "C", "desc": "3"}]},
+                {"title": "印刷版权页收官", "boundary": "需人工目检"},
+            ],
+        })
+        self.assertEqual(brut["stage_1_style"]["style"], "brutalist-luxury-poster")
+        self.assertEqual(brut["stage_1_style"]["border_mode"], "poster-spine")
+        self.assertEqual(
+            [r["route"] for r in brut["stage_3_page_routes"]],
+            ["poster_manifesto_cover", "editorial_asymmetry", "lookbook_bleed", "colophon_poster"],
+        )
+
+    def test_six_expanded_scenario_routes_and_three_new_archetypes(self):
+        # 1. Japanese Zen Editorial -> zen_vertical_cover + editorial_index_toc + monolith_stat_hero + editorial_timeline_spine
+        zen = art_director.direct_deck({
+            "title": "京都茶室与东方器物日系策展特辑",
+            "industry": "日系留白策展与旅宿美学",
+            "slides": [
+                {"label": "01", "title": "静寂之器", "lead": "以负空间与器物材质构建当代东亚策展叙事。"},
+                {"label": "02", "role": "agenda", "title": "特辑目录", "chapters": [
+                    {"title": "空间与光", "desc": "自然采光与土墙比例", "page": "P.03"},
+                    {"title": "器物工艺", "desc": "手工漆器与原木细节", "page": "P.04"},
+                ]},
+                {"label": "03", "role": "milestone", "title": "三年复访率创历年新高", "kpis": [
+                    {"value": "86%", "label": "老客复访率", "sub": "2024–2026 年度实测"},
+                    {"value": "4.92", "label": "空间体验评分", "sub": "满分 5.0"},
+                ]},
+                {"label": "04", "title": "四季策展时间线", "milestones": [
+                    {"phase": "春 · Q1", "title": "茶器首展", "desc": "京都本馆开幕", "status": "done"},
+                    {"phase": "夏 · Q2", "title": "竹编特辑", "desc": "跨界工作坊", "status": "active"},
+                    {"phase": "秋 · Q3", "title": "漆艺年鉴", "desc": "实体画册发行", "status": "next"},
+                ]},
+                {"label": "05", "title": "版权页", "boundary": "实景拍摄为准。"},
+            ],
+        })
+        self.assertEqual(zen["stage_1_style"]["style"], "japanese-zen-editorial")
+        self.assertEqual(zen["stage_1_style"]["border_mode"], "zen-ma")
+        self.assertEqual(
+            [r["route"] for r in zen["stage_3_page_routes"]],
+            ["zen_vertical_cover", "editorial_index_toc", "monolith_stat_hero", "editorial_timeline_spine", "colophon_poster"],
+        )
+
+        # 2. Cinematic Campaign Lookbook -> cinematic_photo_overlay + swiss_bento_editorial
+        camp = art_director.direct_deck({
+            "title": "旗舰新品视觉发布品牌大片 Lookbook",
+            "industry": "品牌大片与旗舰发布",
+            "slides": [
+                {"label": "01", "title": "光影雕琢速度", "kpis": [{"value": "2.9s", "label": "零百加速"}, {"value": "760km", "label": "续航"}]},
+                {"label": "02", "layout": "kpi_bento", "title": "五项工程突破", "cards": [
+                    {"metric": "0.19", "title": "风阻系数", "desc": "量产新低"},
+                    {"metric": "800V", "title": "高压平台", "desc": "10分钟补能"},
+                    {"metric": "1200T", "title": "一体压铸", "desc": "刚度提升"},
+                    {"metric": "14ms", "title": "底盘响应", "desc": "主动悬架"},
+                    {"metric": "0dB", "title": "静音座舱", "desc": "双层隔音"},
+                ]},
+                {"label": "03", "title": "预定与边界", "boundary": "量产参数以交付配置单为准。"},
+            ],
+        })
+        self.assertEqual(camp["stage_1_style"]["style"], "cinematic-campaign-lookbook")
+        self.assertEqual(
+            [r["route"] for r in camp["stage_3_page_routes"]],
+            ["cinematic_photo_overlay", "swiss_bento_editorial", "colophon_poster"],
+        )
+
+        # 3. Swiss Modular Press renders all 6 new routes into measured HTML cleanly
+        spec = {
+            "title": "瑞士模块化出版与六大前沿场景版式实测",
+            "brand": "PRESS ATELIER",
+            "style": "swiss-modular-press",
+            "slides": [
+                {"label": "01", "route": "zen_vertical_cover", "title": "纵排策展封面", "lead": "日系纵排与留白。"},
+                {"label": "02", "route": "editorial_index_toc", "title": "目录总览", "chapters": [
+                    {"title": "一、商业背景", "desc": "市场格局", "page": "P.03"},
+                    {"title": "二、核心数据", "desc": "实证指标", "page": "P.04"},
+                ]},
+                {"label": "03", "route": "cinematic_photo_overlay", "title": "满幅大片叠字", "lead": "电影级暗调叠字。"},
+                {"label": "04", "route": "monolith_stat_hero", "title": "核心增长铁证", "kpis": [
+                    {"value": "314★", "label": "开源星标", "sub": "14天增长"},
+                    {"value": "17 PR", "label": "外部合并", "sub": "社区贡献"},
+                ]},
+                {"label": "05", "route": "swiss_bento_editorial", "title": "互锁模块化网格", "cards": [
+                    {"metric": "A1", "title": "锚点模块", "desc": "主叙事"},
+                    {"metric": "B1", "title": "模块一", "desc": "子能力一"},
+                    {"metric": "B2", "title": "模块二", "desc": "子能力二"},
+                    {"metric": "B3", "title": "模块三", "desc": "子能力三"},
+                    {"metric": "B4", "title": "模块四", "desc": "子能力四"},
+                ]},
+                {"label": "06", "route": "editorial_timeline_spine", "title": "年度路线图", "milestones": [
+                    {"phase": "Q1", "title": "基建", "desc": "核心内核", "status": "done"},
+                    {"phase": "Q2", "title": "生态", "desc": "插件接入", "status": "active"},
+                    {"phase": "Q3", "title": "商业化", "desc": "标杆交付", "status": "next"},
+                ]},
+            ],
+        }
+        res = deck_studio.render_studio_deck(spec)
+        html = res["html"]
+        for expected_route in (
+            "zen_vertical_cover", "editorial_index_toc", "cinematic_photo_overlay",
+            "monolith_stat_hero", "swiss_bento_editorial", "editorial_timeline_spine",
+        ):
+            self.assertIn(f'data-route="{expected_route}"', html)
+        # Apple Keynote motion engine primitives present & CSP-safe
+        for marker in (
+            "@keyframes knEnterNext", "@keyframes knLeaveNext", "@keyframes dsMaskLift",
+            "data-deck-progress", "data-deck-build-btn", "rollMetrics", "stepNav", "data-measuring",
+        ):
+            self.assertIn(marker, html)
+
+    def test_engine_architecture_invariants_prevent_drift_and_dead_assets(self):
+        # 1. Exact 1:1 route parity between art_director.PAGE_ROUTES and deck_routes.SUPPORTED_ROUTES
+        self.assertEqual(set(art_director.PAGE_ROUTES), set(deck_routes.SUPPORTED_ROUTES))
+        self.assertEqual(len(art_director.PAGE_ROUTES), len(set(art_director.PAGE_ROUTES)))
+
+        # 2. Single-source border-mode invariant: every editorial archetype border_mode is registered
+        for sid in art_director.EDITORIAL_EXHIBITION_STYLES:
+            self.assertIn(sid, art_director.STYLE_ARCHETYPES)
+            bm = art_director.STYLE_ARCHETYPES[sid]["border_mode"]
+            self.assertIn(bm, art_director.EDITORIAL_BORDER_MODES)
+
+        # 3. Zero unreachable palettes: every palette in DESIGN_SYSTEMS is referenced by at least one archetype
+        referenced_palettes = set()
+        for cfg in art_director.STYLE_ARCHETYPES.values():
+            referenced_palettes.add(cfg["default_palette"])
+            referenced_palettes.update(cfg["preferred_palettes"])
+        all_palettes = set(design_systems.DESIGN_SYSTEMS.keys())
+        # Legacy aliases or core themes (venture-narrative, product-minimalism, brand-keynote) may stay standalone;
+        # every curated fashion/couture/quiet-luxury palette in EXTRA_PALETTES MUST be wired into at least one archetype!
+        extra_palettes = set(design_systems.palettes_catalog.EXTRA_PALETTES.keys())
+        missing_extra = extra_palettes - referenced_palettes
+        self.assertEqual(set(), missing_extra, f"Unreachable palettes in EXTRA_PALETTES: {missing_extra}")
+        self.assertGreaterEqual(len(all_palettes), 39)
+
+        # 4. Every single one of all 21 routes renders cleanly on empty, minimal, and rich slide inputs (light & dark)
+        for polarity, theme_id in (("light", "runway-monochrome"), ("dark", "maison-oxblood")):
+            t = design_systems.get_theme(theme_id)
+            for route in art_director.PAGE_ROUTES:
+                for variant_slide in (
+                    {"title": ""},
+                    {"title": "最小输入测试", "lead": "单句副标题"},
+                    {
+                        "title": "完整输入测试", "lead": "副标题说明", "highlight": "完整",
+                        "kpis": [{"value": "99%", "label": "指标一", "sub": "说明"}],
+                        "cards": [{"kicker": "K1", "metric": "12", "title": "卡片一", "desc": "描述一"}],
+                        "chapters": [{"title": "第一章", "desc": "说明", "page": "P.02"}],
+                        "milestones": [{"phase": "Q1", "title": "阶段一", "desc": "交付", "status": "done"}],
+                        "table": {"headers": ["A", "B"], "rows": [["1", "2"]]},
+                        "callout": {"badge": "判断", "text": "核心结论"},
+                        "boundary": "边界说明",
+                    },
+                ):
+                    html_out = deck_routes.render_routed_slide(
+                        route,
+                        variant_slide,
+                        brand="TEST",
+                        label="01",
+                        total=5,
+                        source="src",
+                        polarity=polarity,
+                        colors=t["colors"],
+                        chart_series=t["chart_series"],
+                        media_fallback=lambda m: "",
+                        style_id="brutalist-luxury-poster",
+                        border_mode="poster-spine",
+                        frameless=True,
+                    )
+                    self.assertIn(f'data-route="{route}"', html_out)
+                    self.assertIn("ds-slide", html_out)
 
         # Aesthetic cliché guard flags heavy legacy_cards usage
         cliche = deck_hygiene.review_aesthetic_cliche(
@@ -383,6 +561,50 @@ class DeckStudioTest(unittest.TestCase):
             [{"index": 1}, {"index": 2}, {"index": 3}, {"index": 4}],
         )
         self.assertTrue(any(f["code"] == "legacy_card_overuse" for f in cliche))
+
+    def test_dynamic_fashion_palette_selection_and_learned_preferences(self):
+        # Previously unreachable fashion/couture palettes now activate dynamically by content signal
+        fo = art_director.direct_deck({
+            "title": "家族办公室与私募基金募资 BP",
+            "industry": "私募资本与老钱机构",
+            "purpose": "investor_bp",
+            "slides": [{"title": "募资策略"}],
+        })
+        self.assertEqual(fo["stage_2_palette"]["theme"], "bordeaux-lv")
+
+        fintech = art_director.direct_deck({
+            "title": "全球跨境支付金融科技战略 BP",
+            "industry": "全球战略与金融科技",
+            "slides": [{"title": "跨境清算"}],
+        })
+        self.assertEqual(fintech["stage_2_palette"]["theme"], "prussian-shinbashi")
+
+        wellness = art_director.direct_deck({
+            "title": "东方空间美学与健康医疗升级 BP",
+            "industry": "健康医疗",
+            "slides": [{"title": "空间体验"}],
+        })
+        self.assertEqual(wellness["stage_2_palette"]["theme"], "celadon-laurel")
+
+        # Learned taste rejections override hardcoded default_palette
+        learned = {
+            "event_count": 2,
+            "preferred_palettes": [{"value": "gallery-monolith", "count": 2}],
+            "rejected_patterns": [{"kind": "palette", "value": "pine-amber", "count": 2}],
+        }
+        adapted = art_director.direct_deck(
+            {"title": "年度商业计划 BP", "industry": "商业", "slides": [{"title": "概览"}]},
+            preferences=learned,
+        )
+        self.assertNotEqual(adapted["stage_2_palette"]["theme"], "pine-amber")
+        self.assertEqual(adapted["stage_2_palette"]["theme"], "gallery-monolith")
+
+        # propose_visual_directions adapts across the 23-palette fashion catalog for domain context
+        dtc_dirs = art_director.propose_visual_directions({"title": "出海美妆香氛独立站与卡地亚旗舰发布"})
+        dtc_themes = {d["theme"] for d in dtc_dirs["directions"]}
+        self.assertIn("pomegranate-apricot", dtc_themes)
+        self.assertIn("cartier-obsidian", dtc_themes)
+        self.assertIn("haute-couture", dtc_dirs["fashion_collections"])
 
 
 if __name__ == "__main__":

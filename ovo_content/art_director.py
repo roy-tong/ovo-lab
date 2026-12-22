@@ -47,180 +47,11 @@ def _contrast(fg: str, bg: str) -> float:
     return (hi + 0.05) / (lo + 0.05)
 
 
-#: 6 distinct studio style archetypes (each dictates surface, border, typography & route cadence)
-STYLE_ARCHETYPES: Dict[str, Dict[str, Any]] = {
-    "quiet-luxury-editorial": {
-        "name": "静奢机构编辑风 · Quiet Luxury Editorial",
-        "surface_philosophy": "温润纸面＋同色系深色块切割（Color Band）＋极细 1px 规则线，摒弃套娃圆角卡片",
-        "border_mode": "hairline",
-        "radius": "4px",
-        "preferred_palettes": (
-            "pine-amber", "prussian-shinbashi", "celadon-laurel",
-            "cream-espresso", "rose-slate", "executive-editorial",
-        ),
-        "default_palette": "pine-amber",
-        "keywords": (
-            "bp", "pitch", "vc", "投资", "融资", "年报", "述职", "董事会", "商业计划",
-            "审计", "财务", "核验", "计费", "finops", "coss", "计量", "账单", "开源标准",
-        ),
-        "route_cadence": (
-            "color_band_thesis", "frameless_stage", "big_stat_canvas",
-            "editorial_table_split", "full_bleed_diagram", "editorial_columns",
-        ),
-    },
-    "optical-hardware-atelier": {
-        "name": "精密硬件与空间光学风 · Optical Hardware Atelier",
-        "surface_philosophy": "专业暗房监视器底色＋无框发光矢量图＋精密坐标标尺线与角标，拒绝平庸 SaaS 卡片",
-        "border_mode": "frameless-reticle",
-        "radius": "6px",
-        "preferred_palettes": (
-            "cyber-mint", "seasalt-abyss", "obsidian-signal", "technical-precision",
-        ),
-        "default_palette": "cyber-mint",
-        "keywords": (
-            "360", "全景", "影像", "相机", "光学", "硬件", "头盔", "面捕", "动捕",
-            "无人机", "具身", "机器人", "nle", "剪辑", "空间", "芯片", "hardware", "spatial", "video",
-        ),
-        "route_cadence": (
-            "frameless_stage", "full_bleed_diagram", "color_band_thesis",
-            "big_stat_canvas", "editorial_table_split", "editorial_columns",
-        ),
-    },
-    "cinema-broadcast-data": {
-        "name": "电影感暗场数据大屏风 · Cinema Broadcast Data",
-        "surface_philosophy": "深邃暗场径向微光＋零外框悬浮多维图表＋金属渐变聚光数据条，强聚焦与背景降噪",
-        "border_mode": "frameless-glow",
-        "radius": "8px",
-        "preferred_palettes": (
-            "midnight-champagne", "cartier-obsidian", "acid-noir", "neo-opulence", "future-dusk",
-        ),
-        "default_palette": "midnight-champagne",
-        "keywords": (
-            "web3", "settlement", "结算", "可信", "agent", "yzi", "residency", "crypto",
-            "汽车", "suv", "新能源", "销量", "交付", "发布会", "keynote", "大屏", "基础设施", "infra",
-        ),
-        "route_cadence": (
-            "frameless_stage", "color_band_thesis", "big_stat_canvas",
-            "editorial_table_split", "full_bleed_diagram", "editorial_columns",
-        ),
-    },
-    "haute-couture-magazine": {
-        "name": "高定画册与品牌时尚风 · Haute Couture Magazine",
-        "surface_philosophy": "大幅非对称纯色切块＋高对比衬线主标题＋画廊留白张力，0px 锐角，禁用发光与圆角套娃",
-        "border_mode": "split-bleed",
-        "radius": "0px",
-        "frameless_widgets": True,
-        "preferred_palettes": (
-            "maison-oxblood", "gallery-monolith", "cartier-obsidian", "hermes-caramel",
-            "bordeaux-lv", "emerald-coral", "pomegranate-apricot", "crimson-fog", "titian-celadon",
-        ),
-        "default_palette": "emerald-coral",
-        "keywords": (
-            "奢华", "高端", "卡地亚", "爱马仕", "珠宝", "高定", "时尚", "美妆",
-            "消费", "品牌", "零售", "活动", "女性", "luxury", "fashion", "brand", "consumer",
-        ),
-        "route_cadence": (
-            "gallery_spread", "exhibition_grid", "color_band_thesis",
-            "frameless_stage", "editorial_table_split", "full_bleed_diagram",
-        ),
-    },
-    "architectural-monograph": {
-        "name": "建筑静奢画册风 · Architectural Monograph",
-        "surface_philosophy": "建筑级网格＋杂志级留白＋极细 1px 裁切线与角标＋0px 锐角＋无框交互演示器，彻底告别松针绿/暗房 AI 味",
-        "border_mode": "crop-marks",
-        "radius": "0px",
-        "frameless_widgets": True,
-        "preferred_palettes": (
-            "gallery-monolith", "maison-oxblood", "mocha-lacquer", "cream-espresso", "terracotta-atelier",
-        ),
-        "default_palette": "gallery-monolith",
-        "keywords": (
-            "画册", "展陈", "美术馆", "monograph", "gallery", "architecture", "lookbook",
-            "静奢", "建筑网格", "the row", "celine", "kinfolk", "cereal", "策展",
-        ),
-        "route_cadence": (
-            "gallery_spread", "exhibition_grid", "color_band_thesis",
-            "frameless_stage", "editorial_table_split", "full_bleed_diagram",
-        ),
-    },
-    "avant-garde-exhibition": {
-        "name": "先锋时装展陈风 · Avant-Garde Exhibition",
-        "surface_philosophy": "解构式等宽编号索引 [01]＋非对称 34/66 杂志跨页＋1px 极黑裁切线＋纯平单色高反差，零圆角零渐变零光晕",
-        "border_mode": "deconstructed-index",
-        "radius": "0px",
-        "frameless_widgets": True,
-        "preferred_palettes": (
-            "runway-monochrome", "klein-editorial", "maison-oxblood", "cartier-obsidian", "hermes-caramel",
-        ),
-        "default_palette": "runway-monochrome",
-        "keywords": (
-            "先锋", "时装", "runway", "avant-garde", "margiela", "acne", "loewe",
-            "032c", "exhibition", "editorial spread", "解构", "先锋设计",
-        ),
-        "route_cadence": (
-            "exhibition_grid", "gallery_spread", "frameless_stage",
-            "color_band_thesis", "editorial_table_split", "full_bleed_diagram",
-        ),
-    },
-    "swiss-precision-tech": {
-        "name": "瑞士网格与开发者工程风 · Swiss Precision Tech",
-        "surface_philosophy": "严格瑞士细格网＋极锐圆角＋等宽索引编号＋无装饰结构表，信息密度极高且零冗余",
-        "border_mode": "swiss-rule",
-        "radius": "2px",
-        "preferred_palettes": (
-            "butter-cobalt", "cloud-teal", "klein-editorial", "veronese-ink", "research-intelligence",
-        ),
-        "default_palette": "butter-cobalt",
-        "keywords": (
-            "研报", "白皮书", "智库", "sdk", "api", "protocol", "saas", "developer",
-            "benchmark", "research", "survey", "评测", "研究", "技术白皮书",
-        ),
-        "route_cadence": (
-            "editorial_table_split", "big_stat_canvas", "color_band_thesis",
-            "full_bleed_diagram", "editorial_columns", "frameless_stage",
-        ),
-    },
-    "botanical-atelier-story": {
-        "name": "人文策展与静谧叙事风 · Botanical Atelier Story",
-        "surface_philosophy": "温润自然纸色＋低饱和色块柔和过渡＋杂志分栏阅读流，兼具温度与格调",
-        "border_mode": "editorial-soft",
-        "radius": "6px",
-        "preferred_palettes": (
-            "matcha-coral", "mist-violet", "dusk-peach", "butter-mountain",
-            "mocha-lacquer", "terracotta-atelier", "post-natural",
-        ),
-        "default_palette": "matcha-coral",
-        "keywords": (
-            "教育", "人文", "出版", "书籍", "课程", "艺术", "建筑", "美学",
-            "文旅", "餐饮", "生活", "创作者", "小红书", "lifestyle", "editorial",
-        ),
-        "route_cadence": (
-            "color_band_thesis", "editorial_columns", "big_stat_canvas",
-            "full_bleed_diagram", "frameless_stage", "editorial_table_split",
-        ),
-    },
-}
-
-#: All 11 per-page architectural design routes
-PAGE_ROUTES: Tuple[str, ...] = (
-    "split_band_cover",
-    "frameless_stage",
-    "color_band_thesis",
-    "big_stat_canvas",
-    "editorial_table_split",
-    "full_bleed_diagram",
-    "editorial_columns",
-    "keynote_motion",
-    "gallery_spread",
-    "exhibition_grid",
-    "manifesto_closer",
-)
-
-#: Fashion / Architectural styles that default to zero-card, 1px hairline grammar
-EDITORIAL_EXHIBITION_STYLES: Tuple[str, ...] = (
-    "architectural-monograph",
-    "avant-garde-exhibition",
-    "haute-couture-magazine",
+from .style_archetypes import (
+    EDITORIAL_BORDER_MODES,
+    EDITORIAL_EXHIBITION_STYLES,
+    PAGE_ROUTES,
+    STYLE_ARCHETYPES,
 )
 
 
@@ -362,16 +193,79 @@ def compute_tonal_ladder(theme_id: str) -> Dict[str, Any]:
     }
 
 
+#: Default AI-cliché palettes that are excluded when proposing fresh fashion/editorial directions
+AI_CLICHE_PALETTES: Tuple[str, ...] = (
+    "pine-amber",
+    "executive-editorial",
+    "cyber-mint",
+    "technical-precision",
+    "future-dusk",
+)
+
+
+def _extract_learned_prefs(preferences: Optional[Dict[str, Any]]) -> Tuple[set[str], set[str], set[str]]:
+    """Parse optional my-taste-learned.json overlay into (preferred_palettes, rejected_palettes, rejected_styles)."""
+    if not isinstance(preferences, dict):
+        return set(), set(), set()
+    pref_p: set[str] = set()
+    rej_p: set[str] = set()
+    rej_s: set[str] = set()
+    for row in (preferences.get("preferred_palettes") or []):
+        val = str(row.get("value") if isinstance(row, dict) else row).strip().lower()
+        if val:
+            pref_p.add(design_systems.THEME_ALIASES.get(val, val))
+    for row in (preferences.get("rejected_patterns") or []):
+        if isinstance(row, dict):
+            kind = str(row.get("kind") or "").strip().lower()
+            val = str(row.get("value") or "").strip().lower()
+            if kind == "palette" and val:
+                rej_p.add(design_systems.THEME_ALIASES.get(val, val))
+            elif kind == "style" and val:
+                rej_s.add(val)
+    for raw in (preferences.get("rejected_palettes") or []):
+        val = str(raw or "").strip().lower()
+        if val:
+            rej_p.add(design_systems.THEME_ALIASES.get(val, val))
+    return pref_p, rej_p, rej_s
+
+
+def _score_palette_for_text(theme_id: str, haystack: str) -> Tuple[float, List[str]]:
+    """Score one palette against project corpus using curated fashion/domain keywords."""
+    raw_spec = design_systems.DESIGN_SYSTEMS.get(theme_id) or {}
+    score = 0.0
+    hits: List[str] = []
+    for kw in (raw_spec.get("keywords") or ()):
+        if kw and _kw_in(str(kw).lower(), haystack):
+            score += 3.0
+            hits.append(str(kw))
+    domain = str(raw_spec.get("domain") or "").lower()
+    for part in re.split(r"[·・/、,\s]+", domain):
+        tok = part.strip()
+        if len(tok) >= 2 and tok not in ("商业", "bp", "品牌", "产品", "科技", "设计") and _kw_in(tok, haystack):
+            score += 1.0
+            if tok not in hits:
+                hits.append(tok)
+    return score, hits[:4]
+
+
 def select_palette_for_style(
     style_info: Dict[str, Any],
     *,
     requested_theme: str = "",
+    context_text: str = "",
+    preferences: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Stage 2: Select ONE unified palette from the Style Archetype's curated family."""
+    """Stage 2: Select ONE unified palette from the Style Archetype's curated family.
+
+    Actually scores every palette in ``preferred_palettes`` against content signals
+    and learned taste preferences (``my-taste-learned.json``) instead of always
+    collapsing back to a single hardcoded ``default_palette``.
+    """
     style_id = str(style_info.get("style") or "quiet-luxury-editorial")
     cfg = STYLE_ARCHETYPES.get(style_id, STYLE_ARCHETYPES["quiet-luxury-editorial"])
     req = str(requested_theme or "").strip().lower()
     req = design_systems.THEME_ALIASES.get(req, req)
+    pref_p, rej_p, _rej_s = _extract_learned_prefs(preferences)
 
     if req in design_systems.DESIGN_SYSTEMS:
         chosen = req
@@ -382,8 +276,27 @@ def select_palette_for_style(
             f"按指定单一主色「{design_systems.get_theme(chosen)['name']}」构建同色系明度阶梯（适配「{cfg['name']}」）"
         )
     else:
-        chosen = cfg["default_palette"]
-        note = f"由「{cfg['name']}」自动锁定单一统一主色「{design_systems.get_theme(chosen)['name']}」，全篇一以贯之"
+        pool = [p for p in cfg["preferred_palettes"] if p in design_systems.DESIGN_SYSTEMS]
+        eligible = [p for p in pool if p not in rej_p] or pool
+        hay = str(context_text or "").lower()
+        scored: List[Tuple[float, int, str, List[str]]] = []
+        for idx, pid in enumerate(eligible):
+            sc, hits = _score_palette_for_text(pid, hay) if hay else (0.0, [])
+            if pid in pref_p:
+                sc += 2.5
+                hits = list(hits) + ["个人偏好"]
+            scored.append((sc, -idx, pid, hits))
+        best_sc, _, best_pid, best_hits = max(scored) if scored else (0.0, 0, cfg["default_palette"], [])
+        if best_sc > 0:
+            chosen = best_pid
+            hit_str = "、".join(best_hits[:4])
+            note = f"在「{cfg['name']}」色池中按题材/偏好信号（{hit_str}）动态匹配「{design_systems.get_theme(chosen)['name']}」"
+        elif cfg["default_palette"] not in rej_p:
+            chosen = cfg["default_palette"]
+            note = f"由「{cfg['name']}」自动锁定单一统一主色「{design_systems.get_theme(chosen)['name']}」，全篇一以贯之"
+        else:
+            chosen = eligible[0]
+            note = f"已避开历史拒绝配色，在「{cfg['name']}」色池切换为「{design_systems.get_theme(chosen)['name']}」"
 
     ladder = compute_tonal_ladder(chosen)
     ladder["compatible_pool"] = list(cfg["preferred_palettes"])
@@ -473,16 +386,46 @@ def _classify_slide_route(
     if layout == "keynote_motion" or (has_interactive and not has_cards and not has_table):
         return "keynote_motion", "舞台 Keynote 极简双区：左 34% 核心判断＋右 66% 自动动效主舞台，单键翻页免去细碎操作"
 
-    # 1. Cover slide -> split_band_cover
+    # 1. Cover slide -> scene-specific avant-garde cover for fashion/editorial styles, or split_band_cover
     if index == 1 or role == "cover" or layout in ("hero_split", "hero_bento"):
+        if style_id == "japanese-zen-editorial":
+            return "zen_vertical_cover", "封面采用日系纵排策展版式（縦組大字＋印章坐标＋「间」负空间留白）"
+        if style_id == "cinematic-campaign-lookbook":
+            return "cinematic_photo_overlay", "封面采用电影感满幅视觉叠字海报（1px 镜框标尺＋哑光遮罩＋底部大字与参数带）"
+        if style_id in EDITORIAL_EXHIBITION_STYLES:
+            return "poster_manifesto_cover", "封面采用时尚海报与杂志书脊版式：左缘竖排书脊＋巨幅主标题＋十字裁切准星＋底部极细指标栏"
         return "split_band_cover", "封面采用非对称色块/暗房双区开篇，2×2 指标配无框主题图"
 
-    # 2. Final / closing / boundary slide -> manifesto_closer
+    # 1b. Magazine Table of Contents / Agenda / Directory slide -> editorial_index_toc
+    if role == "agenda" or layout in ("toc", "agenda", "contents") or isinstance(slide.get("chapters"), list):
+        return "editorial_index_toc", "目录/议程页采用独立杂志目录跨页（左章节总览＋右点线引索与页码编排）"
+
+    # 1c. Chapter divider / Section break -> zen_vertical_cover (editorial styles)
+    if role == "section" or layout == "section_divider":
+        return "zen_vertical_cover", "章节分隔页采用日系策展纵排大字与负空间留白，制造强节奏停顿"
+
+    # 1d. Explicit full-bleed photo/campaign hero -> cinematic_photo_overlay
+    if layout in ("photo_hero", "campaign_hero") or (isinstance(vis, dict) and vis.get("bleed") is True):
+        return "cinematic_photo_overlay", "视觉大片页采用满幅出血画布＋1px 展陈镜框叠字海报"
+
+    # 1e. Monumental single-stat billboard -> monolith_stat_hero
+    if layout in ("big_stat", "stat_hero", "monolith_stat") or role == "milestone":
+        return "monolith_stat_hero", "核心里程碑页采用 138px 雕塑单数字大看板＋右侧口径说明＋底部对照基准带"
+
+    # 2. Final / closing / boundary slide -> colophon_poster (fashion/editorial) or manifesto_closer
     if index == total or layout == "closing_cta" or role == "decision":
+        if style_id in EDITORIAL_EXHIBITION_STYLES:
+            return "colophon_poster", "收官页采用印刷画册版权页（Colophon Poster）：巨幅终章宣言＋底部细线出版索引与证据边界"
         return "manifesto_closer", "收官页采用同色系深色签名栏＋边界核验矩阵收束全篇"
 
-    # 3. Wide landscape visuals (Gantt, before_after, pipeline, roadmap) -> full_bleed_diagram
-    if layout in ("arch_cards", "roadmap_track") or v_kind in ("gantt_schedule", "before_after", "pipeline", "roadmap"):
+    # 3. Roadmap / Milestones / Timeline -> editorial_timeline_spine (editorial styles) or full_bleed_diagram
+    if layout == "roadmap_track" or isinstance(slide.get("milestones"), list) or v_kind == "roadmap":
+        if style_id in EDITORIAL_EXHIBITION_STYLES:
+            return "editorial_timeline_spine", "路线图/演进页采用 MoMA 展墙式 1.5px 横轴时间线＋交错阶段列"
+        return "full_bleed_diagram", "横向流程/甘特/前后对比采用满幅无框画布＋底部极细三分栏结论"
+
+    # 3b. Wide landscape visuals (Gantt, before_after, pipeline) -> full_bleed_diagram
+    if layout == "arch_cards" or v_kind in ("gantt_schedule", "before_after", "pipeline"):
         return "full_bleed_diagram", "横向流程/甘特/前后对比采用满幅无框画布＋底部极细三分栏结论"
 
     # 4. Data table + visual -> editorial_table_split
@@ -493,27 +436,35 @@ def _classify_slide_route(
     if layout == "cinema_dashboard" or v_kind in ("band_timeline", "cinematic_trend", "spotlight_bars"):
         return "frameless_stage", "多维数据大屏采用零外框悬浮画布＋单细线大号数字聚光列"
 
-    # 6. Pure cards / pillars without visual -> exhibition_grid (for fashion/arch) or editorial_columns
+    # 6. Pure cards / pillars / bento without visual
     if not vis and (has_cards or has_kpis):
         if style_id in EDITORIAL_EXHIBITION_STYLES:
-            return "exhibition_grid", "采用建筑级 1px 裁切网格展墙＋等宽编号索引，零圆角卡片与杂志级负空间"
+            if layout in ("kpi_bento", "matrix_2x2", "bento") or slide.get("hero_card") or (
+                style_id == "swiss-modular-press" and len(slide.get("cards") or []) >= 4 and prev_route != "swiss_bento_editorial"
+            ):
+                return "swiss_bento_editorial", "采用 0px 瑞士互锁模块化网格 Bento（左主锚模块＋右不等宽破格双层网格）"
+            if len(slide.get("kpis") or []) >= 1 and not has_cards and prev_route != "monolith_stat_hero":
+                return "monolith_stat_hero", "采用 138px 雕塑单数字大看板＋底部对照基准带"
+            if prev_route == "editorial_asymmetry":
+                return "swiss_bento_editorial", "与上页广幅栏交替，采用 0px 瑞士互锁模块化网格 Bento 保持版式节奏变化"
+            return "editorial_asymmetry", "采用 39/61 非对称错位瑞士广幅栏（彻底抛弃旧 PPT 四等分竖栏）：左缘竖排书脊＋左侧论点柱＋右侧错位索引条目"
         return "editorial_columns", "多要点论证采用无边框瑞士杂志纵线分栏＋大号序号索引"
 
-    # 7. Visual + cards/bullets -> fashion/arch styles prioritize gallery_spread; others alternate cleanly
+    # 7. Visual + cards/bullets -> fashion/arch styles prioritize lookbook_bleed & gallery_spread; others alternate cleanly
     if style_id in EDITORIAL_EXHIBITION_STYLES:
-        ed_candidates = ("gallery_spread", "color_band_thesis", "frameless_stage")
+        ed_candidates = ("lookbook_bleed", "gallery_spread", "frameless_stage")
         for cand in ed_candidates:
             if cand != prev_route:
                 return cand, (
-                    "采用非对称 35/65 杂志画册跨页：左侧大尺度论点与负空间＋右侧 1px 裁切无框舞台"
-                    if cand == "gallery_spread" else (
-                        "采用同色系实色左栏承载核心判断＋右侧大画幅无框业务图"
-                        if cand == "color_band_thesis"
+                    "采用 35/65 满幅出血时尚画册跨页（Lookbook Bleed）：左缘竖排书脊与负空间论点＋右侧 0px 边缘出血舞台"
+                    if cand == "lookbook_bleed" else (
+                        "采用非对称 36/64 杂志画册跨页：左侧大尺度论点与负空间＋右侧 1px 裁切无框舞台"
+                        if cand == "gallery_spread"
                         else "采用零外框数据展陈画布＋极细 1px 聚光指标列"
                     )
                 )
         chosen = min(ed_candidates, key=lambda r: route_counts.get(r, 0))
-        return chosen, "按高定画册节奏均衡切换跨页、色块与无框展陈"
+        return chosen, "按高定画册节奏均衡切换出血跨页、展陈跨页与无框数据舞台"
 
     #    - Deep structural/protocol/receipt/flywheel diagrams shine with color_band_thesis (solid left thesis rail + unboxed diagram)
     #    - Analytical quadrant/radar/metric_matrix/funnel shine with big_stat_canvas (hairline text column + soft tonal wash stage)
@@ -557,76 +508,187 @@ def plan_page_routes(
     return plan
 
 
-def propose_visual_directions(context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def propose_visual_directions(
+    context: Optional[Dict[str, Any]] = None,
+    *,
+    preferences: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
     """Curate 3 distinct non-AI-cliché visual directions rooted in fashion, architecture & exhibition design.
 
-    Explicitly avoids the overused AI binary ("ivory + pine green + amber" vs
-    "obsidian + neon cyan/blue-purple darkroom") and enforces 0px architectural
-    grids, 1px crop marks, magazine negative space, frameless interactive widgets,
-    and restrained reveal transitions.
+    Dynamically draws from ALL 23 fashion / haute-couture / quiet-luxury / architecture
+    palettes when domain signals are present (while respecting learned taste rejections),
+    and falls back to the 3 flagship architectural/runway/maison directions when generic.
     """
     ctx = context if isinstance(context, dict) else {}
     topic = str(ctx.get("title") or ctx.get("industry") or ctx.get("purpose") or "").strip()
-    curated = (
+    hay = " ".join([
+        str(ctx.get("title") or ""),
+        str(ctx.get("industry") or ""),
+        str(ctx.get("purpose") or ""),
+        str(ctx.get("audience") or ""),
+        str(ctx.get("text") or ""),
+    ]).lower()
+    pref_p, rej_p, _rej_s = _extract_learned_prefs(preferences or ctx.get("preferences"))
+    banned = set(AI_CLICHE_PALETTES) | rej_p
+
+    default_slots = [
         (
             "architectural-monograph",
             "gallery-monolith",
-            "方向 A · 建筑静奢画册（The Row / Céline / 安藤忠雄 / Kinfolk）",
-            "原生暖石膏纸面 + 炭墨衬线字脊 + 单一美术馆朱砂印记；0px 锐角 + 1px 四角裁切线 + 杂志级大留白 + 无框交互演示器",
-            "适合创始人 BP、战略方案、高定品牌与机构叙事——冷静权威但绝非大众松针绿模板",
+            "方向 A · 建筑静奢画册",
+            "原生暖石膏纸面 + 竖排书脊 + 76px 巨幅海报主标题 + 错位瑞士广幅栏（禁四等分旧 PPT）+ 满幅出血画册跨页 + 1px 十字裁切准星与无框交互器",
+            "适合创始人 BP、战略方案、高定品牌与机构叙事——冷静权威且版式彻底跳出传统企业 PPT 骨架",
         ),
         (
             "avant-garde-exhibition",
             "runway-monochrome",
-            "方向 B · 先锋时装展陈（Maison Margiela / Acne Studios / 032c）",
-            "展厅骨白 + 纯黑 1px 建筑网格 + Margiela 式等宽编号索引 [01] + 单一国际克莱因钴高反差；非对称 35/65 杂志跨页",
-            "适合前沿科技发布、创意策略、产品方案与高辨识度品牌提案——锋利克制、一眼区别于 SaaS 模板",
+            "方向 B · 先锋时装展陈",
+            "展厅骨白 + 左缘竖排书脊 + 1px 极黑十字准星 + Margiela 式错位等宽索引 [01] + 单一国际克莱因钴高反差 + 满幅出血 Lookbook 跨页",
+            "适合前沿科技发布、创意策略、产品方案与高辨识度品牌提案——锋利前卫、杂志海报级视觉冲击",
         ),
         (
             "haute-couture-magazine",
             "maison-oxblood",
-            "方向 C · 暗调高定哑光画廊（Bottega Veneta / Saint Laurent / Dries Van Noten）",
-            "烟熏胡桃黑哑光纸底（零蓝紫、零霓虹光斑）+ 骨瓷米衬线 + 氧化暗红与古铜双线秩序；丝滑翻页揭幕与无框数据展陈",
-            "适合旗舰发布、高端消费/资本路演与电影级叙事——深沉戏剧感却彻底摒弃廉价赛博暗房味",
+            "方向 C · 暗调高定哑光画廊",
+            "烟熏胡桃黑哑光微纸纹底（零蓝紫、零霓虹光斑）+ 骨瓷米巨幅衬线 + 竖排书脊 + 氧化暗红与古铜细线秩序 + 印刷版权页收官",
+            "适合旗舰发布、高端消费/资本路演与电影级叙事——深沉高定画册感，彻底告别廉价暗房与旧 PPT 模板",
         ),
+    ]
+
+    light_quiet_pool = (
+        "gallery-monolith", "bordeaux-lv", "prussian-shinbashi", "celadon-laurel",
+        "hermes-caramel", "pomegranate-apricot", "cream-espresso", "dusk-peach",
+        "mist-violet", "butter-mountain", "mocha-lacquer", "terracotta-atelier",
+    )
+    avant_pool = (
+        "runway-monochrome", "post-natural", "titian-celadon", "veronese-ink",
+        "klein-editorial", "hermes-caramel", "matcha-coral",
+    )
+    dark_maison_pool = (
+        "maison-oxblood", "cartier-obsidian", "emerald-coral", "rose-slate",
+        "crimson-fog", "neo-opulence",
+    )
+
+    def _pick_from(pool: Sequence[str], fallback: str, used: set[str]) -> Tuple[str, List[str]]:
+        best_id, best_sc, best_hits = "", 0.0, []
+        for pid in pool:
+            if pid in banned or pid in used or pid not in design_systems.DESIGN_SYSTEMS:
+                continue
+            sc, hits = _score_palette_for_text(pid, hay) if hay else (0.0, [])
+            if pid in pref_p:
+                sc += 2.5
+                hits = list(hits) + ["个人偏好"]
+            if sc > best_sc:
+                best_sc, best_id, best_hits = sc, pid, hits
+        if best_id:
+            return best_id, best_hits
+        if fallback not in banned and fallback not in used:
+            return fallback, []
+        for pid in pool:
+            if pid not in banned and pid not in used and pid in design_systems.DESIGN_SYSTEMS:
+                return pid, []
+        return fallback, []
+
+    used_themes: set[str] = set()
+    slots = (
+        (light_quiet_pool, default_slots[0]),
+        (avant_pool, default_slots[1]),
+        (dark_maison_pool, default_slots[2]),
     )
     directions: List[Dict[str, Any]] = []
-    for style_id, theme_id, label, visual_grammar, fit in curated:
+    for pool, (style_id, fb_theme, base_title, base_grammar, base_fit) in slots:
+        theme_id, hits = _pick_from(pool, fb_theme, used_themes)
+        used_themes.add(theme_id)
         st = STYLE_ARCHETYPES[style_id]
         pal = design_systems.get_theme(theme_id)
+        label = (
+            f"{base_title}（{pal['name']}）"
+            if theme_id != fb_theme
+            else f"{base_title}（{pal['inspiration'].split('；')[0]}）"
+        )
+        grammar = (
+            base_grammar
+            if theme_id == fb_theme
+            else f"{pal['inspiration']}；{st['surface_philosophy']}"
+        )
+        fit = (
+            f"命中题材信号（{'、'.join(hits)}）· 适用：{pal['domain']}"
+            if hits
+            else base_fit
+        )
         directions.append({
             "id": f"{style_id}:{theme_id}",
             "label": label,
             "style": style_id,
             "theme": theme_id,
+            "collection": str((design_systems.DESIGN_SYSTEMS.get(theme_id) or {}).get("collection") or "fashion-architecture"),
             "polarity": pal["polarity"],
             "border_mode": st["border_mode"],
             "radius": st["radius"],
             "frameless": True,
+            "matched_signals": hits,
             "inspiration": pal["inspiration"],
-            "visual_grammar": visual_grammar,
+            "visual_grammar": grammar,
             "best_for": fit,
             "colors": dict(pal["colors"]),
             "routes": list(st["route_cadence"]),
         })
+
+    collections: Dict[str, List[str]] = {}
+    for pid, spec in design_systems.palettes_catalog.EXTRA_PALETTES.items():
+        col = str(spec.get("collection") or "curated")
+        collections.setdefault(col, []).append(pid)
+
     return {
         "schema": "ovo.visual-directions/1",
         "topic": topic,
         "anti_ai_bans": [
             "禁用大众 AI 二选一（暖白松针绿琥珀金编辑风 / 曜石黑霓虹青蓝紫暗房风）",
+            "禁用 2014 旧企业 PPT 骨架（顶部统一导航栏＋左上角标题＋四等分等宽卡片/竖栏＋空白半边悬浮小柱图）",
             "禁用圆角套娃卡片（圆角卡内嵌圆角卡）与满屏 999px 胶囊标签",
             "禁用暗场径向发光光斑、霓虹发光边框、毛玻璃与 AI 蓝紫渐变",
-            "交互演示器必须采用无框建筑网格融入版面，禁止包在厚重 SaaS 仪表盘框内",
+            "交互演示器必须采用无框建筑网格融入满幅出血版面，禁止包在厚重 SaaS 仪表盘框内",
+        ],
+        "fashion_collections": collections,
+        "layout_repertoire": [
+            {"route": "poster_manifesto_cover", "scene": "品牌宣言 / 战略 BP / 时装海报封面"},
+            {"route": "zen_vertical_cover", "scene": "日系策展 / 文化艺术 / 章节分隔纵排大字"},
+            {"route": "cinematic_photo_overlay", "scene": "旗舰新品 / 空间实拍 / 品牌大片满幅叠字"},
+            {"route": "editorial_index_toc", "scene": "独立杂志目录 / 议程总览 / 多章导航"},
+            {"route": "editorial_asymmetry", "scene": "核心论点 / 3–4 项准则错位瑞士广幅栏"},
+            {"route": "swiss_bento_editorial", "scene": "高密度产品矩阵 / 0px 互锁模块化网格"},
+            {"route": "monolith_stat_hero", "scene": "单数字里程碑 / 138px 雕塑级硬核证明"},
+            {"route": "lookbook_bleed", "scene": "交互对比 / 实拍画册 0px 满幅出血跨页"},
+            {"route": "editorial_timeline_spine", "scene": "路线图 / 里程碑 / MoMA 展墙横轴时间线"},
+            {"route": "colophon_poster", "scene": "印刷画册版权页收官 / 行动与证据边界"},
         ],
         "directions": directions,
     }
 
 
-def direct_deck(spec: Dict[str, Any]) -> Dict[str, Any]:
+def direct_deck(
+    spec: Dict[str, Any],
+    *,
+    preferences: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
     """Run the full 3-stage Art Director pipeline: Content -> Style -> Palette -> Page Routes."""
     slides = [s for s in (spec.get("slides") or []) if isinstance(s, dict)]
+    context_text = " ".join([
+        str(spec.get("title") or ""),
+        str(spec.get("industry") or ""),
+        str(spec.get("purpose") or ""),
+        str(spec.get("audience") or ""),
+        str(spec.get("brand") or ""),
+        " ".join(f"{s.get('title') or ''} {s.get('lead') or ''}" for s in slides[:10]),
+    ])
+    prefs = preferences if preferences is not None else spec.get("preferences")
     s1 = analyze_content_to_style(spec)
-    s2 = select_palette_for_style(s1, requested_theme=str(spec.get("theme") or ""))
+    s2 = select_palette_for_style(
+        s1,
+        requested_theme=str(spec.get("theme") or ""),
+        context_text=context_text,
+        preferences=prefs if isinstance(prefs, dict) else None,
+    )
     s3 = plan_page_routes(s1, s2, slides)
     delivery_mode = infer_delivery_mode(spec)
     return {

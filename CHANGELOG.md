@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.8.2 — 2026-12-22
+
+### Added
+
+- **Apple Keynote-Grade Page & In-Slide Motion Engine (`ovo_content/slide_renderer.py`, `ovo_content/deck_routes.py`)**: Replaces hard-cut `display:none` page swaps with 60fps directional overlapping slide transitions (`knEnterNext`/`knEnterPrev` 640ms push-curtain reveal over `knLeaveNext`/`knLeavePrev` depth-recede blur), top 2px Keynote progress bar, universal 4-beat in-slide choreography across all 21 routes (spine/frame -> mask-lift typography -> 75ms staggered `[data-deck-item]` cascade -> visual stage glide + smooth cubic-ease rolling number counters), `R` replay hotkey, and optional `B` (`逐条 B`) on-click Keynote build mode — all 100% CSP-hashed and automatically bypassed under `?hud=0`, `data-measuring="1"`, `@media print`, and `prefers-reduced-motion`.
+- **10 Avant-Garde Editorial & Scenario Page Routes (`ovo_content/deck_routes_editorial.py`, `ovo_content/deck_routes_scenarios.py`)**: Expands `PAGE_ROUTES` to 21 routes with vertical-spine fashion poster and scenario-specific layouts (`poster_manifesto_cover`, `editorial_asymmetry`, `lookbook_bleed`, `colophon_poster`, `editorial_index_toc`, `zen_vertical_cover`, `cinematic_photo_overlay`, `monolith_stat_hero`, `swiss_bento_editorial`, `editorial_timeline_spine`) featuring 56px rotated book spines, `+` registration crosshairs, CSP-safe micro-paper grain, 0px flush bleed stages, and print-book colophons.
+- **4 New Editorial Style Archetypes (`ovo_content/art_director.py`)**: Adds `brutalist-luxury-poster`, `japanese-zen-editorial`, `cinematic-campaign-lookbook`, and `swiss-modular-press` (12 archetypes total), with dynamic scoring across all 23 curated fashion/couture/quiet-luxury palettes (`palettes_catalog.py`) and learned taste preference integration (`my-taste-learned.json`).
+- **Dynamic Visual Direction Proposal (`ovo.visual-directions/1`)**: `art_director.propose_visual_directions()` adapts across all 23 fashion palettes by domain and learned preferences while exposing the 10-route `layout_repertoire` and explicit anti-AI-cliché bans.
+
+### Changed & Hardened
+
+- **Modularized Route Engine**: Split the 1,566-line `deck_routes.py` monolith into three cohesive modules all under 730 lines (`deck_routes.py`, `deck_routes_editorial.py`, `deck_routes_scenarios.py`).
+- **Single-Source Invariants & Anti-Drift Firewall (`tests/test_deck_studio.py`)**: Consolidated `EDITORIAL_BORDER_MODES` in `art_director.py` (consumed by `deck_studio.py` and `deck_routes.py`), exported `deck_routes.SUPPORTED_ROUTES`, and added `test_engine_architecture_invariants_prevent_drift_and_dead_assets` enforcing 1:1 route parity, zero unreachable `EXTRA_PALETTES`, WCAG-AA tonal ladders, and light/dark crash resistance across all 21 routes.
+- **Static Screenshot & Frameless Widget Polish (`ovo_content/interactive_widgets.py`)**: Upgraded frameless `scenario_morph` to full-height vertical Swiss metric bands with 18px tabs and froze autoplay under `data-hud="0"` so PDF/PNG exports never clip mid-sweep.
+
 ## 1.7.0 — 2026-12-18
 
 ### Added
