@@ -20,7 +20,7 @@ OVO Lab 的开源交付验收层：把一次 Agent 任务整理成可携带的 P
 - 不是什么：不证明业务结果或因果，不替代专业签署，也不替代各产品自己的状态机。
 - 仓库：https://github.com/roy-tong/ovo-lab
 - 官网：https://roy-tong.github.io/ovo/ovo-lab/
-- 安装：`pip install ovo-lab`（当前 <!--OVO:ovo-lab-version-->1.7.0<!--/OVO:ovo-lab-version-->；L1 零依赖核心，L2 按需 extras：`content` / `deck` / `runtime` / `eval` / `all`；CLI 名仍为 `ovo-lab`）
+- 安装：`pip install ovo-lab`（当前 <!--OVO:ovo-lab-version-->1.8.0<!--/OVO:ovo-lab-version-->；L1 零依赖核心，L2 按需 extras：`content` / `deck` / `runtime` / `eval` / `all`；CLI 名仍为 `ovo-lab`）
 - 状态：实验（experimental）；外部采用与业务结果尚未验证。
 
 ## 五分钟第一次运行
@@ -49,7 +49,7 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 | `ovo_acceptance/` | 交付验收：任务合同、执行轨迹、证据账本、结果回执、案例重放（原 `ovo-acceptance` 仓库，包名保留 `ovo_acceptance`） |
 | `ovo_content/` | 内容知识：平台规则、Voice Profile、内容工件、有效内容策略、研究来源登记、deck 版式审查（`ovo.deck-review/1`） |
 | `ovo_eval/` | 研发期评测引擎：能力/场景/用例注册、真实宿主运行、独立评分、失败归因与 EADR；不进入产品生产运行时 |
-| `ovo_runtime/` | 共享浏览器运行时：显式授权 Grant、只读脚本白名单、CDP 传输、站点租约与跨进程审计 |
+| `ovo_runtime/` | 共享运行时：有界 JSON/网页采集与分页回执、显式授权 Grant、只读脚本白名单、CDP 传输、站点租约与跨进程审计 |
 | `ovo_telemetry/` | 家族遥测 SDK：事件身份、outbox、同意与网关校验；本仓库是唯一 `ovo_telemetry` 发行方 |
 | `contracts/` | 家族 JSON Schema；新增 URI 必须登记进 `contracts/family-schemas.json` |
 | `knowledge/` | 数据包：`platforms/`（X / 小红书 / 公众号）与 `research/`（Askovo owner） |
@@ -64,12 +64,12 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 <!--OVO:RELEASE-MANIFEST-->
 | Product | Version | Channel | CLI | MCP (default / full) | Shared Floor |
 | --- | --- | --- | --- | --- | --- |
-| `ovo-lab` | `1.7.0` | shared runtime | `ovo-lab` | - | `L1 stdlib + L2 extras` |
+| `ovo-lab` | `1.8.0` | shared runtime | `ovo-lab` | - | `L1 stdlib + L2 extras` |
 | `askovo` | `2.40.1` | stable | `askovo` | 10 (task) / 46 | `ovo-lab>=1.1.1` |
 | `growovo` | `1.20.1` | stable | `mkt` | 10 (task) / 50 | `ovo-lab>=1.1.6` |
 | `verovo` | `1.14.1` | stable | `verovo` | 8 (full) / 8 | `ovo-lab>=1.1.1` |
-| `folovo` | `1.5.3` | preview | `folovo` | 12 (full) / 12 | `ovo-lab>=1.4.0` |
-| `vidovo` | `1.23.1` | preview | `vidovo` | 12 (task) / 48 | `ovo-lab>=1.1.1` |
+| `folovo` | `1.6.0` | preview | `folovo` | 12 (full) / 12 | `ovo-lab>=1.8.0` |
+| `vidovo` | `1.25.0` | preview | `vidovo` | 12 (task) / 48 | `ovo-lab>=1.1.1` |
 | `resovo` | `1.3.2` | preview | `resovo` | 11 (full) / 11 | `ovo-lab>=1.4.0` |
 <!--/OVO:RELEASE-MANIFEST-->
 

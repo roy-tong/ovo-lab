@@ -100,6 +100,89 @@ class AcquisitionRuntimeTest(unittest.TestCase):
         self.assertIn("page=2", seen[2][1])
         self.assertIn("Real pain point", hn_rows[0]["content"])
         self.assertEqual(3, hn_rows[0]["metadata"]["nb_pages"])
+    def test_collect_pages_dedupes_persists_checkpoints_and_stops_on_empty_cursor(self):
+        pages = {
+            "0": {"data": [{"id": "a"}, {"id": "b"}], "next": 1},
+            "1": {"data": [{"id": "b"}, {"id": "c"}], "next": None},
+        }
+        checkpoints = []
+        emitted = []
+
+        def opener(req, timeout=20):
+            page = req.full_url.rsplit("=", 1)[1]
+            return FakeResponse(json.dumps(pages[page]).encode("utf-8"), req.full_url, "application/json")
+
+        result = acquisition.collect_pages(
+            lambda cursor: f"https://example.org/data?page={cursor}",
+            lambda payload: {"items": payload["data"], "next_cursor": payload["next"]},
+            access_basis="public_api", initial_cursor=0,
+            item_key=lambda item: item["id"], opener=opener,
+            on_page=lambda items, state: emitted.append([item["id"] for item in items]),
+            checkpoint=lambda state: checkpoints.append(state),
+        )
+        self.assertEqual(["a", "b", "c"], [item["id"] for item in result["items"]])
+        self.assertEqual(1, result["duplicates"])
+        self.assertEqual("exhausted", result["stop_reason"])
+        self.assertTrue(result["complete"])
+        self.assertEqual([["a", "b"], ["c"]], emitted)
+        self.assertEqual(["a", "b", "c"], checkpoints[-1]["seen_keys"])
+
+    def test_record_cap_resume_rereads_current_page_without_losing_items(self):
+        pages = {
+            "0": {"data": [{"id": "a"}, {"id": "b"}], "next": 1},
+            "1": {"data": [], "next": None},
+        }
+
+        def opener(req, timeout=20):
+            page = req.full_url.rsplit("=", 1)[1]
+            return FakeResponse(json.dumps(pages[page]).encode("utf-8"), req.full_url, "application/json")
+
+        build_url = lambda cursor: f"https://example.org/data?page={cursor}"
+        parse_page = lambda payload: {"items": payload["data"], "next_cursor": payload["next"]}
+        first = acquisition.collect_pages(
+            build_url, parse_page, access_basis="public_api", initial_cursor=0,
+            item_key=lambda item: item["id"], max_records=1, opener=opener,
+        )
+        self.assertEqual("records_cap", first["stop_reason"])
+        self.assertEqual(0, first["state"]["cursor"])
+        self.assertEqual(["a"], first["state"]["seen_keys"])
+        resumed = acquisition.collect_pages(
+            build_url, parse_page, access_basis="public_api",
+            resume_state=first["state"], item_key=lambda item: item["id"],
+            max_records=2, opener=opener,
+        )
+        self.assertEqual(["b"], [item["id"] for item in resumed["items"]])
+        self.assertEqual(2, resumed["records"])
+        self.assertEqual(["a", "b"], resumed["state"]["seen_keys"])
+
+    def test_collect_pages_detects_stalled_cursor_and_resumes_seen_ids(self):
+        def stalled_opener(req, timeout=20):
+            return FakeResponse(json.dumps({"data": [{"id": "a"}], "next": 7}).encode("utf-8"),
+                                req.full_url, "application/json")
+
+        stalled = acquisition.collect_pages(
+            lambda cursor: f"https://example.org/data?page={cursor}",
+            lambda payload: {"items": payload["data"], "next_cursor": payload["next"]},
+            access_basis="public_api", initial_cursor=7,
+            item_key=lambda item: item["id"], opener=stalled_opener,
+        )
+        self.assertEqual("cursor_stalled", stalled["stop_reason"])
+        self.assertEqual(1, stalled["requests"])
+
+        def resume_opener(req, timeout=20):
+            return FakeResponse(json.dumps({"data": [{"id": "b"}, {"id": "c"}], "next": None}).encode("utf-8"),
+                                req.full_url, "application/json")
+
+        resumed = acquisition.collect_pages(
+            lambda cursor: f"https://example.org/data?page={cursor}",
+            lambda payload: {"items": payload["data"], "next_cursor": payload["next"]},
+            access_basis="public_api", initial_cursor=0,
+            resume_state={"cursor": 2, "records": 2, "seen_keys": ["a", "b"]},
+            item_key=lambda item: item["id"], opener=resume_opener,
+        )
+        self.assertEqual(["c"], [item["id"] for item in resumed["items"]])
+        self.assertEqual(3, resumed["records"])
+        self.assertEqual(1, resumed["duplicates"])
 
 
 if __name__ == "__main__":

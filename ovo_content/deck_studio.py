@@ -15,7 +15,7 @@ from html import escape
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-from . import art_director, deck_routes, design_systems, slide_renderer, svg_advanced, svg_visuals
+from . import art_director, deck_routes, design_systems, interactive_widgets, slide_renderer, svg_advanced, svg_visuals
 
 SCHEMA = "ovo.deck-studio/1"
 
@@ -232,6 +232,8 @@ def _render_media_box(
 ) -> str:
     if not isinstance(media, dict):
         return ""
+    if interactive_widgets.is_interactive_visual(media):
+        return interactive_widgets.render_interactive_widget(media, colors, chart_series, base_dir=base_dir)
     cap = str(media.get("caption") or "").strip()
     cap_html = f'<div class="ds-media-cap">{escape(cap)}</div>' if cap else ""
     src = str(media.get("src") or media.get("image") or "").strip()
@@ -648,6 +650,7 @@ def render_studio_deck(
     themes_used: List[str] = []
     visual_kinds: List[str] = []
     route_names: List[str] = []
+    interactive_used: List[Dict[str, Any]] = []
     for idx, slide in enumerate(raw_slides, start=1):
         layout = str(slide.get("layout") or ("hero_bento" if idx == 1 else "icon_pillars")).strip().lower()
         explicit_theme = str(slide.get("theme") or "").strip().lower()
@@ -662,17 +665,26 @@ def render_studio_deck(
         else:
             s_theme = content_theme
         themes_used.append(s_theme)
-        vis_obj = slide.get("visual") or slide.get("left_visual")
+        vis_obj = slide.get("visual") or slide.get("interactive") or slide.get("left_visual")
         vk = str(vis_obj.get("kind") or vis_obj.get("type") or "").strip().lower() if isinstance(vis_obj, dict) else ""
         if not vk and slide.get("milestones"):
             vk = "roadmap"
         visual_kinds.append(vk)
+        norm_ik = interactive_widgets.normalize_widget_kind(vis_obj)
+        if norm_ik:
+            interactive_used.append({"slide": idx, "label": str(slide.get("label") or f"{idx:02d}"), "kind": norm_ik})
 
         t_spec = design_systems.get_theme(s_theme)
         label = str(slide.get("label") or f"{idx:02d}")
         source = str(slide.get("source") or footer_default)
         route_entry = s3_routes[idx - 1] if idx - 1 < len(s3_routes) else {"route": "big_stat_canvas"}
         page_route = str(route_entry["route"])
+        if norm_ik:
+            interactive_routes = ("frameless_stage", "big_stat_canvas", "full_bleed_diagram")
+            if page_route not in interactive_routes or (route_names and route_names[-1] == page_route):
+                page_route = interactive_routes[(len(interactive_used) - 1) % len(interactive_routes)]
+                if route_names and route_names[-1] == page_route:
+                    page_route = interactive_routes[len(interactive_used) % len(interactive_routes)]
         route_names.append(page_route)
         if slide.get("legacy_cards"):
             eyebrow = str(slide.get("eyebrow") or f"{idx:02d}")
@@ -703,13 +715,17 @@ def render_studio_deck(
             "theme": s_theme,
             "motif": str(slide.get("motif") or t_spec["motif"]),
             "track": str(slide.get("track") or ""),
+            "notes": str(slide.get("notes") or ""),
             "html": slide_html,
         })
 
     css_all = (
         STUDIO_CSS + "\n" + deck_routes.ROUTE_CSS + "\n" + tonal_css + "\n"
-        + svg_advanced.SVG_MOTION_CSS + ("\n" + extra_css if extra_css else "")
+        + svg_advanced.SVG_MOTION_CSS
+        + ("\n" + interactive_widgets.INTERACTIVE_CSS if interactive_used else "")
+        + ("\n" + extra_css if extra_css else "")
     )
+    extra_js = interactive_widgets.INTERACTIVE_JS if interactive_used else ""
     html_doc, safety = slide_renderer.render_measured_deck_with_report(
         title,
         css_all,
@@ -719,19 +735,65 @@ def render_studio_deck(
         deck_mode="studio",
         trusted_html=True,
         source="ovo_content.deck_studio",
-        source_version="1.0.0",
+        source_version="1.1.0",
+        extra_script=extra_js,
     )
-    meta_pages = [
-        {k: slide[k] for k in ("notes", "metrics", "covers", "claim", "role") if slide.get(k) is not None}
-        for slide in raw_slides
-    ]
+    media_binding_report: Optional[Dict[str, Any]] = None
+    if isinstance(spec.get("media_binding"), dict):
+        try:
+            from ovo_acceptance import media_binding as mb_mod
+            media_binding_report = mb_mod.verify_media_bindings(
+                spec["media_binding"],
+                base_dir=base_dir,
+                verify_files=bool(base_dir is not None),
+                known_slides=[s["label"] for s in rendered_slides],
+            )
+        except Exception as exc:
+            media_binding_report = {"ok": False, "verdict": "FAIL", "errors": [{"code": "BINDING_CHECK_ERROR", "detail": str(exc)}]}
+    meta_pages = []
+    for slide in raw_slides:
+        mp = {k: slide[k] for k in ("notes", "metrics", "covers", "claim", "role") if slide.get(k) is not None}
+        vis_obj = slide.get("visual") or slide.get("interactive") or slide.get("left_visual")
+        if interactive_widgets.normalize_widget_kind(vis_obj) == "param_simulator":
+            sim_metrics = list(mp.get("metrics") or [])
+            sim_env: Dict[str, float] = {}
+            for ctrl in (vis_obj.get("controls") or []):
+                if isinstance(ctrl, dict) and ctrl.get("id"):
+                    cmin = float(ctrl.get("min", 0))
+                    cmax = float(ctrl.get("max", 100))
+                    val = max(cmin, min(cmax, float(ctrl.get("value", (cmin + cmax) / 2.0))))
+                    sim_env[str(ctrl["id"]).strip()] = val
+            for out_item in (vis_obj.get("outputs") or []):
+                if isinstance(out_item, dict) and out_item.get("label") and out_item.get("expr"):
+                    oid = str(out_item.get("id") or "").strip()
+                    computed = interactive_widgets.evaluate_formula(str(out_item["expr"]), sim_env)
+                    if oid:
+                        sim_env[oid] = computed
+                    formatted = interactive_widgets._format_num(
+                        computed,
+                        prefix=str(out_item.get("prefix") or ""),
+                        unit=str(out_item.get("unit") or ""),
+                        decimals=int(out_item.get("decimals", 1)),
+                    )
+                    sim_metrics.append({
+                        "value": formatted,
+                        "label": str(out_item["label"]),
+                        "scope": "参数交互沙盘模拟公式：" + str(out_item.get("expr") or ""),
+                        "source": "Folovo 参数交互沙盘实时计算",
+                    })
+            if sim_metrics:
+                mp["metrics"] = sim_metrics
+        meta_pages.append(mp)
     meta_payload: Dict[str, Any] = {
         "pages": meta_pages,
         "rhythm": rhythm,
         "themes_used": themes_used,
         "visual_kinds": visual_kinds,
         "page_routes": route_names,
+        "interactive_widgets": interactive_used,
     }
+    if media_binding_report is not None:
+        meta_payload["media_binding_verification"] = media_binding_report
     if spec.get("spine"):
         meta_payload["spine"] = spec["spine"]
     if spec.get("narrative"):
@@ -743,7 +805,7 @@ def render_studio_deck(
         target = Path(out_path).expanduser()
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(html_doc, encoding="utf-8")
-    return {
+    result: Dict[str, Any] = {
         "schema": SCHEMA,
         "title": title,
         "slides": total,
@@ -765,10 +827,19 @@ def render_studio_deck(
             "rhythm": rhythm,
             "rationale": f"{s1_style['rationale']} → {s2_palette['rationale']}",
         },
+        "interactive": {
+            "enabled": bool(interactive_used),
+            "widget_count": len(interactive_used),
+            "widgets": interactive_used,
+            "offline_self_contained": True,
+        },
         "html": html_doc,
         "out_path": str(Path(out_path).resolve()) if out_path else "",
         "safety": safety,
     }
+    if media_binding_report is not None:
+        result["media_binding"] = media_binding_report
+    return result
 
 
 def studio_catalog() -> Dict[str, Any]:
@@ -792,6 +863,7 @@ def studio_catalog() -> Dict[str, Any]:
             "protocol_sequence", "gantt_schedule", "fanout_architecture", "metric_matrix",
             "svg",
         ],
+        "interactive_widgets": list(interactive_widgets.INTERACTIVE_KINDS),
         "icons": svg_visuals.list_icons(),
         "rhythms": ["unified", "darkroom-keynote", "gallery-light", "editorial-contrast"],
     }

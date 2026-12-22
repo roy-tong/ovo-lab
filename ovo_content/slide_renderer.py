@@ -40,6 +40,7 @@ def render_measured_deck_with_report(
     allow_external_resources: bool = False,
     source: str = "",
     source_version: str = "",
+    extra_script: str = "",
 ) -> tuple[str, Dict[str, Any]]:
     """Render the fixed 16:9 measured deck and return ``(html_doc, safety_report)``.
 
@@ -108,13 +109,14 @@ def render_measured_deck_with_report(
         if tr and tr != "common" and tr not in track_names:
             track_names.append(tr)
     sections = "\n".join(
-        '<section class="slide" data-index="%d" data-page-label="%s" data-motif="%s"%s%s%s aria-label="%s">%s</section>'
+        '<section class="slide" data-index="%d" data-page-label="%s" data-motif="%s"%s%s%s%s aria-label="%s">%s</section>'
         % (index,
            escape(str(slide.get("label") or index), quote=True),
            escape(str(slide.get("motif") or default_motif), quote=True),
            ' data-theme="%s"' % escape(str(slide.get("theme") or theme)) if slide.get("theme") else "",
            ' data-track="%s"' % escape(str(slide.get("track") or "").strip(), quote=True) if slide.get("track") else "",
            ' data-role="%s"' % escape(str(slide.get("role") or "").strip(), quote=True) if slide.get("role") else "",
+           ' data-notes="%s"' % escape(str(slide.get("notes") or "").strip(), quote=True) if slide.get("notes") else "",
            escape(str(slide.get("title") or "Slide %d" % index), quote=True),
            slide["html"])
         for index, slide in enumerate(slides, start=1))
@@ -141,19 +143,33 @@ html,body{margin:0;height:100%;background:#0d0f0e;color:var(--ink,#f5f3ec);font-
 .slide[data-theme="light"]{background:#f4f2eb;color:#191e1b}
 .slide[data-theme="dark"]{background:#0d0f0e;color:#f5f3ec}
 .deck-counter{position:fixed;right:18px;bottom:14px;font:12px/1 ui-monospace,monospace;color:#8a918c;pointer-events:none}
+.deck-hud{position:fixed;right:82px;bottom:10px;display:flex;gap:6px;align-items:center;z-index:20}
+.deck-hud button{border:1px solid rgba(255,255,255,.16);background:rgba(15,18,17,.78);color:#d7ddd9;font:11.5px/1.2 ui-monospace,monospace;padding:5px 9px;border-radius:999px;cursor:pointer;backdrop-filter:blur(6px)}
+.deck-hud button:hover,.deck-hud button.is-active{background:#f4f2eb;color:#111513;border-color:#f4f2eb}
+.deck-notes-panel{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);width:min(760px,88vw);max-height:30vh;overflow:auto;padding:14px 18px;border-radius:10px;background:rgba(13,16,18,.94);color:#eef2f0;border:1px solid rgba(255,255,255,.16);font:14.5px/1.55 system-ui,-apple-system,"PingFang SC",sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:30;display:none}
+.deck-notes-panel.is-open{display:block}
+.deck-notes-head{display:flex;align-items:center;justify-content:space-between;font:600 12px/1.2 ui-monospace,monospace;color:#9aa3a0;margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em}
 .deck-track-bar{position:fixed;left:18px;bottom:12px;display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:999px;background:rgba(15,18,17,.86);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);z-index:20}
 .deck-track-bar button{border:0;background:transparent;color:#c7cec9;font:12px/1.2 system-ui,sans-serif;padding:5px 10px;border-radius:999px;cursor:pointer}
 .deck-track-bar button.is-active{background:#f4f2eb;color:#111513;font-weight:600}
-html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none!important}
+html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar,html[data-hud="0"] .deck-hud,html[data-hud="0"] .deck-notes-panel{display:none!important}
 @@CSS@@
 @page{size:@@WIDTH@@px @@HEIGHT@@px;margin:0}
-@media print{html,body{overflow:visible;background:#fff}.deck-stage{position:static;transform:none;width:auto;height:auto}.slide{display:block!important;position:relative;inset:auto;width:@@WIDTH@@px;height:@@HEIGHT@@px;page-break-after:always}.slide[data-track-hidden="true"]{display:none!important}.deck-counter,.deck-track-bar{display:none!important}}
+@media print{html,body{overflow:visible;background:#fff}.deck-stage{position:static;transform:none;width:auto;height:auto}.slide{display:block!important;position:relative;inset:auto;width:@@WIDTH@@px;height:@@HEIGHT@@px;page-break-after:always}.slide[data-track-hidden="true"]{display:none!important}.deck-counter,.deck-track-bar,.deck-hud,.deck-notes-panel{display:none!important}}
 </style>
 </head><body>
 <div class="deck-stage" id="deck-stage"@@DECK_MODE@@>
 @@SLIDES@@
 </div>
 @@TRACK_BAR@@
+<div class="deck-hud" aria-label="演示控制">
+  <button type="button" data-deck-notes-btn="1" title="讲者备注 (N)">备注 N</button>
+  <button type="button" data-deck-fs-btn="1" title="全屏演示 (F)">全屏 F</button>
+</div>
+<aside class="deck-notes-panel" id="deck-notes-panel" role="region" aria-label="讲者备注">
+  <div class="deck-notes-head"><span>Speaker Notes</span><span data-deck-notes-page="1">1 / @@TOTAL@@</span></div>
+  <div data-deck-notes-body="1"></div>
+</aside>
 <div class="deck-counter" aria-hidden="true">1 / @@TOTAL@@</div>
 <script>
 (function(){
@@ -166,6 +182,33 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none
     var scale=Math.min(window.innerWidth/@@WIDTH@@,window.innerHeight/@@HEIGHT@@);
     document.documentElement.style.setProperty('--deck-zoom',String(scale));
   }
+  function syncNotes(){
+    var panel=document.getElementById('deck-notes-panel');
+    var body=document.querySelector('[data-deck-notes-body]');
+    var pg=document.querySelector('[data-deck-notes-page]');
+    if(!panel||!body||!visible.length){return;}
+    var note=(visible[current].getAttribute('data-notes')||'').trim();
+    body.textContent=note||'（本页未填写讲者备注）';
+    if(pg){pg.textContent=(current+1)+' / '+visible.length;}
+  }
+  function toggleNotes(){
+    var panel=document.getElementById('deck-notes-panel');
+    var btn=document.querySelector('[data-deck-notes-btn]');
+    if(!panel){return;}
+    var open=panel.classList.toggle('is-open');
+    if(btn){btn.classList.toggle('is-active',open);}
+    if(open){syncNotes();}
+  }
+  function toggleFullscreen(){
+    try{
+      if(!document.fullscreenElement){
+        var root=document.documentElement;
+        if(root.requestFullscreen){root.requestFullscreen();}
+      }else if(document.exitFullscreen){
+        document.exitFullscreen();
+      }
+    }catch(error){}
+  }
   function show(next){
     if(!visible.length){return;}
     current=Math.max(0,Math.min(visible.length-1,next));
@@ -173,6 +216,7 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none
     visible[current].setAttribute('data-active','true');
     var counter=document.querySelector('.deck-counter');
     if(counter){counter.textContent=(current+1)+' / '+visible.length;}
+    syncNotes();
     try{history.replaceState(null,'',current?'#p='+(current+1):location.pathname+location.search);}catch(error){}
   }
   function applyTrack(track){
@@ -197,14 +241,38 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none
   });
   var printBtn=document.querySelector('[data-track-print]');
   if(printBtn){printBtn.addEventListener('click',function(){window.print();});}
+  var notesBtn=document.querySelector('[data-deck-notes-btn]');
+  if(notesBtn){notesBtn.addEventListener('click',toggleNotes);}
+  var fsBtn=document.querySelector('[data-deck-fs-btn]');
+  if(fsBtn){fsBtn.addEventListener('click',toggleFullscreen);}
   window.addEventListener('resize',fit);fit();
   window.addEventListener('keydown',function(event){
+    var target=event.target;
+    var tag=target&&target.tagName?target.tagName.toLowerCase():'';
+    if(tag==='input'||tag==='textarea'||tag==='select'){return;}
     var key=event.key;
     if(key==='ArrowRight'||key==='PageDown'||key===' '){event.preventDefault();show(current+1);}
     else if(key==='ArrowLeft'||key==='PageUp'){event.preventDefault();show(current-1);}
     else if(key==='Home'){show(0);}
     else if(key==='End'){show(visible.length-1);}
+    else if(key==='f'||key==='F'){event.preventDefault();toggleFullscreen();}
+    else if(key==='n'||key==='N'){event.preventDefault();toggleNotes();}
   });
+  var touchX=null,touchY=null;
+  stage.addEventListener('touchstart',function(event){
+    if(!event.touches||event.touches.length!==1){return;}
+    if(event.target&&event.target.closest&&event.target.closest('[data-ovo-widget],input,button')){touchX=null;return;}
+    touchX=event.touches[0].clientX;touchY=event.touches[0].clientY;
+  },{passive:true});
+  stage.addEventListener('touchend',function(event){
+    if(touchX===null||!event.changedTouches||!event.changedTouches.length){return;}
+    var dx=event.changedTouches[0].clientX-touchX;
+    var dy=event.changedTouches[0].clientY-touchY;
+    touchX=null;
+    if(Math.abs(dx)>56&&Math.abs(dx)>Math.abs(dy)*1.4){
+      if(dx<0){show(current+1);}else{show(current-1);}
+    }
+  },{passive:true});
   if(params.get('track')){applyTrack(params.get('track'));}
   var qSlide=parseInt(params.get('slide')||'',10);
   var match=/p=(\\d+)/.exec(location.hash);
@@ -214,7 +282,7 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none
     var elements=root.querySelectorAll('*');
     for(var i=0;i<elements.length;i++){
       var element=elements[i];
-      if(element.closest('.chrome-top,.chrome-bottom,.deck-counter,.grid-bg')){continue;}
+      if(element.closest('.chrome-top,.chrome-bottom,.deck-counter,.deck-hud,.deck-notes-panel,.grid-bg,.ovo-ba-divider,.ovo-ba-range,.ovo-sim-track')){continue;}
       var style=window.getComputedStyle(element);
       if(style.display==='none'||style.visibility==='hidden'){continue;}
       var rect=element.getBoundingClientRect();
@@ -268,7 +336,7 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none
     var candidates=[],elements=slide.querySelectorAll('*');
     for(var i=0;i<elements.length;i++){
       var element=elements[i];
-      if(element.closest('.chrome-top,.chrome-bottom,.deck-counter,.grid-bg')){continue;}
+      if(element.closest('.chrome-top,.chrome-bottom,.deck-counter,.deck-hud,.deck-notes-panel,.grid-bg,.ovo-ba-divider,.ovo-ba-range,.ovo-sim-track')){continue;}
       var style=window.getComputedStyle(element);
       if(style.display==='none'||style.visibility==='hidden'){continue;}
       var rect=element.getBoundingClientRect();
@@ -431,7 +499,13 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none
       var titlePx=titleEl?Math.round(parseFloat(window.getComputedStyle(titleEl).fontSize)||0)||null:null;
       var textChars=rows.reduce(function(sum,row){return sum+row.chars;},0);
       var visibleText=rows.filter(function(r){return r.hasText;}).map(function(r){return (r.element.textContent||'').replace(/\\s+/g,' ').trim();}).join(' ').slice(0,1200);
-      var hasVisual=!!slide.querySelector('img,svg,canvas,video,table');
+      var hasVisual=!!slide.querySelector('img,svg,canvas,video,table,[data-ovo-widget]');
+      var widgets=[].slice.call(slide.querySelectorAll('[data-ovo-widget]'));
+      var widgetInfo=widgets.length?{
+        total:widgets.length,
+        ready:widgets.filter(function(w){return w.getAttribute('data-widget-ready')==='1';}).length,
+        kinds:widgets.map(function(w){return w.getAttribute('data-ovo-widget')||'unknown';})
+      }:null;
       // 文字块必须在页面还可见时量；display 恢复成 none 后再量，全部是 0。
       var pageBlocks=textBlocks(slide,box,width,height);
       slide.style.display=previous;
@@ -444,6 +518,7 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none
         text_chars:textChars,
         text:visibleText,
         has_visual:hasVisual,
+        interactive_widgets:widgetInfo,
         title_font_px:titlePx,
         top:frame?+(frame.top/height).toFixed(3):null,
         bottom:frame?+(frame.bottom/height).toFixed(3):null,
@@ -470,6 +545,7 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none
     }
     if(window.location.search.indexOf('audit=1')>=0&&typeof console!=='undefined'&&console.table){console.table(layout);}
   }
+  @@EXTRA_SCRIPT@@
   measure();
   window.addEventListener('load',measure);
   if(document.fonts&&document.fonts.ready&&document.fonts.ready.then){document.fonts.ready.then(measure);}
@@ -482,7 +558,8 @@ html[data-hud="0"] .deck-counter,html[data-hud="0"] .deck-track-bar{display:none
                          ("@@CSS@@", safe_css), ("@@SLIDES@@", sections),
                          ("@@TRACK_BAR@@", track_bar),
                          ("@@DECK_MODE@@", mode_attr),
-                         ("@@TOTAL@@", str(len(slides)))):
+                         ("@@TOTAL@@", str(len(slides))),
+                         ("@@EXTRA_SCRIPT@@", str(extra_script or ""))):
         shell = shell.replace(token, value)
     # Compute the exact SHA-256 CSP hash of the built-in deck script after width/height substitution.
     script_start = shell.rfind("<script>")
@@ -516,7 +593,8 @@ def render_measured_deck(title: str, css: str, slides: List[Dict[str, Any]],
                     trusted_html: bool = False,
                     allow_external_resources: bool = False,
                     source: str = "",
-                    source_version: str = "") -> str:
+                    source_version: str = "",
+                    extra_script: str = "") -> str:
     """A fixed 16:9 stage: centered, scaled to fit, one page at a time."""
     html_doc, _report = render_measured_deck_with_report(
         title,
@@ -530,6 +608,7 @@ def render_measured_deck(title: str, css: str, slides: List[Dict[str, Any]],
         allow_external_resources=allow_external_resources,
         source=source,
         source_version=source_version,
+        extra_script=extra_script,
     )
     return html_doc
 

@@ -19,9 +19,10 @@ import hashlib
 import json
 import re
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from pathlib import Path
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
-from . import verdicts
+from . import media_binding, verdicts
 from .storyboard import STORYBOARD_HANDOFF_SCHEMA
 
 SCHEMA = "ovo.handoff-receipt/1"
@@ -515,8 +516,15 @@ def vidovo_to_folovo(
     parent_receipt: Optional[Mapping[str, Any]] = None,
     handoff_id: str = "",
     now: Optional[str] = None,
+    base_dir: Optional[Union[str, Path]] = None,
+    verify_files: Optional[bool] = None,
 ) -> Dict[str, Any]:
-    """Validate Vidovo delivery output + SHA-256 digests and emit a Folovo media packet."""
+    """Validate Vidovo delivery output + SHA-256 digests and emit a Folovo media packet.
+
+    When ``verify_files=True`` (or ``base_dir`` is supplied and ``verify_files`` is not
+    explicitly ``False``), every deliverable file is read from disk and checked against
+    its declared ``sha256`` digest. Missing files or hash mismatches fail closed.
+    """
     doc = _require_mapping(media_result, "media_result")
     job_id = str(doc.get("job_id") or doc.get("task_id") or "").strip()
     if not job_id:
@@ -536,11 +544,20 @@ def vidovo_to_folovo(
         digest = row.get("sha256")
         if not _is_sha256(digest):
             raise ValueError("media deliverable %d (%s) requires valid sha256:<64 hex>" % (idx, ref))
-        assets.append({"ref": ref, "kind": str(row.get("kind") or "video").strip().lower(), "sha256": digest})
+        asset_entry: Dict[str, Any] = {
+            "asset_id": str(row.get("asset_id") or ("asset-%02d" % idx)).strip(),
+            "ref": ref,
+            "kind": str(row.get("kind") or "video").strip().lower(),
+            "sha256": digest,
+        }
+        for opt in ("shot_id", "take_id", "revision", "mime"):
+            if row.get(opt) is not None and str(row.get(opt)).strip():
+                asset_entry[opt] = str(row[opt]).strip()
+        assets.append(asset_entry)
         asset_digests[ref] = digest
 
     host_verified = bool(doc.get("host_verified", False))
-    checks = [
+    checks: List[Dict[str, Any]] = [
         {"id": "media_assets_hashed", "verdict": "PASS", "detail": "%d hashed assets" % len(assets)},
         {
             "id": "host_verification_status",
@@ -548,15 +565,114 @@ def vidovo_to_folovo(
             "detail": "NLE host verified" if host_verified else "render output only; NLE host not verified",
         },
     ]
-    packet = {
+
+    sb_handoff_id = str(doc.get("storyboard_handoff_id") or "").strip()
+    if isinstance(parent_receipt, Mapping):
+        parent_packet = parent_receipt.get("packet")
+        if isinstance(parent_packet, Mapping):
+            expected_sb_id = str(parent_packet.get("storyboard_handoff_id") or "").strip()
+            if expected_sb_id and sb_handoff_id and sb_handoff_id != expected_sb_id:
+                checks.append({
+                    "id": "storyboard_handoff_id_match",
+                    "verdict": "FAIL",
+                    "detail": "media storyboard_handoff_id %r != parent %r" % (sb_handoff_id, expected_sb_id),
+                })
+            elif expected_sb_id and sb_handoff_id == expected_sb_id:
+                checks.append({
+                    "id": "storyboard_handoff_id_match",
+                    "verdict": "PASS",
+                    "detail": expected_sb_id,
+                })
+            parent_shots = {
+                str(s.get("shot_id") or "").strip()
+                for s in (parent_packet.get("shots") or [])
+                if isinstance(s, Mapping) and str(s.get("shot_id") or "").strip()
+            }
+            if parent_shots:
+                unknown_shots = sorted({
+                    a["shot_id"] for a in assets if a.get("shot_id") and a["shot_id"] not in parent_shots
+                })
+                if unknown_shots:
+                    checks.append({
+                        "id": "media_shot_alignment",
+                        "verdict": "FAIL",
+                        "detail": "deliverables reference unknown storyboard shots: %s" % ", ".join(unknown_shots),
+                    })
+
+    should_verify_files = bool(verify_files) if verify_files is not None else (base_dir is not None)
+    file_verification_mode = "declared_only"
+    file_report: Optional[Dict[str, Any]] = None
+    if should_verify_files:
+        file_verification_mode = "file_verified"
+        file_report = media_binding.verify_media_files(assets, base_dir=base_dir)
+        by_id = {r["asset_id"]: r for r in file_report["results"]}
+        for asset in assets:
+            rec = by_id.get(asset["asset_id"])
+            if rec:
+                asset["digest_status"] = rec["status"]
+                asset["digest_verified"] = bool(rec["verified"])
+                if rec.get("size_bytes") is not None:
+                    asset["size_bytes"] = rec["size_bytes"]
+        if file_report["ok"]:
+            checks.append({
+                "id": "media_file_digest_verified",
+                "verdict": "PASS",
+                "detail": "%d/%d local files verified by SHA-256" % (file_report["verified_count"], file_report["total"]),
+            })
+        else:
+            detail = "; ".join(e.get("detail") or e.get("code") or "file error" for e in file_report["errors"][:3])
+            checks.append({
+                "id": "media_file_digest_verified",
+                "verdict": "FAIL",
+                "detail": detail,
+            })
+
+    packet: Dict[str, Any] = {
         "target_product": "folovo",
         "origin_product": "vidovo",
         "job_id": job_id,
-        "storyboard_handoff_id": str(doc.get("storyboard_handoff_id") or ""),
+        "storyboard_handoff_id": sb_handoff_id,
         "assets": assets,
         "asset_digests": asset_digests,
         "host_verified": host_verified,
+        "digest_verification_mode": file_verification_mode,
+        "files_verified": bool(file_report["ok"]) if file_report is not None else False,
     }
+    if isinstance(doc.get("bindings"), list) and doc["bindings"]:
+        binding_doc = media_binding.build_media_binding(
+            binding_id="mb-%s" % job_id,
+            project_id=str(doc.get("project_id") or job_id),
+            storyboard_handoff_id=sb_handoff_id,
+            assets=assets,
+            bindings=doc["bindings"],
+            now=now,
+        )
+        known_shots = None
+        if isinstance(parent_receipt, Mapping) and isinstance(parent_receipt.get("packet"), Mapping):
+            ps = [
+                str(s.get("shot_id") or "").strip()
+                for s in (parent_receipt["packet"].get("shots") or [])
+                if isinstance(s, Mapping) and str(s.get("shot_id") or "").strip()
+            ]
+            if ps:
+                known_shots = ps
+        binding_check = media_binding.verify_media_bindings(
+            binding_doc,
+            base_dir=base_dir,
+            verify_files=False,
+            known_shots=known_shots,
+        )
+        packet["media_binding"] = binding_doc
+        checks.append({
+            "id": "media_bindings_valid",
+            "verdict": "PASS" if binding_check["ok"] else "FAIL",
+            "detail": (
+                "%d bindings validated" % binding_check["binding_count"]
+                if binding_check["ok"]
+                else "; ".join(e.get("detail") or e.get("code") or "binding error" for e in binding_check["errors"][:3])
+            ),
+        })
+
     return _build_receipt(
         source_product="vidovo",
         target_product="folovo",

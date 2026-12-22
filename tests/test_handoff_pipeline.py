@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import tempfile
 import unittest
+from pathlib import Path
 
 from ovo_acceptance import handoff_pipeline as hp
+from ovo_acceptance import media_binding as mb
 from ovo_acceptance import verdicts
 
 
@@ -249,6 +252,175 @@ class HandoffPipelineTest(unittest.TestCase):
         # High-risk handoff without cryptographic signature is rejected outright
         with self.assertRaises(ValueError):
             hp.folovo_to_growovo(unsigned, risk_tier="high")
+
+    def test_vidovo_to_folovo_real_file_sha256_and_mismatch_isolation(self):
+        r1 = hp.folovo_to_vidovo(_storyboard_handoff())
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            clip = root / "renders" / "shot01.mp4"
+            clip.parent.mkdir(parents=True, exist_ok=True)
+            clip.write_bytes(b"real rendered bytes for shot S01")
+            real_sha, real_size = mb.compute_file_sha256(clip)
+
+            # 1) Valid local file + matching storyboard_handoff_id + bindings -> PASS
+            ok_res = hp.vidovo_to_folovo(
+                {
+                    "job_id": "vid-real-01",
+                    "storyboard_handoff_id": "sb-ho-001",
+                    "host_verified": True,
+                    "deliverables": [
+                        {
+                            "asset_id": "A01",
+                            "path": "renders/shot01.mp4",
+                            "kind": "mp4",
+                            "shot_id": "S01",
+                            "take_id": "T02",
+                            "sha256": real_sha,
+                        }
+                    ],
+                    "bindings": [
+                        {
+                            "asset_id": "A01",
+                            "target_kind": "slide",
+                            "target_id": "03",
+                            "shot_id": "S01",
+                            "claim_ids": ["C01"],
+                        }
+                    ],
+                },
+                parent_receipt=r1,
+                base_dir=root,
+                verify_files=True,
+            )
+            self.assertEqual("PASS", ok_res["verdict"])
+            self.assertEqual("file_verified", ok_res["packet"]["digest_verification_mode"])
+            self.assertTrue(ok_res["packet"]["files_verified"])
+            self.assertEqual(real_size, ok_res["packet"]["assets"][0]["size_bytes"])
+            self.assertEqual("VERIFIED", ok_res["packet"]["assets"][0]["digest_status"])
+            self.assertEqual("ovo.media-binding/1", ok_res["packet"]["media_binding"]["schema"])
+
+            # 2) Tampered file bytes -> FAIL closed
+            clip.write_bytes(b"corrupted bytes after export")
+            tampered_res = hp.vidovo_to_folovo(
+                {
+                    "job_id": "vid-real-02",
+                    "storyboard_handoff_id": "sb-ho-001",
+                    "host_verified": True,
+                    "deliverables": [
+                        {"asset_id": "A01", "path": "renders/shot01.mp4", "kind": "mp4", "shot_id": "S01", "sha256": real_sha}
+                    ],
+                },
+                parent_receipt=r1,
+                base_dir=root,
+                verify_files=True,
+            )
+            self.assertEqual("FAIL", tampered_res["verdict"])
+            self.assertFalse(tampered_res["packet"]["files_verified"])
+            self.assertEqual("HASH_MISMATCH", tampered_res["packet"]["assets"][0]["digest_status"])
+            self.assertEqual("FAIL", hp.verify_chain([r1, tampered_res])["verdict"])
+
+            # 3) Missing file -> FAIL closed
+            missing_res = hp.vidovo_to_folovo(
+                {
+                    "job_id": "vid-real-03",
+                    "storyboard_handoff_id": "sb-ho-001",
+                    "host_verified": True,
+                    "deliverables": [
+                        {"asset_id": "A02", "path": "renders/missing.mp4", "kind": "mp4", "shot_id": "S01", "sha256": real_sha}
+                    ],
+                },
+                parent_receipt=r1,
+                base_dir=root,
+                verify_files=True,
+            )
+            self.assertEqual("FAIL", missing_res["verdict"])
+            self.assertEqual("MISSING_FILE", missing_res["packet"]["assets"][0]["digest_status"])
+
+            # 4) Storyboard ID mismatch + unknown shot_id -> FAIL closed
+            mismatch_res = hp.vidovo_to_folovo(
+                {
+                    "job_id": "vid-real-04",
+                    "storyboard_handoff_id": "sb-WRONG",
+                    "host_verified": True,
+                    "deliverables": [
+                        {"asset_id": "A03", "path": "renders/shot01.mp4", "kind": "mp4", "shot_id": "S99", "sha256": real_sha}
+                    ],
+                },
+                parent_receipt=r1,
+            )
+            self.assertEqual("FAIL", mismatch_res["verdict"])
+            failed_ids = {c["id"] for c in mismatch_res["checks"] if c["verdict"] == "FAIL"}
+            self.assertIn("storyboard_handoff_id_match", failed_ids)
+            self.assertIn("media_shot_alignment", failed_ids)
+
+    def test_media_binding_selective_impact_and_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            f1 = root / "s1.png"
+            f2 = root / "s2.png"
+            f1.write_bytes(b"frame-1")
+            f2.write_bytes(b"frame-2")
+            sha1, _ = mb.compute_file_sha256(f1)
+            sha2, _ = mb.compute_file_sha256(f2)
+
+            doc = mb.build_media_binding(
+                binding_id="mb-demo",
+                project_id="proj-demo",
+                storyboard_handoff_id="sb-ho-001",
+                assets=[
+                    {"asset_id": "A1", "ref": "s1.png", "kind": "image", "shot_id": "S01", "sha256": sha1},
+                    {"asset_id": "A2", "ref": "s2.png", "kind": "image", "shot_id": "S02", "sha256": sha2},
+                ],
+                bindings=[
+                    {"asset_id": "A1", "target_kind": "slide", "target_id": "02", "claim_ids": ["C1"]},
+                    {"asset_id": "A2", "target_kind": "slide", "target_id": "04", "claim_ids": ["C2"]},
+                ],
+            )
+            report = mb.verify_media_bindings(
+                doc,
+                base_dir=root,
+                verify_files=True,
+                known_shots=["S01", "S02"],
+                known_slides=["01", "02", "03", "04"],
+            )
+            self.assertTrue(report["ok"], report["errors"])
+            self.assertEqual("PASS", report["verdict"])
+
+            impact = mb.affected_targets(doc, ["A1"], all_slide_ids=["01", "02", "03", "04"])
+            self.assertEqual(["02"], impact["affected_slides"])
+            self.assertEqual(["01", "03", "04"], impact["unaffected_slides"])
+            self.assertEqual(["C1"], impact["affected_claims"])
+            self.assertEqual(["S01"], impact["affected_shots"])
+
+            # Bad slide target fails closed
+            bad_report = mb.verify_media_bindings(doc, known_slides=["01", "02"])
+            self.assertFalse(bad_report["ok"])
+            self.assertTrue(any(e["code"] == "SLIDE_MISMATCH" for e in bad_report["errors"]))
+
+            # Security negative tests (O3-03): traversal, absolute path, symlink escape, duplicate ref
+            outside = root.parent / ("outside-%s.png" % root.name)
+            outside.write_bytes(b"secret-outside")
+            try:
+                out_sha, _ = mb.compute_file_sha256(outside)
+                link = root / "escape.png"
+                link.symlink_to(outside)
+                sec_report = mb.verify_media_files(
+                    [
+                        {"asset_id": "T1", "ref": "../" + outside.name, "sha256": out_sha},
+                        {"asset_id": "T2", "ref": str(outside), "sha256": out_sha},
+                        {"asset_id": "T3", "ref": "escape.png", "sha256": out_sha},
+                        {"asset_id": "T4", "ref": "s1.png", "sha256": sha1},
+                        {"asset_id": "T5", "ref": "s1.png", "sha256": sha1},
+                    ],
+                    base_dir=root,
+                )
+                self.assertFalse(sec_report["ok"])
+                codes = [e["code"] for e in sec_report["errors"]]
+                self.assertEqual(3, codes.count("PATH_OUTSIDE_ROOT"))
+                self.assertIn("DUPLICATE_ASSET_REF", codes)
+            finally:
+                if outside.exists():
+                    outside.unlink()
 
 
 if __name__ == "__main__":

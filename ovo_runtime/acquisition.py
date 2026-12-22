@@ -194,6 +194,136 @@ def fetch_json(url: str, *, access_basis: str = "public_json_api", source: str =
     )
 
 
+def collect_pages(
+    build_url: Callable[[Any], str],
+    parse_page: Callable[[Any], Dict[str, Any]],
+    *,
+    access_basis: str,
+    source: str = "",
+    initial_cursor: Any = None,
+    item_key: Optional[Callable[[Any], str]] = None,
+    max_requests: int = 100,
+    max_records: int = 10000,
+    max_total_bytes: int = 64 * 1024 * 1024,
+    max_seconds: float = 3600.0,
+    on_page: Optional[Callable[[List[Any], Dict[str, Any]], None]] = None,
+    checkpoint: Optional[Callable[[Dict[str, Any]], None]] = None,
+    resume_state: Optional[Dict[str, Any]] = None,
+    headers: Optional[Dict[str, str]] = None,
+    user_agent: str = USER_AGENT,
+    opener: Callable[..., Any] = urllib.request.urlopen,
+    limiter: Optional[HostRateLimiter] = None,
+    timeout: int = 20,
+    max_bytes: int = 16 * 1024 * 1024,
+    retries: int = 0,
+    backoff_seconds: float = 1.0,
+) -> Dict[str, Any]:
+    """Fetch bounded JSON pages with dedupe, checkpoints and explicit stop states."""
+    if max_requests < 1 or max_records < 1 or max_total_bytes < 1 or max_seconds <= 0:
+        raise ValueError("page budgets must be positive")
+    state: Dict[str, Any] = {
+        "cursor": initial_cursor,
+        "requests": 0,
+        "pages": 0,
+        "records": 0,
+        "duplicates": 0,
+        "bytes": 0,
+        "seen_keys": [],
+        "stop_reason": "running",
+    }
+    if resume_state is not None:
+        state.update({key: resume_state[key] for key in state if key in resume_state})
+        state["stop_reason"] = "running"
+    seen = {str(key) for key in state["seen_keys"]}
+    seen_cursors = set()
+    items: List[Any] = []
+    started = time.monotonic()
+
+    def save() -> None:
+        state["seen_keys"] = sorted(seen)
+        if checkpoint is not None:
+            checkpoint(dict(state))
+
+    while True:
+        if state["requests"] >= int(max_requests):
+            state["stop_reason"] = "requests_cap"
+            break
+        if state["records"] >= int(max_records):
+            state["stop_reason"] = "records_cap"
+            break
+        if state["bytes"] >= int(max_total_bytes):
+            state["stop_reason"] = "bytes_cap"
+            break
+        if time.monotonic() - started >= float(max_seconds):
+            state["stop_reason"] = "time_cap"
+            break
+        cursor = state["cursor"]
+        cursor_key = json.dumps(cursor, sort_keys=True, ensure_ascii=False)
+        if cursor_key in seen_cursors:
+            state["stop_reason"] = "cursor_stalled"
+            break
+        seen_cursors.add(cursor_key)
+        try:
+            acquired = fetch_json(
+                build_url(cursor), access_basis=access_basis, source=source,
+                headers=headers, user_agent=user_agent, opener=opener,
+                limiter=limiter, timeout=timeout, max_bytes=max_bytes,
+                retries=retries, backoff_seconds=backoff_seconds,
+            )
+        except Exception:
+            state["stop_reason"] = "failed"
+            save()
+            raise
+        state["requests"] += 1
+        response_bytes = len(str(acquired.get("content") or "").encode("utf-8"))
+        if state["bytes"] + response_bytes > int(max_total_bytes):
+            state["stop_reason"] = "bytes_cap"
+            save()
+            break
+        state["bytes"] += response_bytes
+        parsed = parse_page(acquired["metadata"]["value"])
+        page_items = list(parsed.get("items") or [])
+        new_items: List[Any] = []
+        truncated = False
+        for item in page_items:
+            if state["records"] >= int(max_records):
+                truncated = True
+                break
+            if item_key is not None:
+                key = str(item_key(item))
+                if key in seen:
+                    state["duplicates"] += 1
+                    continue
+                seen.add(key)
+            new_items.append(item)
+            state["records"] += 1
+        items.extend(new_items)
+        state["pages"] += 1
+        state["cursor"] = cursor if truncated else parsed.get("next_cursor")
+        if on_page is not None:
+            on_page(new_items, dict(state))
+        save()
+        if truncated:
+            state["stop_reason"] = "records_cap"
+            break
+        if not page_items:
+            state["stop_reason"] = "exhausted"
+            break
+        if state["cursor"] is None:
+            state["stop_reason"] = "exhausted"
+            break
+    if state["stop_reason"] == "running":
+        state["stop_reason"] = "exhausted"
+    save()
+    return {
+        "items": items,
+        "new_records": len(items),
+        "complete": state["stop_reason"] == "exhausted",
+        "state": state,
+        **{key: state[key] for key in ("requests", "pages", "records", "duplicates", "bytes", "stop_reason")},
+    }
+
+
 def post_json(url: str, payload: Any, *, access_basis: str = "public_json_api",
               source: str = "", headers: Optional[Dict[str, str]] = None,
               user_agent: str = USER_AGENT,

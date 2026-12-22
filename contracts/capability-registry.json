@@ -3801,7 +3801,7 @@
       "package": "askovo"
     },
     "folovo": {
-      "version": "1.5.3",
+      "version": "1.6.0",
       "channel": "preview",
       "package": "folovo"
     },
@@ -3821,7 +3821,7 @@
       "package": "verovo"
     },
     "vidovo": {
-      "version": "1.23.1",
+      "version": "1.25.0",
       "channel": "preview",
       "package": "vidovo"
     }

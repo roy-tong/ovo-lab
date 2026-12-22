@@ -9,7 +9,7 @@ from __future__ import annotations
 from html import escape
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-from . import svg_visuals
+from . import interactive_widgets, svg_visuals
 
 ROUTE_CSS = """
 .ds-slide[data-route]{padding:0}
@@ -153,6 +153,8 @@ def _render_svg_frameless(
 ) -> str:
     if not isinstance(visual, dict) or not visual:
         return ""
+    if interactive_widgets.is_interactive_visual(visual):
+        return media_fallback(visual)
     if visual.get("src") or visual.get("image"):
         return media_fallback(visual)
     return svg_visuals.render_visual_spec(visual, colors, chart_series)
@@ -207,7 +209,9 @@ def render_routed_slide(
     cards = [c for c in (slide.get("cards") or []) if isinstance(c, dict)]
     kpis = [k for k in (slide.get("kpis") or []) if isinstance(k, dict)]
     visual = slide.get("visual") if isinstance(slide.get("visual"), dict) else (
-        slide.get("left_visual") if isinstance(slide.get("left_visual"), dict) else None
+        slide.get("interactive") if isinstance(slide.get("interactive"), dict) else (
+            slide.get("left_visual") if isinstance(slide.get("left_visual"), dict) else None
+        )
     )
     right_visual = slide.get("right_visual") if isinstance(slide.get("right_visual"), dict) else None
     table = slide.get("table") if isinstance(slide.get("table"), dict) else None
@@ -386,8 +390,8 @@ def render_routed_slide(
             cols.append(
                 f'<div class="ds-strip-col" data-deck-item="1">'
                 f'<div class="ds-rail-kicker">{escape(str(c.get("kicker") or f"0{idx}"))}</div>'
-                f'<h3 class="ds-rail-title" style="font-size:19px">{escape(str(c.get("title") or ""))}</h3>'
-                f'<p class="ds-rail-desc" style="font-size:16.5px">{escape(str(c.get("desc") or c.get("text") or ""))}</p>'
+                f'<h3 class="ds-rail-title" style="font-size:19.5px">{escape(str(c.get("title") or ""))}</h3>'
+                f'<p class="ds-rail-desc" style="font-size:18px">{escape(str(c.get("desc") or c.get("text") or ""))}</p>'
                 f'</div>'
             )
         body = (
