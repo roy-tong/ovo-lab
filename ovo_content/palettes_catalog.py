@@ -19,7 +19,8 @@ def _light(
     name: str, collection: str, domain: str, inspiration: str, art_style: str, motif: str,
     *, bg: str, surface: str, surface_2: str, ink: str, muted: str,
     accent: str, accent_2: str, line: str, line_strong: str, glow: str,
-    series: list[str], serif: bool = False, radius: str = "8px",
+    series: list[str], serif: bool = False, radius: str = "2px",
+    keywords: Tuple[str, ...] = (),
 ) -> Dict[str, Any]:
     return {
         "name": name, "collection": collection, "domain": domain, "inspiration": inspiration,
@@ -33,6 +34,7 @@ def _light(
         "typography": {"display": SERIF if serif else SANS, "sans": SANS, "mono": MONO,
                        "tracking": "-0.01em" if serif else "-0.016em"},
         "radius": radius,
+        "keywords": keywords,
     }
 
 
@@ -40,7 +42,8 @@ def _dark(
     name: str, collection: str, domain: str, inspiration: str, art_style: str, motif: str,
     *, bg: str, surface: str, surface_2: str, ink: str, muted: str,
     accent: str, accent_2: str, line: str, line_strong: str, glow: str,
-    series: list[str], serif: bool = False, radius: str = "8px",
+    series: list[str], serif: bool = False, radius: str = "2px",
+    keywords: Tuple[str, ...] = (),
 ) -> Dict[str, Any]:
     return {
         "name": name, "collection": collection, "domain": domain, "inspiration": inspiration,
@@ -54,20 +57,22 @@ def _dark(
         "typography": {"display": SERIF if serif else SANS, "sans": SANS, "mono": MONO,
                        "tracking": "-0.012em" if serif else "-0.018em"},
         "radius": radius,
+        "keywords": keywords,
     }
 
 
 #: 20 extended luxury, quiet-editorial & high-contrast cinema palettes.
 EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
-    # ── Collection A: 静奢低饱和色系（7 组） ──
+    # ── Collection A: 静奢低饱和色系（7 组，2px 极锐编辑角） ──
     "celadon-laurel": _light(
         "青瓷月桂 · Celadon Laurel", "quiet-luxury", "健康医疗 · 空间美学 · 消费升级",
         "青瓷绿 #3FA796 × 月桂米 #E8D9B5；温润清雅与轻盈安心的低饱和质感",
         "东方静谧画册（Celadon Calm）", "optical-axis",
         bg="#F5F0E3", surface="#FCFBF7", surface_2="#E8D9B5", ink="#162A27", muted="#4E6662",
         accent="#2F8E7F", accent_2="#B58E4B", line="#D9CEB2", line_strong="#3FA796",
-        glow="rgba(63,167,150,0.16)",
-        series=["#3FA796", "#C49A52", "#2C6B62", "#7AA69E", "#D4B67B", "#4C5E61"], serif=True,
+        glow="rgba(63,167,150,0.08)",
+        series=["#3FA796", "#C49A52", "#2C6B62", "#7AA69E", "#D4B67B", "#4C5E61"], serif=True, radius="2px",
+        keywords=("青瓷", "医疗", "健康", "生物", "空间美学", "东方", "酒店", "茶", "wellness", "healthcare"),
     ),
     "dusk-peach": _light(
         "暮山晚桃 · Dusk Peach", "quiet-luxury", "生活方式 · 社交消费 · 品牌企划",
@@ -75,8 +80,9 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         "柔和社论（Soft Editorial）", "editorial-frame",
         bg="#F7F3F0", surface="#FFFFFF", surface_2="#EFE3DD", ink="#1E273B", muted="#58637A",
         accent="#4A5F8C", accent_2="#D18873", line="#DDD3CE", line_strong="#4A5F8C",
-        glow="rgba(74,95,140,0.14)",
-        series=["#4A5F8C", "#E8B4A2", "#6E82AD", "#C47A67", "#95A4C4", "#5C6373"],
+        glow="rgba(74,95,140,0.08)",
+        series=["#4A5F8C", "#E8B4A2", "#6E82AD", "#C47A67", "#95A4C4", "#5C6373"], radius="2px",
+        keywords=("暮山", "晚桃", "社交", "社区", "播客", "小红书", "生活方式", "social", "community"),
     ),
     "pomegranate-apricot": _light(
         "石榴奶杏 · Pomegranate Apricot", "quiet-luxury", "高端消费 · 时尚零售 · 品牌故事",
@@ -84,8 +90,9 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         "暖调画册（Atelier Warmth）", "atelier-paper",
         bg="#F3E2D1", surface="#FBF5EE", surface_2="#E8D0B9", ink="#2B161A", muted="#6B4D52",
         accent="#B5485D", accent_2="#7D5A47", line="#DCC3AE", line_strong="#B5485D",
-        glow="rgba(181,72,93,0.14)",
-        series=["#B5485D", "#8C5E49", "#D47A8A", "#5E3A3E", "#C99A7A", "#6E6566"], serif=True,
+        glow="rgba(181,72,93,0.08)",
+        series=["#B5485D", "#8C5E49", "#D47A8A", "#5E3A3E", "#C99A7A", "#6E6566"], serif=True, radius="2px",
+        keywords=("石榴", "奶杏", "美妆", "香氛", "服饰", "时尚零售", "独立站", "dtc", "beauty", "cosmetics", "apparel"),
     ),
     "pine-amber": _light(
         "松针琥珀 · Pine Amber", "quiet-luxury", "战略汇报 · 财富管理 · 高端制造 · 商业 BP",
@@ -93,8 +100,9 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         "静奢机构风（Quiet Prestige）", "editorial-frame",
         bg="#F4F2EB", surface="#FCFBF7", surface_2="#E6E4DA", ink="#192922", muted="#4C5E56",
         accent="#365B4C", accent_2="#C48F2D", line="#D3D2C7", line_strong="#365B4C",
-        glow="rgba(217,164,65,0.18)",
-        series=["#365B4C", "#D9A441", "#587D6E", "#A67B28", "#2B4239", "#7C8A83"], serif=True, radius="6px",
+        glow="rgba(217,164,65,0.08)",
+        series=["#365B4C", "#D9A441", "#587D6E", "#A67B28", "#2B4239", "#7C8A83"], serif=True, radius="2px",
+        keywords=("松针", "财富管理", "高端制造"),
     ),
     "mist-violet": _light(
         "雾霭燕麦 · Mist Violet", "quiet-luxury", "创意科技 · 设计系统 · 音乐文创",
@@ -102,17 +110,19 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         "梦幻画廊（Ethereal Gallery）", "optical-axis",
         bg="#F0E7DB", surface="#FAF7F2", surface_2="#E4D9CB", ink="#221D33", muted="#5D5570",
         accent="#6F5CB8", accent_2="#B5836B", line="#D8CCBE", line_strong="#8877C7",
-        glow="rgba(136,119,199,0.16)",
-        series=["#8877C7", "#B8846B", "#5B4A9E", "#A698DB", "#7D6F8A", "#4F5D75"],
+        glow="rgba(136,119,199,0.08)",
+        series=["#8877C7", "#B8846B", "#5B4A9E", "#A698DB", "#7D6F8A", "#4F5D75"], radius="2px",
+        keywords=("雾霭", "燕麦", "音乐", "音频", "文创", "创意科技", "设计系统", "music", "audio", "creative"),
     ),
     "rose-slate": _dark(
         "豆沙墨青 · Rose Slate", "quiet-luxury", "高管汇报 · 美学消费 · 文化品牌",
         "豆沙粉 #C88697 × 墨青灰 #31424D；深邃沉稳配细腻柔粉，低调高级",
-        "暗调静奢（Velvet Slate）", "ambient-beam",
+        "暗调静奢（Velvet Slate）", "editorial-frame",
         bg="#1F2B33", surface="#293842", surface_2="#31424D", ink="#F5F2F0", muted="#B0BEC7",
         accent="#D998A9", accent_2="#E2C08D", line="#3F5361", line_strong="#C88697",
-        glow="rgba(200,134,151,0.22)",
-        series=["#C88697", "#E2C08D", "#7FA6B8", "#E5B4C0", "#8D9CA6", "#5E7B8C"], serif=True,
+        glow="rgba(200,134,151,0.06)",
+        series=["#C88697", "#E2C08D", "#7FA6B8", "#E5B4C0", "#8D9CA6", "#5E7B8C"], serif=True, radius="2px",
+        keywords=("豆沙", "墨青", "文化品牌", "影展", "美学消费", "沙龙", "culture"),
     ),
     "butter-mountain": _light(
         "酪黄远山 · Butter Mountain", "quiet-luxury", "新锐产品 · 教育内容 · 户外生活方式",
@@ -120,18 +130,20 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         "明亮森系（Sunlit Mineral）", "atelier-paper",
         bg="#F7F5EC", surface="#FFFFFF", surface_2="#EBE7D5", ink="#1E2D2B", muted="#526764",
         accent="#4A6E6A", accent_2="#C49E2F", line="#DCD8C6", line_strong="#5D7E7A",
-        glow="rgba(231,200,106,0.22)",
-        series=["#5D7E7A", "#E7C86A", "#3B5956", "#C99A3B", "#85A39E", "#64748B"],
+        glow="rgba(231,200,106,0.08)",
+        series=["#5D7E7A", "#E7C86A", "#3B5956", "#C99A3B", "#85A39E", "#64748B"], radius="2px",
+        keywords=("酪黄", "远山", "户外", "运动", "文旅", "自然", "outdoor", "travel"),
     ),
-    # ── Collection B: 高定奢华三色系（6 组） ──
+    # ── Collection B: 高定奢华三色系（6 组，0px 建筑锐角，零霓虹光晕） ──
     "cartier-obsidian": _dark(
         "卡地亚曜石 · Cartier Obsidian", "haute-couture", "顶级发布 · 奢品提案 · 旗舰视觉",
         "卡地亚红 #A42423 × 曜石黑 #020100 × 奶霜白 #FFF2DF；戏剧张力与高定权威感",
         "高定暗场（Maison Noir）", "editorial-frame",
         bg="#0A0908", surface="#161413", surface_2="#221E1C", ink="#FFF2DF", muted="#C5B6A2",
         accent="#D63B3A", accent_2="#E8C77B", line="#332B27", line_strong="#A42423",
-        glow="rgba(164,36,35,0.28)",
-        series=["#D63B3A", "#E8C77B", "#FFF2DF", "#A42423", "#B58D63", "#7A6F68"], serif=True, radius="4px",
+        glow="rgba(164,36,35,0.06)",
+        series=["#D63B3A", "#E8C77B", "#FFF2DF", "#A42423", "#B58D63", "#7A6F68"], serif=True, radius="0px",
+        keywords=("卡地亚", "珠宝", "奢品", "腕表", "旗舰", "高定暗场", "cartier", "jewelry", "luxury"),
     ),
     "hermes-caramel": _light(
         "爱马仕焦糖 · Hermes Caramel", "haute-couture", "消费科技 · 品牌增长 · 奢华生活",
@@ -139,8 +151,9 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         "工艺画册（Craft Couture）", "swiss-rules",
         bg="#F3F3F3", surface="#FFFFFF", surface_2="#EAE4DC", ink="#26170D", muted="#6E523D",
         accent="#E87A00", accent_2="#6E3F1E", line="#DDD5CC", line_strong="#6E3F1E",
-        glow="rgba(255,138,0,0.16)",
-        series=["#FF8A00", "#6E3F1E", "#1F2937", "#D99B52", "#9A5B2C", "#6B7280"], radius="4px",
+        glow="rgba(255,138,0,0.06)",
+        series=["#FF8A00", "#6E3F1E", "#1F2937", "#D99B52", "#9A5B2C", "#6B7280"], radius="0px",
+        keywords=("爱马仕", "焦糖", "工艺", "皮革", "消费科技", "出海品牌", "跨境", "hermes", "craft", "dtc"),
     ),
     "prussian-shinbashi": _light(
         "普鲁士新桥 · Prussian Shinbashi", "haute-couture", "金融科技 · 全球战略 · 专业智库",
@@ -148,8 +161,9 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         "海派典雅（Prussian Ivory）", "editorial-frame",
         bg="#FFFBF0", surface="#FFFFFF", surface_2="#EDF1F2", ink="#00243D", muted="#466073",
         accent="#003153", accent_2="#359AA8", line="#D2DCE0", line_strong="#003153",
-        glow="rgba(89,185,198,0.18)",
-        series=["#003153", "#59B9C6", "#2563EB", "#B8863B", "#3B6B8C", "#64748B"], serif=True, radius="6px",
+        glow="rgba(89,185,198,0.06)",
+        series=["#003153", "#59B9C6", "#2563EB", "#B8863B", "#3B6B8C", "#64748B"], serif=True, radius="0px",
+        keywords=("普鲁士", "新桥", "金融科技", "全球战略", "跨境支付", "出海", "宏观", "智库", "fintech", "global"),
     ),
     "titian-celadon": _light(
         "提香鸭卵青 · Titian Celadon", "haute-couture", "文化艺术 · 建筑设计 · 品牌叙事",
@@ -157,8 +171,9 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         "油画策展（Gallery Titian）", "atelier-paper",
         bg="#E4EEE6", surface="#F7FAF7", surface_2="#D5E3D8", ink="#2E1615", muted="#5C4442",
         accent="#B05B24", accent_2="#461D1B", line="#C3D4C7", line_strong="#B05B24",
-        glow="rgba(176,91,36,0.14)",
-        series=["#B05B24", "#461D1B", "#3A6B5C", "#D48B4B", "#7A453B", "#5B7568"], serif=True,
+        glow="rgba(176,91,36,0.06)",
+        series=["#B05B24", "#461D1B", "#3A6B5C", "#D48B4B", "#7A453B", "#5B7568"], serif=True, radius="0px",
+        keywords=("提香", "鸭卵青", "油画", "艺术", "博物馆", "展览", "建筑设计", "museum", "art", "gallery"),
     ),
     "veronese-ink": _light(
         "委罗内塞玄青 · Veronese Ink", "haute-couture", "新能源 · 碳中和 · 工业与学术报告",
@@ -166,8 +181,9 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         "古典理性（Botanical Slate）", "swiss-rules",
         bg="#ECEBF0", surface="#FAF9FC", surface_2="#E2E1E6", ink="#222330", muted="#525468",
         accent="#1B5523", accent_2="#3B3C50", line="#CFCED6", line_strong="#1B5523",
-        glow="rgba(27,85,35,0.14)",
-        series=["#1B5523", "#3B3C50", "#4A8B52", "#7C7E99", "#B8863B", "#64748B"], radius="4px",
+        glow="rgba(27,85,35,0.06)",
+        series=["#1B5523", "#3B3C50", "#4A8B52", "#7C7E99", "#B8863B", "#64748B"], radius="0px",
+        keywords=("委罗内塞", "玄青", "碳中和", "环保", "气候", "学术", "论文", "科研", "esg", "climate", "academic"),
     ),
     "bordeaux-lv": _light(
         "波尔多复古 · Bordeaux Heritage", "haute-couture", "奢侈品 · 基金募资 · 家族办公室",
@@ -175,27 +191,30 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         "老钱画册（Old Money Heritage）", "editorial-frame",
         bg="#FCF5E2", surface="#FFFDF7", surface_2="#F2E6CC", ink="#2B0B0E", muted="#6B473D",
         accent="#6E0D1B", accent_2="#592F23", line="#E3D4B5", line_strong="#4A010A",
-        glow="rgba(74,1,10,0.12)",
-        series=["#6E0D1B", "#592F23", "#B88A44", "#993440", "#7D5645", "#5C5852"], serif=True, radius="4px",
+        glow="rgba(74,1,10,0.06)",
+        series=["#6E0D1B", "#592F23", "#B88A44", "#993440", "#7D5645", "#5C5852"], serif=True, radius="0px",
+        keywords=("波尔多", "老钱", "基金", "募资", "家族办公室", "私募", "资本", "fund", "pe", "family office", "heritage"),
     ),
-    # ── Collection C: 高反差电影感暗场 PPT 撞色系（7 组） ──
+    # ── Collection C: 高反差电影感暗场 PPT 撞色系（7 组，2px 锐角） ──
     "midnight-champagne": _dark(
         "午夜香槟金 · Midnight Champagne", "cinema-clash", "年报 · 述职 · 商业提案 · 汽车与硬科技数据",
         "午夜蓝 #182A46 × 香槟金 #E8C77B × 莓红参考线；深蓝暗底配金属香槟金，电影级数据叙事",
         "电影级暗场数据（Cinema Broadcast）", "ambient-beam",
         bg="#0D1526", surface="#14223B", surface_2="#1C2E4F", ink="#F5F7FA", muted="#9EB0CC",
         accent="#E8C77B", accent_2="#C84B7A", line="#283C61", line_strong="#E8C77B",
-        glow="rgba(232,199,123,0.18)",
-        series=["#E8C77B", "#C84B7A", "#60A5FA", "#34D399", "#F59E0B", "#94A3B8"], radius="6px",
+        glow="rgba(232,199,123,0.14)",
+        series=["#E8C77B", "#C84B7A", "#60A5FA", "#34D399", "#F59E0B", "#94A3B8"], radius="2px",
+        keywords=("汽车", "suv", "智驾", "销量", "交付", "车企", "automotive"),
     ),
     "emerald-coral": _dark(
         "墨绿珊瑚 · Emerald Coral", "cinema-clash", "品牌企划 · 活动发布 · 女性向与消费品牌",
         "深墨绿 #163A36 × 珊瑚粉 #F28C8F；复古丝绒绿底配明艳珊瑚粉高反差撞色",
-        "丝绒撞色（Velvet Clash）", "ambient-beam",
+        "丝绒撞色（Velvet Clash）", "editorial-frame",
         bg="#112D2A", surface="#163A36", surface_2="#1F4C47", ink="#F7F5F2", muted="#A5C2BE",
         accent="#F28C8F", accent_2="#E8C77B", line="#2A5E58", line_strong="#F28C8F",
-        glow="rgba(242,140,143,0.20)",
-        series=["#F28C8F", "#E8C77B", "#5EEAD4", "#FCA5A5", "#93C5FD", "#94A3B8"], radius="8px",
+        glow="rgba(242,140,143,0.08)",
+        series=["#F28C8F", "#E8C77B", "#5EEAD4", "#FCA5A5", "#93C5FD", "#94A3B8"], radius="2px",
+        keywords=("墨绿珊瑚", "丝绒", "活动", "快闪", "联名", "女性向", "消费品牌", "campaign"),
     ),
     "crimson-fog": _dark(
         "石榴雾灰 · Crimson Fog", "cinema-clash", "营销方案 · 发布会 · 创意策略",
@@ -203,8 +222,9 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         "剧场撞色（Crimson Stage）", "editorial-frame",
         bg="#260D12", surface="#38141B", surface_2="#4D1C26", ink="#F5F2EE", muted="#D6C7C4",
         accent="#F0A3AE", accent_2="#E8E4DF", line="#632934", line_strong="#E8E4DF",
-        glow="rgba(240,163,174,0.20)",
-        series=["#F0A3AE", "#E8E4DF", "#E8C77B", "#FB7185", "#93C5FD", "#CBD5E1"], radius="6px",
+        glow="rgba(240,163,174,0.08)",
+        series=["#F0A3AE", "#E8E4DF", "#E8C77B", "#FB7185", "#93C5FD", "#CBD5E1"], radius="0px",
+        keywords=("石榴雾灰", "营销", "广告", "创意策略", "剧场", "品牌重塑", "agency", "marketing"),
     ),
     "seasalt-abyss": _dark(
         "海盐深墨 · Seasalt Abyss", "cinema-clash", "科技产品 · 数据汇报 · SaaS 架构",
@@ -212,8 +232,9 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         "精密数据暗场（Oceanic Telemetry）", "tech-spec",
         bg="#121E26", surface="#1B2A33", surface_2="#243742", ink="#F0F6F8", muted="#9BB5C0",
         accent="#77B7C5", accent_2="#F0B86E", line="#2E4552", line_strong="#77B7C5",
-        glow="rgba(119,183,197,0.20)",
-        series=["#77B7C5", "#F0B86E", "#60A5FA", "#34D399", "#F472B6", "#94A3B8"], radius="6px",
+        glow="rgba(119,183,197,0.12)",
+        series=["#77B7C5", "#F0B86E", "#60A5FA", "#34D399", "#F472B6", "#94A3B8"], radius="2px",
+        keywords=("海盐", "遥测", "监控", "云原生", "telemetry", "cloud"),
     ),
     "cream-espresso": _light(
         "奶油咖啡 · Cream Espresso", "cinema-clash", "教育人文 · 出版内容 · 生活方式",
@@ -221,17 +242,19 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         "人文书卷（Editorial Espresso）", "atelier-paper",
         bg="#F8E8C8", surface="#FFF9ED", surface_2="#EDD8B2", ink="#2E1A15", muted="#6E4E45",
         accent="#4A2C24", accent_2="#B86B2B", line="#DEC59C", line_strong="#4A2C24",
-        glow="rgba(74,44,36,0.12)",
-        series=["#4A2C24", "#B86B2B", "#365B4C", "#8C4A3A", "#C99A4E", "#6E6560"], serif=True, radius="6px",
+        glow="rgba(74,44,36,0.06)",
+        series=["#4A2C24", "#B86B2B", "#365B4C", "#8C4A3A", "#C99A4E", "#6E6560"], serif=True, radius="2px",
+        keywords=("奶油咖啡", "出版", "书籍", "课程", "人文", "书店", "咖啡", "publishing", "book"),
     ),
     "neo-opulence": _dark(
         "新奢暮光 · Neo Opulence", "cinema-clash", "WGSN 2026 · 奢品电商 · Awwwards 作品集",
         "WGSN Future Dusk #302340 × Cherry Lacquer #8C1D35 × 液态金 #D4AF37",
-        "新奢暗场（Neo Opulence）", "ambient-beam",
+        "新奢暗场（Neo Opulence）", "editorial-frame",
         bg="#191224", surface="#241A33", surface_2="#302340", ink="#F5F4F0", muted="#B5ACC7",
         accent="#D4AF37", accent_2="#D94A6B", line="#403157", line_strong="#D4AF37",
-        glow="rgba(212,175,55,0.20)",
-        series=["#D4AF37", "#D94A6B", "#A78BFA", "#38BDF8", "#34D399", "#94A3B8"], serif=True, radius="6px",
+        glow="rgba(212,175,55,0.08)",
+        series=["#D4AF37", "#D94A6B", "#A78BFA", "#38BDF8", "#34D399", "#94A3B8"], serif=True, radius="0px",
+        keywords=("新奢", "wgsn", "奢品电商", "awwwards", "作品集", "潮流", "opulence", "portfolio"),
     ),
     "post-natural": _light(
         "变革青洋红 · Post-Natural Tech", "cinema-clash", "WGSN 2026 · 科技奢品 · 先锋设计机构",
@@ -239,8 +262,9 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         "未来自然主义（Post-Natural）", "swiss-rules",
         bg="#F3F6F6", surface="#FFFFFF", surface_2="#E2E9E9", ink="#1A2628", muted="#4E6166",
         accent="#0F4C5C", accent_2="#C83363", line="#CBD7D9", line_strong="#0F4C5C",
-        glow="rgba(200,51,99,0.14)",
-        series=["#0F4C5C", "#C83363", "#2A8C96", "#E06D91", "#D99B26", "#5A6B70"], radius="4px",
+        glow="rgba(200,51,99,0.08)",
+        series=["#0F4C5C", "#C83363", "#2A8C96", "#E06D91", "#D99B26", "#5A6B70"], radius="0px",
+        keywords=("变革青", "洋红", "科技奢品", "先锋机构", "生物科技", "再生", "post-natural", "biotech"),
     ),
     # ── Collection D: 时尚建筑与先锋展陈色系（3 组，彻底跳出大众 AI 味，0px 锐角） ──
     "gallery-monolith": _light(
@@ -251,6 +275,7 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         accent="#A3261A", accent_2="#7A5C3E", line="#D4CEC4", line_strong="#121211",
         glow="rgba(163,38,26,0.06)",
         series=["#121211", "#A3261A", "#7A5C3E", "#3D5459", "#66615B", "#B58D63"], serif=True, radius="0px",
+        keywords=("画册", "石膏", "安藤", "建筑", "静奢", "monograph", "the row", "celine", "kinfolk", "cereal"),
     ),
     "runway-monochrome": _light(
         "先锋展陈 · Runway Monochrome", "fashion-architecture", "先锋科技发布 · 创意策略 · 品牌重塑与时装展陈",
@@ -260,6 +285,7 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         accent="#0A34B5", accent_2="#B5243A", line="#CECDC7", line_strong="#0B0B0B",
         glow="rgba(10,52,181,0.06)",
         series=["#0B0B0B", "#0A34B5", "#B5243A", "#4A5A54", "#6A6A66", "#2E4058"], serif=False, radius="0px",
+        keywords=("先锋", "时装", "走秀", "margiela", "acne", "loewe", "032c", "展陈", "解构", "runway"),
     ),
     "maison-oxblood": _dark(
         "高定烟熏漆 · Maison Oxblood", "fashion-architecture", "旗舰发布 · 高端消费与资本 · 哑光暗场画廊",
@@ -269,6 +295,7 @@ EXTRA_PALETTES: Dict[str, Dict[str, Any]] = {
         accent="#D66872", accent_2="#C9A472", line="#362E2A", line_strong="#D66872",
         glow="rgba(214,104,114,0.04)",
         series=["#D66872", "#C9A472", "#F3EDE3", "#7FA39A", "#968C7F", "#B86B43"], serif=True, radius="0px",
+        keywords=("烟熏", "暗红", "高定", "bottega", "ysl", "saint laurent", "dries", "oxblood", "maison"),
     ),
 }
 

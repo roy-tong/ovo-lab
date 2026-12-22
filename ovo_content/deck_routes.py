@@ -9,7 +9,32 @@ from __future__ import annotations
 from html import escape
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-from . import interactive_widgets, svg_visuals
+from . import art_director, deck_routes_editorial, deck_routes_scenarios, interactive_widgets, svg_visuals
+
+#: Canonical registry of all routes explicitly implemented by render_routed_slide()
+SUPPORTED_ROUTES: tuple[str, ...] = (
+    "split_band_cover",
+    "poster_manifesto_cover",
+    "zen_vertical_cover",
+    "cinematic_photo_overlay",
+    "editorial_index_toc",
+    "monolith_stat_hero",
+    "swiss_bento_editorial",
+    "editorial_timeline_spine",
+    "frameless_stage",
+    "color_band_thesis",
+    "big_stat_canvas",
+    "editorial_table_split",
+    "full_bleed_diagram",
+    "editorial_columns",
+    "keynote_motion",
+    "gallery_spread",
+    "exhibition_grid",
+    "editorial_asymmetry",
+    "lookbook_bleed",
+    "manifesto_closer",
+    "colophon_poster",
+)
 
 ROUTE_CSS = """
 .ds-slide[data-route]{padding:0}
@@ -107,24 +132,42 @@ ROUTE_CSS = """
 .ds-keynote-stat-val{font:700 44px/1.02 var(--font-mono);color:var(--accent);letter-spacing:-.03em}
 .ds-keynote-stat-lbl{font:500 18px/1.38 var(--font-sans);color:var(--muted)}
 .ds-keynote-stage{height:100%;max-height:660px;display:flex;flex-direction:column;justify-content:center;min-height:0}
-@keyframes dsRiseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
-@keyframes dsStageIn{from{opacity:0;transform:translateY(22px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes dsCurtainReveal{from{opacity:0;clip-path:inset(0 0 8% 0);transform:translateY(10px)}to{opacity:1;clip-path:inset(0 0 0 0);transform:translateY(0)}}
-.slide[data-active="true"] .ds-keynote-kicker,.slide[data-active="true"] .ds-spread-folio{animation:dsRiseIn .48s cubic-bezier(.22,1,.36,1) both}
-.slide[data-active="true"] .ds-keynote-h1,.slide[data-active="true"] .ds-spread-h1{animation:dsRiseIn .56s cubic-bezier(.22,1,.36,1) .06s both}
-.slide[data-active="true"] .ds-keynote-lead,.slide[data-active="true"] .ds-spread-lead{animation:dsRiseIn .62s cubic-bezier(.22,1,.36,1) .14s both}
-.slide[data-active="true"] .ds-keynote-stat,.slide[data-active="true"] .ds-spread-notes{animation:dsRiseIn .66s cubic-bezier(.22,1,.36,1) .20s both}
-.slide[data-active="true"] .ds-keynote-stage,.slide[data-active="true"] .ds-spread-stage,.slide[data-active="true"] .ds-exh-grid{animation:dsCurtainReveal .68s cubic-bezier(.22,1,.36,1) .10s both}
-html[data-hud="0"] .slide[data-active="true"] *{animation:none!important}
-@media print,(prefers-reduced-motion:reduce){.slide[data-active="true"] .ds-keynote-kicker,.slide[data-active="true"] .ds-keynote-h1,.slide[data-active="true"] .ds-keynote-lead,.slide[data-active="true"] .ds-keynote-stat,.slide[data-active="true"] .ds-keynote-stage,.slide[data-active="true"] .ds-spread-folio,.slide[data-active="true"] .ds-spread-h1,.slide[data-active="true"] .ds-spread-lead,.slide[data-active="true"] .ds-spread-notes,.slide[data-active="true"] .ds-spread-stage,.slide[data-active="true"] .ds-exh-grid{animation:none!important}}
-/* Fashion / Architectural Monograph / Avant-Garde Exhibition Grammar (0px hairline, matte dark, zero pills/cards) */
-.ds-slide[data-border-mode="crop-marks"],.ds-slide[data-border-mode="deconstructed-index"],.ds-slide[data-border-mode="split-bleed"]{background:var(--bg)!important}
-.ds-slide[data-border-mode="crop-marks"] .ds-pad,.ds-slide[data-border-mode="deconstructed-index"] .ds-pad,.ds-slide[data-border-mode="split-bleed"] .ds-pad{padding:42px 72px 28px;gap:16px}
-.ds-slide[data-border-mode="crop-marks"] .ds-dot,.ds-slide[data-border-mode="deconstructed-index"] .ds-dot,.ds-slide[data-border-mode="split-bleed"] .ds-dot{width:6px;height:6px;border-radius:0}
-.ds-slide[data-border-mode="crop-marks"] .ds-tag,.ds-slide[data-border-mode="deconstructed-index"] .ds-tag,.ds-slide[data-border-mode="split-bleed"] .ds-tag{padding:4px 10px;border-radius:0;border:1px solid var(--line-strong);background:transparent;color:var(--ink);font:600 12px/1.1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
-.ds-slide[data-border-mode="crop-marks"] .ds-stage-wash,.ds-slide[data-border-mode="deconstructed-index"] .ds-stage-wash,.ds-slide[data-border-mode="split-bleed"] .ds-stage-wash,.ds-slide[data-border-mode="crop-marks"] .ds-diagram-hero,.ds-slide[data-border-mode="deconstructed-index"] .ds-diagram-hero,.ds-slide[data-border-mode="split-bleed"] .ds-diagram-hero{border-radius:0;background:transparent;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0}
-.ds-slide[data-border-mode="crop-marks"] .ds-takeaway-line,.ds-slide[data-border-mode="deconstructed-index"] .ds-takeaway-line,.ds-slide[data-border-mode="split-bleed"] .ds-takeaway-line{background:transparent;border-left:2px solid var(--accent);border-top:1px solid var(--line);padding:10px 0 6px 14px}
-.ds-slide[data-border-mode="crop-marks"] .ds-band-left::after,.ds-slide[data-border-mode="deconstructed-index"] .ds-band-left::after,.ds-slide[data-border-mode="split-bleed"] .ds-band-left::after{width:1px;opacity:1}
+/* Apple Keynote 4-Beat Choreographed In-Slide Builds (All 21 Routes; 100% bypassed in ?hud=0 / print / measuring) */
+@keyframes dsRiseIn{0%{opacity:0;transform:translate3d(0,22px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes dsMaskLift{0%{opacity:0;transform:translate3d(0,28px,0);clip-path:inset(0 0 100% 0)}100%{opacity:1;transform:translate3d(0,0,0);clip-path:inset(0 0 0 0)}}
+@keyframes dsSpineIn{0%{opacity:0;transform:translate3d(-16px,0,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes dsStageGlide{0%{opacity:0;transform:translate3d(0,20px,0) scale(.972)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes dsItemCascade{0%{opacity:0;transform:translate3d(0,22px,0) scale(.985)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes dsStatPop{0%{opacity:0;transform:translate3d(0,26px,0) scale(.93)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes dsGhostFloat{0%{opacity:0;transform:translate3d(0,14px,0) scale(1.04)}100%{opacity:var(--ghost-op,.048);transform:translate3d(0,0,0) scale(1)}}
+@keyframes dsRuleSweep{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+/* Beat 1: Frame, Spine & Architectural Rules (0–140ms) */
+.slide[data-active="true"] .ds-spine{animation:dsSpineIn .52s cubic-bezier(.16,1,.3,1) .04s both}
+.slide[data-active="true"] .ds-poster-bar,.slide[data-active="true"] .ds-cine-top{animation:dsRiseIn .46s cubic-bezier(.16,1,.3,1) .05s both}
+.slide[data-active="true"] .ds-ghost-num{animation:dsGhostFloat .95s cubic-bezier(.16,1,.3,1) .12s both}
+/* Beat 2: Kicker, Mask-Lift Display Title & Editorial Lead (90–260ms) */
+.slide[data-active="true"] :is(.ds-keynote-kicker,.ds-spread-folio,.ds-poster-kicker,.ds-asym-folio,.ds-cine-kicker,.ds-band-eyebrow,.ds-mono-scope-k,.ds-colophon-side-k){animation:dsRiseIn .52s cubic-bezier(.16,1,.3,1) .09s both}
+.slide[data-active="true"] :is(.ds-h1,.ds-keynote-h1,.ds-spread-h1,.ds-poster-h1,.ds-asym-h1,.ds-colophon-h1,.ds-toc-h1,.ds-cine-h1,.ds-mono-h1,.ds-sb-h1,.ds-tl-h1,.ds-band-h1){animation:dsMaskLift .68s cubic-bezier(.16,1,.3,1) .13s both}
+.slide[data-active="true"] .ds-zen-vtitle{animation:dsRiseIn .76s cubic-bezier(.16,1,.3,1) .14s both}
+.slide[data-active="true"] .ds-mono-num{animation:dsStatPop .74s cubic-bezier(.16,1,.3,1) .15s both}
+.slide[data-active="true"] :is(.ds-lead,.ds-keynote-lead,.ds-spread-lead,.ds-poster-lead,.ds-asym-lead,.ds-colophon-lead,.ds-zen-lead,.ds-cine-lead,.ds-mono-lead,.ds-band-lead){animation:dsRiseIn .62s cubic-bezier(.16,1,.3,1) .21s both}
+/* Beat 3: Staggered 75ms Cascade on Every [data-deck-item="1"] + Keynote Step-Click Build Mode */
+.slide[data-active="true"] [data-deck-item="1"]{animation:dsItemCascade .6s cubic-bezier(.16,1,.3,1) calc(.24s + var(--kn-i,0) * .075s) both}
+html[data-build-mode="step"] .slide[data-active="true"] [data-deck-item="1"]{animation:none;opacity:0;transform:translate3d(0,22px,0) scale(.985);transition:opacity .5s cubic-bezier(.16,1,.3,1),transform .54s cubic-bezier(.16,1,.3,1)}
+html[data-build-mode="step"] .slide[data-active="true"] [data-deck-item="1"][data-kn-built="1"]{opacity:1;transform:translate3d(0,0,0) scale(1)}
+/* Beat 4: Visual / SVG / Interactive Stages & Callout Statements (200–320ms) */
+.slide[data-active="true"] :is(.ds-keynote-stage,.ds-spread-stage,.ds-lookbook-stage,.ds-stage-canvas,.ds-stage-wash,.ds-diagram-hero,.ds-poster-plate-stage,.ds-cine-right-svg,.ds-zen-plate,.ds-swiss-table){animation:dsStageGlide .72s cubic-bezier(.16,1,.3,1) .20s both}
+.slide[data-active="true"] :is(.ds-takeaway-line,.ds-asym-statement,.ds-mono-verify,.ds-band-note,.ds-keynote-stat){animation:dsRiseIn .62s cubic-bezier(.16,1,.3,1) .30s both}
+html[data-hud="0"] .slide *,html[data-measuring="1"] .slide *{animation:none!important;transition:none!important;opacity:1!important;transform:none!important;clip-path:none!important}
+@media print,(prefers-reduced-motion:reduce){.slide *{animation:none!important;transition:none!important;opacity:1!important;transform:none!important;clip-path:none!important}}
+/* Fashion / Architectural / Avant-Garde / Zen / Modular Press Grammar (0px hairline, matte dark, zero pills/cards) */
+.ds-slide:is([data-border-mode="crop-marks"],[data-border-mode="deconstructed-index"],[data-border-mode="split-bleed"],[data-border-mode="poster-spine"],[data-border-mode="zen-ma"],[data-border-mode="bleed-frame"],[data-border-mode="modular-grid"]){background:var(--bg)!important}
+.ds-slide:is([data-border-mode="crop-marks"],[data-border-mode="deconstructed-index"],[data-border-mode="split-bleed"],[data-border-mode="poster-spine"],[data-border-mode="zen-ma"],[data-border-mode="bleed-frame"],[data-border-mode="modular-grid"]) .ds-pad{padding:42px 72px 28px;gap:16px}
+.ds-slide:is([data-border-mode="crop-marks"],[data-border-mode="deconstructed-index"],[data-border-mode="split-bleed"],[data-border-mode="poster-spine"],[data-border-mode="zen-ma"],[data-border-mode="bleed-frame"],[data-border-mode="modular-grid"]) .ds-dot{width:6px;height:6px;border-radius:0}
+.ds-slide:is([data-border-mode="crop-marks"],[data-border-mode="deconstructed-index"],[data-border-mode="split-bleed"],[data-border-mode="poster-spine"],[data-border-mode="zen-ma"],[data-border-mode="bleed-frame"],[data-border-mode="modular-grid"]) .ds-tag{padding:4px 10px;border-radius:0;border:1px solid var(--line-strong);background:transparent;color:var(--ink);font:600 12px/1.1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
+.ds-slide:is([data-border-mode="crop-marks"],[data-border-mode="deconstructed-index"],[data-border-mode="split-bleed"],[data-border-mode="poster-spine"],[data-border-mode="zen-ma"],[data-border-mode="bleed-frame"],[data-border-mode="modular-grid"]) :is(.ds-stage-wash,.ds-diagram-hero){border-radius:0;background:transparent;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0}
+.ds-slide:is([data-border-mode="crop-marks"],[data-border-mode="deconstructed-index"],[data-border-mode="split-bleed"],[data-border-mode="poster-spine"],[data-border-mode="zen-ma"],[data-border-mode="bleed-frame"],[data-border-mode="modular-grid"]) .ds-takeaway-line{background:transparent;border-left:2px solid var(--accent);border-top:1px solid var(--line);padding:10px 0 6px 14px}
+.ds-slide:is([data-border-mode="crop-marks"],[data-border-mode="deconstructed-index"],[data-border-mode="split-bleed"],[data-border-mode="poster-spine"],[data-border-mode="zen-ma"],[data-border-mode="bleed-frame"],[data-border-mode="modular-grid"]) .ds-band-left::after{width:1px;opacity:1}
 /* ROUTE 10: Gallery Spread (36/64 Editorial Magazine Spread + 1px Crop-Line Stage) */
 .ds-spread{display:grid;grid-template-columns:36fr 64fr;gap:48px;flex:1;min-height:0;align-items:stretch}
 .ds-spread-left{display:flex;flex-direction:column;justify-content:space-between;gap:18px;padding-right:10px;min-height:0}
@@ -147,11 +190,11 @@ html[data-hud="0"] .slide[data-active="true"] *{animation:none!important}
 .ds-spread-stage svg{width:100%;max-height:100%;display:block}
 .ds-spread-plate{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font:500 12.5px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);flex:none}
 /* ROUTE 11: Exhibition Grid (Architectural 1px Hairline Wall, Zero Cards, Numbered Spec Index) */
-.ds-exh-grid{display:grid;gap:0;border-top:1.5px solid var(--line-strong);border-bottom:1px solid var(--line);flex:1;min-height:0;align-items:stretch}
+.ds-exh-grid{display:grid;gap:0;border-top:1.5px solid var(--line-strong);border-bottom:1px solid var(--line);flex:0 1 auto;margin:auto 0;min-height:0;align-items:stretch}
 .ds-exh-grid--2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ds-exh-grid--3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .ds-exh-grid--4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.ds-exh-cell{padding:24px 26px 22px;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-start;gap:18px;min-height:0;box-sizing:border-box}
+.ds-exh-cell{padding:32px 26px 28px;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-start;gap:20px;min-height:0;box-sizing:border-box}
 .ds-exh-cell:first-child{padding-left:0}
 .ds-exh-cell:last-child{border-right:none;padding-right:0}
 .ds-exh-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -162,7 +205,7 @@ html[data-hud="0"] .slide[data-active="true"] *{animation:none!important}
 .ds-exh-title{margin:0;font:700 21px/1.3 var(--font-display);color:var(--ink)}
 .ds-exh-desc{margin:0;font:400 18px/1.5 var(--font-sans);color:var(--muted)}
 .ds-exh-foot{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font:500 13px/1.3 var(--font-mono);color:var(--muted)}
-""".strip()
+""".strip() + "\n" + deck_routes_editorial.EDITORIAL_ROUTE_CSS + "\n" + deck_routes_scenarios.SCENARIO_ROUTE_CSS
 
 
 def _highlight_html(text: str, accent_phrase: str = "") -> str:
@@ -253,6 +296,25 @@ def _title_hdr(title: str, lead: str = "", highlight: str = "") -> str:
     )
 
 
+def _poster_spine(brand: str, tag: str, label: str, total: int) -> str:
+    mid = escape(tag or "MONOGRAPH")
+    return (
+        f'<aside class="ds-spine chrome-top" aria-hidden="true">'
+        f'<div class="ds-spine-top"><span class="ds-spine-mark"></span><span class="ds-spine-txt">{escape(brand)}</span></div>'
+        f'<span class="ds-spine-rule"></span>'
+        f'<span class="ds-spine-mid">{mid}</span>'
+        f'<span class="ds-spine-rule"></span>'
+        f'<span class="ds-spine-folio">{escape(label)} / {total:02d}</span>'
+        f'</aside>'
+    )
+
+
+def _poster_bg(ghost: str = "", *, ghost_pos: str = "right:34px;top:46px", crosses: Sequence[str] = ()) -> str:
+    cross_html = "".join(f'<span class="ds-cross" style="{pos}"></span>' for pos in crosses)
+    ghost_html = f'<span class="ds-ghost-num" style="{ghost_pos}">{escape(ghost)}</span>' if ghost else ""
+    return f'<div class="ds-poster-bg grid-bg" aria-hidden="true"><div class="ds-poster-grain"></div>{ghost_html}{cross_html}</div>'
+
+
 def render_routed_slide(
     route: str,
     slide: Dict[str, Any],
@@ -291,6 +353,32 @@ def render_routed_slide(
     right_visual = slide.get("right_visual") if isinstance(slide.get("right_visual"), dict) else None
     table = slide.get("table") if isinstance(slide.get("table"), dict) else None
     callout = slide.get("callout")
+
+    helpers = {
+        "highlight_html": _highlight_html,
+        "render_takeaway": _render_takeaway,
+        "render_svg_frameless": _render_svg_frameless,
+        "poster_spine": _poster_spine,
+        "poster_bg": _poster_bg,
+    }
+    if route in deck_routes_editorial.EDITORIAL_ROUTES:
+        out = deck_routes_editorial.render_editorial_route(
+            route, slide, slide_attrs=slide_attrs, brand=brand, eyebrow=eyebrow, tag=tag,
+            title=title, lead=lead, hi=hi, label=label, total=total, source=source,
+            cards=cards, kpis=kpis, visual=visual, callout=callout, colors=colors,
+            chart_series=chart_series, media_fallback=media_fallback, helpers=helpers,
+        )
+        if out is not None:
+            return out
+    if route in deck_routes_scenarios.SCENARIO_ROUTES:
+        out = deck_routes_scenarios.render_scenario_route(
+            route, slide, slide_attrs=slide_attrs, brand=brand, eyebrow=eyebrow, tag=tag,
+            title=title, lead=lead, hi=hi, label=label, total=total, source=source,
+            cards=cards, kpis=kpis, visual=visual, callout=callout, colors=colors,
+            chart_series=chart_series, media_fallback=media_fallback, helpers=helpers,
+        )
+        if out is not None:
+            return out
 
     # ── ROUTE 1: split_band_cover ────────────────────────────────────────
     if route == "split_band_cover":
@@ -558,6 +646,29 @@ def render_routed_slide(
             or ("" if is_inter else (visual.get("caption") if isinstance(visual, dict) else ""))
             or f"FIG. {label} · {tag or brand}"
         )
+        if border_mode in art_director.EDITORIAL_BORDER_MODES:
+            return (
+                f'<div class="ds-slide"{slide_attrs}>'
+                f'<div class="ds-poster-shell">'
+                f'{_poster_bg(label, ghost_pos="left:66px;bottom:140px", crosses=("left:calc(56px + (100% - 56px) * 0.37 - 7px);top:37px", "left:calc(56px + (100% - 56px) * 0.37 - 7px);bottom:31px"))}'
+                f'{_poster_spine(brand, tag or eyebrow, label, total)}'
+                f'<div class="ds-lookbook-grid">'
+                f'<div class="ds-lookbook-left">'
+                f'<div class="ds-spread-head">'
+                f'<div class="ds-spread-folio" data-role="label">{escape(folio_txt)}</div>'
+                f'<h1 class="ds-spread-h1" data-role="title">{_highlight_html(title, hi)}</h1>'
+                + (f'<p class="ds-spread-lead">{escape(lead)}</p>' if lead else "")
+                + '</div>'
+                f'<div style="display:flex;flex-direction:column;gap:12px;margin-top:auto">'
+                + (f'<div class="ds-spread-notes" data-deck-items="1">{"".join(notes_html)}</div>' if notes_html else _render_takeaway(callout))
+                + f'<footer class="ds-foot chrome-bottom" style="padding-top:10px"><span>{escape(source)}</span></footer>'
+                f'</div></div>'
+                f'<div class="ds-lookbook-right">'
+                f'<header class="ds-poster-bar chrome-top" style="padding:0 38px"><span><span class="ds-poster-bar-accent">PLATE {escape(label)}</span></span><span>{escape(plate_caption)}</span></header>'
+                f'<div class="ds-lookbook-stage">{vis_html}</div>'
+                f'<footer class="ds-poster-foot chrome-bottom" style="padding:0 38px"><span>GALLERY EDITION · {escape(brand)}</span><span><strong>{escape(label)}</strong> / {total:02d}</span></footer>'
+                f'</div></div></div></div>'
+            )
         body = (
             f'<div class="ds-main"><div class="ds-spread">'
             f'<div class="ds-spread-left">'
