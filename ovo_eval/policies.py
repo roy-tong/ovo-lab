@@ -110,7 +110,7 @@ def validate_all(root: Optional[Path] = None) -> Dict[str, Any]:
     errors: List[Dict[str, str]] = []
     checked = []
     from . import adapters
-    adapter_path = adapters.default_path()
+    adapter_path = adapters.default_path(root)
     if not adapter_path.is_file():
         errors.append(_error("MISSING", "host-adapters.json",
                              "adapter policy file does not exist"))

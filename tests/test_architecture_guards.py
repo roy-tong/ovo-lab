@@ -24,6 +24,8 @@ PRODUCT_SOURCE_DIRS = {
     "verovo": [FAMILY / "Verovo" / "代码仓库" / "buyer-ledger", FAMILY / "Verovo" / "代码仓库" / "healthcheck"],
     "folovo": [FAMILY / "Folovo" / "folovo"],
     "vidovo": [FAMILY / "Vidovo" / "uep" / "src", FAMILY / "Vidovo" / "360-agent" / "src"],
+    "resovo": [FAMILY / "Resovo" / "resovo"],
+    "adovo": [FAMILY / "Adovo" / "adovo"],
     "ovo-lab": [ROOT / "ovo_acceptance", ROOT / "ovo_content", ROOT / "ovo_eval", ROOT / "ovo_telemetry", ROOT / "ovo_runtime", ROOT / "scripts"],
 }
 
@@ -46,6 +48,8 @@ PRODUCT_IMPORT_ROOTS = {
     "verovo": {"verovo", "buyer_ledger", "verovo_healthcheck"},
     "folovo": {"folovo"},
     "vidovo": {"vidovo", "uep", "agent360"},
+    "resovo": {"resovo"},
+    "adovo": {"adovo"},
 }
 
 
@@ -125,10 +129,9 @@ OVERSIZED_BASELINE = {
     'Verovo/代码仓库/healthcheck/verovo_healthcheck/task_economics.py': 1072,
     'Vidovo/360-agent/src/agent360/web_app.py': 1058,
     # Pre-existing in Vidovo v1.14.0 release; keep as shrink-only ratchets.
-    'Vidovo/360-agent/src/agent360/cli.py': 943,
-    'Vidovo/360-agent/src/agent360/edit_pipeline.py': 1018,
+    'Vidovo/360-agent/src/agent360/cli.py': 884,
+    'Vidovo/360-agent/src/agent360/edit_pipeline.py': 1001,
     'Vidovo/360-agent/src/agent360/highlight/spatial_v2.py': 930,
-    'Vidovo/360-agent/src/agent360/spatial/workflows.py': 804,
     'Vidovo/uep/src/uep/projection.py': 1310,
     # Interchange adapter landed above the new-file limit; keep it as a shrink-only ratchet.
     'Vidovo/uep/src/uep/interchange/adapters/otio_bridge.py': 900,
@@ -162,8 +165,9 @@ MCP_FILES = {
     "growovo": "Growovo/代码仓库/Growovo/mcp_server.py",
     "verovo": "Verovo/代码仓库/healthcheck/verovo_healthcheck/mcp_server.py",
     "folovo": "Folovo/folovo/mcp.py",
+    "resovo": "Resovo/resovo/mcp.py",
 }
-MCP_BUDGETS = {"askovo": 46, "growovo": 51, "verovo": 9, "folovo": 12}
+MCP_BUDGETS = {"askovo": 46, "growovo": 51, "verovo": 9, "folovo": 12, "resovo": 12}
 
 
 def _normalized_source(path: Path) -> str:
@@ -261,6 +265,13 @@ class ArchitectureGuardsTest(unittest.TestCase):
             vidovo_count = _const_set_size(vidovo_mcp, "TASK_PROFILE_TOOLS")
             self.assertGreater(vidovo_count, 0)
             self.assertLessEqual(vidovo_count, 12, f"Vidovo task profile grew to {vidovo_count} tools")
+        adovo_mcp = FAMILY / "Adovo/adovo/mcp.py"
+        if adovo_mcp.is_file():
+            text = adovo_mcp.read_text(encoding="utf-8")
+            self.assertIn('DEFAULT_MCP_PROFILE = "task"', text)
+            adovo_count = _const_set_size(adovo_mcp, "TASK_TOOL_NAMES")
+            self.assertGreater(adovo_count, 0)
+            self.assertLessEqual(adovo_count, 12, f"Adovo task profile grew to {adovo_count} tools")
 
     def test_no_normalized_copy_pasted_large_modules_across_repos(self):
         by_hash = defaultdict(list)

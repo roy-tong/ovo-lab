@@ -52,6 +52,10 @@ def default_path(root: Optional[Path] = None) -> Path:
     return constants.DEFAULT_POLICIES / "host-adapters.json"
 
 
+def _error(code: str, path: str, message: str) -> Dict[str, str]:
+    return {"code": code, "path": path, "message": message}
+
+
 def load_adapters(path: Optional[Path] = None) -> Dict[str, Any]:
     return registry.load(Path(path) if path else default_path())
 
