@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- Align `setup.py`, `pyproject.toml` and `ovo_acceptance.__version__` so the 1.8.2 feature set ships with matching source, wheel metadata and runtime versions.
+- Align `setup.py`, `pyproject.toml`, `ovo_acceptance.__version__` and the Rust verifier workspace so the 1.8.2 feature set ships with matching source, wheel, binary metadata and runtime versions.
 - Run the release smoke test outside the source checkout and assert that the installed wheel metadata, runtime version and release version agree.
 
 ## 1.8.2 — 2026-12-22
