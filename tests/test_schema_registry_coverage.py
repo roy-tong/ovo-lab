@@ -41,6 +41,20 @@ from ovo_acceptance import model, schema_registry  # noqa: E402
 FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or ROOT.parent).absolute()
 CONTRACTS = ROOT / "contracts"
 
+
+def _root(relative: str) -> Path:
+    if relative == "ovo-lab":
+        return ROOT.resolve()
+    return (FAMILY / relative).resolve()
+
+
+def _python_files(owner: str, root: Path):
+    product_dirs = {"Askovo", "Growovo", "Verovo", "Folovo", "Vidovo", "Resovo", "Adovo", "website", "agent-tool-center"}
+    for path in sorted(root.rglob("*.py")):
+        if owner == "family" and path.relative_to(root).parts[0] in product_dirs:
+            continue
+        yield path
+
 # 产品根下不参与扫描的目录/文件名片段。
 SKIP_PARTS = ("/tests/", "/test_", "/data/", "/profiles/", "/node_modules/",
               "/.venv/", "/venv/", "/build/", "/dist/", ".egg-info/",
@@ -80,7 +94,7 @@ def _declared_uris(roots):
     """{uri: {owner, ...}}，owner 是声明它的根的名字。"""
     declared = {}
     for owner, root in roots.items():
-        for path in sorted(root.rglob("*.py")):
+        for path in _python_files(owner, root):
             relative_path = path.relative_to(root)
             # Vidovo keeps local run, worktree and research outputs outside its
             # released source; the same directories are scanned through its
@@ -144,7 +158,7 @@ class RegistryTest(unittest.TestCase):
     def setUpClass(cls):
         cls.doc = schema_registry.load_registry()
         cls.schemas = cls.doc["schemas"]
-        cls.roots = {name: (FAMILY / relative).resolve()
+        cls.roots = {name: _root(relative)
                      for name, relative in (cls.doc.get("roots") or {}).items()}
         cls.present = {name: root for name, root in cls.roots.items() if root.is_dir()}
 
@@ -181,7 +195,7 @@ class SourcesMatchRegistryTest(unittest.TestCase):
     def setUpClass(cls):
         cls.doc = schema_registry.load_registry()
         cls.schemas = cls.doc["schemas"]
-        cls.roots = {name: (FAMILY / relative).resolve()
+        cls.roots = {name: _root(relative)
                      for name, relative in (cls.doc.get("roots") or {}).items()}
         cls.present = {name: root for name, root in cls.roots.items() if root.is_dir()}
         cls.product_present = {name: root for name, root in cls.present.items() if name != "family"}
@@ -236,7 +250,7 @@ class FamilyEnumCopyTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.doc = schema_registry.load_registry()
-        cls.roots = {name: (FAMILY / relative).resolve()
+        cls.roots = {name: _root(relative)
                      for name, relative in (cls.doc.get("roots") or {}).items()}
         cls.present = {name: root for name, root in cls.roots.items() if root.is_dir()}
         cls.product_present = {name: root for name, root in cls.present.items() if name != "family"}
@@ -265,7 +279,7 @@ class FamilyEnumCopyTest(unittest.TestCase):
                   for product, relative, symbol, _uri, _field in SCHEMA_ENUM_COPIES}
         unlisted = []
         for product, root in self.present.items():
-            for path in sorted(root.rglob("*.py")):
+            for path in _python_files(product, root):
                 relative = "/" + str(path.relative_to(root))
                 if any(part in relative for part in SKIP_PARTS):
                     continue

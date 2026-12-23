@@ -206,6 +206,8 @@ class CrossProductE2ETest(unittest.TestCase):
                     "founder",
                 )
                 out_path = tmp_path / "storyboard-handoff.json"
+                source_media = tmp_path / "synthetic-source.mp4"
+                source_media.write_bytes(b"synthetic-storyboard-media")
                 handoff = f_contracts.export_storyboard_handoff(
                     project_id="PROJ-E2E",
                     draft_id="D-E2E",
@@ -217,6 +219,7 @@ class CrossProductE2ETest(unittest.TestCase):
                             "duration_s": 5.0,
                             "camera_intent": "orbit",
                             "description": "Track the moving subject smoothly.",
+                            "media": [{"path": str(source_media), "source_range_ns": [0, 5_000_000_000], "asset_id": "synthetic-source"}],
                             "sources": ["https://example.org/demo-s1"],
                         },
                         {
@@ -224,6 +227,7 @@ class CrossProductE2ETest(unittest.TestCase):
                             "duration_s": 6.0,
                             "camera_intent": "push_in",
                             "description": "Export editable CapCut timeline.",
+                            "media": [{"path": str(source_media), "source_range_ns": [5_000_000_000, 6_000_000_000], "asset_id": "synthetic-source"}],
                             "sources": ["https://example.org/demo-s2"],
                         },
                     ],

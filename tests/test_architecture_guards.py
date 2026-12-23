@@ -180,6 +180,13 @@ def _normalized_source(path: Path) -> str:
     return "\n".join(lines)
 
 
+def _repo_relative(repo: str, path: Path) -> str:
+    relative = str(path.resolve().relative_to(FAMILY.resolve()))
+    if repo == "ovo-lab" and not relative.startswith("ovo-lab/"):
+        return "ovo-lab/" + relative
+    return relative
+
+
 class ArchitectureGuardsTest(unittest.TestCase):
     def setUp(self):
         present = [repo for repo, dirs in PRODUCT_SOURCE_DIRS.items()
@@ -190,12 +197,12 @@ class ArchitectureGuardsTest(unittest.TestCase):
     def test_no_hardcoded_personal_paths_in_production_code(self):
         violations = []
         for repo, path in _iter_prod_files():
-            if str(path.relative_to(FAMILY)) in PRIVATE_PATH_ALLOWLIST:
+            if _repo_relative(repo, path) in PRIVATE_PATH_ALLOWLIST:
                 continue
             text = path.read_text(encoding="utf-8", errors="ignore")
             for marker in FORBIDDEN_PERSONAL_MARKERS:
                 if marker in text:
-                    violations.append(f"{repo}:{path.relative_to(FAMILY)} contains {marker!r}")
+                    violations.append(f"{repo}:{_repo_relative(repo, path)} contains {marker!r}")
         self.assertEqual([], violations, "个人本机路径泄漏进源码：\n" + "\n".join(violations))
 
     def test_no_exact_copy_pasted_large_modules_across_repos(self):
@@ -205,7 +212,7 @@ class ArchitectureGuardsTest(unittest.TestCase):
             if len(text.splitlines()) <= 50:
                 continue
             digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
-            by_hash[digest].append((repo, str(path.relative_to(FAMILY))))
+            by_hash[digest].append((repo, _repo_relative(repo, path)))
         duplicates = []
         for digest, rows in by_hash.items():
             repos = {repo for repo, _ in rows}
@@ -280,7 +287,7 @@ class ArchitectureGuardsTest(unittest.TestCase):
             if len(normalized.splitlines()) <= 100:
                 continue
             digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
-            by_hash[digest].append((repo, str(path.relative_to(FAMILY))))
+            by_hash[digest].append((repo, _repo_relative(repo, path)))
         duplicates = [rows for rows in by_hash.values()
                       if len({repo for repo, _ in rows}) >= 2]
         self.assertEqual([], duplicates,
@@ -291,7 +298,7 @@ class ArchitectureGuardsTest(unittest.TestCase):
         """T4-2/T4-3: existing oversized files only shrink; new files stay under 800 lines."""
         rows = {}
         for _repo, path in _iter_prod_files():
-            rel = str(path.relative_to(FAMILY))
+            rel = _repo_relative(_repo, path)
             rows[rel] = len(path.read_text(encoding="utf-8", errors="ignore").splitlines())
         grown = []
         new_oversized = []
@@ -326,11 +333,11 @@ class ArchitectureGuardsTest(unittest.TestCase):
                     for alias in node.names:
                         top = alias.name.split(".")[0]
                         if top in forbidden:
-                            violations.append(f"{repo}:{path.relative_to(FAMILY)} imports {alias.name}")
+                            violations.append(f"{repo}:{_repo_relative(repo, path)} imports {alias.name}")
                 elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                     top = node.module.split(".")[0]
                     if top in forbidden:
-                        violations.append(f"{repo}:{path.relative_to(FAMILY)} imports from {node.module}")
+                        violations.append(f"{repo}:{_repo_relative(repo, path)} imports from {node.module}")
         self.assertEqual([], violations, "禁止产品之间直接 import：\n" + "\n".join(violations))
 
     def test_grow_v2_has_no_eval_coupling(self):
