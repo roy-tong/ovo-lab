@@ -41,6 +41,13 @@ from ovo_acceptance import model, schema_registry  # noqa: E402
 FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or ROOT.parent).absolute()
 CONTRACTS = ROOT / "contracts"
 
+
+def _root(relative: str) -> Path:
+    candidate = FAMILY / relative
+    if relative == "ovo-lab" and not candidate.is_dir() and (FAMILY / "ovo_acceptance").is_dir():
+        return FAMILY.resolve()
+    return candidate.resolve()
+
 # 产品根下不参与扫描的目录/文件名片段。
 SKIP_PARTS = ("/tests/", "/test_", "/data/", "/profiles/", "/node_modules/",
               "/.venv/", "/venv/", "/build/", "/dist/", ".egg-info/",
@@ -144,7 +151,7 @@ class RegistryTest(unittest.TestCase):
     def setUpClass(cls):
         cls.doc = schema_registry.load_registry()
         cls.schemas = cls.doc["schemas"]
-        cls.roots = {name: (FAMILY / relative).resolve()
+        cls.roots = {name: _root(relative)
                      for name, relative in (cls.doc.get("roots") or {}).items()}
         cls.present = {name: root for name, root in cls.roots.items() if root.is_dir()}
 
@@ -181,7 +188,7 @@ class SourcesMatchRegistryTest(unittest.TestCase):
     def setUpClass(cls):
         cls.doc = schema_registry.load_registry()
         cls.schemas = cls.doc["schemas"]
-        cls.roots = {name: (FAMILY / relative).resolve()
+        cls.roots = {name: _root(relative)
                      for name, relative in (cls.doc.get("roots") or {}).items()}
         cls.present = {name: root for name, root in cls.roots.items() if root.is_dir()}
         cls.product_present = {name: root for name, root in cls.present.items() if name != "family"}
@@ -236,7 +243,7 @@ class FamilyEnumCopyTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.doc = schema_registry.load_registry()
-        cls.roots = {name: (FAMILY / relative).resolve()
+        cls.roots = {name: _root(relative)
                      for name, relative in (cls.doc.get("roots") or {}).items()}
         cls.present = {name: root for name, root in cls.roots.items() if root.is_dir()}
         cls.product_present = {name: root for name, root in cls.present.items() if name != "family"}
