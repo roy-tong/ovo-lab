@@ -43,10 +43,9 @@ CONTRACTS = ROOT / "contracts"
 
 
 def _root(relative: str) -> Path:
-    candidate = FAMILY / relative
-    if relative == "ovo-lab" and not candidate.is_dir() and (FAMILY / "ovo_acceptance").is_dir():
-        return FAMILY.resolve()
-    return candidate.resolve()
+    if relative == "ovo-lab":
+        return ROOT.resolve()
+    return (FAMILY / relative).resolve()
 
 # 产品根下不参与扫描的目录/文件名片段。
 SKIP_PARTS = ("/tests/", "/test_", "/data/", "/profiles/", "/node_modules/",
