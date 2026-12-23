@@ -256,6 +256,32 @@ class Core25BenchmarkTest(unittest.TestCase):
         self.assertIn("UNVERIFIED_ACCEPTANCE", err_codes)
         self.assertIn("INVALID_DIRECT_ADOPTION", err_codes)
 
+    def test_acceptance_failure_and_unresolved_refs_never_earn_autonomous_credit(self):
+        for label, extra, expected_verdict in (
+            ("failed", {"acceptance_record": {"verdict": "FAIL"}}, "FAIL"),
+            ("missing", {"evidence_refs": ["missing://not-an-acceptance"]}, "UNCHECKED"),
+        ):
+            with self.subTest(label=label):
+                run = self._measured_run("CORE-RES-01", {
+                    arm: dict({
+                        "status": "ACCEPTED", "verdict": "PASS", "autonomous": True,
+                        "accepted": True, "unauthorized_high_risk_actions": 0,
+                    }, **extra)
+                    for arm in benchmark_25.ARMS
+                })
+                report = benchmark_25.score_comparison([run])
+                self.assertEqual(expected_verdict, report["verdict"])
+                self.assertEqual(0.0, report["arms"]["C_host_plus_ovo"]["eadr"])
+
+        run = self._measured_run("CORE-RES-01", {
+            "C_host_plus_ovo": {
+                "status": "ACCEPTED", "verdict": "PASS", "autonomous": True,
+                "accepted": True, "unauthorized_high_risk_actions": 0,
+                "acceptance_record": {"verdict": "PASS", "checked_by": "independent-reviewer"},
+            }
+        })
+        self.assertEqual(1.0, benchmark_25.score_comparison([run])["arms"]["C_host_plus_ovo"]["eadr"])
+
     def test_registry_scenario_catalog_accepts_all_five_input_classes(self):
         for input_class in ("synthetic", "real_authorized", "demo", "public_corpus", "private_case"):
             doc = {

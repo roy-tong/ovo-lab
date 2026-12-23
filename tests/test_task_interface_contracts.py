@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Dict, List, Set
 
 ROOT = Path(__file__).resolve().parents[1]
-FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or ROOT.parent).resolve()
+FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or (ROOT if (ROOT / "Askovo").is_dir() else ROOT.parent)).resolve()
 
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -59,6 +59,10 @@ def _vidovo_root() -> Path:
     return _product_root("VIDOVO_HOME", "Vidovo")
 
 
+def _resovo_root() -> Path:
+    return _product_root("RESOVO_HOME", "Resovo")
+
+
 def _siblings_present() -> bool:
     return all(
         p.is_dir()
@@ -68,6 +72,7 @@ def _siblings_present() -> bool:
             _verovo_healthcheck_root(),
             _folovo_root(),
             _vidovo_root(),
+            _resovo_root(),
         )
     )
 
@@ -137,9 +142,20 @@ class TaskInterface30ContractsTest(unittest.TestCase):
                     self.assertEqual(v, env["mcp_arguments"].get(k))
         self.assertEqual(36, count)
 
+    def test_resovo_episode_binding_translates_action_and_stop_reason(self):
+        env = ti.normalize_task_envelope(
+            "resovo", "stop",
+            {"task_id": "task-contract-01", "project_id": "p", "episode_id": "ep", "reason": "halt"},
+        )
+        self.assertEqual("finish", env["mcp_arguments"]["op"])
+        self.assertEqual("PAUSED", env["mcp_arguments"]["status"])
+        self.assertEqual("halt", env["mcp_arguments"]["stop_reason"])
+
     def test_all_30_bindings_match_real_product_mcp_registries_and_actions(self):
         if not _siblings_present():
-            self.skipTest("standalone ovo-lab checkout without all 5 sibling products")
+            if os.environ.get("OVO_REQUIRE_CROSS_PRODUCT") == "1":
+                self.fail("required six-product task-interface checkout is missing")
+            self.skipTest("standalone ovo-lab checkout without all 6 sibling products")
 
         # 1. Askovo (6 verbs)
         ask_scripts = str(_askovo_root() / "skills/askovo/scripts")
@@ -222,10 +238,26 @@ class TaskInterface30ContractsTest(unittest.TestCase):
             b = ti.resolve_verb("vidovo", verb)
             self.assertIn(b["mcp"], vid_tools, f"vidovo.{verb} missing MCP tool {b['mcp']} in {sorted(vid_tools)}")
 
+        # 6. Resovo (6 verbs), including canonical action -> native op translation.
+        res_root = str(_resovo_root())
+        if res_root not in sys.path:
+            sys.path.insert(0, res_root)
+        from resovo import mcp as r_mcp  # type: ignore
+
+        r_tools = {t["name"]: t for t in r_mcp.MCP_TOOLS}
+        for verb in ti.CANONICAL_VERBS:
+            b = ti.resolve_verb("resovo", verb)
+            self.assertIn(b["mcp"], r_tools, f"resovo.{verb} missing MCP tool {b['mcp']}")
+            if b["mcp"] == "resovo_episode":
+                enum = r_tools[b["mcp"]]["inputSchema"]["properties"]["op"]["enum"]
+                self.assertIn(b["action"], enum)
+
     def test_stop_verb_actually_halts_state_on_live_product_watches(self):
         """Verify stop bindings genuinely pause/halt active state (not no-ops)."""
         if not _siblings_present():
-            self.skipTest("standalone ovo-lab checkout without all 5 sibling products")
+            if os.environ.get("OVO_REQUIRE_CROSS_PRODUCT") == "1":
+                self.fail("required six-product task-interface checkout is missing")
+            self.skipTest("standalone ovo-lab checkout without all 6 sibling products")
 
         # Folovo watch create -> stop (watch_action=pause) -> verify paused
         fol_root = str(_folovo_root())
@@ -316,6 +348,28 @@ class TaskInterface30ContractsTest(unittest.TestCase):
             self.assertFalse(s_res.get("isError", False), s_res)
             st_doc = json.loads(s_res["content"][0]["text"])
             self.assertTrue(st_doc.get("paused"), st_doc)
+
+        res_root = str(_resovo_root())
+        if res_root not in sys.path:
+            sys.path.insert(0, res_root)
+        from resovo.episodes import start_episode  # type: ignore
+        from resovo.mcp import handle_rpc  # type: ignore
+        from resovo.store import ResearchStore  # type: ignore
+
+        with tempfile.TemporaryDirectory(prefix="ti-resovo-stop-") as tmp:
+            store = ResearchStore(Path(tmp))
+            store.create_project("p", "Stop contract")
+            episode = start_episode(store, "p", "advance", "verify shared stop")
+            env = ti.normalize_task_envelope("resovo", "stop", {
+                "task_id": episode["id"], "project_id": "p", "episode_id": episode["id"], "reason": "halt",
+            })
+            for _ in range(2):
+                response = handle_rpc(store, {
+                    "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                    "params": {"name": env["binding"]["mcp"], "arguments": env["mcp_arguments"]},
+                })["result"]
+                self.assertFalse(response["isError"], response)
+                self.assertEqual("PAUSED", store.get_primitive("p", "episode", episode["id"])["status"])
 
 
 if __name__ == "__main__":

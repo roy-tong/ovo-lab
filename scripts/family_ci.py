@@ -18,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FAMILY = ROOT.parent
+FAMILY = ROOT if (ROOT / "Askovo").is_dir() else ROOT.parent
 ASKKOVO = Path(os.environ.get("ASKKOVO_HOME") or (FAMILY / "Askovo"))
 GROWOVO = Path(os.environ.get("GROWOVO_HOME") or (FAMILY / "Growovo/代码仓库/Growovo"))
 VEROVO = Path(os.environ.get("VEROVO_HOME") or (FAMILY / "Verovo/代码仓库/healthcheck"))
@@ -100,6 +100,8 @@ def product_steps(quick=False):
         ("vidovo-runtime-tests", [vpy, "-m", "pytest", "-q",
                                   "tests/test_runtime.py", "tests/test_task_result_contract.py",
                                   "tests/test_jobs.py", "tests/test_storyboard_handoff.py",
+                                  "tests/test_review_pipeline.py", "tests/test_discovery_review.py",
+                                  "tests/test_v3_evidence_cinematography.py",
                                   "tests/test_cli.py"], VIDOVO / "360-agent",
          {"PYTHONPATH": vidovo_py_path}),
         ("resovo-tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests"], RESOVO, None),
@@ -114,10 +116,29 @@ def product_steps(quick=False):
 
 
 REQUIRED_STEPS = frozenset({
+    "cross-product-handoffs",
     "askovo-tests", "growovo-tests", "growovo-policy-lint", "verovo-tests",
     "verovo-buyer-ledger", "folovo-tests", "vidovo-uep-tests", "vidovo-runtime-tests",
     "resovo-tests", "myvoice-tests", "mytaste-tests",
 })
+
+
+def _checkout_revisions():
+    paths = {
+        "ovo-lab": ROOT, "askovo": ASKKOVO, "growovo": GROWOVO,
+        "verovo": VEROVO.parent, "folovo": FOLOVO, "vidovo": VIDOVO, "resovo": RESOVO,
+    }
+    revisions = {}
+    for name, path in paths.items():
+        done = subprocess.run(
+            ["git", "-C", str(path), "rev-parse", "HEAD"],
+            text=True, capture_output=True, timeout=20,
+        )
+        revisions[name] = {
+            "path": str(path),
+            "sha": done.stdout.strip() if done.returncode == 0 else None,
+        }
+    return revisions
 
 
 def main() -> int:
@@ -133,6 +154,14 @@ def main() -> int:
     steps = []
     steps.append(run_step("ovo-lab-tests",
                           [sys.executable, "-m", "unittest", "discover", "-s", "tests"], ROOT))
+    steps.append(run_step(
+        "cross-product-handoffs",
+        [sys.executable, "-m", "unittest",
+         "tests.test_cross_product_resovo", "tests.test_cross_product_workflows",
+         "tests.test_cross_product_e2e", "tests.test_task_interface_contracts"],
+        ROOT,
+        env={"OVO_FAMILY_ROOT": str(FAMILY), "OVO_REQUIRE_CROSS_PRODUCT": "1"},
+    ))
     steps.append(run_step("suite-integrity",
                           [sys.executable, "scripts/suite_integrity.py", "--only",
                            "ovo-lab" if args.quick else ""], ROOT))
@@ -171,6 +200,7 @@ def main() -> int:
         "schema": "ovo.family-ci/1",
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "mode": {"quick": args.quick, "public": args.public, "install": args.install},
+        "checkouts": _checkout_revisions(),
         "status": "PASS" if all(row["status"] in ("PASS", "SKIPPED") for row in steps) else "FAIL",
         "steps": steps,
         "boundary": "家族 CI 只证明这些本地/公开检查通过；不替代真实任务、外部回执或人工验收。缺失的必需产品或测试记为 FAIL，不再以 SKIPPED 冒充通过。",

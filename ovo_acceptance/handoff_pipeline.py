@@ -556,7 +556,10 @@ def vidovo_to_folovo(
         assets.append(asset_entry)
         asset_digests[ref] = digest
 
-    host_verified = bool(doc.get("host_verified", False))
+    raw_host_verified = doc.get("host_verified", False)
+    host_verified = raw_host_verified if isinstance(raw_host_verified, bool) else False
+    delivery_status = str(doc.get("status") or "").strip().upper()
+    project_complete = not delivery_status or delivery_status in ("DELIVERED", "COMPLETED", "COMPLETE")
     checks: List[Dict[str, Any]] = [
         {"id": "media_assets_hashed", "verdict": "PASS", "detail": "%d hashed assets" % len(assets)},
         {
@@ -565,13 +568,31 @@ def vidovo_to_folovo(
             "detail": "NLE host verified" if host_verified else "render output only; NLE host not verified",
         },
     ]
+    if not isinstance(raw_host_verified, bool):
+        checks.append({
+            "id": "host_verification_boolean",
+            "verdict": "FAIL",
+            "detail": "host_verified must be a JSON boolean",
+        })
+    if not project_complete:
+        checks.append({
+            "id": "media_project_complete",
+            "verdict": "FAIL",
+            "detail": "Vidovo media result status is %s; partial output is not a complete handoff" % delivery_status,
+        })
 
     sb_handoff_id = str(doc.get("storyboard_handoff_id") or "").strip()
     if isinstance(parent_receipt, Mapping):
         parent_packet = parent_receipt.get("packet")
         if isinstance(parent_packet, Mapping):
             expected_sb_id = str(parent_packet.get("storyboard_handoff_id") or "").strip()
-            if expected_sb_id and sb_handoff_id and sb_handoff_id != expected_sb_id:
+            if expected_sb_id and not sb_handoff_id:
+                checks.append({
+                    "id": "storyboard_handoff_id_match",
+                    "verdict": "FAIL",
+                    "detail": "media result omits required parent storyboard_handoff_id %r" % expected_sb_id,
+                })
+            elif expected_sb_id and sb_handoff_id != expected_sb_id:
                 checks.append({
                     "id": "storyboard_handoff_id_match",
                     "verdict": "FAIL",
@@ -635,6 +656,8 @@ def vidovo_to_folovo(
         "assets": assets,
         "asset_digests": asset_digests,
         "host_verified": host_verified,
+        "project_complete": project_complete,
+        "materials_readable": (bool(file_report["ok"]) if file_report is not None else None),
         "digest_verification_mode": file_verification_mode,
         "files_verified": bool(file_report["ok"]) if file_report is not None else False,
     }

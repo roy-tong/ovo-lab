@@ -26,6 +26,12 @@ class ExecutionUsageContractTest(unittest.TestCase):
                 errors = execution_usage.validate_execution_usage(_record(duration_seconds=bad))
                 self.assertEqual(["duration_seconds must be a finite non-negative number"], errors)
 
+    def test_nested_resource_quantities_are_finite_and_non_negative(self):
+        for bad in (-1, float("nan"), float("inf"), True):
+            with self.subTest(value=bad):
+                errors = execution_usage.validate_execution_usage(_record(resources={"wall_seconds": bad}))
+                self.assertIn("resources.wall_seconds must be a finite non-negative number", errors)
+
     def test_every_family_product_is_known(self):
         for product in ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo"):
             self.assertIn(product, execution_usage.KNOWN_PRODUCTS)

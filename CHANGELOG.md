@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.8.4 — 2026-12-23
+
+### Fixed
+
+- Core-30 scoring rejects autonomous credit for explicit failed acceptance and marks unresolved acceptance evidence unchecked instead of passing contradictory arms.
+- Vidovo-to-Folovo handoffs validate strict host booleans, complete status, parent storyboard identity and exact asset/binding shot alignment; one handoff reads each media file at most once and declared-only mode performs no file read.
+- Studio Deck verifies final embedded bytes per slide and before/after role, writes failed revisions only to a separate preview and atomically publishes successful HTML without replacing the last good deck.
+- Resovo joins managed scheduling and the six-product evaluation product table. Family CI has a mandatory 14-test cross-product step, supports both checkout layouts and records actual repository SHAs.
+- Shared execution-usage validation rejects negative, non-finite and non-numeric nested resource quantities.
+
+### Verification
+
+- 1017 ovo-lab tests pass (3 conditional skips); mandatory cross-product handoffs (14 tests), suite integrity, eval validation/audit/selftest and Python 3.12 family installation checks pass.
+
 ## 1.8.3 — 2026-12-22
 
 ### Fixed

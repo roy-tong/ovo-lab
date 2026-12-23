@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FAMILY = ROOT.parent
+FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or (ROOT if (ROOT / "Askovo").is_dir() else ROOT.parent)).resolve()
 SEVEN_NODES = ("scene", "user", "pain", "need", "feature", "product", "business")
 APPROVAL_SECRET = "cross-product-test-secret-0123456789"
 
@@ -76,6 +76,8 @@ class CrossProductWorkflowTest(unittest.TestCase):
         for relative in ("Folovo", "Growovo/代码仓库/Growovo",
                          "Vidovo/360-agent", "Verovo/代码仓库/healthcheck"):
             if not (FAMILY / relative).is_dir():
+                if os.environ.get("OVO_REQUIRE_CROSS_PRODUCT") == "1":
+                    self.fail("required cross-product checkout is not available: %s" % (FAMILY / relative))
                 self.skipTest("product checkout is not available: %s" % relative)
 
     def test_askovo_reasoning_reaches_a_folovo_brief(self):

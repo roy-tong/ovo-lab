@@ -1,7 +1,7 @@
 """Family-level contract helper for `ovo.execution-usage/1` records.
 
 Declares the canonical schema URI and lightweight structural validator so
-Askovo, Growovo, Folovo, Vidovo, and Verovo share one contract definition
+Askovo, Growovo, Folovo, Vidovo, Resovo, and Verovo share one contract definition
 without cross-product imports.
 """
 from __future__ import annotations
@@ -36,6 +36,17 @@ def validate_execution_usage(doc: Dict[str, Any]) -> List[str]:
             if (isinstance(val, bool) or not isinstance(val, (int, float))
                     or not math.isfinite(val) or val < 0):
                 errors.append(f"{numeric_field} must be a finite non-negative number")
+    resources = doc.get("resources")
+    if resources is not None:
+        if not isinstance(resources, dict):
+            errors.append("resources must be an object")
+        else:
+            for name, val in resources.items():
+                if val is None:
+                    continue
+                if (isinstance(val, bool) or not isinstance(val, (int, float))
+                        or not math.isfinite(val) or val < 0):
+                    errors.append(f"resources.{name} must be a finite non-negative number")
     return errors
 
 
