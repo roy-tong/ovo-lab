@@ -242,12 +242,16 @@ def _render_layer_content(
     colors: Dict[str, str],
     chart_series: Sequence[str],
     base_dir: Optional[Path],
+    role: str = "",
 ) -> str:
     src = str(side.get("src") or side.get("image") or "").strip()
     if src:
         resolved = _inline_image(src, base_dir)
         alt = escape(str(side.get("alt") or side.get("label") or "comparison view"), quote=True)
-        return f'<img class="ovo-ba-img" src="{escape(resolved, quote=True)}" alt="{alt}" draggable="false"/>'
+        role_attr = f' data-ovo-media-role="{escape(role, quote=True)}"' if role else ""
+        asset_id = str(side.get("asset_id") or "").strip()
+        asset_attr = f' data-ovo-asset-id="{escape(asset_id, quote=True)}"' if asset_id else ""
+        return f'<img class="ovo-ba-img" src="{escape(resolved, quote=True)}" alt="{alt}"{role_attr}{asset_attr} draggable="false"/>'
     if isinstance(side.get("visual"), Mapping):
         svg = svg_visuals.render_visual_spec(dict(side["visual"]), colors, chart_series)
         if svg:
@@ -282,8 +286,8 @@ def _render_before_after(
     b_metric = str(before.get("metric") or "")
     a_metric = str(after.get("metric") or "")
     caption = str(spec.get("caption") or "")
-    b_html = _render_layer_content(before, colors, chart_series, base_dir)
-    a_html = _render_layer_content(after, colors, chart_series, base_dir)
+    b_html = _render_layer_content(before, colors, chart_series, base_dir, "before")
+    a_html = _render_layer_content(after, colors, chart_series, base_dir, "after")
     aria = escape(str(spec.get("aria_label") or f"{b_label} vs {a_label}"), quote=True)
     cfg = {
         "initial_split": split,

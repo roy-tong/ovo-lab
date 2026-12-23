@@ -44,7 +44,7 @@ EXTRAS_REQUIRE["all"] = sorted({dep for deps in EXTRAS_REQUIRE.values() for dep 
 
 setup(
     name="ovo-lab",
-    version="1.8.3",
+    version="1.8.4",
     description="OVO Lab shared contracts, acceptance, content knowledge, research registry and evaluation engine",
     long_description=(ROOT / "README.md").read_text(encoding="utf-8"),
     long_description_content_type="text/markdown",

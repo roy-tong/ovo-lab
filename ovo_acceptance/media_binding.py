@@ -383,7 +383,15 @@ def verify_media_bindings(
             errors.append({"code": "INVALID_TARGET_KIND", "index": idx, "detail": "unsupported target_kind %r" % tkind})
         if not tid:
             errors.append({"code": "MISSING_TARGET_ID", "index": idx, "detail": "binding missing target_id"})
-        b_shot = str(binding.get("shot_id") or (asset_map.get(aid) or {}).get("shot_id") or "").strip()
+        asset_shot = str((asset_map.get(aid) or {}).get("shot_id") or "").strip()
+        binding_shot = str(binding.get("shot_id") or "").strip()
+        if asset_shot and binding_shot and asset_shot != binding_shot:
+            errors.append({
+                "code": "SHOT_BINDING_MISMATCH", "index": idx, "asset_id": aid,
+                "shot_id": binding_shot, "asset_shot_id": asset_shot,
+                "detail": "binding shot %r differs from asset shot %r" % (binding_shot, asset_shot),
+            })
+        b_shot = binding_shot or asset_shot
         if shot_set is not None and b_shot and b_shot not in shot_set:
             errors.append({"code": "SHOT_MISMATCH", "index": idx, "shot_id": b_shot, "detail": "shot %r not in known storyboard shots" % b_shot})
         if slide_set is not None and tkind == "slide" and tid and tid not in slide_set:
@@ -395,7 +403,7 @@ def verify_media_bindings(
 
     file_report: Optional[Dict[str, Any]] = None
     file_mode = "declared_only"
-    if verify_files or base_dir is not None:
+    if verify_files:
         file_mode = "file_verified"
         file_report = verify_media_files(raw_assets, base_dir=base_dir)
         for err in file_report["errors"]:

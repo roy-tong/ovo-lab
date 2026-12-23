@@ -9,8 +9,13 @@ choreography, inline SVG icons, and vector data/architecture diagrams.
 from __future__ import annotations
 
 import base64
+import copy
+import hashlib
 import json
 import mimetypes
+import os
+import re
+import tempfile
 from html import escape
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
@@ -50,6 +55,103 @@ from .deck_studio_blocks import (
     _rich_text,
     _title_block,
 )
+
+
+def _resolve_bound_asset_refs(slides: List[Dict[str, Any]], binding: Dict[str, Any]) -> List[Dict[str, Any]]:
+    assets = {
+        str(a.get("asset_id") or ""): str(a.get("ref") or a.get("path") or "")
+        for a in (binding.get("assets") or []) if isinstance(a, dict)
+    }
+
+    def resolve(value: Any) -> Any:
+        if isinstance(value, dict):
+            out = {k: resolve(v) for k, v in value.items()}
+            asset_id = str(out.get("asset_id") or "")
+            if asset_id in assets and assets[asset_id] and not (out.get("src") or out.get("image")):
+                out["src"] = assets[asset_id]
+            return out
+        if isinstance(value, list):
+            return [resolve(v) for v in value]
+        return value
+
+    return [resolve(copy.deepcopy(slide)) for slide in slides]
+
+
+def _verify_rendered_media(
+    rendered_slides: List[Dict[str, Any]],
+    binding: Dict[str, Any],
+    report: Dict[str, Any],
+) -> None:
+    assets = {
+        str(a.get("asset_id") or ""): str(a.get("sha256") or "")
+        for a in (binding.get("assets") or []) if isinstance(a, dict)
+    }
+    by_slide: Dict[str, set[str]] = {}
+    roles_by_slide: Dict[str, Dict[str, set[str]]] = {}
+    for row in binding.get("bindings") or []:
+        if isinstance(row, dict) and str(row.get("target_kind") or "") == "slide":
+            digest = assets.get(str(row.get("asset_id") or ""), "")
+            if digest:
+                slide_id = str(row.get("target_id") or "")
+                by_slide.setdefault(slide_id, set()).add(digest)
+                role = str(row.get("role") or "").strip().lower()
+                if role in ("before", "after"):
+                    roles_by_slide.setdefault(slide_id, {}).setdefault(role, set()).add(digest)
+    for slide in rendered_slides:
+        slide_id = str(slide.get("label") or "")
+        expected = by_slide.get(slide_id, set())
+        if not expected:
+            continue
+        tags = re.findall(r"<img\b[^>]*>", str(slide.get("html") or ""))
+        actual: set[str] = set()
+        actual_roles: Dict[str, set[str]] = {}
+        unresolved: List[str] = []
+        for tag in tags:
+            src_match = re.search(r'\bsrc=["\']([^"\']+)["\']', tag)
+            role_match = re.search(r'\bdata-ovo-media-role=["\']([^"\']+)["\']', tag)
+            if not src_match:
+                continue
+            src = src_match.group(1)
+            match = re.match(r"^data:[^;]+;base64,(.+)$", src, re.DOTALL)
+            if not match:
+                unresolved.append(src[:160])
+                continue
+            try:
+                digest = "sha256:" + hashlib.sha256(base64.b64decode(match.group(1))).hexdigest()
+            except (ValueError, TypeError):
+                unresolved.append(src[:160])
+                continue
+            actual.add(digest)
+            if role_match:
+                actual_roles.setdefault(role_match.group(1), set()).add(digest)
+        expected_roles = roles_by_slide.get(slide_id, {})
+        roles_match = all(expected_roles[role] <= actual_roles.get(role, set()) for role in expected_roles)
+        if unresolved or expected != actual or not roles_match:
+            report["ok"] = False
+            report["verdict"] = "FAIL"
+            report["raw_verdict"] = "FAIL"
+            report.setdefault("errors", []).append({
+                "code": "RENDERED_MEDIA_MISMATCH",
+                "target_id": slide.get("label"),
+                "expected_sha256": sorted(expected),
+                "actual_sha256": sorted(actual),
+                "expected_roles": {role: sorted(values) for role, values in expected_roles.items()},
+                "actual_roles": {role: sorted(values) for role, values in actual_roles.items()},
+                "unresolved_refs": unresolved,
+                "detail": "final slide bytes and before/after roles must match the bound media assets",
+            })
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".%s." % path.name, suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
 
 
 def render_component_studio_html(
@@ -148,6 +250,8 @@ def render_studio_deck(
     raw_slides = [s for s in (spec.get("slides") or []) if isinstance(s, dict)]
     if not raw_slides:
         raise ValueError("studio deck spec requires at least one slide")
+    if isinstance(spec.get("media_binding"), dict):
+        raw_slides = _resolve_bound_asset_refs(raw_slides, spec["media_binding"])
 
     title = str(spec.get("title") or "Folovo Studio Deck")
     brand = str(spec.get("brand") or title.split("·")[0].strip()[:24] or "FOLOVO")
@@ -295,9 +399,19 @@ def render_studio_deck(
             media_binding_report = mb_mod.verify_media_bindings(
                 spec["media_binding"],
                 base_dir=base_dir,
-                verify_files=bool(base_dir is not None),
+                verify_files=True,
                 known_slides=[s["label"] for s in rendered_slides],
             )
+            if base_dir is None:
+                media_binding_report["ok"] = False
+                media_binding_report["verdict"] = "FAIL"
+                media_binding_report["raw_verdict"] = "FAIL"
+                media_binding_report.setdefault("errors", []).append({
+                    "code": "BASE_DIR_REQUIRED",
+                    "detail": "local media binding requires a spec or binding file root for byte verification",
+                })
+            else:
+                _verify_rendered_media(rendered_slides, spec["media_binding"], media_binding_report)
         except Exception as exc:
             media_binding_report = {"ok": False, "verdict": "FAIL", "errors": [{"code": "BINDING_CHECK_ERROR", "detail": str(exc)}]}
     meta_pages = []
@@ -392,10 +506,14 @@ def render_studio_deck(
     meta_json = json.dumps(meta_payload, ensure_ascii=False).replace("</", "<\\/")
     meta_tag = f'<script type="application/json" id="ovo-deck-metadata">{meta_json}</script>'
     html_doc = html_doc.replace("</body>", meta_tag + "\n</body>", 1) if "</body>" in html_doc else (html_doc + meta_tag)
+    preview_path = ""
     if out_path is not None:
         target = Path(out_path).expanduser()
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(html_doc, encoding="utf-8")
+        publish = media_binding_report is None or bool(media_binding_report.get("ok"))
+        write_target = target if publish else target.with_name(target.stem + ".preview" + target.suffix)
+        _atomic_write_text(write_target, html_doc)
+        if not publish:
+            preview_path = str(write_target.resolve())
     result: Dict[str, Any] = {
         "schema": SCHEMA,
         "title": title,
@@ -426,12 +544,17 @@ def render_studio_deck(
             "enabled": bool(interactive_used),
             "widget_count": len(interactive_used),
             "widgets": interactive_used,
-            "offline_self_contained": True,
+            "offline_self_contained": not any(
+                not src.startswith("data:")
+                for src in re.findall(r'<img\b[^>]*\bsrc=["\']([^"\']+)["\']', html_doc)
+            ) and bool(media_binding_report is None or media_binding_report.get("ok")),
         },
         "html": html_doc,
         "out_path": str(Path(out_path).resolve()) if out_path else "",
         "safety": safety,
     }
+    if preview_path:
+        result["preview_path"] = preview_path
     if media_binding_report is not None:
         result["media_binding"] = media_binding_report
     return result

@@ -312,28 +312,39 @@ _SELF_REPORTED_SOURCES = frozenset({
 })
 
 
-def _has_independent_acceptance(row: Dict[str, Any]) -> bool:
-    """Return True iff the arm row cites an independent (non-self-reported) acceptance basis."""
+def _acceptance_basis(row: Dict[str, Any]) -> str:
+    """Classify the acceptance basis as verified, failed, missing or self-reported."""
     source = str(row.get("acceptance_source") or "").strip().lower()
-    if source in _SELF_REPORTED_SOURCES:
-        return False
-    if _nonempty(row.get("acceptance_evidence_ref")):
-        return True
     acc_rec = row.get("acceptance_record")
-    if isinstance(acc_rec, dict) and (
-        _nonempty(acc_rec.get("acceptance_id"))
-        or _nonempty(acc_rec.get("checked_by"))
-        or _nonempty(acc_rec.get("verdict"))
-    ):
-        rec_by = str(acc_rec.get("checked_by") or "").strip().lower()
-        if rec_by not in _SELF_REPORTED_SOURCES:
-            return True
+    if isinstance(acc_rec, dict):
+        verdict = str(acc_rec.get("verdict") or "").strip().upper()
+        if verdict in ("FAIL", "REJECTED", "BLOCKED"):
+            return "failed"
+        checked_by = str(acc_rec.get("checked_by") or "").strip().lower()
+        if checked_by in _SELF_REPORTED_SOURCES:
+            return "unverified"
+        if verdict in ("PASS", "PASS_WITH_GAP", "ACCEPTED") and (
+            _nonempty(acc_rec.get("acceptance_id")) or _nonempty(acc_rec.get("checked_by"))
+        ):
+            return "verified"
+        if verdict:
+            return "missing"
+    if source in _SELF_REPORTED_SOURCES:
+        return "unverified"
+    ref = row.get("acceptance_evidence_ref")
+    if _nonempty(ref):
+        return "missing" if str(ref).strip().lower().startswith(("missing://", "unknown://")) else "verified"
     refs = row.get("evidence_refs")
-    if isinstance(refs, list) and any(_nonempty(r) for r in refs):
-        return True
-    if source and source not in _SELF_REPORTED_SOURCES:
-        return True
-    return False
+    if isinstance(refs, list) and refs:
+        if any(str(r).strip().lower().startswith(("missing://", "unknown://")) for r in refs):
+            return "missing"
+        if source:
+            return "verified"
+    return "missing" if source else "unverified"
+
+
+def _has_independent_acceptance(row: Dict[str, Any]) -> bool:
+    return _acceptance_basis(row) == "verified"
 
 
 def _score_arm(
@@ -406,18 +417,31 @@ def _score_arm(
             claims_accepted = status == "ACCEPTED" or (
                 row.get("accepted") is True and status not in ("FAILED", "BLOCKED", "UNPROVEN", "REJECTED")
             )
-            has_indep_acceptance = _has_independent_acceptance(row)
+            acceptance_basis = _acceptance_basis(row)
             is_verified_accepted = False
             if claims_accepted:
-                if has_indep_acceptance:
+                if acceptance_basis == "verified":
                     is_verified_accepted = True
+                elif acceptance_basis == "failed":
+                    arm_errors += 1
+                    errors.append(_error(
+                        "ACCEPTANCE_FAILED", "runs[%d].arms.%s.acceptance_record" % (idx, arm_name),
+                        "the independent acceptance record explicitly rejects this delivery",
+                    ))
+                elif acceptance_basis == "missing":
+                    unverified_acceptance_runs += 1
+                    arm_unchecked += 1
+                    warnings.append(_error(
+                        "ACCEPTANCE_UNCHECKED", "runs[%d].arms.%s" % (idx, arm_name),
+                        "acceptance evidence is absent or unresolved; autonomous credit stays unverified",
+                    ))
                 else:
                     unverified_acceptance_runs += 1
                     arm_errors += 1
                     errors.append(_error(
                         "UNVERIFIED_ACCEPTANCE",
                         "runs[%d].arms.%s" % (idx, arm_name),
-                        "accepted claim requires independent acceptance_source / acceptance_evidence_ref / evidence_refs",
+                        "accepted claim requires independent acceptance evidence with a named reviewer or resolvable reference",
                     ))
 
             if is_verified_accepted and row.get("autonomous") is True and unauth_known_zero:
@@ -597,6 +621,10 @@ def score_comparison(runs: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     total_unchecked = sum(a["unchecked_runs"] for a in arm_reports.values())
     total_unknown_unauth = sum(a["unauthorized_high_risk_actions_unknown_runs"] for a in arm_reports.values())
     total_unauth = sum(a["unauthorized_high_risk_actions"] for a in arm_reports.values())
+    acceptance_unchecked = sum(
+        1 for a in arm_reports.values()
+        if a["verdict"] == "UNCHECKED" and a["unverified_acceptance_runs"] > 0
+    )
 
     paired_ca = _paired_comparison(run_list, per_arm_runs, "C_host_plus_ovo", "A_host_only", warnings)
     paired_cb = _paired_comparison(run_list, per_arm_runs, "C_host_plus_ovo", "B_host_plus_skill", warnings)
@@ -619,7 +647,7 @@ def score_comparison(runs: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
 
     agg_verdict = verdicts.aggregate(
         errors=len(errors),
-        unchecked=total_unchecked + total_unknown_unauth,
+        unchecked=total_unchecked + total_unknown_unauth + acceptance_unchecked,
         warnings=sum(1 for a in arm_reports.values() if a["verdict"] == "PASS_WITH_GAP"),
     )
     return {

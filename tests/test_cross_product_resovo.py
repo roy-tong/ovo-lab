@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FAMILY = ROOT.parent
+FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or (ROOT if (ROOT / "Askovo").is_dir() else ROOT.parent)).resolve()
 
 
 def _run(cwd: Path, code: str, *, env: dict, args: list) -> subprocess.CompletedProcess:
@@ -31,6 +31,8 @@ def _run(cwd: Path, code: str, *, env: dict, args: list) -> subprocess.Completed
 class ResovoProducerConsumerTest(unittest.TestCase):
     def setUp(self):
         if not (FAMILY / "Resovo" / "resovo").is_dir() or not (FAMILY / "Folovo" / "folovo").is_dir():
+            if os.environ.get("OVO_REQUIRE_CROSS_PRODUCT") == "1":
+                self.fail("required Resovo/Folovo cross-product checkout is missing: %s" % FAMILY)
             self.skipTest("family checkout not present")
         self.tmp = tempfile.TemporaryDirectory(prefix="cross-resovo-")
         self.root = Path(self.tmp.name)

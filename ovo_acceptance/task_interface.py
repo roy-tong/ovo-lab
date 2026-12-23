@@ -634,6 +634,12 @@ def normalize_task_envelope(
         mcp_arguments.setdefault("action", binding["action"])
     for k, v in (binding.get("extra_arguments") or {}).items():
         mcp_arguments.setdefault(k, v)
+    if binding["product"] == "resovo" and binding["mcp"] == "resovo_episode":
+        mcp_arguments["op"] = binding["action"]
+        if binding["verb"] == "stop":
+            mcp_arguments["stop_reason"] = str(
+                clean_payload.get("stop_reason") or clean_payload.get("reason") or "host_requested_pause"
+            )
 
     return {
         "schema": SCHEMA,

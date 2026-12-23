@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo")
+PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo")
 FAMILY = "family"
 PRODUCT_LABELS = {
     "askovo": "Askovo",

@@ -4,7 +4,7 @@ Exercises real sibling modules strictly through JSON-schema handoffs (zero
 cross-product imports inside product code):
   1. Askovo -> Folovo -> Growovo -> Askovo feedback loop
   2. Folovo <-> Vidovo storyboard handoff and Director V2 planning
-  3. All 5 OVO products -> Verovo unified task economics aggregation
+  3. All 6 OVO products -> Verovo unified task economics aggregation
   4. Core-25 benchmark 4-arm comparison contract
 """
 from __future__ import annotations
@@ -18,13 +18,14 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or ROOT.parent).resolve()
+FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or (ROOT if (ROOT / "Askovo").is_dir() else ROOT.parent)).resolve()
 
 SIBLING_PATHS = (
     FAMILY / "Askovo",
     FAMILY / "Growovo" / "代码仓库" / "Growovo",
     FAMILY / "Verovo" / "代码仓库" / "healthcheck",
     FAMILY / "Folovo",
+    FAMILY / "Resovo",
     FAMILY / "Vidovo" / "360-agent" / "src",
     FAMILY / "Vidovo" / "uep" / "src",
 )
@@ -49,7 +50,9 @@ def _siblings_available() -> bool:
 class CrossProductE2ETest(unittest.TestCase):
     def setUp(self):
         if not _siblings_available():
-            self.skipTest("standalone ovo-lab checkout without all 5 sibling products")
+            if os.environ.get("OVO_REQUIRE_CROSS_PRODUCT") == "1":
+                self.fail("required six-product checkout is missing under %s" % FAMILY)
+            self.skipTest("standalone ovo-lab checkout without all 6 sibling products")
         for path in SIBLING_PATHS:
             text = str(path)
             if text not in sys.path:
@@ -272,7 +275,7 @@ class CrossProductE2ETest(unittest.TestCase):
         from verovo_healthcheck import family_economics as ver_fe
 
         records = []
-        for idx, product in enumerate(("askovo", "growovo", "verovo", "folovo", "vidovo"), start=1):
+        for idx, product in enumerate(("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo"), start=1):
             usage_rec = {
                 "schema": "ovo.execution-usage/1",
                 "usage_id": f"USG-{product.upper()}-{idx}",
@@ -325,7 +328,7 @@ class CrossProductE2ETest(unittest.TestCase):
         self.assertFalse(report["grain_discipline"]["telemetry_financialized"])
         self.assertTrue(report["grain_discipline"]["verified_invoices_separate"])
         self.assertFalse(report["grain_discipline"]["buyer_acceptance_verified"])
-        for product in ("askovo", "growovo", "verovo", "folovo", "vidovo"):
+        for product in ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo"):
             self.assertIn(product, report["products"])
             self.assertGreaterEqual(report["products"][product]["total_tasks"], 1)
 

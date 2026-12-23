@@ -38,7 +38,7 @@ from ._host_store import (
 
 SCHEDULE_SCHEMA = "ovo.managed-schedule/1"
 DISPATCH_SCHEMA = "ovo.host-dispatch/1"
-VALID_PRODUCTS: Tuple[str, ...] = ("askovo", "growovo", "verovo", "folovo", "vidovo", "family")
+VALID_PRODUCTS: Tuple[str, ...] = ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "family")
 VALID_RISK_TIERS: Tuple[str, ...] = ("low", "standard", "elevated", "high")
 
 _MEM_LOCK = threading.Lock()

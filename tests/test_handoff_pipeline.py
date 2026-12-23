@@ -5,6 +5,7 @@ import copy
 import hashlib
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from ovo_acceptance import handoff_pipeline as hp
@@ -352,6 +353,41 @@ class HandoffPipelineTest(unittest.TestCase):
             failed_ids = {c["id"] for c in mismatch_res["checks"] if c["verdict"] == "FAIL"}
             self.assertIn("storyboard_handoff_id_match", failed_ids)
             self.assertIn("media_shot_alignment", failed_ids)
+
+    def test_media_handoff_rejects_semantic_mismatches_and_reuses_file_verification(self):
+        storyboard = _storyboard_handoff()
+        storyboard["shots"].append(dict(storyboard["shots"][0], shot_id="S02", index=2))
+        parent = hp.folovo_to_vidovo(storyboard)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "shot.png").write_bytes(b"shot-bytes")
+            digest = "sha256:" + hashlib.sha256(b"shot-bytes").hexdigest()
+            media = {
+                "job_id": "job", "storyboard_handoff_id": storyboard["handoff_id"],
+                "host_verified": True,
+                "deliverables": [{"asset_id": "A1", "path": "shot.png", "shot_id": "S01", "sha256": digest}],
+                "bindings": [{"asset_id": "A1", "target_kind": "slide", "target_id": "02", "shot_id": "S01"}],
+            }
+            for label, mutate in (
+                ("other_known", lambda row: row["bindings"][0].update(shot_id="S02")),
+                ("string_false", lambda row: row.update(host_verified="false")),
+                ("partial", lambda row: row.update(status="PARTIAL")),
+                ("missing_parent", lambda row: row.pop("storyboard_handoff_id")),
+            ):
+                with self.subTest(label=label):
+                    row = copy.deepcopy(media)
+                    mutate(row)
+                    result = hp.vidovo_to_folovo(row, parent_receipt=parent, base_dir=root)
+                    self.assertEqual("FAIL", result["verdict"])
+
+            with mock.patch.object(mb, "compute_file_sha256", wraps=mb.compute_file_sha256) as observed:
+                verified = hp.vidovo_to_folovo(media, parent_receipt=parent, base_dir=root)
+                self.assertEqual("PASS", verified["verdict"])
+                self.assertEqual(1, observed.call_count)
+            with mock.patch.object(mb, "compute_file_sha256", wraps=mb.compute_file_sha256) as observed:
+                declared = hp.vidovo_to_folovo(media, parent_receipt=parent, base_dir=root, verify_files=False)
+                self.assertEqual("declared_only", declared["packet"]["digest_verification_mode"])
+                self.assertEqual(0, observed.call_count)
 
     def test_media_binding_selective_impact_and_validation(self):
         with tempfile.TemporaryDirectory() as tmp:
