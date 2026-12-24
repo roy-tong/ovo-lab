@@ -104,7 +104,11 @@ def svg_horizontal_bars(
     val_w = 136
     bar_max_w = max(140, width - label_w - val_w - 20)
     y = 14
-    grad_id = f"hb_{abs(hash((accent, width, len(norm_groups)))) % 99991}"
+    content_sig = "|".join(
+        f"{g.get('title','')}:{','.join(str(b.get('label','')) + '=' + str(b.get('value','')) for b in (g.get('bars') or []) if isinstance(b, dict))}"
+        for g in norm_groups
+    )
+    grad_id = f"hb_{abs(hash((accent, width, len(norm_groups), content_sig))) % 9999983}"
     elems: List[str] = [
         f'<defs><linearGradient id="{grad_id}" x1="0" y1="0" x2="1" y2="0">'
         f'<stop offset="0%" stop-color="{escape(accent)}" stop-opacity="0.72"/>'

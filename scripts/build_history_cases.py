@@ -22,9 +22,9 @@ FAMILY = ROOT.parent
 PRIVATE = ROOT / "benchmarks-private"
 CASES = PRIVATE / "cases"
 CREATED_AT = "2026-12-03T09:00:00+08:00"
-A5_INPUTS = (FAMILY / "01-族级文档/测试与验收/ovo三产品-真实Agent会话复测-20261120/"
+A5_INPUTS = (FAMILY / "01-AI资料/族级文档/测试与验收/ovo三产品-真实Agent会话复测-20261120/"
              "sessions/A5/workspace/inputs")
-INBOUND = FAMILY / "01-族级文档/ovo-真实任务资产库/golden/G-INBOUND-01"
+INBOUND = FAMILY / "01-AI资料/族级文档/ovo-真实任务资产库/golden/G-INBOUND-01"
 BP_MEASURED = (FAMILY / "临时工作区/folovo-bp-p0-20261202/baseline/artifacts/"
                "v4-deck-review-measured.json")
 BP_UNMEASURED = (FAMILY / "临时工作区/folovo-bp-p0-20261202/baseline/artifacts/"

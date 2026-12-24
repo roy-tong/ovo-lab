@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.9.1 — 2026-12-24
+
+### Added
+
+- Registered four new Adovo creative-intelligence document URIs (`adovo.creative-review/1`, `adovo.creative-dna-ledger/1`, `adovo.funnel-creative-diagnosis/1`, `adovo.creative-playbook/1`) in `contracts/family-schemas.json`; schema registry coverage now also recognizes the `adovo` URI namespace alongside the seven-product Family CI matrix.
+
+### Fixed
+
+- `ovo_runtime.cdp` opener disables ambient HTTP proxy handlers (`ProxyHandler({})`) so loopback CDP endpoints on `127.0.0.1` are never routed through a system proxy.
+- Deck HUD-off / measuring / print / reduced-motion CSS in `deck_motion.py` and `deck_routes.py` excludes inline SVG nodes from global `animation/filter/clip-path` overrides (preserving SVG gradient/inner animation rendering) and forces `[data-deck-item]` build items to full opacity when motion is suppressed.
+- `svg_visuals.svg_horizontal_bars` gradient IDs incorporate bar label/value content signature so two different charts with the same group count do not collide gradient IDs in one HTML document.
+- Casebook default registry lookup and family scripts/tests point to `01-AI资料/族级文档` and `00-当前交付/产品族-BP` workspace directories; architecture guards add `03-个人思考` to forbidden personal path tokens; brand consistency scan checks former brand names with a leading alphanumeric boundary so `verovo family-period` is not flagged as `ovo family`.
+
 ## 1.9.0 — 2026-12-24
 
 ### Added
@@ -606,7 +619,7 @@ Publish `ovo-lab` 0.21.0 to PyPI **before** releasing any product that declares 
 - **产品侧 `case` 入口同时认 `ovo-lab/` 与旧目录名 `ovo-acceptance/`。** 族级仓库改名后，Growovo（`mkt.py`）、Verovo（`healthcheck/cli.py`）、Askovo（`askovo.py`、`shared_capabilities.py`）和 Folovo（`knowledge.py`、`capability_log.py`）只找新名；`临时工作区/<agent>/` 里在改名前建的 4 套旧 checkout 上，`case` 会报"运行时未找到"。四处统一成同时认两个名字，新名优先。
 - **CI 覆盖单仓与家族标准目录。** `eval` 在四个产品目录都不存在时明确跳过家族源码扫描，部分检出仍报错；`family-ci` 将 Growovo / Verovo 放到它们真实的 `代码仓库/` 层级，避免跨仓契约测试因平铺 checkout 假红；排除规则按仓库相对路径计算，官网也进入版本一致性检查。
 - **三处共享层守卫不再静默跳过。** `Growovo/tests/test_native_case_entry.py`、`test_grow_delegation_contract.py` 与 `Verovo/healthcheck/tests/test_native_case_entry.py` 用旧目录名做 `skipUnless`，改名后条件恒假：13 + 2 个测试从未执行，套件仍报 OK。
-- **品牌术语表守卫重新生效。** `tests/test_brand_glossary_consistency.py` 指向已废弃的 `ai输出/`，整个文件 9 条断言被 `SkipTest` 吞掉。改到 `01-族级文档/`，并让比对忽略 Markdown 行内代码——族目录本身就叫 `01-商业项目/ovo family/`，README 引用它的真实路径不算"还在用旧族名"。
+- **品牌术语表守卫重新生效。** `tests/test_brand_glossary_consistency.py` 指向已废弃的 `ai输出/`，整个文件 9 条断言被 `SkipTest` 吞掉。改到 `01-AI资料/族级文档/`，并让比对忽略 Markdown 行内代码——族目录本身就叫 `01-商业项目/ovo family/`，README 引用它的真实路径不算"还在用旧族名"。
 - **三个构建脚本不再读 `ai输出/`**：`scripts/build_coverage_cases.py`、`build_real_requests.py`、`build_eval_benchmarks.py`。
 - **`ovo_content tables check` 的角色列计数。** 不合规行超过 5 行时先截断再报数，8 行的表报成"有 5 行"。现在展示截断、计数全量，机器可读的 `rows` 保留全部行。
 - README 里"旧路径 `ovo-acceptance/` 保留为兼容符号链接"的说法与实际不符（链接已清理），改为如实描述，并写明产品侧入口仍认旧目录名。

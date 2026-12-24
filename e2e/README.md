@@ -1,6 +1,6 @@
 # 独立 Agent 真实任务验收
 
-`cases.json` 保留 2026-11-27 的九个历史预登记案例（Askovo、Growovo、Verovo 各三类），另追加八个 `NOT_RUN` 的 Folovo 正式案例；新增案例不改变历史分母。2026-11-27 已在隔离 `HOME`/`CODEX_HOME` 中完成 18 个全新产品/基线会话，产品组 9/9 实际执行 OVO，基线组没有 OVO 命令，外部写为 0。当前历史矩阵状态仍是 `REVIEW_REQUIRED`：8 对结果相同，1 个产品臂更差，G-E2E-03 为待人工接受的 `REAL_SUCCESS` 候选。完整审查见 [`01-族级文档/测试与验收/OVO-九类Agent-E2E-20261127`](../../../01-族级文档/测试与验收/OVO-九类Agent-E2E-20261127/README.md)；人工验收前不能称为九案全部通过。
+`cases.json` 保留 2026-11-27 的九个历史预登记案例（Askovo、Growovo、Verovo 各三类），另追加八个 `NOT_RUN` 的 Folovo 正式案例；新增案例不改变历史分母。2026-11-27 已在隔离 `HOME`/`CODEX_HOME` 中完成 18 个全新产品/基线会话，产品组 9/9 实际执行 OVO，基线组没有 OVO 命令，外部写为 0。当前历史矩阵状态仍是 `REVIEW_REQUIRED`：8 对结果相同，1 个产品臂更差，G-E2E-03 为待人工接受的 `REAL_SUCCESS` 候选。完整审查见 [`01-AI资料/族级文档/测试与验收/OVO-九类Agent-E2E-20261127`](../../01-AI资料/族级文档/测试与验收/OVO-九类Agent-E2E-20261127/README.md)；人工验收前不能称为九案全部通过。
 
 每个 `case_id` 至少运行两次全新会话：
 

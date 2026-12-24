@@ -985,7 +985,7 @@ def _workspace_root(args, registry):
         return Path(os.environ["OVO_CASE_ROOT"]).resolve()
     if os.environ.get("OVO_CASE_REGISTRY"):
         return Path.cwd().resolve()
-    return registry.parents[3].resolve()
+    return next((p.parent for p in registry.parents if p.name in ("01-AI资料", "01-族级文档")), registry.parents[3]).resolve()
 
 
 def _run_root(args, registry):
@@ -996,7 +996,7 @@ def _run_root(args, registry):
 
 
 def _default_registry() -> Path:
-    relative = Path("01-族级文档/ovo-真实任务资产库/registry/cases.jsonl")
+    relative = Path("01-AI资料/族级文档/ovo-真实任务资产库/registry/cases.jsonl")
     source = Path(__file__).resolve()
     for ancestor in source.parents:
         candidate = ancestor / relative

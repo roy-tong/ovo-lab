@@ -158,8 +158,9 @@ html[data-build-mode="step"] .slide[data-active="true"] [data-deck-item="1"][dat
 /* Beat 4: Visual / SVG / Interactive Stages & Callout Statements (200–320ms) */
 .slide[data-active="true"] :is(.ds-keynote-stage,.ds-spread-stage,.ds-lookbook-stage,.ds-stage-canvas,.ds-stage-wash,.ds-diagram-hero,.ds-poster-plate-stage,.ds-cine-right-svg,.ds-zen-plate,.ds-swiss-table){animation:dsStageGlide .72s cubic-bezier(.16,1,.3,1) .20s both}
 .slide[data-active="true"] :is(.ds-takeaway-line,.ds-asym-statement,.ds-mono-verify,.ds-band-note,.ds-keynote-stat){animation:dsRiseIn .62s cubic-bezier(.16,1,.3,1) .30s both}
-html[data-hud="0"] .slide *,html[data-measuring="1"] .slide *{animation:none!important;transition:none!important;opacity:1!important;transform:none!important;clip-path:none!important}
-@media print,(prefers-reduced-motion:reduce){.slide *{animation:none!important;transition:none!important;opacity:1!important;transform:none!important;clip-path:none!important}}
+html[data-hud="0"] .slide *:not(svg):not(svg *),html[data-measuring="1"] .slide *:not(svg):not(svg *){animation:none!important;transition:none!important;transform:none!important;clip-path:none!important}
+html[data-hud="0"] .slide [data-deck-item="1"],html[data-measuring="1"] .slide [data-deck-item="1"]{opacity:1!important}
+@media print,(prefers-reduced-motion:reduce){.slide *:not(svg):not(svg *){animation:none!important;transition:none!important;transform:none!important;clip-path:none!important}.slide [data-deck-item="1"]{opacity:1!important}}
 /* Fashion / Architectural / Avant-Garde / Zen / Modular Press Grammar (0px hairline, matte dark, zero pills/cards) */
 .ds-slide:is([data-border-mode="crop-marks"],[data-border-mode="deconstructed-index"],[data-border-mode="split-bleed"],[data-border-mode="poster-spine"],[data-border-mode="zen-ma"],[data-border-mode="bleed-frame"],[data-border-mode="modular-grid"]){background:var(--bg)!important}
 .ds-slide:is([data-border-mode="crop-marks"],[data-border-mode="deconstructed-index"],[data-border-mode="split-bleed"],[data-border-mode="poster-spine"],[data-border-mode="zen-ma"],[data-border-mode="bleed-frame"],[data-border-mode="modular-grid"]) .ds-pad{padding:42px 72px 28px;gap:16px}

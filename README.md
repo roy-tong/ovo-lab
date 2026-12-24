@@ -20,7 +20,7 @@ OVO Lab 的开源交付验收层：把一次 Agent 任务整理成可携带的 P
 - 不是什么：不证明业务结果或因果，不替代专业签署，也不替代各产品自己的状态机。
 - 仓库：https://github.com/roy-tong/ovo-lab
 - 官网：https://roy-tong.github.io/ovo/ovo-lab/
-- 安装：`pip install ovo-lab`（当前 <!--OVO:ovo-lab-version-->1.9.0<!--/OVO:ovo-lab-version-->；L1 零依赖核心，L2 按需 extras：`content` / `deck` / `runtime` / `eval` / `all`；CLI 名仍为 `ovo-lab`）
+- 安装：`pip install ovo-lab`（当前 <!--OVO:ovo-lab-version-->1.9.1<!--/OVO:ovo-lab-version-->；L1 零依赖核心，L2 按需 extras：`content` / `deck` / `runtime` / `eval` / `all`；CLI 名仍为 `ovo-lab`）
 - 状态：实验（experimental）；外部采用与业务结果尚未验证。
 
 ## 五分钟第一次运行
@@ -42,7 +42,7 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 
 ## 仓库结构
 
-`ovo-lab` 是五个产品共用的家族共享仓库。它包含五个 Python 包和两层数据：
+`ovo-lab` 是 OVO Lab 七个产品（Askovo / Growovo / Verovo / Folovo / Vidovo / Resovo / Adovo）共用的家族共享仓库。它包含五个 Python 包和两层数据：
 
 | 目录 | 作用 |
 | --- | --- |
@@ -64,14 +64,14 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 <!--OVO:RELEASE-MANIFEST-->
 | Product | Version | Channel | CLI | MCP (default / full) | Shared Floor |
 | --- | --- | --- | --- | --- | --- |
-| `ovo-lab` | `1.9.0` | shared runtime | `ovo-lab` | - | `L1 stdlib + L2 extras` |
-| `askovo` | `2.40.2` | stable | `askovo` | 10 (task) / 46 | `ovo-lab>=1.1.1` |
+| `ovo-lab` | `1.9.1` | shared runtime | `ovo-lab` | - | `L1 stdlib + L2 extras` |
+| `askovo` | `2.41.0` | stable | `askovo` | 10 (task) / 46 | `ovo-lab>=1.1.1` |
 | `growovo` | `1.20.2` | stable | `mkt` | 10 (task) / 50 | `ovo-lab>=1.1.6` |
-| `verovo` | `2.0.0` | stable | `verovo` | 8 (full) / 8 | `ovo-lab>=1.1.1` |
+| `verovo` | `2.0.1` | stable | `verovo` | 8 (full) / 8 | `ovo-lab>=1.1.1` |
 | `folovo` | `1.6.4` | preview | `folovo` | 12 (full) / 12 | `ovo-lab>=1.8.4` |
 | `vidovo` | `1.25.1` | preview | `vidovo` | 12 (task) / 48 | `ovo-lab>=1.8.0` |
 | `resovo` | `1.3.3` | preview | `resovo` | 11 (full) / 11 | `ovo-lab>=1.4.0` |
-| `adovo` | `2.0.1` | preview | `adovo` | 10 (task) / 12 | `ovo-lab>=1.4.0` |
+| `adovo` | `2.1.0` | preview | `adovo` | 10 (task) / 12 | `ovo-lab>=1.4.0` |
 <!--/OVO:RELEASE-MANIFEST-->
 
 ## 内容层（ovo_content）
@@ -227,7 +227,7 @@ python3 -m ovo_acceptance experiment-dataset \
 `ovo_acceptance/roadmap_coverage.py` 校验编号工单目录，并分别汇总实现、验收、优先级和范围决定：
 
 ```bash
-python3 -m ovo_acceptance roadmap-coverage ../01-族级文档/研发交付/roadmap-work-items-20261125.json --json
+python3 -m ovo_acceptance roadmap-coverage ../01-AI资料/族级文档/研发交付/roadmap-work-items-20261125.json --json
 ```
 
 每项 `A1-01` 类工单必须绑定所属模块、产品、标题、优先级、实现/验收状态、证据、测试、案例、范围决定和未决条件。`unknown` 与 `pending` 不会被实现文档自动消除；`accepted_external` 必须有案例且无未决条件。无子编号模块单独计数。目录用于安排研发与补验，不把范围决定或局部测试冒充外部产品完成。
@@ -237,7 +237,7 @@ python3 -m ovo_acceptance roadmap-coverage ../01-族级文档/研发交付/roadm
 `ovo_acceptance/scenario_coverage.py` 校验机器可读场景目录，并把实现状态与验收状态分开：
 
 ```bash
-python3 -m ovo_acceptance scenario-coverage ../01-族级文档/研发交付/business-scenario-catalog-20261125.json --json
+python3 -m ovo_acceptance scenario-coverage ../01-AI资料/族级文档/研发交付/business-scenario-catalog-20261125.json --json
 ```
 
 每个 `A-Sxx / G-Sxx / V-Sxx` 场景必须声明产品、入口、实现状态、验收状态、已有线索、测试、案例和未决条件。`accepted_real` / `accepted_external` 必须引用案例且不能保留未决条件；本地实现、合成通过或真实业务的部分证据都不能自动升级成整场景接受。当前目录覆盖 15／16／16 个场景，输出只报告分层计数，不给出虚假的整体完成百分比。
@@ -488,7 +488,7 @@ python3 -m unittest discover -s tests
 python3 -m ovo_acceptance case list
 python3 -m ovo_acceptance case intents
 python3 -m ovo_acceptance case show A-HMC-RESEARCH-01
-python3 -m ovo_acceptance case incidents --out ../01-族级文档/ovo-真实任务资产库/INCIDENTS.md
+python3 -m ovo_acceptance case incidents --out ../01-AI资料/族级文档/ovo-真实任务资产库/INCIDENTS.md
 python3 -m ovo_acceptance case validate
 python3 -m ovo_acceptance case verify --root .. --run-root ../临时工作区/ovo-case-verify
 ```
@@ -497,7 +497,7 @@ python3 -m ovo_acceptance case verify --root .. --run-root ../临时工作区/ov
 
 `case` 复用同一份案例运行时和注册表，不再由各产品分别实现案例逻辑。已有案例入口的产品继续提供 `case` 薄入口；`OVO_ACCEPTANCE_HOME` 可覆盖运行时位置，`OVO_CASE_REGISTRY` 可为隔离测试指定另一份注册表，`OVO_CASE_ROOT` 可显式覆盖证据根目录。默认家族注册表确定家族工作区根路径；自定义注册表默认使用当前工作目录，因此从任一产品仓库调用都能正确解析案例证据。
 
-`case intents` 列出真实用户意图测试合同；`case validate` 校验案例、执行问题、用户意图、路径、重复 ID 与常见凭据材料。`case replay` 在隔离目录重跑一个任务；`case verify` 重跑全部可重放案例并区分 `task_rerun` 与 `evidence_only`。外部写案例只复核账本与证据，不重新发送、付款或签核。详细案例与问题全景见 `../01-族级文档/ovo-真实任务资产库/README.md` 和 `../01-族级文档/ovo-真实任务资产库/INCIDENTS.md`。
+`case intents` 列出真实用户意图测试合同；`case validate` 校验案例、执行问题、用户意图、路径、重复 ID 与常见凭据材料。`case replay` 在隔离目录重跑一个任务；`case verify` 重跑全部可重放案例并区分 `task_rerun` 与 `evidence_only`。外部写案例只复核账本与证据，不重新发送、付款或签核。详细案例与问题全景见 `../01-AI资料/族级文档/ovo-真实任务资产库/README.md` 和 `../01-AI资料/族级文档/ovo-真实任务资产库/INCIDENTS.md`。
 
 `golden_script` 用于已经人工审查过的真实任务重放器。注册表给出 `script`、`inputs` 和 argv；`--cli`、`--inputs`、`--ocr-source` 的相对路径跟随案例工作区根目录，`{run_dir}` 指向隔离运行目录。脚本必须输出结果 JSON，且不能声明外部写；它不是执行原始会话文本或下载脚本的通道。
 
@@ -514,7 +514,7 @@ OVO_CASE_REGISTRY=/path/to/case-workspace/cases.jsonl \
   /tmp/ovo-case-venv/bin/ovo-lab case replay CASE-ID --run-root runs
 ```
 
-wheel 包含校验器和合同，不复制整个家族证据库。自定义注册表默认以当前目录为证据根；家族工作区也可用 `OVO_CASE_ROOT` 显式指定。完整重放写入临时 `--run-root`，跑完只把 `summary.json` 归档到 `01-族级文档/ovo-真实任务资产库/runs/verification-<时间戳>/` 并删除副本，不直接指向资产库 `runs/`。默认家族注册表仍是本机增强能力，不冒充所有证据都能随 wheel 携带。
+wheel 包含校验器和合同，不复制整个家族证据库。自定义注册表默认以当前目录为证据根；家族工作区也可用 `OVO_CASE_ROOT` 显式指定。完整重放写入临时 `--run-root`，跑完只把 `summary.json` 归档到 `01-AI资料/族级文档/ovo-真实任务资产库/runs/verification-<时间戳>/` 并删除副本，不直接指向资产库 `runs/`。默认家族注册表仍是本机增强能力，不冒充所有证据都能随 wheel 携带。
 
 退出码：`0` 通过，`1` 校验失败，`2` 文件读不到或用法错误。
 

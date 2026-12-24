@@ -17,7 +17,7 @@ from typing import Any, Dict
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or ROOT.parent).absolute()
-CASES = FAMILY / "01-族级文档/ovo-真实任务资产库/registry/cases.jsonl"
+CASES = FAMILY / "01-AI资料/族级文档/ovo-真实任务资产库/registry/cases.jsonl"
 PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo")
 
 

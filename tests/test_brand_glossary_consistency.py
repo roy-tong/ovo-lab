@@ -1,7 +1,7 @@
 """品牌术语表必须与四仓 README、官网逐字一致。
 
 2026-11-29 的叙事升级被写进了官网和三份 GitHub README，同时族级建了一张自称
-"对外表达正本"的 `01-族级文档/族级治理/OVO品牌术语表-v1-20261129.json`。当天三个产品
+"对外表达正本"的 `01-AI资料/族级文档/族级治理/OVO品牌术语表-v1-20261129.json`。当天三个产品
 仓库各做过一次二次复审并**主动改写**了 Hero：
 
 * Growovo `25c7567` Hero = `Turn products into users.` → `97afed1` 明确写
@@ -36,7 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or ROOT.parent).absolute()
 
-GLOSSARY = FAMILY / "01-族级文档" / "族级治理" / "OVO品牌术语表-v1-20261129.json"
+GLOSSARY = FAMILY / "01-AI资料/族级文档" / "族级治理" / "OVO品牌术语表-v1-20261129.json"
 
 #: 每个产品的 Slogan 必须逐字出现在这些对外面上。键是 `products.<name>.slogan` 的语言。
 #: 官网中英双版都只挂英文 Slogan，中文 Slogan 落在中文 README 上。
@@ -98,7 +98,7 @@ BRAND_NAME_SURFACES = (
     "website/en-about.html",
     "website/README.md",
     "website/llms.txt",
-    "dsh-plugins/README.md",
+    "02-工程与数据/dsh-plugins/README.md",
     "Askovo/README.md",
     "Askovo/README.zh-CN.md",
     "Growovo/代码仓库/Growovo/README.md",
@@ -142,7 +142,7 @@ LIVE_SURFACES = (
     "llms.txt",
     "website/README.md",
     "website/llms.txt",
-    "dsh-plugins/README.md",
+    "02-工程与数据/dsh-plugins/README.md",
     "website/askovo/index.html",
     "website/askovo/en.html",
     "website/growovo/index.html",
@@ -161,12 +161,12 @@ LIVE_SURFACES = (
     "Growovo/代码仓库/Growovo/docs/cases/askovo.en.md",
     "Growovo/代码仓库/Growovo/docs/cases/verovo.md",
     "Growovo/代码仓库/Growovo/docs/cases/verovo.en.md",
-    "01-族级文档/产品族-BP/OVO-BP-20261129-专业服务叙事版/逐页文案与讲稿.md",
-    "01-族级文档/产品族-BP/OVO-BP-20261129-专业服务叙事版/内部/slides.json",
-    "01-族级文档/研究/ovo-产业研究文章/01-askovo-从信息获取到产品决策-20261129.md",
-    "01-族级文档/研究/ovo-产业研究文章/02-growovo-当生产不再稀缺增长为何成为瓶颈-20261129.md",
-    "01-族级文档/研究/ovo-产业研究文章/03-verovo-超越曝光与点击-20261129.md",
-    "01-族级文档/研究/ovo-产业研究文章/04-ovo-从智能助手到专业服务-20261129.md",
+    "00-当前交付/产品族-BP/OVO-BP-20261129-专业服务叙事版/逐页文案与讲稿.md",
+    "00-当前交付/产品族-BP/OVO-BP-20261129-专业服务叙事版/内部/slides.json",
+    "01-AI资料/族级文档/研究/ovo-产业研究文章/01-askovo-从信息获取到产品决策-20261129.md",
+    "01-AI资料/族级文档/研究/ovo-产业研究文章/02-growovo-当生产不再稀缺增长为何成为瓶颈-20261129.md",
+    "01-AI资料/族级文档/研究/ovo-产业研究文章/03-verovo-超越曝光与点击-20261129.md",
+    "01-AI资料/族级文档/研究/ovo-产业研究文章/04-ovo-从智能助手到专业服务-20261129.md",
 )
 
 #: 扫到的现行对外面少于这个数，说明路径写错了，不要静默通过。
@@ -243,7 +243,7 @@ class BrandGlossaryTest(unittest.TestCase):
         for relative in self.present:
             text = _read(relative)
             for former in FORMER_BRAND_NAMES:
-                if former in text:
+                if re.search(r"(?<![A-Za-z])" + re.escape(former), text):
                     offenders.append("%s: %s" % (relative, former))
         self.assertEqual([], offenders,
                          "旧族名还留在现行对外面上：%r" % (offenders,))

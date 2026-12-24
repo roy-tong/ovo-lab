@@ -51,8 +51,9 @@ class HostConformanceTest(unittest.TestCase):
             cli_probe=lambda config, name: {"status": "UNCHECKED", "reason": "not installed"},
             skill_probe=lambda root, config: {"status": "PASS"})
         self.assertEqual("UNCHECKED", report["summary"]["real_host_conformance"])
-        self.assertEqual(6, len(report["products"]))
+        self.assertEqual(7, len(report["products"]))
         self.assertIn("resovo", report["products"])
+        self.assertIn("adovo", report["products"])
 
     def test_explicit_real_host_evidence_updates_non_discovery_dimensions(self):
         evidence = {

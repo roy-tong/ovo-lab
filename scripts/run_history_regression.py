@@ -31,7 +31,7 @@ ASKOVO_CLI = ASKOVO / "skills/askovo/scripts/askovo.py"
 GROWOVO = FAMILY / "Growovo/代码仓库/Growovo"
 FOLOVO = FAMILY / "Folovo"
 VEROVO = FAMILY / "Verovo/代码仓库/healthcheck"
-SUMMARY_ROOT = (FAMILY / "01-族级文档/ovo-真实任务资产库/runs")
+SUMMARY_ROOT = (FAMILY / "01-AI资料/族级文档/ovo-真实任务资产库/runs")
 
 sys.path.insert(0, str(ROOT))
 from ovo_eval import graders  # noqa: E402
