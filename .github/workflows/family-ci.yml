@@ -108,7 +108,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: roy-tong/Adovo
-          ref: ${{ matrix.family == 'released' && 'v2.0.0' || 'main' }}
+          ref: ${{ matrix.adovo }}
           path: Adovo
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -138,6 +138,7 @@ jobs:
           FOLOVO_HOME: ${{ github.workspace }}/Folovo
           VIDOVO_HOME: ${{ github.workspace }}/Vidovo
           RESOVO_HOME: ${{ github.workspace }}/Resovo
+          ADOVO_HOME: ${{ github.workspace }}/Adovo
           OVO_FAMILY_ROOT: ${{ github.workspace }}
           OVO_REQUIRE_CROSS_PRODUCT: "1"
           MYVOICE_HOME: ${{ github.workspace }}/agent-tool-center/skills/my-voice
@@ -151,6 +152,7 @@ jobs:
           FOLOVO_HOME: ${{ github.workspace }}/Folovo
           VIDOVO_HOME: ${{ github.workspace }}/Vidovo
           RESOVO_HOME: ${{ github.workspace }}/Resovo
+          ADOVO_HOME: ${{ github.workspace }}/Adovo
           OVO_FAMILY_ROOT: ${{ github.workspace }}
           OVO_REQUIRE_CROSS_PRODUCT: "1"
           MYVOICE_HOME: ${{ github.workspace }}/agent-tool-center/skills/my-voice
@@ -164,4 +166,6 @@ jobs:
           VEROVO_LEDGER_HOME: ${{ github.workspace }}/Verovo/代码仓库/buyer-ledger
           FOLOVO_HOME: ${{ github.workspace }}/Folovo
           VIDOVO_HOME: ${{ github.workspace }}/Vidovo
+          ADOVO_HOME: ${{ github.workspace }}/Adovo
+          OVO_FAMILY_ROOT: ${{ github.workspace }}
         run: python3 scripts/install_check.py --json

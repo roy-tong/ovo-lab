@@ -30,6 +30,7 @@ class FamilyMatrixTest(unittest.TestCase):
                 "folovo": {"preview": "6.6.6"},
                 "vidovo": {"preview": "5.5.5"},
                 "resovo": {"preview": "4.4.4"},
+                "adovo": {"preview": "3.3.3"},
             }
         }
 
@@ -40,6 +41,7 @@ class FamilyMatrixTest(unittest.TestCase):
         self.assertEqual("main", main["family"])
         self.assertEqual("v9.9.9", released["askovo"])
         self.assertEqual("v6.6.6", released["folovo"])
+        self.assertEqual("v3.3.3", released["adovo"])
         for product in self.config["products"]:
             self.assertEqual("main", main[product])
 
@@ -67,6 +69,7 @@ class FamilyMatrixTest(unittest.TestCase):
         self.assertIn("ref: ${{ matrix.folovo }}", text)
         self.assertIn("ref: ${{ matrix.verovo }}", text)
         self.assertIn("ref: ${{ matrix.resovo }}", text)
+        self.assertIn("ref: ${{ matrix.adovo }}", text)
         # The matrix job needs versions.json before the product jobs run.
         self.assertIn("path: website", text)
         self.assertIn("OVO_FAMILY_ROOT: ${{ github.workspace }}", text)

@@ -27,13 +27,13 @@ class FamilyCiTest(unittest.TestCase):
         got2 = mod._first_existing([None, ""], fallback=fallback)
         self.assertEqual(fallback, got2)
 
-    def test_product_steps_include_all_six_products_uep_and_split_voice_taste(self):
+    def test_product_steps_include_all_seven_products_uep_and_split_voice_taste(self):
         mod = _load_family_ci()
         step_names = {row[0] for row in mod.product_steps(quick=False)}
         for expected in (
             "askovo-tests", "growovo-tests", "verovo-tests", "verovo-buyer-ledger",
             "folovo-tests", "vidovo-uep-tests", "vidovo-runtime-tests", "resovo-tests",
-            "myvoice-tests", "mytaste-tests",
+            "adovo-tests", "myvoice-tests", "mytaste-tests",
         ):
             self.assertIn(expected, step_names)
             self.assertIn(expected, mod.REQUIRED_STEPS)

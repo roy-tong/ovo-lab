@@ -25,6 +25,7 @@ VEROVO = Path(os.environ.get("VEROVO_HOME") or (FAMILY / "Verovo/代码仓库/he
 FOLOVO = Path(os.environ.get("FOLOVO_HOME") or (FAMILY / "Folovo"))
 VIDOVO = Path(os.environ.get("VIDOVO_HOME") or (FAMILY / "Vidovo"))
 RESOVO = Path(os.environ.get("RESOVO_HOME") or (FAMILY / "Resovo"))
+ADOVO = Path(os.environ.get("ADOVO_HOME") or (FAMILY / "Adovo"))
 
 
 def _first_existing(candidates, *, fallback: Path):
@@ -105,6 +106,7 @@ def product_steps(quick=False):
                                   "tests/test_cli.py"], VIDOVO / "360-agent",
          {"PYTHONPATH": vidovo_py_path}),
         ("resovo-tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests"], RESOVO, None),
+        ("adovo-tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests"], ADOVO, None),
         ("myvoice-tests", [sys.executable, "-m", "pytest", "-q", "tests"],
          MYVOICE, None),
         ("mytaste-tests", [sys.executable, "-m", "pytest", "-q", "registry/tests"],
@@ -119,14 +121,14 @@ REQUIRED_STEPS = frozenset({
     "cross-product-handoffs",
     "askovo-tests", "growovo-tests", "growovo-policy-lint", "verovo-tests",
     "verovo-buyer-ledger", "folovo-tests", "vidovo-uep-tests", "vidovo-runtime-tests",
-    "resovo-tests", "myvoice-tests", "mytaste-tests",
+    "resovo-tests", "adovo-tests", "myvoice-tests", "mytaste-tests",
 })
 
 
 def _checkout_revisions():
     paths = {
         "ovo-lab": ROOT, "askovo": ASKKOVO, "growovo": GROWOVO,
-        "verovo": VEROVO.parent, "folovo": FOLOVO, "vidovo": VIDOVO, "resovo": RESOVO,
+        "verovo": VEROVO.parent, "folovo": FOLOVO, "vidovo": VIDOVO, "resovo": RESOVO, "adovo": ADOVO,
     }
     revisions = {}
     for name, path in paths.items():

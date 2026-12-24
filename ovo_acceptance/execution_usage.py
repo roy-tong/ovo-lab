@@ -1,7 +1,7 @@
 """Family-level contract helper for `ovo.execution-usage/1` records.
 
 Declares the canonical schema URI and lightweight structural validator so
-Askovo, Growovo, Folovo, Vidovo, Resovo, and Verovo share one contract definition
+Askovo, Growovo, Folovo, Vidovo, Resovo, Adovo, and Verovo share one contract definition
 without cross-product imports.
 """
 from __future__ import annotations
@@ -10,7 +10,7 @@ import math
 from typing import Any, Dict, List
 
 EXECUTION_USAGE_SCHEMA = "ovo.execution-usage/1"
-KNOWN_PRODUCTS = frozenset({"askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "family"})
+KNOWN_PRODUCTS = frozenset({"askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "adovo", "family"})
 
 
 def validate_execution_usage(doc: Dict[str, Any]) -> List[str]:

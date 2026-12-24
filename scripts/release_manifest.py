@@ -71,6 +71,15 @@ PRODUCTS = {
         "evidence": "github_release",
         "repository": "roy-tong/Resovo",
     },
+    "adovo": {
+        "repo": FAMILY / "Adovo",
+        "version_source": FAMILY / "Adovo/VERSION",
+        "pyproject": FAMILY / "Adovo/pyproject.toml",
+        "mcp": FAMILY / "Adovo/adovo/mcp.py",
+        "skill": FAMILY / "Adovo/skills/adovo/SKILL.md",
+        "evidence": "github_release",
+        "repository": "roy-tong/Adovo",
+    },
 }
 
 CORE_CONTRACTS = (
@@ -206,6 +215,17 @@ def _mcp_surface(name: str, path: Path) -> Dict[str, Any]:
                 allowed = set(re.findall(r'"([^"]+)"', m.group(1) or m.group(2) or ""))
                 default_count = len(allowed)
                 default_tools = [t for t in all_tools if t["name"] in allowed]
+    elif name == "adovo":
+        if 'DEFAULT_MCP_PROFILE = "task"' in text:
+            default_profile = "task"
+            import ast as _ast
+            for node in _ast.walk(_ast.parse(text)):
+                if isinstance(node, _ast.Assign) and any(
+                        isinstance(t, _ast.Name) and t.id == "TASK_TOOL_NAMES" for t in node.targets):
+                    names = set(_ast.literal_eval(node.value))
+                    default_count = len(names)
+                    default_tools = [t for t in all_tools if t["name"] in names]
+                    break
     return {
         "default_profile": default_profile,
         "default_tool_count": default_count,
@@ -300,6 +320,10 @@ PRODUCT_CONTRACTS = {
     "resovo": (
         "ovo.task-result/1", "ovo.task-contract/1", "ovo.proof/1",
         "ovo.capability-usage/1",
+    ),
+    "adovo": (
+        "ovo.task-state/1", "ovo.task-result/1", "ovo.task-contract/1",
+        "ovo.proof/1", "ovo.execution-usage/1", "ovo.capability-usage/1",
     ),
 }
 
