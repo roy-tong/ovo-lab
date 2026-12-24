@@ -34,7 +34,10 @@ crates/ovo-verify-wasm/   `verify_proof_json` and friends for the browser
 conformance/generate.py   records Python's answers into vectors.jsonl
 conformance/vectors.jsonl 472 recorded (input, answer) pairs, committed
 conformance/normalise.rs  the one parser-text rule both tests share
+conformance/pool-settlement.jsonl  six fixed-pool integer-settlement vectors
 ```
+
+The core also exposes `pool_settle::settle`, and wasm exposes `pool_settle_json`. They recompute a fixed pool into impact, original-retention, distribution-reach and escrow ledgers using integer minor units, deterministic largest-remainder allocation and participant-id tie ordering. These are trial projections; no payment or dispute resolution is executed. Verovo's `conformance/generate_pool_settlement.py --check` regenerates the Python answers, while the Rust core and wasm tests compare values and canonical JSON byte for byte.
 
 The core talks to the world through one trait:
 

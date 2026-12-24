@@ -20,7 +20,7 @@
 //! `files` values are UTF-8 text; `binary` values are base64. Anything the
 //! verifier would read from disk comes through those two maps.
 
-use ovo_verify_core::{model, proof, source::MemSource, VERSION};
+use ovo_verify_core::{canonical_json, model, pool_settle, proof, source::MemSource, VERSION};
 use serde_json::Value;
 use wasm_bindgen::prelude::*;
 
@@ -76,6 +76,19 @@ pub fn verify_bundle_json(bundle_json: &str) -> String {
     };
     let result = model::validate_bundle(&bundle);
     serde_json::to_string(&result).unwrap_or_else(|error| error_json(&error.to_string()))
+}
+
+/// Recompute one fixed-pool trial settlement with integer minor units.
+#[wasm_bindgen]
+pub fn pool_settle_json(document_json: &str) -> String {
+    let document: Value = match serde_json::from_str(document_json) {
+        Ok(value) => value,
+        Err(error) => return error_json(&format!("not valid JSON: {error}")),
+    };
+    match pool_settle::settle(&document) {
+        Ok(result) => canonical_json(&result),
+        Err(message) => error_json(&message),
+    }
 }
 
 fn error_json(message: &str) -> String {
@@ -166,5 +179,20 @@ mod tests {
     fn empty_input_reports_missing_bundle() {
         let result: Value = serde_json::from_str(&verify_proof_json("{}")).unwrap();
         assert_eq!(result["status"], "INVALID");
+    }
+
+    #[test]
+    fn pool_settlement_matches_python_canonical_json() {
+        let vector: Value = serde_json::from_str(
+            include_str!("../../../conformance/pool-settlement.jsonl")
+                .lines()
+                .next()
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            pool_settle_json(&vector["input"].to_string()),
+            vector["canonical"].as_str().unwrap()
+        );
     }
 }

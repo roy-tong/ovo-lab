@@ -16,6 +16,7 @@
 pub mod contracts;
 pub mod datetime;
 pub mod model;
+pub mod pool_settle;
 pub mod proof;
 pub mod py;
 pub mod schema;
