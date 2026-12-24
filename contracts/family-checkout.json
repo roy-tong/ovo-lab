@@ -40,12 +40,12 @@
   "repositories": {
     "website": {
       "repository": "roy-tong/ovo",
-      "ref": "c1b891890414049bef877a9868504d35bea5454b",
+      "ref": "94b8187e5f6dd55af3aba22036d7c12fb94d170b",
       "path": "website"
     },
     "tool_center": {
       "repository": "roy-tong/agent-tool-center",
-      "ref": "8e77b757d4fd6cb3df9c96e4608a042e5c528cf8",
+      "ref": "56c86569fbdc7e4abba0b9b9d0aaad99ef2fa585",
       "path": "agent-tool-center"
     }
   },
