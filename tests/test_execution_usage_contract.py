@@ -33,7 +33,7 @@ class ExecutionUsageContractTest(unittest.TestCase):
                 self.assertIn("resources.wall_seconds must be a finite non-negative number", errors)
 
     def test_every_family_product_is_known(self):
-        for product in ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo"):
+        for product in ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "adovo"):
             self.assertIn(product, execution_usage.KNOWN_PRODUCTS)
 
 

@@ -166,8 +166,9 @@ MCP_FILES = {
     "verovo": "Verovo/代码仓库/healthcheck/verovo_healthcheck/mcp_server.py",
     "folovo": "Folovo/folovo/mcp.py",
     "resovo": "Resovo/resovo/mcp.py",
+    "adovo": "Adovo/adovo/mcp.py",
 }
-MCP_BUDGETS = {"askovo": 46, "growovo": 51, "verovo": 9, "folovo": 12, "resovo": 12}
+MCP_BUDGETS = {"askovo": 46, "growovo": 51, "verovo": 9, "folovo": 12, "resovo": 12, "adovo": 12}
 
 
 def _normalized_source(path: Path) -> str:

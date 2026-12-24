@@ -5,7 +5,7 @@ Three separate checks, because they answer different questions:
 
 1. Standalone install — one product in a fresh venv, with real dependency
    resolution and a blocking ``pip check``.
-2. Family install — all five products together, one authoritative ``ovo-lab``
+2. Family install — all registered products together, one authoritative ``ovo-lab``
    distribution, correct module ownership and no duplicate console scripts.
 3. Runtime integration — import the installed modules and run the declared
    entry points, not just ``--version``.
@@ -22,7 +22,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FAMILY = ROOT.parent
+FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or (ROOT if (ROOT / "Askovo").is_dir() else ROOT.parent)).absolute()
 
 PRODUCTS = (
     ("askovo", Path(os.environ.get("ASKKOVO_HOME") or (FAMILY / "Askovo")),
@@ -41,6 +41,8 @@ PRODUCTS = (
      "uep", "uep", ["uep", "--help"]),
     ("vidovo", Path(os.environ.get("VIDOVO_HOME") or (FAMILY / "Vidovo")) / "360-agent",
      "vidovo", "agent360", ["vidovo", "version"]),
+    ("adovo", Path(os.environ.get("ADOVO_HOME") or (FAMILY / "Adovo")),
+     "adovo", "adovo", ["adovo", "--version"]),
 )
 
 SHARED_IMPORTS = ("ovo_acceptance", "ovo_content", "ovo_eval", "ovo_runtime", "ovo_telemetry")
@@ -53,6 +55,7 @@ OWNERSHIP = {
     "buyer_ledger": {"verovo"},
     "agent360": {"vidovo"},
     "uep": {"uep"},
+    "adovo": {"adovo"},
 }
 
 

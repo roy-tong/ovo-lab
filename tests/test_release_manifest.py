@@ -21,8 +21,8 @@ class ReleaseManifestTest(unittest.TestCase):
             self.skipTest("family workspace is not available")
         self.document = release_manifest.build_manifest()
 
-    def test_all_six_products_are_present(self):
-        self.assertEqual({"askovo", "growovo", "verovo", "folovo", "vidovo", "resovo"},
+    def test_all_seven_products_are_present(self):
+        self.assertEqual({"askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "adovo"},
                          set(self.document["products"]))
 
     def test_channels_match_the_published_intent(self):
@@ -33,6 +33,7 @@ class ReleaseManifestTest(unittest.TestCase):
         self.assertEqual("preview", products["folovo"]["release_channel"])
         self.assertEqual("preview", products["vidovo"]["release_channel"])
         self.assertEqual("preview", products["resovo"]["release_channel"])
+        self.assertEqual("preview", products["adovo"]["release_channel"])
 
     def test_resovo_release_evidence_points_at_github_not_pypi(self):
         evidence = self.document["products"]["resovo"]["release_evidence"]
@@ -41,6 +42,17 @@ class ReleaseManifestTest(unittest.TestCase):
             self.assertEqual("github_release", row["kind"])
             self.assertIn("github.com/roy-tong/Resovo/releases/tag/v", row["url"])
             self.assertFalse(row["verified"])
+
+    def test_adovo_release_evidence_and_task_mcp_profile(self):
+        row = self.document["products"]["adovo"]
+        self.assertEqual("2.0.1", row["version"])
+        self.assertEqual("task", row["mcp_default_profile"])
+        self.assertEqual(10, row["mcp_tool_count"])
+        self.assertEqual(12, row["mcp_full_tool_count"])
+        for evidence in row["release_evidence"]:
+            self.assertEqual("github_release", evidence["kind"])
+            self.assertIn("github.com/roy-tong/Adovo/releases/tag/v2.0.1", evidence["url"])
+            self.assertFalse(evidence["verified"])
 
     def test_shared_runtime_floor_is_the_current_api_release(self):
         for name, product in self.document["products"].items():
@@ -51,7 +63,7 @@ class ReleaseManifestTest(unittest.TestCase):
 
     def test_mcp_surfaces_stay_within_the_ratchet(self):
         budgets = {"askovo": 46, "growovo": 51, "verovo": 9, "folovo": 12, "vidovo": 43,
-                   "resovo": 15}
+                   "resovo": 15, "adovo": 12}
         for name, budget in budgets.items():
             self.assertLessEqual(self.document["products"][name]["mcp_tool_count"],
                                  budget, name)

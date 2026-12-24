@@ -1,6 +1,6 @@
 {
   "schema": "ovo.family-vocabulary/1",
-  "updated_at": "2026-12-13",
+  "updated_at": "2026-12-24",
   "note": "Declared mapping, not a runtime replacement. Product-internal states stay canonical; this file tells a family reviewer how to read them without inventing a second truth.",
   "product_identifiers": {
     "askovo": {
@@ -44,12 +44,27 @@
         "360agent"
       ]
     },
+    "resovo": {
+      "display": "Resovo",
+      "aliases": [
+        "resovo",
+        "Resovo"
+      ]
+    },
     "family": {
       "display": "family",
       "aliases": [
         "family",
         "Cross",
         "ovo"
+      ]
+    },
+    "adovo": {
+      "display": "Adovo",
+      "aliases": [
+        "adovo",
+        "Adovo",
+        "PACE"
       ]
     }
   },
@@ -127,6 +142,19 @@
         "PARTIAL": "partial",
         "FAILED": "failed",
         "CANCELLED": "cancelled"
+      },
+      "adovo": {
+        "draft": "created",
+        "awaiting_mandate": "awaiting_authorization",
+        "audited": "ready",
+        "experimenting": "running",
+        "match_blocked": "needs_input",
+        "awaiting_stage_signoff": "needs_review",
+        "guard_paused": "paused",
+        "maturing": "partial",
+        "reconciled": "delivered",
+        "aborted": "cancelled",
+        "faulted": "failed"
       }
     },
     "notes": {

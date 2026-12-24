@@ -71,6 +71,7 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 | `folovo` | `1.6.4` | preview | `folovo` | 12 (full) / 12 | `ovo-lab>=1.8.4` |
 | `vidovo` | `1.25.1` | preview | `vidovo` | 12 (task) / 48 | `ovo-lab>=1.8.0` |
 | `resovo` | `1.3.3` | preview | `resovo` | 11 (full) / 11 | `ovo-lab>=1.4.0` |
+| `adovo` | `2.0.1` | preview | `adovo` | 10 (task) / 12 | `ovo-lab>=1.4.0` |
 <!--/OVO:RELEASE-MANIFEST-->
 
 ## 内容层（ovo_content）

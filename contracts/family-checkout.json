@@ -30,12 +30,17 @@
       "repository": "roy-tong/Resovo",
       "path": "Resovo",
       "tag_prefix": "v"
+    },
+    "adovo": {
+      "repository": "roy-tong/Adovo",
+      "path": "Adovo",
+      "tag_prefix": "v"
     }
   },
   "repositories": {
     "website": {
       "repository": "roy-tong/ovo",
-      "ref": "f7e658c226cf7029cbb1e864661bc33e5a506c2b",
+      "ref": "c1b891890414049bef877a9868504d35bea5454b",
       "path": "website"
     },
     "tool_center": {
@@ -44,6 +49,6 @@
       "path": "agent-tool-center"
     }
   },
-  "boundary": "released-family 验证最近一次正式发布的组合；main-family 验证六个产品当前 main 的兼容性。两者都通过才说明家族集成没有只对旧 tag 成立。website 与 agent-tool-center 不是产品，按固定提交锁定。Resovo 自 v1.3.1 起纳入：released 行取其 GitHub Release tag，main 行取 main；它尚未上 PyPI，版本面按 preview 渠道声明。",
+  "boundary": "released-family 验证最近一次正式发布的组合；main-family 验证七个产品当前 main 的兼容性。两者都通过才说明家族集成没有只对旧 tag 成立。website 与 agent-tool-center 不是产品，按固定提交锁定。Resovo 自 v1.3.1 起纳入：released 行取其 GitHub Release tag，main 行取 main；它尚未上 PyPI，版本面按 preview 渠道声明。Adovo 自 v2.0.1 起纳入：同样按 GitHub Release preview 渠道分发（不上 PyPI），released 行取 versions.json 声明的 tag。",
   "updated_at": "2026-12-24"
 }

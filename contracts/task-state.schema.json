@@ -42,7 +42,7 @@
     },
     "product": {
       "type": "string",
-      "enum": ["askovo", "growovo", "verovo", "folovo", "vidovo", "family"]
+      "enum": ["askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "adovo", "family"]
     },
     "contract_ref": {
       "type": "string",

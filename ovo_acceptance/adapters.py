@@ -43,7 +43,7 @@ def receipt_from_proof_bundle(path: str | Path, *, reviewed_by: str = "",
 
     generated_at = str(proof_doc.get("generated_at") or "") or _now()
     product = str(proof_doc.get("product") or "family")
-    if product not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "family"):
+    if product not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "adovo", "family"):
         product = "family"
     source_hash = "sha256:" + hashlib.sha256(
         (root / "proof.json").read_bytes()).hexdigest()
@@ -179,7 +179,7 @@ CAPABILITIES: Dict[str, Dict[str, Any]] = {
                              "literature references"],
         "outputs": ["typed research graph and checkpoints", "execution receipts",
                     "gate report", "scientific fact pack"],
-        "side_effect_level": "local_only",
+        "side_effect_level": "none",
         "requires_human_approval": ["human-signed judgments", "primary-source verification",
                                     "any claim of peer review"],
         "can_resume": True,
@@ -187,6 +187,28 @@ CAPABILITIES: Dict[str, Dict[str, Any]] = {
             "No episode contract in agent mode: refuse before executing.",
             "A gate pass is never presented as peer review or scientific truth.",
         ],
+        "maturity": "offline_verified",
+        "notes": "Local research graph writes only; a gate pass is not peer review or scientific truth.",
+    },
+    "adovo": {
+        "schema": "ovo.service-capability/1",
+        "service": "adovo.paid-acquisition-verification",
+        "use_case": "Audit paid acquisition waste, gate storefront message-match, stage PAUSED experiments and reconcile net-cash POAS/NC-CAC across CN and global channels.",
+        "supported_inputs": ["Ad platform exports or live read receipts", "storefront orders and settlements",
+                             "Askovo product-reasoning.json", "capital mandate and budget caps"],
+        "outputs": ["signal and waste audit", "PAUSED staging receipts", "3-tier attribution ledger",
+                    "ovo.execution-usage/1 and adovo.media-spend/1", "Adovo Proof Bundle"],
+        "side_effect_level": "write_external",
+        "requires_human_approval": ["human-only CLI Mandate signing with short-lived token",
+                                    "stage activation above budget caps", "any live campaign budget increase"],
+        "can_resume": True,
+        "refusal_examples": [
+            "MCP self-signing or unsigned mandate: refuse and return the CLI sign-off command.",
+            "SKU out of stock or stop-loss breach: pause staged/active ad sets and emit adovo.guard-pause/1.",
+            "Local proof bundle never self-certifies external client L3 acceptance.",
+        ],
+        "maturity": "offline_verified",
+        "notes": "Core distribution is stdlib-only; live API writes are limited to configured channels with signed mandates. External client L3 validation is still pending.",
     },
 }
 
@@ -198,7 +220,7 @@ def capability_descriptor(
 ) -> Dict[str, Any]:
     key = str(product or "").strip().lower()
     if key not in CAPABILITIES:
-        raise ValueError("unknown product: %s (use askovo, growovo, verovo, folovo or vidovo)" % product)
+        raise ValueError("unknown product: %s" % product)
     descriptor = dict(CAPABILITIES[key])
     if overrides:
         for k, v in overrides.items():
@@ -237,7 +259,7 @@ def delegated_task_record(
 ) -> Dict[str, Any]:
     """Build and schema-validate an ``ovo.delegated-task/1`` projection."""
     prod = str(product or "").strip().lower()
-    if prod not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "family"):
+    if prod not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "adovo", "family"):
         raise ValueError("unknown product for delegated task: %s" % product)
     auth = str(authorization_ref or "").strip()
     effective_state = state or ("ready" if auth else "awaiting_authorization")
@@ -414,7 +436,7 @@ def export_artifact_proof_bundle(
 ) -> Path:
     """Write a schema-valid ``ovo.proof/1`` bundle for one product artifact."""
     prod = str(product or "").strip().lower()
-    if prod not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "family"):
+    if prod not in ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "adovo", "family"):
         raise ValueError("unknown product: %s" % product)
     root = Path(out_dir)
     root.mkdir(parents=True, exist_ok=True)
