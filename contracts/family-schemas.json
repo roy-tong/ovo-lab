@@ -1,7 +1,7 @@
 {
   "schema": "ovo.family-schemas/1",
-  "updated_at": "2026-12-23",
-  "note": "全族的文档类型（schema URI）登记表。ovo-lab/tests/test_schema_registry_coverage.py 会扫描六个产品加共同层的 Python 源码，把里头的每个 schema URI 拿来和这张表比对：代码里出现没登记的 URI 就失败，表里登记了代码里已经不用的 URI 也失败。扫的是代码，不是 example/data/测试里的产物 JSON——生产者才是权威，扫产物会让这张表每次跑分析都过期。状态只有三种：schema（contracts/ 里有 JSON Schema，由 ovo_acceptance 的校验器判）、module（定在 ovo_acceptance 的某个模块里，自带校验函数，没有独立 schema 文件）、product-local（产品自用文档类型，家族层不认识也不校验）。ovo. 前缀只属于前两种：产品自定义的文档必须用自己产品的命名空间。",
+  "updated_at": "2026-12-24",
+  "note": "全族的文档类型（schema URI）登记表。ovo-lab/tests/test_schema_registry_coverage.py 会扫描各产品加共同层的 Python 源码，把里头的每个 schema URI 拿来和这张表比对：代码里出现没登记的 URI 就失败，表里登记了代码里已经不用的 URI 也失败。扫的是代码，不是 example/data/测试里的产物 JSON——生产者才是权威，扫产物会让这张表每次跑分析都过期。状态只有三种：schema（contracts/ 里有 JSON Schema，由 ovo_acceptance 的校验器判）、module（定在 ovo_acceptance 的某个模块里，自带校验函数，没有独立 schema 文件）、product-local（产品自用文档类型，家族层不认识也不校验）。ovo. 前缀只属于前两种：产品自定义的文档必须用自己产品的命名空间。",
   "roots": {
     "family": "ovo-lab",
     "askovo": "Askovo",
@@ -12,7 +12,8 @@
     "agent360": "Vidovo/360-agent",
     "org": "Vidovo",
     "vidovo": "Vidovo",
-    "resovo": "Resovo"
+    "resovo": "Resovo",
+    "adovo": "Adovo"
   },
   "statuses": {
     "schema": "contracts/<contract> 有 JSON Schema 文件，$id 与本表的键一致",
@@ -20,11 +21,267 @@
     "product-local": "产品自用，家族层不校验"
   },
   "counts": {
-    "product-local": 628,
+    "product-local": 692,
     "module": 122,
     "schema": 44
   },
   "schemas": {
+    "adovo.account-memory/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.alert-receipt/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.angle-projection/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.attribution-ledger/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.attribution-period-comparability/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.attribution-profile-snapshot/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.boss-override/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.buyer-exam/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.channel-capability-collection/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.channel-capability-profile/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.channel-portfolio-strategy/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.connector-smoke-evidence/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.controlled-write-canary-record/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.controlled-write-preflight/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.creative-baseline-diagnosis/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.creative-brief/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.creative-full-cost/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.creative-rights-gate-result/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.creative-rights-record/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.daily-brief/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.decision-record/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.deduplicated-conversions/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.diagnostic-feedback/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.execution-receipt/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.experiment-plan/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.fatigue-report/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.fx-consolidation/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.geo-lift/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.golden-replay-report/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.incrementality-design/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.incrementality-evaluation/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.l3-dual-pilot-evaluation/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.l3-dual-pilot-protocol/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.l3-evidence-reference-index/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.l3-evidence-reference/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.lander-brief/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.live-probe/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.mandate-token/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.mandate/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.margin-guard/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.media-spend/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.message-match/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.mutation-receipt/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.native-execution-pack/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.offline-pack/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.organic-seed/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.outcome-ledger/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.pilot-check/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.pilot-plan/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.pilot-state/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.portfolio-scenario-comparison/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.qualified-lead-funnel/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.rebalance-plan/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.role-approval/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.signal-audit/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.source-review-report/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.storefront-order/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.strategy-performance-evidence/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.strategy-version-history/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.strategy-version-record/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.verified-performance-factors/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.video-brief/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.wechat-operator-card/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.workspace-status/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
     "agent360.active-cloud-audit/1": {
       "owner": "agent360",
       "status": "product-local"
@@ -74,6 +331,10 @@
       "status": "product-local"
     },
     "askovo.decision-followup/1": {
+      "owner": "askovo",
+      "status": "product-local"
+    },
+    "askovo.decision-memory/1": {
       "owner": "askovo",
       "status": "product-local"
     },
@@ -358,6 +619,10 @@
       "status": "product-local"
     },
     "folovo.preference-learning/1": {
+      "owner": "folovo",
+      "status": "product-local"
+    },
+    "folovo.private-data-guard/1": {
       "owner": "folovo",
       "status": "product-local"
     },
@@ -2223,6 +2488,102 @@
       "status": "schema",
       "contract": "voice-profile.schema.json"
     },
+    "resovo.alignment-report/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.artifact/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.bench-report/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.bench60-report/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.checkpoint/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.claim/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.constitution/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.contribution-ledger/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.cost-event/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.economics-report/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.episode/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.evidence/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.gate-report/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.issue/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.judgment/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.link/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.novelty-dossier/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.opportunity-dossier/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.portfolio-report/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.progress-report/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.research-memory/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.scientific-fact-pack/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.session-handoff/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.six-arm-study/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
     "uep.adapter-capabilities/1": {
       "owner": "uep",
       "status": "product-local"
@@ -2395,6 +2756,10 @@
       "owner": "uep",
       "status": "product-local"
     },
+    "uep.physical-metadata/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
     "uep.planar-transform-graph/1": {
       "owner": "uep",
       "status": "product-local"
@@ -2524,6 +2889,10 @@
       "status": "product-local"
     },
     "uep.spatial-delivery-plan/1": {
+      "owner": "uep",
+      "status": "product-local"
+    },
+    "uep.spherical-horizon/1": {
       "owner": "uep",
       "status": "product-local"
     },
@@ -3003,6 +3372,14 @@
       "owner": "vidovo",
       "status": "product-local"
     },
+    "vidovo.audio-clean-receipt/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.audio-mix-verification/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
     "vidovo.audio-render-receipt/1": {
       "owner": "vidovo",
       "status": "product-local"
@@ -3027,6 +3404,10 @@
       "owner": "vidovo",
       "status": "product-local"
     },
+    "vidovo.cover-candidates/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
     "vidovo.creative-brief/1": {
       "owner": "vidovo",
       "status": "product-local"
@@ -3035,7 +3416,19 @@
       "owner": "vidovo",
       "status": "product-local"
     },
+    "vidovo.director-increment-eval/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.dirty-to-cut-bench/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
     "vidovo.discovery-v2/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.dual-aspect-delivery/1": {
       "owner": "vidovo",
       "status": "product-local"
     },
@@ -3044,6 +3437,10 @@
       "status": "product-local"
     },
     "vidovo.e2e-nl-task-suite/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.editing-experience/1": {
       "owner": "vidovo",
       "status": "product-local"
     },
@@ -3064,6 +3461,10 @@
       "status": "product-local"
     },
     "vidovo.incremental-render-receipt/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.ingest-triage/1": {
       "owner": "vidovo",
       "status": "product-local"
     },
@@ -3167,6 +3568,14 @@
       "owner": "vidovo",
       "status": "product-local"
     },
+    "vidovo.render-perf/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.rework-comparison/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
     "vidovo.rhythm-timeline/1": {
       "owner": "vidovo",
       "status": "product-local"
@@ -3183,7 +3592,23 @@
       "owner": "vidovo",
       "status": "product-local"
     },
+    "vidovo.skill-retirement-review/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.spatial-peek/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.speech-cleanup/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
     "vidovo.subject-association/1": {
+      "owner": "vidovo",
+      "status": "product-local"
+    },
+    "vidovo.subject-visibility-eval/1": {
       "owner": "vidovo",
       "status": "product-local"
     },
@@ -3195,175 +3620,7 @@
       "owner": "vidovo",
       "status": "product-local"
     },
-    "resovo.alignment-report/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.artifact/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.bench-report/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.bench60-report/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.checkpoint/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.claim/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.constitution/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.contribution-ledger/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.cost-event/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.economics-report/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.episode/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.evidence/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.gate-report/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.issue/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.judgment/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.link/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.novelty-dossier/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.opportunity-dossier/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.portfolio-report/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.progress-report/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.research-memory/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.scientific-fact-pack/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.session-handoff/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "resovo.six-arm-study/1": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "folovo.private-data-guard/1": {
-      "owner": "folovo",
-      "status": "product-local"
-    },
-    "askovo.decision-memory/1": {
-      "owner": "askovo",
-      "status": "product-local"
-    },
-    "vidovo.audio-mix-verification/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
-    "vidovo.rework-comparison/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
-    "vidovo.skill-retirement-review/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
-    "vidovo.editing-experience/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
-    "vidovo.director-increment-eval/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
-    "vidovo.subject-visibility-eval/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
-    "vidovo.render-perf/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
-    "uep.spherical-horizon/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "uep.physical-metadata/1": {
-      "owner": "uep",
-      "status": "product-local"
-    },
-    "vidovo.spatial-peek/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
-    "vidovo.ingest-triage/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
-    "vidovo.cover-candidates/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
-    "vidovo.speech-cleanup/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
-    "vidovo.audio-clean-receipt/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
     "vidovo.typed-shot-patch/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
-    "vidovo.dual-aspect-delivery/1": {
-      "owner": "vidovo",
-      "status": "product-local"
-    },
-    "vidovo.dirty-to-cut-bench/1": {
       "owner": "vidovo",
       "status": "product-local"
     }

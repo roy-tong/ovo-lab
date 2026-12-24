@@ -107,6 +107,11 @@ jobs:
           path: Resovo
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          repository: roy-tong/Adovo
+          ref: ${{ matrix.family == 'released' && 'v2.0.0' || 'main' }}
+          path: Adovo
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
           repository: roy-tong/ovo
           ref: ${{ matrix.website }}
           path: website
