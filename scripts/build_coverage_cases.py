@@ -18,8 +18,8 @@ BENCH = ROOT / "benchmarks"
 CASES = BENCH / "cases"
 REGISTRY = BENCH / "registry"
 FAMILY = ROOT.parent
-CASEBOOK = FAMILY / "01-族级文档" / "ovo-真实任务资产库" / "registry" / "cases.jsonl"
-INTENTS = FAMILY / "01-族级文档" / "ovo-真实任务资产库" / "registry" / "intents.jsonl"
+CASEBOOK = FAMILY / "01-AI资料/族级文档" / "ovo-真实任务资产库" / "registry" / "cases.jsonl"
+INTENTS = FAMILY / "01-AI资料/族级文档" / "ovo-真实任务资产库" / "registry" / "intents.jsonl"
 CREATED_AT = "2026-12-02T10:00:00+08:00"
 
 sys.path.insert(0, str(ROOT / "scripts"))

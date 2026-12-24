@@ -369,7 +369,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-CDP_OPENER = urllib.request.build_opener(_NoRedirect)
+CDP_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
 
 
 def read_limited_json(response: Any) -> Any:

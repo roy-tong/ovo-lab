@@ -21,7 +21,7 @@
     "product-local": "产品自用，家族层不校验"
   },
   "counts": {
-    "product-local": 693,
+    "product-local": 697,
     "module": 122,
     "schema": 44
   },
@@ -90,7 +90,19 @@
       "owner": "adovo",
       "status": "product-local"
     },
+    "adovo.creative-dna-ledger/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
     "adovo.creative-full-cost/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.creative-playbook/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.creative-review/1": {
       "owner": "adovo",
       "status": "product-local"
     },
@@ -127,6 +139,10 @@
       "status": "product-local"
     },
     "adovo.fatigue-report/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.funnel-creative-diagnosis/1": {
       "owner": "adovo",
       "status": "product-local"
     },

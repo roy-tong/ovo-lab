@@ -3,7 +3,7 @@
   "version": "2026-11-27",
   "status": "REVIEW_REQUIRED",
   "last_run": "2026-11-27",
-  "review_pack": "01-族级文档/测试与验收/OVO-九类Agent-E2E-20261127/README.md",
+  "review_pack": "01-AI资料/族级文档/测试与验收/OVO-九类Agent-E2E-20261127/README.md",
   "evidence_boundary": "18 fresh product/baseline sessions ran locally on 2026-11-27 with isolated HOME/CODEX_HOME and no external writes. Eight pairs had the same outcome, one product arm was worse, and one pair produced a REAL_SUCCESS candidate. No named human acceptance exists, so the matrix is REVIEW_REQUIRED, not passed.",
   "run_rule": "Run every case in two fresh sessions: product and baseline. Give only the natural-language intent and user-owned inputs; do not provide commands, expected tool calls or expected answers.",
   "cases": [

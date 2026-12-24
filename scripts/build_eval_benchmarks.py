@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FAMILY = ROOT.parent
 BENCH = ROOT / "benchmarks"
 POLICIES = ROOT / "eval_policies"
-LEGACY = FAMILY / "01-族级文档" / "研发交付" / "business-scenario-catalog-20261125.json"
+LEGACY = FAMILY / "01-AI资料/族级文档" / "研发交付" / "business-scenario-catalog-20261125.json"
 
 
 def wj(relative: str, payload) -> None:
@@ -294,7 +294,7 @@ def scenario_rows():
     wj("benchmarks/registry/scenarios.json", {
         "schema": "ovo.eval-scenario-catalog/1",
         "version": "2026-12-01",
-        "source_catalog": "01-族级文档/研发交付/business-scenario-catalog-20261125.json",
+        "source_catalog": "01-AI资料/族级文档/研发交付/business-scenario-catalog-20261125.json",
         "migration_note": "A/G/V 的 47 个场景保留原 ID 与验收状态；新增 Folovo 的 F-S01–F-S10。",
         "scenarios": rows,
         "boundary": "场景登记不是评测结果；只有 eval_contract_ref 非空的场景具备可执行合同。",

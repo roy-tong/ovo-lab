@@ -191,7 +191,7 @@ def main() -> int:
         path = Path(args.out).expanduser()
     else:
         stamp = datetime.now().strftime("%Y%m%d")
-        path = FAMILY / "01-族级文档" / "研发交付" / ("性能基线-%s.json" % stamp)
+        path = FAMILY / "01-AI资料/族级文档" / "研发交付" / ("性能基线-%s.json" % stamp)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if args.json:

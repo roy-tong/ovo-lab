@@ -18,10 +18,11 @@ KEYNOTE_TRANSITION_CSS = """
 .slide[data-active="true"][data-enter="prev"]{animation:knEnterPrev .64s cubic-bezier(.16,1,.3,1) both}
 .slide[data-leaving="next"]{display:block;z-index:1;pointer-events:none;animation:knLeaveNext .56s cubic-bezier(.32,.72,0,1) both}
 .slide[data-leaving="prev"]{display:block;z-index:1;pointer-events:none;animation:knLeavePrev .56s cubic-bezier(.32,.72,0,1) both}
-html[data-hud="0"] .slide,html[data-hud="0"] .slide *,html[data-measuring="1"] .slide,html[data-measuring="1"] .slide *{animation:none!important;transition:none!important;filter:none!important;clip-path:none!important}
+html[data-hud="0"] .slide,html[data-hud="0"] .slide *:not(svg):not(svg *),html[data-measuring="1"] .slide,html[data-measuring="1"] .slide *:not(svg):not(svg *){animation:none!important;transition:none!important;filter:none!important;clip-path:none!important}
+html[data-hud="0"] .slide,html[data-hud="0"] .slide [data-deck-item="1"],html[data-measuring="1"] .slide,html[data-measuring="1"] .slide [data-deck-item="1"]{opacity:1!important}
 html[data-hud="0"] .slide[data-leaving],html[data-measuring="1"] .slide[data-leaving]{display:none!important}
 html[data-hud="0"] .deck-progress{display:none!important}
-@media print,(prefers-reduced-motion:reduce){.slide,.slide *{animation:none!important;transition:none!important;filter:none!important;clip-path:none!important}.slide[data-leaving]{display:none!important}.deck-progress{display:none!important}}
+@media print,(prefers-reduced-motion:reduce){.slide,.slide *:not(svg):not(svg *){animation:none!important;transition:none!important;filter:none!important;clip-path:none!important}.slide,.slide [data-deck-item="1"]{opacity:1!important}.slide[data-leaving]{display:none!important}.deck-progress{display:none!important}}
 """.strip()
 
 KEYNOTE_RUNTIME_JS = r"""

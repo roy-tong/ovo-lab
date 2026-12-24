@@ -11,15 +11,15 @@ from ovo_acceptance import casebook
 
 class CaseWorkspaceTest(unittest.TestCase):
     def test_run_root_uses_registry_workspace(self) -> None:
-        registry = Path("/tmp/ovo-ws/01-族级文档/ovo-真实任务资产库/registry/cases.jsonl")
-        args = SimpleNamespace(root=".", run_root="01-族级文档/ovo-真实任务资产库/runs")
+        registry = Path("/tmp/ovo-ws/01-AI资料/族级文档/ovo-真实任务资产库/registry/cases.jsonl")
+        args = SimpleNamespace(root=".", run_root="01-AI资料/族级文档/ovo-真实任务资产库/runs")
         self.assertEqual(
-            Path("/tmp/ovo-ws/01-族级文档/ovo-真实任务资产库/runs").resolve(),
+            Path("/tmp/ovo-ws/01-AI资料/族级文档/ovo-真实任务资产库/runs").resolve(),
             casebook._run_root(args, registry),
         )
 
     def test_absolute_run_root_is_preserved(self) -> None:
-        registry = Path("/tmp/ovo-ws/01-族级文档/ovo-真实任务资产库/registry/cases.jsonl")
+        registry = Path("/tmp/ovo-ws/01-AI资料/族级文档/ovo-真实任务资产库/registry/cases.jsonl")
         args = SimpleNamespace(root=".", run_root="/tmp/ovo-runs")
         self.assertEqual(Path("/tmp/ovo-runs").resolve(), casebook._run_root(args, registry))
 

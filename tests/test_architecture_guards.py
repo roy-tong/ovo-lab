@@ -39,6 +39,7 @@ FORBIDDEN_PERSONAL_MARKERS = (
     "/Users/tongxiarui",
     "05-工具中心",
     "03-个人与求职",
+    "03-个人思考",
     "AI 工作台",
 )
 
