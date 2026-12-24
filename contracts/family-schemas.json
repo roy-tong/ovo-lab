@@ -1,6 +1,6 @@
 {
   "schema": "ovo.family-schemas/1",
-  "updated_at": "2026-12-21",
+  "updated_at": "2026-12-23",
   "note": "全族的文档类型（schema URI）登记表。ovo-lab/tests/test_schema_registry_coverage.py 会扫描六个产品加共同层的 Python 源码，把里头的每个 schema URI 拿来和这张表比对：代码里出现没登记的 URI 就失败，表里登记了代码里已经不用的 URI 也失败。扫的是代码，不是 example/data/测试里的产物 JSON——生产者才是权威，扫产物会让这张表每次跑分析都过期。状态只有三种：schema（contracts/ 里有 JSON Schema，由 ovo_acceptance 的校验器判）、module（定在 ovo_acceptance 的某个模块里，自带校验函数，没有独立 schema 文件）、product-local（产品自用文档类型，家族层不认识也不校验）。ovo. 前缀只属于前两种：产品自定义的文档必须用自己产品的命名空间。",
   "roots": {
     "family": "ovo-lab",
@@ -20,7 +20,7 @@
     "product-local": "产品自用，家族层不校验"
   },
   "counts": {
-    "product-local": 613,
+    "product-local": 628,
     "module": 122,
     "schema": 44
   },
@@ -2647,6 +2647,10 @@
       "owner": "verovo",
       "status": "product-local"
     },
+    "verovo.candidate-funnel/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
     "verovo.close-bundle/1": {
       "owner": "verovo",
       "status": "product-local"
@@ -2695,6 +2699,14 @@
       "owner": "verovo",
       "status": "product-local"
     },
+    "verovo.content-audit-input/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
+    "verovo.content-audit/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
     "verovo.control-coverage/1": {
       "owner": "verovo",
       "status": "product-local"
@@ -2740,6 +2752,18 @@
       "status": "product-local"
     },
     "verovo.family-task-economics/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
+    "verovo.fiqa-frozen-source-manifest/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
+    "verovo.first-party-period-result/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
+    "verovo.first-party-period/1": {
       "owner": "verovo",
       "status": "product-local"
     },
@@ -2823,7 +2847,23 @@
       "owner": "verovo",
       "status": "product-local"
     },
+    "verovo.pool-settlement-input/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
+    "verovo.pool-settlement/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
     "verovo.proof-export/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
+    "verovo.provider-diagnostic-input/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
+    "verovo.provider-distribution-diagnostic/1": {
       "owner": "verovo",
       "status": "product-local"
     },
@@ -2839,7 +2879,27 @@
       "owner": "verovo",
       "status": "product-local"
     },
+    "verovo.route-bench/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
+    "verovo.routing-control-receipt/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
+    "verovo.routing-profile/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
     "verovo.runtime-inventory/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
+    "verovo.sampling-diagnosis/1": {
+      "owner": "verovo",
+      "status": "product-local"
+    },
+    "verovo.search-scrape-tariffs/1": {
       "owner": "verovo",
       "status": "product-local"
     },

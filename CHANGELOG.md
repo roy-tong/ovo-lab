@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.9.0 — 2026-12-24
+
+### Added
+
+- Rust verifier core and WASM bindings implement fixed-pool trial settlement parity (`pool_settle`), verified byte-for-byte against six Python-generated canonical JSON conformance vectors (`pool-settlement.jsonl`), and package the new verifier for CLI and web releases.
+- `contracts/family-schemas.json` registers Verovo iteration schemas (`verovo.routing-profile/1`, `verovo.fiqa-frozen-source-manifest/1`, `verovo.pool-settlement-input/1`, `verovo.pool-settlement/1`, `verovo.provider-diagnostic-input/1`, `verovo.provider-distribution-diagnostic/1`).
+
+### Verification
+
+- `cargo test --workspace` and `wasm32-unknown-unknown` release build pass on the integrated checkout; Python family schema and conformance suites pass.
+
 ## 1.8.4 — 2026-12-23
 
 ### Fixed
