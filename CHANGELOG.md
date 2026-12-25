@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.10.0 — 2026-12-25
+
+### Added
+
+- **`ovo_acceptance/kernel_bridge.py`**: `python`/`rust`/`shadow` bridge with explicit fallback reasons and non-mutating shadow comparison; **Verovo identity-chain optional Rust kernel bridge integration**.
+- **`ovo-verify` extended validators**: event-hash-chain and `execution-usage/1` validation across Rust core, CLI and WASM with extended conformance vectors (`generate_extended.py`) and version-lock checker (`scripts/check_rust_version_lock.py`).
+- **Shared-layer module decomposition & perf regression gate**: `model.py` and `task_ledger.py` semantic splits; `perf_baseline.py` regression comparison flags; opt-in `--rust` / `--kernel-modes` verification in `family_ci.py` and `install_check.py` (default Family CI stays pure Python); eval grader record-ID tokenizer and sandbox toolchain read-allowlist fixes.
+
+### Verification
+
+- Candidate family cross guards, Rust version lock and offline package build checks pass.
+
 ## 1.9.2 — 2026-12-25
 
 ### Added

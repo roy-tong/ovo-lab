@@ -5151,37 +5151,37 @@
   ],
   "releases": {
     "adovo": {
-      "version": "2.1.1",
+      "version": "2.1.2",
       "channel": "preview",
       "package": "adovo"
     },
     "askovo": {
-      "version": "2.41.0",
+      "version": "2.41.1",
       "channel": "stable",
       "package": "askovo"
     },
     "folovo": {
-      "version": "1.6.5",
+      "version": "1.6.6",
       "channel": "preview",
       "package": "folovo"
     },
     "growovo": {
-      "version": "1.20.3",
+      "version": "1.20.4",
       "channel": "stable",
       "package": "growovo"
     },
     "resovo": {
-      "version": "1.3.5",
+      "version": "1.3.6",
       "channel": "preview",
       "package": "resovo"
     },
     "verovo": {
-      "version": "2.0.2",
+      "version": "2.0.3",
       "channel": "stable",
       "package": "verovo"
     },
     "vidovo": {
-      "version": "1.25.2",
+      "version": "1.25.3",
       "channel": "preview",
       "package": "vidovo"
     }
