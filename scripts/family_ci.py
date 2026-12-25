@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -150,6 +151,7 @@ def main() -> int:
     parser.add_argument("--public", action="store_true",
                         help="skip private history cases (missing required products still FAIL)")
     parser.add_argument("--install", action="store_true", help="run the clean-install check")
+    parser.add_argument("--rust", action="store_true", help="run verifier-rs cargo test and conformance freshness check")
     parser.add_argument("--out", default="")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
@@ -198,6 +200,22 @@ def main() -> int:
         steps.append(run_step("install-check",
                               [sys.executable, "scripts/install_check.py", "--json", "--strict-deps"],
                               ROOT, timeout=1800))
+    if args.rust:
+        cargo = shutil.which("cargo") or str(Path.home() / ".cargo/bin/cargo")
+        if Path(cargo).is_file() or shutil.which("cargo"):
+            rust_env = {"PATH": str(Path.home() / ".cargo/bin") + os.pathsep + os.environ.get("PATH", "")}
+            steps.append(run_step("verifier-rs-tests",
+                                  [cargo, "test", "--workspace"],
+                                  ROOT / "verifier-rs", timeout=600, env=rust_env))
+            steps.append(run_step("verifier-rs-conformance",
+                                  [sys.executable, "verifier-rs/conformance/generate.py", "--check"],
+                                  ROOT, timeout=120, env=rust_env))
+        else:
+            steps.append({
+                "step": "verifier-rs-tests",
+                "status": "FAIL",
+                "detail": "cargo not installed; install rustup stable + wasm32-unknown-unknown",
+            })
     payload = {
         "schema": "ovo.family-ci/1",
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),

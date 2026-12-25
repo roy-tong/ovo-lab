@@ -13,6 +13,7 @@ import importlib.util
 import json
 import os
 import shutil
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -24,10 +25,54 @@ REPOS = {
     "growovo": FAMILY / "Growovo/代码仓库/Growovo",
     "verovo": FAMILY / "Verovo/代码仓库/healthcheck",
     "folovo": FAMILY / "Folovo",
+    "vidovo": FAMILY / "Vidovo",
+    "resovo": FAMILY / "Resovo",
+    "adovo": FAMILY / "Adovo",
     "ovo-lab": ROOT,
 }
 OPTIONAL_MODULES = ("pypdf", "docx", "markitdown", "docling", "fitz",
                     "trafilatura", "playwright", "jieba")
+
+
+def _tool_version(binary: str, args: tuple[str, ...] = ("--version",)) -> str:
+    candidates = [shutil.which(binary)]
+    cargo_bin = Path.home() / ".cargo" / "bin" / binary
+    if not candidates[0] and cargo_bin.is_file():
+        candidates.append(str(cargo_bin))
+    path = next((c for c in candidates if c), "")
+    if not path:
+        return ""
+    try:
+        done = subprocess.run([path, *args], text=True, capture_output=True, timeout=10)
+        return (done.stdout or done.stderr).strip().splitlines()[0] if done.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError, IndexError):
+        return ""
+
+
+def rust_toolchain_checks() -> list[dict]:
+    rows = []
+    rustc_ver = _tool_version("rustc")
+    cargo_ver = _tool_version("cargo")
+    wasm_ver = _tool_version("wasm-bindgen")
+    rows.append({
+        "check": "rust:rustc",
+        "level": "ok" if rustc_ver else "warning",
+        "value": rustc_ver or "optional_missing",
+        "detail": "" if rustc_ver else "可选；Phase 2 Rust 验证/试点前运行 rustup 安装 stable + wasm32-unknown-unknown",
+    })
+    rows.append({
+        "check": "rust:cargo",
+        "level": "ok" if cargo_ver else "warning",
+        "value": cargo_ver or "optional_missing",
+        "detail": "" if cargo_ver else "可选；与 rustc 一同通过 rustup 安装",
+    })
+    rows.append({
+        "check": "rust:wasm-bindgen",
+        "level": "ok" if wasm_ver else "warning",
+        "value": wasm_ver or "optional_missing",
+        "detail": "" if wasm_ver else "可选；仅构建浏览器 WASM 打包产物时需要",
+    })
+    return rows
 
 
 def module_status(name: str) -> dict:
@@ -89,6 +134,7 @@ def main() -> int:
         checks.append(dict(check="module:" + name, **module_status(name)))
     checks.append(dict(check="browser", **chrome_status()))
     checks.append(dict(check="mytaste", **mytaste_status()))
+    checks.extend(rust_toolchain_checks())
     try:
         usage = shutil.disk_usage(str(FAMILY))
         free_gb = round(usage.free / (1024 ** 3), 2)
