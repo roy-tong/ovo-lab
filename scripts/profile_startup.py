@@ -23,13 +23,13 @@ FAMILY = ROOT.parent
 DEFAULT_TARGETS: List[Tuple[str, List[str], Path, Dict[str, str]]] = [
     ("ovo-lab", [sys.executable, "-m", "ovo_acceptance", "--help"], ROOT, {}),
     ("askovo", [sys.executable, "skills/askovo/scripts/askovo.py", "--help"], FAMILY / "Askovo", {}),
-    ("growovo", [sys.executable, "mkt.py", "--help"], FAMILY / "Growovo/代码仓库/Growovo", {}),
+    ("growovo", [sys.executable, "mkt_launcher.py", "--help"], FAMILY / "Growovo/代码仓库/Growovo", {}),
     ("verovo", [sys.executable, "-m", "verovo_healthcheck.cli", "--help"], FAMILY / "Verovo/代码仓库/healthcheck", {"PYTHONPATH": "."}),
     ("verovo-ledger", [sys.executable, "-m", "buyer_ledger.cli", "--help"], FAMILY / "Verovo/代码仓库/buyer-ledger", {"PYTHONPATH": "."}),
-    ("folovo", [sys.executable, "-m", "folovo.cli", "--help"], FAMILY / "Folovo", {"PYTHONPATH": "."}),
-    ("vidovo", [sys.executable, "-m", "agent360.cli", "--help"], FAMILY / "Vidovo", {"PYTHONPATH": "360-agent/src:uep/src"}),
-    ("resovo", [sys.executable, "-m", "resovo.cli", "--help"], FAMILY / "Resovo", {"PYTHONPATH": "."}),
-    ("adovo", [sys.executable, "-m", "adovo.cli", "--help"], FAMILY / "Adovo", {"PYTHONPATH": "."}),
+    ("folovo", [sys.executable, "-m", "folovo.fast_cli", "--help"], FAMILY / "Folovo", {"PYTHONPATH": "."}),
+    ("vidovo", [sys.executable, "-m", "agent360.fast_cli", "--help"], FAMILY / "Vidovo", {"PYTHONPATH": "360-agent/src:uep/src"}),
+    ("resovo", [sys.executable, "-m", "resovo.fast_cli", "--help"], FAMILY / "Resovo", {"PYTHONPATH": "."}),
+    ("adovo", [sys.executable, "-m", "adovo.fast_cli", "--help"], FAMILY / "Adovo", {"PYTHONPATH": "."}),
 ]
 
 

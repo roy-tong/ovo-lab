@@ -83,7 +83,7 @@ fn parse(args: &[String]) -> Result<Parsed, String> {
             flag if flag.starts_with("--kind=") => {
                 kind = flag["--kind=".len()..].to_string();
             }
-            flag if flag.starts_with('-') => {
+            flag if flag.starts_with('-') && flag != "-" => {
                 return Err(format!("unrecognised option: {flag}\n\n{}", usage()));
             }
             value => {
@@ -96,10 +96,10 @@ fn parse(args: &[String]) -> Result<Parsed, String> {
         index += 1;
     }
     let command = command.as_str();
-    if !matches!(command, "validate" | "bundle" | "proof") {
+    if !matches!(command, "validate" | "bundle" | "proof" | "ledger" | "usage") {
         return Err(format!("unknown command: {command}\n\n{}", usage()));
     }
-    let target = target.ok_or_else(|| format!("{command} needs a path\n\n{}", usage()))?;
+    let target = match target { Some(value) => value, None if matches!(command, "ledger" | "usage") => "-".to_string(), None => return Err(format!("{command} needs a path\n\n{}", usage())) };
     Ok(Parsed {
         command: command.to_string(),
         target,
@@ -118,6 +118,8 @@ fn run(args: &[String]) -> Result<u8, String> {
         "validate" => cmd_validate(&parsed),
         "bundle" => cmd_bundle(&parsed),
         "proof" => cmd_proof(&parsed),
+        "ledger" => cmd_extended(&parsed, true),
+        "usage" => cmd_extended(&parsed, false),
         other => Err(format!("unknown command: {other}")),
     }
 }
@@ -345,4 +347,18 @@ fn usage_failure(parsed: &Parsed, payload: Value) -> Result<u8, String> {
         }
     }
     Ok(2)
+}
+
+fn cmd_extended(parsed: &Parsed, is_ledger: bool) -> Result<u8, String> {
+    let raw = if parsed.target == "-" {
+        let mut text = String::new();
+        std::io::Read::read_to_string(&mut std::io::stdin(), &mut text).map_err(|e| e.to_string())?;
+        text
+    } else {
+        std::fs::read_to_string(&parsed.target).map_err(|e| e.to_string())?
+    };
+    let value: Value = serde_json::from_str(&raw).map_err(|e| format!("invalid JSON: {e}"))?;
+    let result = if is_ledger { ovo_verify_core::ledger::verify(&value)? } else { ovo_verify_core::usage::validate_usage(&value) };
+    println!("{}", ovo_verify_core::canonical_json(&result));
+    Ok(if result.get("status").and_then(Value::as_str) == Some("PASS") { 0 } else { 1 })
 }

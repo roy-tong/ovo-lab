@@ -24,12 +24,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FAMILY = Path(os.environ.get("OVO_FAMILY_ROOT") or (ROOT if (ROOT / "Askovo").is_dir() else ROOT.parent)).absolute()
 
+def _verovo_repo_root() -> Path:
+    candidate = Path(os.environ.get("VEROVO_HOME") or (FAMILY / "Verovo/代码仓库"))
+    if (candidate / "pyproject.toml").is_file() and (candidate / "healthcheck").is_dir() and (candidate / "buyer-ledger").is_dir():
+        return candidate
+    for parent in (candidate.parent, candidate.parent.parent):
+        if (parent / "pyproject.toml").is_file() and (parent / "healthcheck").is_dir():
+            return parent
+    return candidate
+
+
 PRODUCTS = (
     ("askovo", Path(os.environ.get("ASKKOVO_HOME") or (FAMILY / "Askovo")),
      "askovo", "askovo", ["askovo", "--version"]),
     ("folovo", Path(os.environ.get("FOLOVO_HOME") or (FAMILY / "Folovo")),
      "folovo", "folovo", ["folovo", "--version"]),
-    ("verovo", Path(os.environ.get("VEROVO_HOME") or (FAMILY / "Verovo/代码仓库")),
+    ("verovo", _verovo_repo_root(),
      "verovo", "verovo_healthcheck", ["verovo", "--version"]),
     ("verovo-buyer-ledger", Path(os.environ.get("VEROVO_LEDGER_HOME")
                                  or (FAMILY / "Verovo/代码仓库/buyer-ledger")),
@@ -567,6 +577,41 @@ print(json.dumps({
     })
 
 
+def _kernel_modes(work: Path, results, binary_arg: str = "") -> None:
+    venv = work / "family"
+    python = _venv_python(venv)
+    if not python.is_file():
+        results.append({"product": "*kernel-modes*", "status": "missing_dependencies",
+                        "detail": "family venv not installed"})
+        return
+    candidate = Path(binary_arg) if binary_arg else (_verovo_repo_root() / "kernel-rs/target/release/verovo-kernel")
+    code = r"""
+import json, os
+from verovo_healthcheck import telemetry_identity as ti
+docs = [{"source": "litellm", "external_ids": {"request_id": "r1"}}]
+mappings = {"requests": [{"id": "req1", "source": "litellm", "request_id": "r1", "attempt_id": "a1"}],
+            "attempts": [{"attempt_id": "a1", "operation_id": "op1"}],
+            "operations": [{"operation_id": "op1", "task_id": "t1"}], "tasks": [{"task_id": "t1"}]}
+fallback = ti.project_identity_chains(docs, mappings, backend="rust", binary="/nonexistent/verovo-kernel")
+assert fallback["status"] == "FALLBACK" and fallback["fallback_reason"] == "BINARY_MISSING", fallback
+assert fallback["result"]["counts"]["associated"] == 1
+print(json.dumps({"fallback": True}))
+"""
+    fallback_run = run([python, "-c", code], cwd=work, timeout=120)
+    results.append({"product": "*kernel-python-fallback*", "status": "ok" if fallback_run.returncode == 0 else "command_failed",
+                    "detail": (fallback_run.stderr or fallback_run.stdout)[-600:]})
+    if not candidate.is_file():
+        results.append({"product": "*kernel-rust-shadow*", "status": "missing_dependencies",
+                        "detail": f"kernel binary missing: {candidate}"})
+        return
+    code_rust = code.replace('binary="/nonexistent/verovo-kernel"', f'binary={str(candidate)!r}')
+    code_rust = code_rust.replace('assert fallback["status"] == "FALLBACK" and fallback["fallback_reason"] == "BINARY_MISSING", fallback',
+                                  'assert fallback["status"] == "OK" and fallback["backend"] == "rust", fallback\nshadow = ti.project_identity_chains(docs, mappings, backend="shadow", binary=%r)\nassert shadow["status"] == "OK" and shadow["match"], shadow\nassert ti.project_identity_chains(docs, mappings, backend="python")["result"] == shadow["result"]' % str(candidate))
+    rust_run = run([python, "-c", code_rust], cwd=work, timeout=120)
+    results.append({"product": "*kernel-rust-shadow*", "status": "ok" if rust_run.returncode == 0 else "command_failed",
+                    "detail": (rust_run.stderr or rust_run.stdout)[-600:]})
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--work-dir", default="")
@@ -583,6 +628,8 @@ def main() -> int:
     parser.add_argument("--skip-standalone", action="store_true")
     parser.add_argument("--skip-family", action="store_true")
     parser.add_argument("--skip-runtime-integration", action="store_true")
+    parser.add_argument("--kernel-modes", action="store_true")
+    parser.add_argument("--kernel-binary", default="")
     args = parser.parse_args()
     work = Path(args.work_dir).expanduser() if args.work_dir else Path(
         tempfile.mkdtemp(prefix="ovo-install-check-"))
@@ -610,6 +657,8 @@ def main() -> int:
             _family_skills_summary(work, built, results)
         if not args.skip_family and not args.skip_runtime_integration:
             _runtime_integration(work, results)
+        if args.kernel_modes:
+            _kernel_modes(work, results, args.kernel_binary)
     finally:
         if not args.keep:
             shutil.rmtree(work, ignore_errors=True)

@@ -31,6 +31,7 @@ GROWOVO = FAMILY / "Growovo/代码仓库/Growovo"
 VIDOVO = FAMILY / "Vidovo"
 RESOVO = FAMILY / "Resovo"
 ADOVO = FAMILY / "Adovo"
+FOLOVO = FAMILY / "Folovo"
 
 
 def _rss_mb() -> float:
@@ -303,11 +304,42 @@ def bench_resovo_gate():
             "closure_nodes": len(a_ids) + len(c_ids) + len(e_ids)}
 
 
+
+def bench_folovo_dedupe():
+    if str(FOLOVO) not in sys.path:
+        sys.path.insert(0, str(FOLOVO))
+    import copy
+    from folovo import dedup
+    rows = [{
+        "source": {"id": "src-%d" % (i % 5), "weight": 1.0},
+        "title": "AI Agent inference cost analysis %d" % i,
+        "summary": "Token benchmark and evidence %d" % i,
+        "url": "https://example.invalid/%d" % i, "tags": [], "native": {"score": i % 7},
+    } for i in range(500)]
+    out = dedup.dedupe(copy.deepcopy(rows))
+    return {"items": len(rows), "deduped": len(out)}
+
+
+def find_regressions(results: List[Dict[str, Any]], previous: Dict[str, Any], max_regression_pct: float) -> List[Dict[str, Any]]:
+    old_rows = {row["name"]: row["duration_ms"] for row in previous.get("benchmarks", [])}
+    regressions = []
+    for row in results:
+        old_ms = old_rows.get(row["name"])
+        if old_ms:
+            change = (row["duration_ms"] - old_ms) * 100.0 / old_ms
+            if change > max_regression_pct:
+                regressions.append({"name": row["name"], "baseline_ms": old_ms,
+                                    "current_ms": row["duration_ms"], "regression_pct": round(change, 1)})
+    return regressions
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--compare", default="", help="compare duration_ms against a previous baseline JSON")
+    parser.add_argument("--max-regression-pct", type=float, default=25.0)
     parser.add_argument("--stress", action="store_true",
                         help="include Verovo 20k/200k scale tests")
     args = parser.parse_args()
@@ -321,6 +353,7 @@ def main() -> int:
         ("vidovo-uep-projection-plan", "iterations", bench_vidovo_uep, 1),
         ("adovo-pace-gate-rebalance", "iterations", bench_adovo_pace, max(1, args.runs)),
         ("resovo-graph-gate-check", "nodes", bench_resovo_gate, max(1, args.runs)),
+        ("folovo-dedupe-500", "signals", bench_folovo_dedupe, max(1, args.runs)),
     ]
     if args.stress:
         cases.append(("verovo-telemetry-20000", "observations", lambda: _run_verovo_telemetry(20000), 1))
@@ -342,6 +375,7 @@ def main() -> int:
         path = FAMILY / "01-AI资料/族级文档" / "研发交付" / ("性能基线-%s.json" % stamp)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    regressions = find_regressions(results, json.loads(Path(args.compare).read_text(encoding="utf-8")), args.max_regression_pct) if args.compare else []
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
@@ -349,7 +383,9 @@ def main() -> int:
         for row in results:
             print("- %-32s %-6s %8.1f ms  %s" % (
                 row["name"], row["status"], row["duration_ms"], row["units"]))
-    return 0 if all(row["status"] == "ok" for row in results) else 1
+    if regressions:
+        print("performance regression guard failed: " + json.dumps(regressions, ensure_ascii=False), file=sys.stderr)
+    return 0 if all(row["status"] == "ok" for row in results) and not regressions else 1
 
 
 if __name__ == "__main__":

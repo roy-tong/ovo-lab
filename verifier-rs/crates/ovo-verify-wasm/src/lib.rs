@@ -91,6 +91,23 @@ pub fn pool_settle_json(document_json: &str) -> String {
     }
 }
 
+#[wasm_bindgen]
+pub fn verify_ledger_json(payload_json: &str) -> String {
+    match serde_json::from_str::<Value>(payload_json) {
+        Ok(value) => match ovo_verify_core::ledger::verify(&value) {
+            Ok(result) => canonical_json(&result), Err(message) => error_json(&message),
+        }, Err(error) => error_json(&error.to_string()),
+    }
+}
+
+#[wasm_bindgen]
+pub fn verify_execution_usage_json(document_json: &str) -> String {
+    match serde_json::from_str::<Value>(document_json) {
+        Ok(value) => canonical_json(&ovo_verify_core::usage::validate_usage(&value)),
+        Err(error) => error_json(&error.to_string()),
+    }
+}
+
 fn error_json(message: &str) -> String {
     format!(
         "{{\"status\":\"INVALID\",\"errors\":[{{\"code\":\"INPUT\",\"path\":\"\",\"message\":{}}}]}}",
@@ -181,6 +198,20 @@ mod tests {
         assert_eq!(result["status"], "INVALID");
     }
 
+
+    #[test]
+    fn extended_wasm_entrypoints_match_vectors() {
+        for line in include_str!("../../../conformance/extended-vectors.jsonl").lines() {
+            let vector: Value = serde_json::from_str(line).unwrap();
+            let rendered = if vector["kind"] == "ledger" {
+                verify_ledger_json(&vector["input"].to_string())
+            } else {
+                verify_execution_usage_json(&vector["input"].to_string())
+            };
+            let parsed: Value = serde_json::from_str(&rendered).unwrap();
+            assert_eq!(parsed, vector["output"], "wasm vector {}", vector["name"]);
+        }
+    }
     #[test]
     fn pool_settlement_matches_python_canonical_json() {
         let vector: Value = serde_json::from_str(
