@@ -66,12 +66,45 @@ def _vidovo_python() -> str:
     return sys.executable
 
 
+
+def _python39_for_vectors():
+    for cand in ("/usr/bin/python3", "python3.9"):
+        exe = cand if os.path.isfile(cand) else shutil.which(cand)
+        if not exe:
+            continue
+        try:
+            out = subprocess.run(
+                [exe, "-c", "import sys; print(tuple(sys.version_info[:2]))"],
+                text=True, capture_output=True, timeout=10,
+            )
+            if out.returncode == 0 and out.stdout.strip() == "(3, 9)":
+                return [exe]
+        except OSError:
+            continue
+    return [sys.executable]
+
+
 def run_step(name, argv, cwd, timeout=900, env=None):
     merged = dict(os.environ)
     merged.update(env or {})
     started = time.perf_counter()
-    done = subprocess.run(argv, cwd=str(cwd), text=True, capture_output=True,
-                          timeout=timeout, env=merged)
+    try:
+        done = subprocess.run(argv, cwd=str(cwd), text=True, capture_output=True,
+                              timeout=timeout, env=merged)
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout or b""
+        err = exc.stderr or b""
+        if isinstance(out, bytes):
+            out = out.decode("utf-8", errors="replace")
+        if isinstance(err, bytes):
+            err = err.decode("utf-8", errors="replace")
+        return {
+            "step": name,
+            "status": "FAIL",
+            "returncode": -1,
+            "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+            "tail": (out + err + ("\n[TIMEOUT after %ss]" % timeout)).strip()[-1200:],
+        }
     return {
         "step": name,
         "status": "PASS" if done.returncode == 0 else "FAIL",
@@ -197,9 +230,10 @@ def main() -> int:
                 "detail": "private benchmark cases directory not present in this checkout",
             })
     if args.install:
-        steps.append(run_step("install-check",
-                              [sys.executable, "scripts/install_check.py", "--json", "--strict-deps"],
-                              ROOT, timeout=1800))
+        install_argv = [sys.executable, "scripts/install_check.py", "--json", "--strict-deps"]
+        if args.rust:
+            install_argv.append("--kernel-modes")
+        steps.append(run_step("install-check", install_argv, ROOT, timeout=1800))
     if args.rust:
         cargo = shutil.which("cargo") or str(Path.home() / ".cargo/bin/cargo")
         if Path(cargo).is_file() or shutil.which("cargo"):
@@ -208,8 +242,21 @@ def main() -> int:
                                   [cargo, "test", "--workspace"],
                                   ROOT / "verifier-rs", timeout=600, env=rust_env))
             steps.append(run_step("verifier-rs-conformance",
-                                  [sys.executable, "verifier-rs/conformance/generate.py", "--check"],
+                                  _python39_for_vectors() + ["verifier-rs/conformance/generate.py", "--check"],
                                   ROOT, timeout=120, env=rust_env))
+            steps.append(run_step("verifier-extended-conformance",
+                                  _python39_for_vectors() + ["verifier-rs/conformance/generate_extended.py", "--check"],
+                                  ROOT, timeout=120, env=rust_env))
+            steps.append(run_step("rust-version-lock",
+                                  [sys.executable, "scripts/check_rust_version_lock.py", "--verovo-code-root", str(VEROVO.parent), "--json"],
+                                  ROOT, timeout=60, env=rust_env))
+            vk = FAMILY / "Verovo/代码仓库/kernel-rs"
+            if vk.is_dir():
+                steps.append(run_step("verovo-kernel-conformance",
+                                      _python39_for_vectors() + ["conformance/generate.py", "--check"],
+                                      vk, timeout=120, env=rust_env))
+                steps.append(run_step("verovo-kernel-tests", [cargo, "test", "--workspace"], vk, timeout=1200, env=rust_env))
+                steps.append(run_step("verovo-kernel-build", [cargo, "build", "--release"], vk, timeout=1200, env=rust_env))
         else:
             steps.append({
                 "step": "verifier-rs-tests",

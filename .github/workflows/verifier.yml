@@ -78,4 +78,6 @@ jobs:
         with:
           python-version: "3.9"
       - name: Vectors match what the Python verifier says today
-        run: python3 verifier-rs/conformance/generate.py --check
+        run: |
+          python3 verifier-rs/conformance/generate.py --check
+          python3 verifier-rs/conformance/generate_extended.py --check
