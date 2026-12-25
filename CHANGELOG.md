@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.9.2 — 2026-12-25
+
+### Added
+
+- Core-35 candidate scenario set (Core-30 plus Adovo core five) with scenario catalog updates; `perf_baseline.py` 7-product `--stress` support and `scripts/profile_startup.py` startup profiler; `family_ci.py` and `preflight.py` optional `--rust` verifier checks and pinned Rust toolchain file.
+- Expanded schema registry to 874 URIs (Adovo approval-authority documents and Resovo `resovo.scientific-fact-pack/2` among others); capability registry updated for 76 capabilities.
+
+### Fixed
+
+- Sandbox and isolation repair across shared runtime: eval isolation/lineage guards, proof/model consistency and cross-product claim-trust bridge tests aligned with current product releases; standalone Linux CI handling for runners without Seatbelt or sibling repos; `_workspace_root` resolution for `01-AI资料/族级文档` registry layout.
+
+### Verification
+
+- Local full suite against aligned 2026-12-25 product release candidates passes; standalone tag `verify` runs source-only tests without sibling products.
+
 ## 1.9.1 — 2026-12-24
 
 ### Added
