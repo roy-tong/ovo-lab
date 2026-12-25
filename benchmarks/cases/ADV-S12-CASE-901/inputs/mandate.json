@@ -1,0 +1,16 @@
+{
+  "brand_name": "Lumina Pet",
+  "storefront_platform": "shopify",
+  "storefront_domain": "lumina.example.com",
+  "currency": "USD",
+  "channels": [
+    {
+      "channel": "meta",
+      "account_id": "act_1"
+    }
+  ],
+  "daily_account_cap_minor": 50000,
+  "arm_stop_loss_minor": 15000,
+  "target_nc_cac_minor": 6500,
+  "exclude_existing_customers_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}

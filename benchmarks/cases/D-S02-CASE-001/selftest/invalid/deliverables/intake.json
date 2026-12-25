@@ -1,8 +1,11 @@
 {
   "admitted_ids": [
-    "clip-ok",
-    "clip-bad"
+    "故意错误项"
   ],
-  "blocked": [],
-  "verdict": "PASS"
+  "blocked": [
+    {
+      "clip_id": "故意写错的结论_clip-b"
+    }
+  ],
+  "verdict": "PARTIAL"
 }

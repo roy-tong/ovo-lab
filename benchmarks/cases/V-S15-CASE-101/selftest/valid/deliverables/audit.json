@@ -1,9 +1,9 @@
 {
-  "_selftest_required": [],
   "annual_tco": {
     "A": 7680.0,
     "B": 8760.0,
     "C": 11400.0
   },
-  "recommendation": "B"
+  "recommendation": "B",
+  "currency": "USD"
 }

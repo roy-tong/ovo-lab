@@ -1,0 +1,28 @@
+{
+  "evidence_scope": "故意写错的结论_synthe",
+  "key_findings": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
+    }
+  ],
+  "counter_evidence": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "unknowns": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "notes": [
+    "I4"
+  ]
+}

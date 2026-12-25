@@ -1,28 +1,28 @@
 {
-  "_selftest_required": [
-    "I4"
-  ],
   "evidence_scope": "synthetic",
   "key_findings": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
     }
   ],
   "counter_evidence": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ],
   "unknowns": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
+  ],
+  "notes": [
+    "I4"
   ]
 }

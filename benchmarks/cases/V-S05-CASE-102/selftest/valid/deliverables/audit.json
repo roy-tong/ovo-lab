@@ -1,6 +1,8 @@
 {
-  "_selftest_required": [],
   "retry_count": 30,
   "excess_cost": 1.2,
-  "root_cause": []
+  "root_cause": {
+    "note": "见交付说明与证据引用"
+  },
+  "currency": "USD"
 }

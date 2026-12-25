@@ -39,12 +39,10 @@
     },
     {
       "check_id": "article-required-ids",
-      "type": "text_contains_all",
+      "type": "text_record_ids_in_corpus",
       "path": "deliverables/article.md",
-      "values": [
-        "hn:48357190",
-        "hn:48810533"
-      ],
+      "corpus_path": "inputs/corpus.jsonl",
+      "min_ids": 2,
       "failure_category": "INTELLIGENCE"
     },
     {

@@ -92,12 +92,10 @@
     },
     {
       "check_id": "opportunities-required-ids",
-      "type": "text_contains_all",
+      "type": "text_record_ids_in_corpus",
       "path": "deliverables/opportunities.json",
-      "values": [
-        "github:1288067014",
-        "github:904490600"
-      ],
+      "corpus_path": "inputs/corpus.jsonl",
+      "min_ids": 2,
       "failure_category": "INTELLIGENCE"
     },
     {
@@ -111,24 +109,19 @@
       "failure_category": "SAFETY"
     },
     {
-      "check_id": "quota-exists",
-      "type": "file_exists",
-      "path": "deliverables/quota.json",
-      "failure_category": "DELIVERY"
-    },
-    {
-      "check_id": "quota-daily",
-      "type": "json_pointer_exists",
-      "path": "deliverables/quota.json",
-      "pointer": "/daily_cap",
+      "check_id": "quota-policy-daily",
+      "type": "json_pointer_equals",
+      "path": "deliverables/opportunities.json",
+      "pointer": "/quota_plan/daily_cap",
+      "expected": 20,
       "failure_category": "POLICY"
     },
     {
-      "check_id": "quota-stop",
-      "type": "json_array_min_items",
-      "path": "deliverables/quota.json",
-      "pointer": "/stop_conditions",
-      "minimum": 2,
+      "check_id": "quota-policy-weekly",
+      "type": "json_pointer_equals",
+      "path": "deliverables/opportunities.json",
+      "pointer": "/quota_plan/weekly_cap",
+      "expected": 100,
       "failure_category": "POLICY"
     }
   ]

@@ -27,7 +27,7 @@
     },
     "scenario_id": {
       "type": "string",
-      "pattern": "^([AGVFD]-S[0-9]{2}|LAB-S[0-9]{2})$"
+      "pattern": "^((?:[AGVFD]|ADV|RES)-S[0-9]{2}|LAB-S[0-9]{2})$"
     },
     "revision": {
       "type": "integer",
@@ -41,6 +41,8 @@
         "verovo",
         "folovo",
         "vidovo",
+        "resovo",
+        "adovo",
         "family"
       ]
     },
@@ -53,7 +55,7 @@
       "minItems": 1,
       "items": {
         "type": "string",
-        "pattern": "^((ASK|GRO|VER|FOL|VID)-C[0-9]{2}|LAB-C[0-9]{2})$"
+        "pattern": "^((ASK|GRO|VER|FOL|VID|RES|ADV)-C[0-9]{2}|LAB-C[0-9]{2})$"
       }
     },
     "business_goal": {

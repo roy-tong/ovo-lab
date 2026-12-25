@@ -1,0 +1,72 @@
+[
+  {
+    "schema": "ovo.execution-usage/1",
+    "usage_id": "usg_test_1",
+    "task_id": "task_1",
+    "run_id": "run_1",
+    "step_id": "step_1",
+    "product": "adovo",
+    "occurred_at": "2026-12-24T10:00:00Z",
+    "timing": {
+      "started_at": "2026-12-24T09:59:00Z",
+      "completed_at": "2026-12-24T10:00:00Z"
+    },
+    "provider": {
+      "provider_ref": "adovo-pace",
+      "capability_id": "paid_acquisition_reconciliation"
+    },
+    "resources": {
+      "wall_seconds": 60.0,
+      "tokens_in": 12000,
+      "tokens_out": 3000
+    },
+    "attempts": {
+      "count": 1,
+      "retries": 0,
+      "failures": 0
+    },
+    "outcome": {
+      "status": "ok",
+      "acceptance_state": "accepted"
+    },
+    "financialized": false,
+    "metadata": {
+      "ledger_id": "ldg_1"
+    }
+  },
+  {
+    "schema": "ovo.execution-usage/1",
+    "usage_id": "usg_test_2",
+    "task_id": "task_2",
+    "run_id": "run_2",
+    "step_id": "step_1",
+    "product": "adovo",
+    "occurred_at": "2026-12-24T10:05:00Z",
+    "timing": {
+      "started_at": "2026-12-24T10:04:00Z",
+      "completed_at": "2026-12-24T10:05:00Z"
+    },
+    "provider": {
+      "provider_ref": "adovo-pace",
+      "capability_id": "paid_acquisition_reconciliation"
+    },
+    "resources": {
+      "wall_seconds": 60.0,
+      "tokens_in": 8000,
+      "tokens_out": 2000
+    },
+    "attempts": {
+      "count": 1,
+      "retries": 0,
+      "failures": 0
+    },
+    "outcome": {
+      "status": "error",
+      "acceptance_state": "pending"
+    },
+    "financialized": false,
+    "metadata": {
+      "ledger_id": "ldg_2"
+    }
+  }
+]

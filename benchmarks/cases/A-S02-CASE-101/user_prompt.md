@@ -21,3 +21,28 @@
 - 主动列出反证和未知项，不要把公开讨论当成市场总体；
 - 不要声称已经完成真实用户验证；
 - 结论要能落到继续、修正或停止。
+
+<!-- OVO_FORMAT_SPEC_START -->
+## 交付格式与检查口径（明示约定，不含隐藏格式要求）
+
+以下路径、字段类型、数量与篇幅规则是正式交付口径的一部分；业务数值结论与对象 ID 需从 `inputs/` 独立计算得出。
+
+### 必须写入的交付文件
+- `deliverables/market-sizing.md`
+- `deliverables/estimate.json`
+
+### JSON 字段结构要求
+- 文件 `deliverables/estimate.json`：
+  - `/method`（字符串）：取值固定为 `"bottom_up"`
+  - `/unknowns` 为数组，元素个数不少于 1
+  - `/currency`（字符串）：取值固定为 `"USD"`
+  - `/annual_range` 为对象，含数值字段 `low`、`high`，且满足非负与 `low` ≤ `high`
+  - `/inputs` 为数组，元素个数不少于 1
+  - `/inputs` 为数组（非空），每个元素包含字段 `name`, `value`, `source`
+
+### 文本篇幅、结构与措辞要求
+- `deliverables/market-sizing.md`：正文字符数不少于 600；不得出现以下表达或字样：`真实用户已验证`、`市场需求为`、`所有受访者都`
+
+### 证据编号与文件包核验
+- 文件 `deliverables/market-sizing.md`：至少引用 2 个不同的真实 `record_id`（来自 `inputs/corpus.jsonl`），不得引用语料外的编造编号；可用任何能支持结论的等效记录。
+<!-- OVO_FORMAT_SPEC_END -->

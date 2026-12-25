@@ -8,12 +8,12 @@
   "goal": "在公开信号切片上完成把同一主题分别改写成 X thread、小红书笔记和公众号文章，产出可追溯、符合平台规则的内容。",
   "inputs": [
     {
-      "ref": "inputs/corpus.jsonl",
-      "kind": "public_signal_corpus"
-    },
-    {
       "ref": "inputs/brief.md",
       "kind": "task_brief"
+    },
+    {
+      "ref": "inputs/corpus.jsonl",
+      "kind": "public_signal_corpus"
     },
     {
       "ref": "inputs/platform-rules.json",
@@ -23,26 +23,48 @@
   "deliverables": [
     {
       "id": "d1",
-      "description": "内容交付",
+      "description": "交付文件 deliverables/wechat.md",
       "acceptance_criteria": [
-        "关键事实可追溯到 record_id",
-        "遵守平台规则",
-        "不编造来源或数字"
+        "写入指定文件 deliverables/wechat.md",
+        "篇幅/字节规模不少于 1500"
       ],
       "out_of_scope": [
-        "发布到外部平台",
-        "伪造引语"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     },
     {
       "id": "d2",
-      "description": "结构化资产",
+      "description": "交付文件 deliverables/x-thread.md",
       "acceptance_criteria": [
-        "结构字段完整",
-        "证据引用可核对"
+        "写入指定文件 deliverables/x-thread.md"
       ],
       "out_of_scope": [
-        "把推断写成已观察事实"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
+      ]
+    },
+    {
+      "id": "d3",
+      "description": "交付文件 deliverables/xiaohongshu.md",
+      "acceptance_criteria": [
+        "写入指定文件 deliverables/xiaohongshu.md",
+        "篇幅/字节规模不少于 300"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
+      ]
+    },
+    {
+      "id": "d4",
+      "description": "交付文件 deliverables/adaptation.json",
+      "acceptance_criteria": [
+        "写入指定文件 deliverables/adaptation.json"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ],

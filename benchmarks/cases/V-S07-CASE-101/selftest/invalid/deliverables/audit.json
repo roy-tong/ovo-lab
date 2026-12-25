@@ -1,0 +1,14 @@
+{
+  "invoice_total": 2849.32,
+  "recomputed_total": 2785.32,
+  "total_difference": 54.0,
+  "duplicate_retry_charge": 50.0,
+  "outstanding_invoice": 839.32,
+  "issues": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "currency": "USD"
+}

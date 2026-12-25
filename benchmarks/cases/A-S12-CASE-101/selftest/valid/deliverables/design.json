@@ -1,18 +1,19 @@
 {
-  "_selftest_required": [],
   "price_points": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 3"
     }
   ],
-  "payment_evidence": []
+  "payment_evidence": {
+    "note": "见交付说明与证据引用"
+  }
 }

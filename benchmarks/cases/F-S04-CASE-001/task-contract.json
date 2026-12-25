@@ -23,36 +23,37 @@
   "deliverables": [
     {
       "id": "d1",
-      "description": "深度文章 article.md",
+      "description": "交付文件 deliverables/article.md",
       "acceptance_criteria": [
-        "有明确论点",
-        "引用材料证据",
-        "遵守 Voice Profile",
-        "不编造外部数据",
-        "符合平台规则"
+        "写入指定文件 deliverables/article.md",
+        "篇幅/字节规模不少于 1800"
       ],
       "out_of_scope": [
-        "编造来源",
-        "未经许可发布",
-        "用静态 HTML 冒充可编辑 PPTX"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     },
     {
       "id": "d2",
-      "description": "汇报演示 slides.pptx",
+      "description": "交付文件 deliverables/outline.json",
       "acceptance_criteria": [
-        "可打开",
-        "至少 6 页",
-        "信息层级与文章论点一致"
+        "写入指定文件 deliverables/outline.json",
+        "包含并正确处理字段指针：/evidence_ids, /platform, /sections"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     },
     {
       "id": "d3",
-      "description": "大纲 outline.json",
+      "description": "交付文件 deliverables/slides.pptx",
       "acceptance_criteria": [
-        "至少四节",
-        "证据编号至少三个",
-        "平台为 wechat"
+        "写入指定文件 deliverables/slides.pptx"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ],

@@ -1660,14 +1660,17 @@ pub fn validate_bundle(bundle: &Value) -> Value {
         "ACCEPTED_WITH_GAP" => "PASS_WITH_GAP",
         _ => "PASS",
     };
-    if !errors.is_empty() && deliverable_results.is_empty() {
-        verdict = "INVALID";
+    let reported_verdict = verdict;
+    if !errors.is_empty() && (reported_verdict == "PASS" || reported_verdict == "PASS_WITH_GAP") {
+        verdict = "FAIL";
     }
     let ok = errors.is_empty() && (verdict == "PASS" || verdict == "PASS_WITH_GAP");
     serde_json::json!({
         "schema": contracts::BUNDLE_SCHEMA,
         "contract_id": contract_id,
         "verdict": verdict,
+        "reported_verdict": reported_verdict,
+        "structural_status": if errors.is_empty() { "VALID" } else { "INVALID" },
         "deliverables": deliverable_results,
         "errors": errors.iter().map(Finding::to_json).collect::<Vec<Value>>(),
         "ok": ok,

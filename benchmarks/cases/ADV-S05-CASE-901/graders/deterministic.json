@@ -1,0 +1,43 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "s1",
+      "type": "file_exists",
+      "path": "deliverables/plan.json",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c1",
+      "type": "json_array_min_items",
+      "path": "deliverables/plan.json",
+      "pointer": "/arms",
+      "minimum": 2,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c2",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/orthogonal_mechanisms_ok",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c3",
+      "type": "text_contains_all",
+      "path": "deliverables/offline-ads.csv",
+      "values": [
+        "PAUSED"
+      ],
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c4",
+      "type": "file_min_bytes",
+      "path": "deliverables/offline-ads.csv",
+      "minimum": 120,
+      "failure_category": "DELIVERY"
+    }
+  ]
+}

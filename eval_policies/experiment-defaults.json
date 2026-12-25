@@ -18,5 +18,27 @@
     "currency": null,
     "note": "超过 48 个会话或涉及付费 API 时必须另行批准。"
   },
-  "boundary": "MVP 只跑四旗舰 × 两宿主 × 两实验臂 × 三次重复 = 48 个会话；不默认对全部宿主、模型和场景做笛卡尔积。"
+  "boundary": "MVP 只跑四旗舰 × 两宿主 × 两实验臂 × 三次重复 = 48 个会话；不默认对全部宿主、模型和场景做笛卡尔积。",
+  "reference_loop_baseline": {
+    "max_rounds": 22,
+    "max_requests": 40,
+    "wall_budget_seconds": 360,
+    "temperature_default": "omit",
+    "loop_repeat_threshold": 3,
+    "budget_checkpoints_pct": [
+      0.6,
+      0.8
+    ],
+    "write_auto_retry": false,
+    "read_backoff_max_retries": 2,
+    "report_separately_from_native_hosts": true
+  },
+  "matrix_budget_defaults": {
+    "wall_budget_seconds": 360,
+    "max_requests": 40,
+    "reference_max_rounds": 22,
+    "cost_per_valid_delivery_include_failures": true,
+    "missing_fee_rate_keeps_cost_null": true,
+    "quality_missing_scores_stay_null": true
+  }
 }

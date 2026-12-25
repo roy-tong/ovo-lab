@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import sys
 import math
 import shutil
 from tempfile import NamedTemporaryFile
@@ -16,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
-from . import adapters, constants, experiment, registry
+from . import adapters, constants, experiment, isolation, lineage, registry
 from ovo_acceptance import model
 
 RUN_FILENAME = "run.json"
@@ -66,18 +68,7 @@ def _gate_block(note: str) -> Dict[str, Any]:
 
 
 def _env_overrides(run_dir: Path, adapter: Dict[str, Any]) -> Dict[str, str]:
-    home = run_dir / "home"
-    home.mkdir(parents=True, exist_ok=True)
-    values = {
-        "HOME": str(home),
-        "XDG_CONFIG_HOME": str(home / ".config"),
-        "XDG_CACHE_HOME": str(home / ".cache"),
-        "XDG_DATA_HOME": str(home / ".local" / "share"),
-    }
-    configured = adapter.get("env") or {}
-    for key, value in configured.items():
-        values[str(key)] = str(value).replace("{home}", str(home))
-    return values
+    return isolation.build_run_env(run_dir=run_dir, parent_env=os.environ, env_overrides=adapter.get("env") or {})
 
 
 def _write_json(path: Path, doc: Dict[str, Any]) -> None:
@@ -225,7 +216,8 @@ def run_plan(plan: Dict[str, Any], out_dir: Path, *,
              timeout_seconds: Optional[int] = None,
              authorization_refs: Optional[Iterable[str]] = None,
              force: bool = False,
-             adapters_path: Optional[Path] = None) -> Dict[str, Any]:
+             adapters_path: Optional[Path] = None,
+             isolation_policy: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     root = Path(root) if root else registry.default_root()
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -239,7 +231,7 @@ def run_plan(plan: Dict[str, Any], out_dir: Path, *,
     data = registry.load_catalog(root)
     dataset_version = str(data["scenarios_doc"].get("version") or "unknown")
     results = []
-    executed = skipped = not_run = 0
+    executed = skipped = not_run = blocked = 0
     auth_refs = [str(item) for item in (authorization_refs or []) if str(item).strip()]
 
     for item in plan.get("runs") or []:
@@ -366,12 +358,34 @@ def run_plan(plan: Dict[str, Any], out_dir: Path, *,
                             "command": command})
             continue
         timeout = timeout_seconds or int(adapter.get("timeout_seconds", 1800))
+        base_iso = dict(isolation_policy or {})
+        read_only_inputs = [str(workspace / rel) for rel in copied] + [str(workspace / "PROMPT.md"), str(workspace / "task-contract.json")]
+        family_root = root.resolve().parent.parent
+        source_deny = []
+        for sub in ("Askovo", "Growovo", "Verovo", "Folovo", "Vidovo", "Resovo", "Adovo"):
+            cand = family_root / sub
+            if cand.is_dir() and not str(Path(os.environ.get("VIRTUAL_ENV") or sys.prefix)).startswith(str(cand.resolve())):
+                source_deny.append(str(cand))
+        deny_read = [str(case_dir), str(case_dir.parent), str(out_dir / "runs"), str(root / "rubrics"), str(root.parent / "benchmarks-private")] + source_deny + list(base_iso.get("read_deny") or [])
+        for extra in base_iso.get("deny_source_roots") or []:
+            deny_read.append(str(extra))
+        run_policy = dict(base_iso)
+        run_policy.update({
+            "run_id": item["run_id"],
+            "read_only_paths": read_only_inputs + list(base_iso.get("read_only_paths") or []),
+            "read_deny": deny_read,
+            "read_allow": [sys.base_prefix, str(Path(sys.executable).parent.parent)] + list(base_iso.get("read_allow") or []),
+        })
+        input_digests = {
+            rel: _sha256(case_dir / rel) for rel in copied if (case_dir / rel).is_file()
+        }
         started_at = _now()
         session = adapters.run_session(
             adapter, command, workspace=workspace,
             env_overrides=command_doc["env"], timeout_seconds=timeout,
-            stdout_path=run_dir / "stdout.log", stderr_path=run_dir / "stderr.log")
-        finished_at = _now()
+            stdout_path=run_dir / "stdout.log", stderr_path=run_dir / "stderr.log",
+            run_dir=run_dir, isolation_policy=run_policy)
+        finished_at = session.get("finished_at") or _now()
         evidence = ["runs/%s/PROMPT.md" % item["run_id"],
                     "runs/%s/stdout.log" % item["run_id"],
                     "runs/%s/stderr.log" % item["run_id"],
@@ -387,22 +401,35 @@ def run_plan(plan: Dict[str, Any], out_dir: Path, *,
                     evidence.append("runs/%s/workspace/%s" % (item["run_id"], usage_file))
                 except (OSError, ValueError):
                     usage = {}
-        wall = None
+        wall = session.get("wall_seconds_monotonic")
+        if wall is None:
+            try:
+                wall = (datetime.fromisoformat(finished_at) - datetime.fromisoformat(started_at)).total_seconds()
+            except ValueError:
+                wall = None
+
+        snap = None
+        snap_error = ""
         try:
-            start = datetime.fromisoformat(started_at)
-            finish = datetime.fromisoformat(finished_at)
-            wall = (finish - start).total_seconds()
-        except ValueError:
-            pass
-        if session["timed_out"]:
+            snap = isolation.seal_snapshot(workspace, run_dir)
+        except (ValueError, OSError) as exc:
+            snap_error = str(exc)
+
+        if session.get("blocked"):
+            run_status, verdict = "BLOCKED", "UNCHECKED"
+            notes = str(session.get("reason") or "BLOCKED: OS sandbox unavailable")
+        elif snap_error:
+            run_status, verdict = "ERROR", "UNCHECKED"
+            notes = "sealed snapshot failed (symlink or IO error): %s" % snap_error
+        elif session["timed_out"]:
             run_status, verdict = "TIMEOUT", "UNCHECKED"
             notes = session["error"] or "session timed out"
-        elif session["error"]:
+        elif session.get("error"):
             run_status, verdict = "ERROR", "UNCHECKED"
-            notes = "session could not start: %s" % session["error"]
+            notes = "session could not start or exited abnormally: %s" % session["error"]
         elif session["exit_code"] == 0:
             run_status, verdict = "COMPLETED", "UNCHECKED"
-            notes = ("session completed; deterministic, rubric and human evidence "
+            notes = ("session completed inside OS sandbox; deterministic, rubric and human evidence "
                      "have not been graded")
         else:
             run_status, verdict = "ERROR", "UNCHECKED"
@@ -422,10 +449,71 @@ def run_plan(plan: Dict[str, Any], out_dir: Path, *,
             record["host"]["version"] = usage["host_version"]
         if run_status in ("COMPLETED", "TIMEOUT", "ERROR"):
             record["host"]["session_ref"] = "runs/%s/stdout.log" % item["run_id"]
+        attempt_ref = ""
+        snap_ref = ""
+        if snap is not None:
+            proxy_info = session.get("proxy") or {}
+            tin = usage.get("input_tokens") if usage.get("input_tokens") is not None else proxy_info.get("tokens_in")
+            tout = usage.get("output_tokens") if usage.get("output_tokens") is not None else proxy_info.get("tokens_out")
+            tcost = usage.get("token_cost") if usage.get("token_cost") is not None else proxy_info.get("cost")
+            cost_collected = tcost is not None
+            prompt_sha = _sha256(prompt_file)
+            attempt = lineage.build_execution_attempt(
+                batch_id=plan.get("experiment_id") or "batch",
+                cell_id=item.get("cell_id") or "%s:%s:%s:%d" % (item["scenario_id"], item["host"], item["arm"], item["repetition_index"]),
+                attempt_index=1,
+                run_id=item["run_id"],
+                snapshot_manifest=snap,
+                input_digests=input_digests,
+                execution={
+                    "run_status": run_status, "exit_code": session.get("exit_code"),
+                    "timed_out": bool(session.get("timed_out")),
+                    "wall_seconds_monotonic": session.get("wall_seconds_monotonic"),
+                    "wall_seconds_clock": session.get("wall_seconds_clock"),
+                    "clock_drift_seconds": session.get("clock_drift_seconds"),
+                    "sleep_or_suspend_suspected": session.get("sleep_or_suspend_suspected"),
+                    "cleanup_seconds": session.get("cleanup_seconds"),
+                    "process_group_cleaned": session.get("process_group_cleaned"),
+                    "sandbox_backend": session.get("sandbox_backend"),
+                    "reason": notes,
+                },
+                versions={
+                    "product_version": environment.get("product_version"),
+                    "host_name": item.get("host"), "host_version": item.get("host_version"),
+                    "model": record["host"].get("model"),
+                    "wheel_version": adapter.get("wheel_version"),
+                    "wheel_sha256": adapter.get("wheel_sha256"),
+                    "prompt_sha256": "sha256:" + prompt_sha,
+                    "grader_version": environment.get("grader_version"),
+                    "adapter_version": adapter.get("adapter_version", "1"),
+                },
+                model_params=dict(item.get("model_params") or adapter.get("model_params") or {}),
+                tools_and_side_effects={
+                    "tool_calls_status": "not_collected", "tool_calls": None,
+                    "side_effects_status": "sandbox_external_writes_" + str(record["environment"].get("external_writes")),
+                    "side_effect_receipts": None,
+                    "mcp_or_tool_summary": proxy_info.get("mcp_tool_summary"),
+                },
+                cost_and_tokens={
+                    "tokens_in": tin, "tokens_out": tout,
+                    "cost": tcost if cost_collected else None,
+                    "cost_collected": cost_collected,
+                    "human_minutes": None,
+                },
+            )
+            lineage.write_immutable_json(run_dir / "attempt-record.json", attempt)
+            attempt_ref = "runs/%s/attempt-record.json" % item["run_id"]
+            snap_ref = "runs/%s/sealed/%s/manifest.json" % (item["run_id"], snap["snapshot_id"])
+            record["evidence_refs"].extend([attempt_ref, snap_ref])
         _write_json(run_path, record)
-        executed += 1
+        if run_status == "BLOCKED":
+            blocked += 1
+        else:
+            executed += 1
         results.append({"run_id": item["run_id"], "status": run_status.lower(),
-                        "exit_code": session["exit_code"], "notes": notes})
+                        "exit_code": session["exit_code"], "notes": notes,
+                        "attempt_id": (attempt["attempt_id"] if snap is not None else ""),
+                        "snapshot_sha256": (snap["snapshot_sha256"] if snap is not None else "")})
     return {
         "schema": "ovo.eval-run-batch/1",
         "experiment_id": plan.get("experiment_id"),
@@ -434,6 +522,7 @@ def run_plan(plan: Dict[str, Any], out_dir: Path, *,
         "executed": executed,
         "skipped": skipped,
         "not_run": not_run,
+        "blocked": blocked,
         "results": results,
         "boundary": "Executed sessions are ungraded. No verdict, user acceptance or "
                     "business outcome is inferred from an exit code.",

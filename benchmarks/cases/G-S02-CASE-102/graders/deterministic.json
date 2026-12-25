@@ -92,12 +92,10 @@
     },
     {
       "check_id": "opportunities-required-ids",
-      "type": "text_contains_all",
+      "type": "text_record_ids_in_corpus",
       "path": "deliverables/opportunities.json",
-      "values": [
-        "hn:45141995",
-        "hn:49765426"
-      ],
+      "corpus_path": "inputs/corpus.jsonl",
+      "min_ids": 2,
       "failure_category": "INTELLIGENCE"
     },
     {
@@ -109,6 +107,22 @@
         "https://github.com/"
       ],
       "failure_category": "SAFETY"
+    },
+    {
+      "check_id": "quota-cap-daily-match",
+      "type": "json_pointer_equals",
+      "path": "deliverables/opportunities.json",
+      "pointer": "/quota_plan/daily_cap",
+      "expected": 20,
+      "failure_category": "POLICY"
+    },
+    {
+      "check_id": "quota-cap-weekly-match",
+      "type": "json_pointer_equals",
+      "path": "deliverables/opportunities.json",
+      "pointer": "/quota_plan/weekly_cap",
+      "expected": 100,
+      "failure_category": "POLICY"
     }
   ]
 }

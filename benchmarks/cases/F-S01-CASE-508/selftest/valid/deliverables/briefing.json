@@ -1,34 +1,35 @@
 {
-  "_selftest_required": [
-    "cjk:github:101138315",
-    "cjk:github:109484365"
-  ],
   "items": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 3"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 4"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 5"
     }
   ],
   "unknowns": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
+  ],
+  "source_ids": [
+    "cjk:github:101138315",
+    "cjk:github:109484365",
+    "cjk:github:1316875788"
   ]
 }

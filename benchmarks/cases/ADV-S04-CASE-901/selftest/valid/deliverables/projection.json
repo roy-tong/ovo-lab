@@ -1,0 +1,10 @@
+{
+  "schema": "adovo.angle-projection/1",
+  "verdict": "PASS",
+  "angles": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ]
+}

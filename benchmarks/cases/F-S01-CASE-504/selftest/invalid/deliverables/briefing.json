@@ -1,0 +1,51 @@
+{
+  "domain": "故意写错的结论_smart_",
+  "items": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1",
+      "source_ids": [
+        "domain:rss:0835b711e48dffc3"
+      ]
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 2",
+      "source_ids": [
+        "domain:rss:778fec8f063f029a"
+      ]
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 3",
+      "source_ids": [
+        "github:1190151937"
+      ]
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 4",
+      "source_ids": [
+        "github:1236311506"
+      ]
+    }
+  ],
+  "unknowns": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "counter_signals": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "themes": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ]
+}

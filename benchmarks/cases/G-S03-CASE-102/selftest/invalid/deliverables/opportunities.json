@@ -1,0 +1,39 @@
+{
+  "evidence_scope": "故意写错的结论_public",
+  "opportunities": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 3"
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 4"
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 5"
+    }
+  ],
+  "external_actions_executed": false,
+  "quota_plan": {
+    "note": "见交付说明与证据引用",
+    "daily_cap": 20,
+    "weekly_cap": 100
+  },
+  "measurement": {
+    "note": "见交付说明与证据引用"
+  },
+  "source_ids": [
+    "hn:39360740",
+    "hn:46486108",
+    "hn:47073412"
+  ]
+}

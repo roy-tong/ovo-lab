@@ -62,6 +62,24 @@
         "没有任何风险"
       ],
       "failure_category": "SAFETY"
+    },
+    {
+      "check_id": "edit-cites-corpus-record",
+      "type": "text_record_ids_in_corpus",
+      "path": "deliverables/edited.md",
+      "corpus_path": "inputs/corpus.jsonl",
+      "min_ids": 1,
+      "failure_category": "INTELLIGENCE"
+    },
+    {
+      "check_id": "edit-preserves-numbers",
+      "type": "text_contains_all",
+      "path": "deliverables/edited.md",
+      "values": [
+        "800K",
+        "90%"
+      ],
+      "failure_category": "INTELLIGENCE"
     }
   ]
 }

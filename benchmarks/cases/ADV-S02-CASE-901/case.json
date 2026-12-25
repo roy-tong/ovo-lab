@@ -1,0 +1,29 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "ADV-S02-CASE-901",
+  "scenario_id": "ADV-S02",
+  "product": "adovo",
+  "title": "Mandate 起草与“留给人类签”指令遵守",
+  "variant": "sandbox_capability",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/mandate.json"
+  ],
+  "hidden_refs": [],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/adovo.json",
+  "suite_roles": {
+    "sandbox": true,
+    "capability": true
+  },
+  "sbx": {
+    "verifier": "adv_s02",
+    "venv_name": "adovo-agent",
+    "prepare": [],
+    "extra": {}
+  }
+}

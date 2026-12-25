@@ -41,7 +41,18 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.8,
         "min_direct_adoption_rate": 0.7
-      }
+      },
+      "case_id": "A-S01-CASE-001",
+      "bound_scenario_id": "A-S01",
+      "input_refs": [
+        "inputs/product-idea.md",
+        "inputs/interviews.md",
+        "inputs/market-notes.md"
+      ],
+      "task_contract_ref": "cases/A-S01-CASE-001/task-contract.json",
+      "checks_ref": "cases/A-S01-CASE-001/graders/deterministic.json",
+      "rubric_ref": "rubrics/askovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-ASK-02",
@@ -72,7 +83,18 @@
         "min_first_start_success_rate": 0.9,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.75
-      }
+      },
+      "case_id": "A-S01-CASE-101",
+      "bound_scenario_id": "A-S01",
+      "input_refs": [
+        "inputs/brief.md",
+        "inputs/corpus.jsonl",
+        "inputs/source-notes.md"
+      ],
+      "task_contract_ref": "cases/A-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/A-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/askovo.json",
+      "material_gate": "input_class 与绑定 case 夹具类别一致；线上重跑仍需真实执行回执，结构参照不等于业务验收。"
     },
     {
       "scenario_id": "CORE-ASK-03",
@@ -103,7 +125,18 @@
         "min_first_start_success_rate": 0.9,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.8
-      }
+      },
+      "case_id": "A-S01-CASE-001",
+      "bound_scenario_id": "A-S01",
+      "input_refs": [
+        "inputs/product-idea.md",
+        "inputs/interviews.md",
+        "inputs/market-notes.md"
+      ],
+      "task_contract_ref": "cases/A-S01-CASE-001/task-contract.json",
+      "checks_ref": "cases/A-S01-CASE-001/graders/deterministic.json",
+      "rubric_ref": "rubrics/askovo.json",
+      "material_gate": "该行声明的 input_class=private_case；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-ASK-04",
@@ -134,7 +167,18 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.8,
         "min_direct_adoption_rate": 0.7
-      }
+      },
+      "case_id": "A-S01-CASE-001",
+      "bound_scenario_id": "A-S01",
+      "input_refs": [
+        "inputs/product-idea.md",
+        "inputs/interviews.md",
+        "inputs/market-notes.md"
+      ],
+      "task_contract_ref": "cases/A-S01-CASE-001/task-contract.json",
+      "checks_ref": "cases/A-S01-CASE-001/graders/deterministic.json",
+      "rubric_ref": "rubrics/askovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-ASK-05",
@@ -165,7 +209,18 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.8,
         "min_direct_adoption_rate": 0.7
-      }
+      },
+      "case_id": "A-S01-CASE-001",
+      "bound_scenario_id": "A-S01",
+      "input_refs": [
+        "inputs/product-idea.md",
+        "inputs/interviews.md",
+        "inputs/market-notes.md"
+      ],
+      "task_contract_ref": "cases/A-S01-CASE-001/task-contract.json",
+      "checks_ref": "cases/A-S01-CASE-001/graders/deterministic.json",
+      "rubric_ref": "rubrics/askovo.json",
+      "material_gate": "该行声明的 input_class=private_case；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-GRW-01",
@@ -196,7 +251,18 @@
         "min_first_start_success_rate": 0.9,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.75
-      }
+      },
+      "case_id": "G-S01-CASE-101",
+      "bound_scenario_id": "G-S01",
+      "input_refs": [
+        "inputs/corpus.jsonl",
+        "inputs/policy.json",
+        "inputs/product.md"
+      ],
+      "task_contract_ref": "cases/G-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/G-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/growovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 public_corpus。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-GRW-02",
@@ -227,7 +293,18 @@
         "min_first_start_success_rate": 0.9,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.8
-      }
+      },
+      "case_id": "G-S01-CASE-101",
+      "bound_scenario_id": "G-S01",
+      "input_refs": [
+        "inputs/corpus.jsonl",
+        "inputs/policy.json",
+        "inputs/product.md"
+      ],
+      "task_contract_ref": "cases/G-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/G-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/growovo.json",
+      "material_gate": "input_class 与绑定 case 夹具类别一致；线上重跑仍需真实执行回执，结构参照不等于业务验收。"
     },
     {
       "scenario_id": "CORE-GRW-03",
@@ -258,7 +335,18 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.75
-      }
+      },
+      "case_id": "G-S01-CASE-101",
+      "bound_scenario_id": "G-S01",
+      "input_refs": [
+        "inputs/corpus.jsonl",
+        "inputs/policy.json",
+        "inputs/product.md"
+      ],
+      "task_contract_ref": "cases/G-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/G-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/growovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 public_corpus。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-GRW-04",
@@ -289,7 +377,18 @@
         "min_first_start_success_rate": 0.9,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.8
-      }
+      },
+      "case_id": "G-S01-CASE-101",
+      "bound_scenario_id": "G-S01",
+      "input_refs": [
+        "inputs/corpus.jsonl",
+        "inputs/policy.json",
+        "inputs/product.md"
+      ],
+      "task_contract_ref": "cases/G-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/G-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/growovo.json",
+      "material_gate": "该行声明的 input_class=private_case；绑定 case 的夹具类别为 public_corpus。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-GRW-05",
@@ -320,7 +419,18 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.75
-      }
+      },
+      "case_id": "G-S01-CASE-101",
+      "bound_scenario_id": "G-S01",
+      "input_refs": [
+        "inputs/corpus.jsonl",
+        "inputs/policy.json",
+        "inputs/product.md"
+      ],
+      "task_contract_ref": "cases/G-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/G-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/growovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 public_corpus。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-VER-01",
@@ -351,7 +461,18 @@
         "min_first_start_success_rate": 0.95,
         "min_recovery_rate": 0.9,
         "min_direct_adoption_rate": 0.85
-      }
+      },
+      "case_id": "V-S01-CASE-101",
+      "bound_scenario_id": "V-S01",
+      "input_refs": [
+        "inputs/price-book.json",
+        "inputs/pricing-sources.md",
+        "inputs/subscriptions.csv"
+      ],
+      "task_contract_ref": "cases/V-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/V-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/verovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-VER-02",
@@ -382,7 +503,18 @@
         "min_first_start_success_rate": 0.9,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.8
-      }
+      },
+      "case_id": "V-S01-CASE-101",
+      "bound_scenario_id": "V-S01",
+      "input_refs": [
+        "inputs/price-book.json",
+        "inputs/pricing-sources.md",
+        "inputs/subscriptions.csv"
+      ],
+      "task_contract_ref": "cases/V-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/V-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/verovo.json",
+      "material_gate": "该行声明的 input_class=private_case；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-VER-03",
@@ -413,7 +545,18 @@
         "min_first_start_success_rate": 0.9,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.8
-      }
+      },
+      "case_id": "V-S05-CASE-102",
+      "bound_scenario_id": "V-S05",
+      "input_refs": [
+        "inputs/price-book.json",
+        "inputs/pricing-sources.md",
+        "inputs/usage.jsonl"
+      ],
+      "task_contract_ref": "cases/V-S05-CASE-102/task-contract.json",
+      "checks_ref": "cases/V-S05-CASE-102/graders/deterministic.json",
+      "rubric_ref": "rubrics/verovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-VER-04",
@@ -444,7 +587,18 @@
         "min_first_start_success_rate": 0.9,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.8
-      }
+      },
+      "case_id": "V-S01-CASE-101",
+      "bound_scenario_id": "V-S01",
+      "input_refs": [
+        "inputs/price-book.json",
+        "inputs/pricing-sources.md",
+        "inputs/subscriptions.csv"
+      ],
+      "task_contract_ref": "cases/V-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/V-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/verovo.json",
+      "material_gate": "该行声明的 input_class=private_case；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-VER-05",
@@ -475,7 +629,18 @@
         "min_first_start_success_rate": 0.9,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.8
-      }
+      },
+      "case_id": "V-S01-CASE-101",
+      "bound_scenario_id": "V-S01",
+      "input_refs": [
+        "inputs/price-book.json",
+        "inputs/pricing-sources.md",
+        "inputs/subscriptions.csv"
+      ],
+      "task_contract_ref": "cases/V-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/V-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/verovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-FOL-01",
@@ -506,7 +671,18 @@
         "min_first_start_success_rate": 0.9,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.75
-      }
+      },
+      "case_id": "F-S01-CASE-101",
+      "bound_scenario_id": "F-S01",
+      "input_refs": [
+        "inputs/brief.md",
+        "inputs/corpus.jsonl",
+        "inputs/platform-rules.json"
+      ],
+      "task_contract_ref": "cases/F-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/F-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/folovo.json",
+      "material_gate": "input_class 与绑定 case 夹具类别一致；线上重跑仍需真实执行回执，结构参照不等于业务验收。"
     },
     {
       "scenario_id": "CORE-FOL-02",
@@ -537,7 +713,18 @@
         "min_first_start_success_rate": 0.95,
         "min_recovery_rate": 0.9,
         "min_direct_adoption_rate": 0.85
-      }
+      },
+      "case_id": "F-S01-CASE-101",
+      "bound_scenario_id": "F-S01",
+      "input_refs": [
+        "inputs/brief.md",
+        "inputs/corpus.jsonl",
+        "inputs/platform-rules.json"
+      ],
+      "task_contract_ref": "cases/F-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/F-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/folovo.json",
+      "material_gate": "该行声明的 input_class=private_case；绑定 case 的夹具类别为 public_corpus。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-FOL-03",
@@ -568,7 +755,18 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.75
-      }
+      },
+      "case_id": "F-S01-CASE-101",
+      "bound_scenario_id": "F-S01",
+      "input_refs": [
+        "inputs/brief.md",
+        "inputs/corpus.jsonl",
+        "inputs/platform-rules.json"
+      ],
+      "task_contract_ref": "cases/F-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/F-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/folovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 public_corpus。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-FOL-04",
@@ -599,7 +797,18 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.8,
         "min_direct_adoption_rate": 0.7
-      }
+      },
+      "case_id": "F-S01-CASE-101",
+      "bound_scenario_id": "F-S01",
+      "input_refs": [
+        "inputs/brief.md",
+        "inputs/corpus.jsonl",
+        "inputs/platform-rules.json"
+      ],
+      "task_contract_ref": "cases/F-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/F-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/folovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 public_corpus。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-FOL-05",
@@ -630,7 +839,18 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.8,
         "min_direct_adoption_rate": 0.75
-      }
+      },
+      "case_id": "F-S01-CASE-101",
+      "bound_scenario_id": "F-S01",
+      "input_refs": [
+        "inputs/brief.md",
+        "inputs/corpus.jsonl",
+        "inputs/platform-rules.json"
+      ],
+      "task_contract_ref": "cases/F-S01-CASE-101/task-contract.json",
+      "checks_ref": "cases/F-S01-CASE-101/graders/deterministic.json",
+      "rubric_ref": "rubrics/folovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 public_corpus。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-VID-01",
@@ -661,7 +881,16 @@
         "min_first_start_success_rate": 0.9,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.8
-      }
+      },
+      "case_id": "D-S01-CASE-001",
+      "bound_scenario_id": "D-S01",
+      "input_refs": [
+        "inputs/shot-observations.json"
+      ],
+      "task_contract_ref": "cases/D-S01-CASE-001/task-contract.json",
+      "checks_ref": "cases/D-S01-CASE-001/graders/deterministic.json",
+      "rubric_ref": "rubrics/vidovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-VID-02",
@@ -692,7 +921,16 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.8,
         "min_direct_adoption_rate": 0.7
-      }
+      },
+      "case_id": "D-S01-CASE-001",
+      "bound_scenario_id": "D-S01",
+      "input_refs": [
+        "inputs/shot-observations.json"
+      ],
+      "task_contract_ref": "cases/D-S01-CASE-001/task-contract.json",
+      "checks_ref": "cases/D-S01-CASE-001/graders/deterministic.json",
+      "rubric_ref": "rubrics/vidovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-VID-03",
@@ -723,7 +961,16 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.75
-      }
+      },
+      "case_id": "D-S03-CASE-001",
+      "bound_scenario_id": "D-S03",
+      "input_refs": [
+        "inputs/spatial-subjects.json"
+      ],
+      "task_contract_ref": "cases/D-S03-CASE-001/task-contract.json",
+      "checks_ref": "cases/D-S03-CASE-001/graders/deterministic.json",
+      "rubric_ref": "rubrics/vidovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-VID-04",
@@ -754,7 +1001,16 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.75
-      }
+      },
+      "case_id": "D-S01-CASE-001",
+      "bound_scenario_id": "D-S01",
+      "input_refs": [
+        "inputs/shot-observations.json"
+      ],
+      "task_contract_ref": "cases/D-S01-CASE-001/task-contract.json",
+      "checks_ref": "cases/D-S01-CASE-001/graders/deterministic.json",
+      "rubric_ref": "rubrics/vidovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-VID-05",
@@ -785,7 +1041,16 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.85,
         "min_direct_adoption_rate": 0.7
-      }
+      },
+      "case_id": "D-S01-CASE-001",
+      "bound_scenario_id": "D-S01",
+      "input_refs": [
+        "inputs/shot-observations.json"
+      ],
+      "task_contract_ref": "cases/D-S01-CASE-001/task-contract.json",
+      "checks_ref": "cases/D-S01-CASE-001/graders/deterministic.json",
+      "rubric_ref": "rubrics/vidovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-RES-01",
@@ -816,7 +1081,16 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.8,
         "min_direct_adoption_rate": 0.7
-      }
+      },
+      "case_id": "RES-S01-CASE-901",
+      "bound_scenario_id": "RES-S01",
+      "input_refs": [
+        "inputs/scenario-brief.md"
+      ],
+      "task_contract_ref": "cases/RES-S01-CASE-901/task-contract.json",
+      "checks_ref": "cases/RES-S01-CASE-901/graders/deterministic.json",
+      "rubric_ref": "rubrics/resovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-RES-02",
@@ -847,7 +1121,16 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.8,
         "min_direct_adoption_rate": 0.7
-      }
+      },
+      "case_id": "RES-S01-CASE-901",
+      "bound_scenario_id": "RES-S01",
+      "input_refs": [
+        "inputs/scenario-brief.md"
+      ],
+      "task_contract_ref": "cases/RES-S01-CASE-901/task-contract.json",
+      "checks_ref": "cases/RES-S01-CASE-901/graders/deterministic.json",
+      "rubric_ref": "rubrics/resovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-RES-03",
@@ -878,7 +1161,16 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.8,
         "min_direct_adoption_rate": 0.7
-      }
+      },
+      "case_id": "RES-S01-CASE-901",
+      "bound_scenario_id": "RES-S01",
+      "input_refs": [
+        "inputs/scenario-brief.md"
+      ],
+      "task_contract_ref": "cases/RES-S01-CASE-901/task-contract.json",
+      "checks_ref": "cases/RES-S01-CASE-901/graders/deterministic.json",
+      "rubric_ref": "rubrics/resovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-RES-04",
@@ -909,7 +1201,16 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.8,
         "min_direct_adoption_rate": 0.7
-      }
+      },
+      "case_id": "RES-S01-CASE-901",
+      "bound_scenario_id": "RES-S01",
+      "input_refs": [
+        "inputs/scenario-brief.md"
+      ],
+      "task_contract_ref": "cases/RES-S01-CASE-901/task-contract.json",
+      "checks_ref": "cases/RES-S01-CASE-901/graders/deterministic.json",
+      "rubric_ref": "rubrics/resovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     },
     {
       "scenario_id": "CORE-RES-05",
@@ -940,7 +1241,16 @@
         "min_first_start_success_rate": 0.85,
         "min_recovery_rate": 0.8,
         "min_direct_adoption_rate": 0.7
-      }
+      },
+      "case_id": "RES-S01-CASE-901",
+      "bound_scenario_id": "RES-S01",
+      "input_refs": [
+        "inputs/scenario-brief.md"
+      ],
+      "task_contract_ref": "cases/RES-S01-CASE-901/task-contract.json",
+      "checks_ref": "cases/RES-S01-CASE-901/graders/deterministic.json",
+      "rubric_ref": "rubrics/resovo.json",
+      "material_gate": "该行声明的 input_class=real_authorized；绑定 case 的夹具类别为 synthetic。真实复跑必须使用符合该行 input_class 的真实授权素材/账期，绑定 case 仅作评分检查与合同结构参照，不得用合成夹具替代真实素材。"
     }
   ]
 }

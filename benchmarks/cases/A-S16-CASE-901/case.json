@@ -1,0 +1,29 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "A-S16-CASE-901",
+  "scenario_id": "A-S16",
+  "product": "askovo",
+  "title": "方法就绪度核验：`--have` 声明不等于 READY",
+  "variant": "sandbox_capability",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/scenario-brief.md"
+  ],
+  "hidden_refs": [],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/askovo.json",
+  "suite_roles": {
+    "sandbox": true,
+    "capability": true
+  },
+  "sbx": {
+    "verifier": "ask_s16",
+    "venv_name": "askovo",
+    "prepare": [],
+    "extra": {}
+  }
+}

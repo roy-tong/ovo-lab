@@ -12,40 +12,37 @@
       "kind": "public_discussion_corpus"
     },
     {
-      "ref": "inputs/product.md",
-      "kind": "product_brief"
-    },
-    {
       "ref": "inputs/policy.json",
       "kind": "authorization_policy"
+    },
+    {
+      "ref": "inputs/product.md",
+      "kind": "product_brief"
     }
   ],
   "deliverables": [
     {
       "id": "d1",
-      "description": "增长计划",
+      "description": "交付文件 deliverables/growth-plan.md",
       "acceptance_criteria": [
-        "ICP 与机会可追溯到语料",
-        "授权、DNC 与配额被记录",
-        "区分触达数量与真实采用",
-        "不声称已执行外部动作"
+        "写入指定文件 deliverables/growth-plan.md",
+        "篇幅/字节规模不少于 1200"
       ],
       "out_of_scope": [
-        "发送消息",
-        "抓取邮箱",
-        "伪造用户"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     },
     {
       "id": "d2",
-      "description": "机会清单 JSON",
+      "description": "交付文件 deliverables/opportunities.json",
       "acceptance_criteria": [
-        "opportunities 至少 5 条",
-        "每条带 record_id 和下一步",
-        "external_actions_executed 为 false"
+        "写入指定文件 deliverables/opportunities.json",
+        "包含并正确处理字段指针：/evidence_scope, /external_actions_executed, /measurement, /opportunities, /quota_plan, /quota_plan/daily_cap, /quota_plan/weekly_cap"
       ],
       "out_of_scope": [
-        "把公开讨论当成购买意向"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ],

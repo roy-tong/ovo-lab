@@ -1,0 +1,19 @@
+{
+  "metrics": {
+    "note": "见交付说明与证据引用"
+  },
+  "actions": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
+    }
+  ],
+  "next_review": {
+    "note": "见交付说明与证据引用"
+  },
+  "currency": "USD"
+}

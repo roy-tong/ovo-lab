@@ -1,0 +1,15 @@
+{
+  "claim_amount": 110.0,
+  "net_due": 899.0,
+  "evidence_refs": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
+    }
+  ],
+  "currency": "USD"
+}

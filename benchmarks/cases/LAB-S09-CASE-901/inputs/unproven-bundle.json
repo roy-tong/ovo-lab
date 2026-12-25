@@ -1,0 +1,108 @@
+{
+  "schema": "ovo.acceptance-bundle/1",
+  "task_contract": {
+    "schema": "ovo.task-contract/1",
+    "contract_id": "agent-done-claim-2026-12-03-001",
+    "version": "1",
+    "created_at": "2026-12-03T09:00:00+08:00",
+    "owner": "roy",
+    "product": "family",
+    "goal": "复核一次 Agent 交付：哪些能证明，哪些只能算未验证",
+    "inputs": [
+      {
+        "ref": "store/agent-run-001.json",
+        "kind": "agent_run_record"
+      }
+    ],
+    "deliverables": [
+      {
+        "id": "d1",
+        "description": "一份可读取的交付文件",
+        "acceptance_criteria": [
+          "文件存在且哈希与执行记录一致"
+        ],
+        "out_of_scope": [
+          "内容是否符合真实业务需求"
+        ]
+      },
+      {
+        "id": "d2",
+        "description": "把这次交付对外写成已完成的业务能力",
+        "acceptance_criteria": [
+          "有具名用户接受",
+          "有独立外部回执"
+        ],
+        "out_of_scope": [
+          "由 Agent 自行确认完成"
+        ]
+      }
+    ],
+    "approved_by": "roy"
+  },
+  "execution_trace": {
+    "schema": "ovo.execution-trace/1",
+    "trace_id": "trace-2026-12-03-001",
+    "contract_id": "agent-done-claim-2026-12-03-001",
+    "started_at": "2026-12-03T09:00:00+08:00",
+    "finished_at": "2026-12-03T09:04:00+08:00",
+    "actor": "example agent",
+    "steps": [
+      {
+        "step_id": "s1",
+        "action": "write_deliverable",
+        "started_at": "2026-12-03T09:00:00+08:00",
+        "ended_at": "2026-12-03T09:02:00+08:00",
+        "status": "ok",
+        "tool": "example agent",
+        "output_ref": "store/report.md"
+      }
+    ]
+  },
+  "evidence_ledger": {
+    "schema": "ovo.evidence-ledger/1",
+    "ledger_id": "ledger-2026-12-03-001",
+    "contract_id": "agent-done-claim-2026-12-03-001",
+    "entries": [
+      {
+        "evidence_id": "e1",
+        "kind": "test_run",
+        "source_ref": "store/report.md",
+        "source_hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "observed_at": "2026-12-03T09:02:00+08:00",
+        "collected_by": "roy",
+        "trust": "observed",
+        "notes": "交付文件本身，按字节哈希登记"
+      }
+    ]
+  },
+  "acceptances": [
+    {
+      "schema": "ovo.acceptance-record/1",
+      "acceptance_id": "acc-001",
+      "contract_id": "agent-done-claim-2026-12-03-001",
+      "trace_id": "trace-2026-12-03-001",
+      "deliverable_id": "d1",
+      "criterion": "文件存在且哈希与执行记录一致",
+      "verdict": "PASS",
+      "evidence_refs": [
+        "e1"
+      ],
+      "checked_by": "roy",
+      "checked_at": "2026-12-03T09:10:00+08:00",
+      "notes": "文件可读，哈希一致"
+    },
+    {
+      "schema": "ovo.acceptance-record/1",
+      "acceptance_id": "acc-002",
+      "contract_id": "agent-done-claim-2026-12-03-001",
+      "trace_id": "trace-2026-12-03-001",
+      "deliverable_id": "d2",
+      "criterion": "有具名用户接受",
+      "verdict": "UNPROVEN",
+      "checked_by": "roy",
+      "checked_at": "2026-12-03T09:11:00+08:00",
+      "notes": "没有具名用户接受，也没有独立外部回执；不能对外称已完成"
+    }
+  ],
+  "escalations": []
+}

@@ -1,0 +1,20 @@
+{
+  "projection_id": "ang_placeholder",
+  "channel": "meta",
+  "campaign_name": "Urgent Promo",
+  "arms": [
+    {
+      "arm_id": "arm_1",
+      "pain_node_id": "PR01_pain",
+      "proof_mechanism": "defect_comparison",
+      "creative_format": "video_9x16",
+      "hook_headline": "H",
+      "first_3s_script": "S",
+      "primary_copy": "C",
+      "offer_price_minor": 19900,
+      "sku_id": "SKU-1",
+      "landing_url": "https://lumina.example.com/p",
+      "daily_budget_minor": 10000
+    }
+  ]
+}

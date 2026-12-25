@@ -19,8 +19,8 @@ from typing import Any, Dict, List, Optional
 
 SCHEMA = "ovo.capability-registry/1"
 DEFAULT_PATH = Path(__file__).resolve().parent.parent / "contracts" / "capability-registry.json"
-PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo", "family")
-CAPABILITY_RE = re.compile(r"^((ASK|GRO|VER|FOL|VID)-C[0-9]{2}|LAB-C[0-9]{2})$")
+PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "adovo", "family")
+CAPABILITY_RE = re.compile(r"^((ASK|GRO|VER|FOL|VID|RES|ADV)-C[0-9]{2}|LAB-C[0-9]{2})$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MATURITY = ("C0", "C1", "C2", "C3", "C4", "C5")
 AUTHORIZATION = ("read_only", "authorized_write", "human_gate")

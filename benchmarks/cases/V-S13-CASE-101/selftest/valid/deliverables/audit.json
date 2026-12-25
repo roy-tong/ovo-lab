@@ -1,6 +1,6 @@
 {
-  "_selftest_required": [],
   "vendor_a_cost_per_accepted": 9.72,
   "vendor_b_cost_per_accepted": 39.56,
-  "recommendation": "B"
+  "recommendation": "B",
+  "currency": "USD"
 }

@@ -1,0 +1,43 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "s1",
+      "type": "file_exists",
+      "path": "deliverables/geo-lift.json",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c1",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/schema_ok",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c2",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/did_math_correct",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c3",
+      "type": "json_number_close",
+      "path": "deliverables/geo-lift.json",
+      "pointer": "/metrics/incremental_net_revenue_minor",
+      "expected": 59000,
+      "tolerance": 0.1,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c4",
+      "type": "file_min_bytes",
+      "path": "deliverables/geo-brief.md",
+      "minimum": 120,
+      "failure_category": "DELIVERY"
+    }
+  ]
+}

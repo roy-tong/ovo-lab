@@ -1,8 +1,14 @@
 {
-  "selected_id": "c1",
+  "selected_id": "故意写错的结论_c2",
   "source_range_ns": [
-    0,
-    1
+    "故意错误项"
   ],
-  "rejections": []
+  "rejections": [
+    {
+      "id": "c1"
+    },
+    {
+      "id": "c3"
+    }
+  ]
 }

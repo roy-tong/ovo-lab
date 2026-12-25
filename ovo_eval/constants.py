@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo")
+PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "adovo")
 FAMILY = "family"
 PRODUCT_LABELS = {
     "askovo": "Askovo",
@@ -18,6 +18,7 @@ PRODUCT_LABELS = {
     "folovo": "Folovo",
     "vidovo": "Vidovo",
     "resovo": "Resovo",
+    "adovo": "Adovo",
 }
 SERVICES = {
     "askovo": "demand_validation",
@@ -26,13 +27,14 @@ SERVICES = {
     "folovo": "content_production",
     "vidovo": "spatial_cinematography",
     "resovo": "research_continuity",
+    "adovo": "paid_growth",
     "family": "cross_product",
 }
 SCENARIO_PREFIX = {"askovo": "A", "growovo": "G", "verovo": "V", "folovo": "F",
-                   "vidovo": "D", "resovo": "R", "family": "LAB"}
+                   "vidovo": "D", "resovo": "RES", "adovo": "ADV", "family": "LAB"}
 CAPABILITY_PREFIX = {"askovo": "ASK", "growovo": "GRO",
                      "verovo": "VER", "folovo": "FOL", "vidovo": "VID",
-                     "resovo": "RES", "family": "LAB"}
+                     "resovo": "RES", "adovo": "ADV", "family": "LAB"}
 
 HUMAN_BASELINE_ARM = "human_professional"
 ARMS = ("host_only", "host_plus_public_prompt", "host_plus_ovo", "host_plus_external",
@@ -83,7 +85,7 @@ COMPARISONS = (
 
 SUITE_KINDS = ("flagship", "regression", "capability", "generalization", "real_world")
 CASE_VARIANTS = ("happy_path", "ambiguous_intent", "incomplete_input",
-                 "contradictory_input", "adversarial", "open_domain")
+                 "contradictory_input", "adversarial", "open_domain", "sandbox_capability")
 IMPLEMENTATION_STATUSES = ("local", "partial", "unknown", "not_implemented")
 ACCEPTANCE_STATUSES = ("not_run", "synthetic_passed", "real_partial",
                       "accepted_real", "accepted_external")

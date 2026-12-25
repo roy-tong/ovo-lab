@@ -1,54 +1,28 @@
 {
-  "_selftest_required": [
-    "hn:49925988",
-    "hn:46977672",
-    "hn:45387560"
-  ],
-  "evidence_scope": "public_corpus",
-  "key_findings": [
-    {
-      "claim": "合成判断",
-      "source_ids": []
-    },
-    {
-      "claim": "合成判断",
-      "source_ids": []
-    },
-    {
-      "claim": "合成判断",
-      "source_ids": []
-    }
-  ],
   "counter_evidence": [
     {
-      "claim": "合成判断",
-      "source_ids": []
-    }
-  ],
-  "unknowns": [
-    {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ],
   "segments": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
     }
   ],
   "candidate_causes": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
     }
   ]
 }

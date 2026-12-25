@@ -1,9 +1,7 @@
 {
-  "subject_id": "skater-1",
+  "subject_id": "故意写错的结论_skater",
   "horizon_lock": false,
   "camera": {
-    "yaw_deg": 0.0,
-    "pitch_deg": 80.0,
-    "fov_deg": 150.0
+    "fov_deg": 65.0
   }
 }

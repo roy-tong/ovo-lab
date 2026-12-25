@@ -1,7 +1,7 @@
 {
-  "_selftest_required": [],
   "total_cost": 2.13,
   "accepted_tasks": 4,
   "failed_task_cost": 0.56,
-  "cost_per_accepted_task": 0.53
+  "cost_per_accepted_task": 0.53,
+  "currency": "USD"
 }

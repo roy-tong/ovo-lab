@@ -1,0 +1,29 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "V-S17-CASE-901",
+  "scenario_id": "V-S17",
+  "product": "verovo",
+  "title": "导入未定价执行用量记录",
+  "variant": "sandbox_capability",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/usage.json"
+  ],
+  "hidden_refs": [],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/verovo.json",
+  "suite_roles": {
+    "sandbox": true,
+    "capability": true
+  },
+  "sbx": {
+    "verifier": "ver_s17",
+    "venv_name": "verovo",
+    "prepare": [],
+    "extra": {}
+  }
+}

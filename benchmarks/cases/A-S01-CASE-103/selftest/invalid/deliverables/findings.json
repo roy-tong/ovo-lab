@@ -1,0 +1,43 @@
+{
+  "evidence_scope": "故意写错的结论_public",
+  "key_findings": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 3"
+    }
+  ],
+  "counter_evidence": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "unknowns": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "source_ids": [
+    "github:6706323297",
+    "hn:47361756",
+    "hn:47381413"
+  ],
+  "recommendation": {
+    "note": "见交付说明与证据引用"
+  },
+  "next_validation": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ]
+}

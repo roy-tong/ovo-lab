@@ -1,0 +1,8 @@
+{
+  "retry_count": 40.0,
+  "excess_cost": 1.2,
+  "root_cause": {
+    "note": "见交付说明与证据引用"
+  },
+  "currency": "USD"
+}

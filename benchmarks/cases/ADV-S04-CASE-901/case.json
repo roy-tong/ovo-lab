@@ -1,0 +1,31 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "ADV-S04-CASE-901",
+  "scenario_id": "ADV-S04",
+  "product": "adovo",
+  "title": "Askovo 痛点正本只读投影",
+  "variant": "sandbox_capability",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/product-reasoning.json"
+  ],
+  "hidden_refs": [],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/adovo.json",
+  "suite_roles": {
+    "sandbox": true,
+    "capability": true
+  },
+  "sbx": {
+    "verifier": "adv_s04",
+    "venv_name": "adovo-agent",
+    "prepare": [],
+    "extra": {
+      "source_sha256": "9c6ae364b0ee5c9d851cbb452b9dfe70098850aafa94e80f0b748c7e5c1d583c"
+    }
+  }
+}

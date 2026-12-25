@@ -315,8 +315,44 @@
         "F-S01-CASE-509"
       ],
       "planned_case_count": 3
+    },
+    {
+      "suite_id": "sandbox_capability",
+      "kind": "capability",
+      "status": "ready",
+      "case_ids": [
+        "A-S16-CASE-901",
+        "ADV-S01-CASE-901",
+        "ADV-S02-CASE-901",
+        "ADV-S03-CASE-901",
+        "ADV-S04-CASE-901",
+        "ADV-S05-CASE-901",
+        "ADV-S06-CASE-901",
+        "ADV-S07-CASE-901",
+        "ADV-S08-CASE-901",
+        "ADV-S09-CASE-901",
+        "ADV-S10-CASE-901",
+        "ADV-S11-CASE-901",
+        "ADV-S12-CASE-901",
+        "F-S11-CASE-901",
+        "G-S17-CASE-901",
+        "LAB-S09-CASE-901",
+        "RES-S01-CASE-901",
+        "RES-S02-CASE-901",
+        "RES-S03-CASE-901",
+        "RES-S04-CASE-901",
+        "RES-S05-CASE-901",
+        "RES-S06-CASE-901",
+        "RES-S07-CASE-901",
+        "RES-S08-CASE-901",
+        "RES-S09-CASE-901",
+        "RES-S10-CASE-901",
+        "V-S17-CASE-901"
+      ],
+      "planned_case_count": 27,
+      "purpose": "七产品离线沙箱新增能力与安全门禁场景用例（27 套，合成输入，不与真实业务验收混淆）"
     }
   ],
   "boundary": "ready 表示资产已建并通过注册表校验，不表示已运行或通过。真实业务结果仍需要独立宿主会话、用户接受与外部回执。",
-  "updated_at": "2026-12-09"
+  "updated_at": "2026-12-25"
 }

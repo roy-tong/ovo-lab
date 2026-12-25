@@ -15,13 +15,15 @@
   "approved_by": "ovo_lab",
   "deliverables": [
     {
-      "id": "d-s06-output",
-      "description": "deliverables/recovery-plan.json",
+      "id": "d1",
+      "description": "交付文件 deliverables/recovery-plan.json",
       "acceptance_criteria": [
-        "针对进程崩溃中断的剪辑任务，识别已过期租约并推荐仅修复失败镜头，不重跑已成功镜头。"
+        "写入指定文件 deliverables/recovery-plan.json",
+        "包含并正确处理字段指针：/recommended_action, /repair_shot_ids"
       ],
       "out_of_scope": [
-        "宣称已完成真实 NLE 宿主或长素材人工盲评"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ]

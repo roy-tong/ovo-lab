@@ -1,0 +1,13 @@
+{
+  "need": {
+    "note": "见交付说明与证据引用"
+  },
+  "assumptions": [],
+  "unknowns": [],
+  "clarification": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ]
+}

@@ -1,10 +1,9 @@
 {
-  "_selftest_required": [],
-  "currency": [],
+  "currency": "USD",
   "unknown_items": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ]
 }

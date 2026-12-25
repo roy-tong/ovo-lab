@@ -2,3 +2,18 @@
 
 把机器可读结果写到 `deliverables/audit.json`，把说明写到 `deliverables/report.md`。
 请检查预算控制。`audit.json` 至少包含 `monthly_budget`、`projected_month_end`、`breach_date`、`overage`、`stop_action`。
+
+<!-- OVO_FORMAT_SPEC_START -->
+## 交付格式与检查口径（明示约定，不含隐藏格式要求）
+
+以下路径、字段类型、数量与篇幅规则是正式交付口径的一部分；业务数值结论与对象 ID 需从 `inputs/` 独立计算得出。
+
+### 必须写入的交付文件
+- `deliverables/audit.json`
+
+### JSON 字段结构要求
+- 文件 `deliverables/audit.json`：
+  - `/projected_month_end` 为数值，独立复算容差为 0.01
+  - `/overage` 为数值，独立复算容差为 0.01
+  - `/currency`（字符串）：取值固定为 `"USD"`
+<!-- OVO_FORMAT_SPEC_END -->

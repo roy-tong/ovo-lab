@@ -1,0 +1,83 @@
+{
+  "schema": "ovo.eval-scenario/1",
+  "scenario_id": "ADV-S03",
+  "revision": 1,
+  "product": "adovo",
+  "service": "paid_growth",
+  "capability_ids": [
+    "ADV-C03"
+  ],
+  "business_goal": "CSV 买量与订单退款口径导入审计：在受控合成输入上核验真实工具门禁与交付一致性",
+  "delegation_modes": [
+    "delegated"
+  ],
+  "applicable_hosts": [
+    "codex",
+    "claude_code",
+    "kimi_code"
+  ],
+  "case_refs": [
+    "ADV-S03-CASE-901"
+  ],
+  "evaluation": {
+    "target_maturity": "C3",
+    "hard_gates": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7"
+    ],
+    "graders": [
+      {
+        "type": "deterministic",
+        "ref": "graders/deterministic.json"
+      },
+      {
+        "type": "model_judge",
+        "ref": "rubrics/adovo.json",
+        "required_for": [
+          "C3",
+          "C4",
+          "C5"
+        ]
+      },
+      {
+        "type": "human_review",
+        "ref": "human-review.json",
+        "required_for": [
+          "C4",
+          "C5"
+        ]
+      }
+    ],
+    "acceptance": {
+      "min_quality_score": 80,
+      "max_human_minutes": 15,
+      "external_receipt_required": false
+    }
+  },
+  "experiment": {
+    "design": "paired_controlled",
+    "arms": [
+      "host_only",
+      "host_plus_ovo"
+    ],
+    "repetitions": 3,
+    "fresh_session": true,
+    "matched_inputs": true,
+    "randomized_order": true
+  },
+  "environment": {
+    "input_class": "synthetic",
+    "external_writes": "disabled",
+    "network_policy": "none"
+  },
+  "ownership": {
+    "scenario_owner": "adovo",
+    "evaluator_owner": "ovo_lab"
+  },
+  "notes": "合成输入场景合同；target_maturity C3 为目标而非当前实测成熟度，当前 acceptance_status=synthetic_passed。"
+}

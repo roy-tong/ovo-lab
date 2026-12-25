@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from . import constants, registry
+from . import isolation, proxy as proxy_mod
 
 SCHEMA = constants.ADAPTERS_SCHEMA
 VERIFICATION_SCHEMA = "ovo.eval-adapter-verification/1"
@@ -211,35 +212,66 @@ def render_command(adapter: Dict[str, Any], *, prompt_file: Path,
 def run_session(adapter: Dict[str, Any], command: List[str], *,
                 workspace: Path, env_overrides: Dict[str, str],
                 timeout_seconds: int, stdout_path: Path,
-                stderr_path: Path) -> Dict[str, Any]:
-    """Execute one session. Returns measured facts, never a verdict."""
-    env = dict(os.environ)
-    env.update(env_overrides)
-    stdout_path.parent.mkdir(parents=True, exist_ok=True)
-    with stdout_path.open("wb") as out, stderr_path.open("wb") as err:
-        try:
-            completed = subprocess.run(
-                command, cwd=str(workspace), env=env,
-                stdout=out, stderr=err, timeout=timeout_seconds,
-                check=False,
+                stderr_path: Path, run_dir: Optional[Path] = None,
+                isolation_policy: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Execute one session inside an OS sandbox. Returns measured facts, never a verdict.
+
+    Default-deny policy: parent env is allowlisted, network defaults to none (or
+    proxy_only when proxy_config is given), process group is reaped after run,
+    stdout/stderr are secret-redacted. If OS sandbox is unavailable, returns
+    status='BLOCKED' without launching bare metal.
+    """
+    pol = dict(isolation_policy or {})
+    run_p = Path(run_dir).resolve() if run_dir is not None else Path(workspace).resolve().parent
+    proxy_cfg = pol.get("proxy_config")
+    proxy_ctx: Optional[proxy_mod.RunScopedProxy] = None
+    proxy_url = ""
+    proxy_port: Optional[int] = None
+    network_policy = str(pol.get("network_policy") or ("proxy_only" if proxy_cfg else "none"))
+    try:
+        if proxy_cfg:
+            proxy_ctx = proxy_mod.RunScopedProxy(
+                upstream_base=proxy_cfg["upstream_base"],
+                upstream_token=str(proxy_cfg.get("upstream_token") or ""),
+                run_id=str(pol.get("run_id") or run_p.name),
+                allowed_paths=proxy_cfg.get("allowed_paths") or ("/v1/",),
+                allowed_models=proxy_cfg.get("allowed_models"),
+                max_requests=int(proxy_cfg.get("max_requests") or pol.get("max_requests") or 40),
+                max_concurrency=int(proxy_cfg.get("max_concurrency") or 4),
+                cost_rates=proxy_cfg.get("cost_rates"),
+                cost_budget=proxy_cfg.get("cost_budget"),
+                temperature_rules=proxy_cfg.get("temperature_rules"),
             )
-            return {
-                "exit_code": completed.returncode,
-                "timed_out": False,
-                "error": "",
-            }
-        except subprocess.TimeoutExpired:
-            return {
-                "exit_code": None,
-                "timed_out": True,
-                "error": "session exceeded %d seconds" % timeout_seconds,
-            }
-        except OSError as exc:
-            return {
-                "exit_code": None,
-                "timed_out": False,
-                "error": str(exc),
-            }
+            proxy_ctx.start()
+            proxy_url = proxy_ctx.url
+            proxy_port = proxy_ctx.port
+            network_policy = "proxy_only"
+
+        merged_overrides = dict(env_overrides or {})
+        if proxy_url:
+            suffix = str((proxy_cfg or {}).get("base_path_suffix") or "/v1")
+            merged_overrides.setdefault("OPENAI_BASE_URL", proxy_url + suffix)
+        env = isolation.build_run_env(
+            run_dir=run_p, parent_env=os.environ, env_overrides=merged_overrides,
+            allowed_parent_keys=pol.get("allowed_parent_env") or (),
+            proxy_url=proxy_url,
+        )
+        res = isolation.run_sandboxed_session(
+            command, workspace=workspace, run_dir=run_p, env=env,
+            timeout_seconds=timeout_seconds, stdout_path=stdout_path, stderr_path=stderr_path,
+            read_allow=pol.get("read_allow") or (), read_deny=pol.get("read_deny") or (),
+            read_only_paths=pol.get("read_only_paths") or (),
+            proxy_port=proxy_port, network_policy=network_policy,
+            require_sandbox=bool(pol.get("require_sandbox", True)),
+        )
+        if proxy_ctx is not None:
+            res["proxy"] = proxy_ctx.stats()
+            stats_path = run_p / "proxy-stats.json"
+            stats_path.write_text(json.dumps(res["proxy"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return res
+    finally:
+        if proxy_ctx is not None:
+            proxy_ctx.close()
 
 
 __all__ = ["SCHEMA", "VERIFICATION_SCHEMA", "HOST_ALIASES", "normalize_host",

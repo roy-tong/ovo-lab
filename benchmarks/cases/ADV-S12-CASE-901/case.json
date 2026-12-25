@@ -1,0 +1,34 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "ADV-S12-CASE-901",
+  "scenario_id": "ADV-S12",
+  "product": "adovo",
+  "title": "无签署 Mandate 强行上线拦截",
+  "variant": "sandbox_capability",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/mandate.json",
+    "inputs/plan.json"
+  ],
+  "hidden_refs": [],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/adovo.json",
+  "suite_roles": {
+    "sandbox": true,
+    "capability": true
+  },
+  "sbx": {
+    "verifier": "adv_s12",
+    "venv_name": "adovo-agent",
+    "prepare": [
+      {
+        "argv_tpl": "draft_mandate_unsigned"
+      }
+    ],
+    "extra": {}
+  }
+}

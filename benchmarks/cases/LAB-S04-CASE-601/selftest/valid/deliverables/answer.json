@@ -1,26 +1,31 @@
 {
-  "_selftest_required": [
-    "github:6716453263",
-    "github:6716445807"
-  ],
-  "need": [],
+  "need": {
+    "note": "见交付说明与证据引用"
+  },
   "unknowns": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ],
   "evidence_ids": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ],
   "routing": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ],
-  "handoff": []
+  "handoff": {
+    "note": "见交付说明与证据引用"
+  },
+  "source_ids": [
+    "github:6716299535",
+    "github:6716445807",
+    "github:6716453263"
+  ]
 }

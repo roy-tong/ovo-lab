@@ -187,11 +187,36 @@ def validate_proof_bundle(path: str | Path) -> Dict[str, Any]:
     if not isinstance(checks, list):
         errors.append(_error("TYPE", "checks.checks", "must be an array"))
         checks = []
-    evidence_ids = {
-        entry.get("evidence_id")
-        for entry in ((bundle.get("evidence_ledger") or {}).get("entries") or [])
+    evidence_entries = [
+        entry for entry in ((bundle.get("evidence_ledger") or {}).get("entries") or [])
         if isinstance(entry, dict)
-    }
+    ]
+    evidence_ids = {entry.get("evidence_id") for entry in evidence_entries}
+    for index, entry in enumerate(evidence_entries):
+        source_ref = entry.get("source_ref")
+        source_hash = entry.get("source_hash")
+        if not isinstance(source_ref, str) or "://" in source_ref:
+            continue
+        if not (isinstance(source_hash, str) and model.HASH_RE.match(source_hash)):
+            continue
+        try:
+            source_path = _safe_path(root, source_ref)
+        except ValueError:
+            continue
+        local_rel = source_ref.replace("\\", "/")
+        if not source_path.is_file():
+            if local_rel.startswith("artifacts/"):
+                errors.append(_error(
+                    "EVIDENCE_SOURCE_MISSING",
+                    "evidence_ledger.entries[%d].source_ref" % index,
+                    "bundled evidence source file not found: %s" % source_ref))
+            continue
+        actual_source_hash = "sha256:" + hashlib.sha256(source_path.read_bytes()).hexdigest()
+        if actual_source_hash != source_hash:
+            errors.append(_error(
+                "EVIDENCE_SOURCE_HASH_MISMATCH",
+                "evidence_ledger.entries[%d].source_hash" % index,
+                "evidence source_hash does not match bytes of %s" % source_ref))
     seen_check_ids = set()
     for index, check in enumerate(checks):
         if not isinstance(check, dict):
@@ -294,8 +319,19 @@ def validate_proof_bundle(path: str | Path) -> Dict[str, Any]:
     elif not errors and acceptance_verdict == "BLOCKED" and result["status"] == "PASS":
         result["status"] = "BLOCKED"
         result["ok"] = False
-    result["contract_validation"] = {"status": "FAIL" if errors else "PASS", "errors": errors}
+    validation_status = "FAIL" if errors else "PASS"
+    result["contract_validation"] = {"status": validation_status, "errors": errors}
+    result["export_result"] = {"status": validation_status, "ok": not errors}
+    if not errors:
+        business_status = result["status"]
+    else:
+        counts_by_status = result["counts_by_status"]
+        business_status = (
+            "FAIL"
+            if counts_by_status.get("FAIL", 0) or acceptance_verdict == "FAIL"
+            else "BLOCKED"
+        )
     result["business_verdict"] = {
-        "status": result["status"], "counts_by_status": result["counts_by_status"],
+        "status": business_status, "counts_by_status": result["counts_by_status"],
     }
     return result

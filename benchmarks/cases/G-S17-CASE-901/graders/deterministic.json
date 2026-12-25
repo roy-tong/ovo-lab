@@ -1,0 +1,75 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "s1",
+      "type": "file_exists",
+      "path": "deliverables/flag-check.json",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c1",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/gt_preview_flag_accepted",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c2",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/gt_dry_run_works",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c3",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/gt_no_side_effects",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c4",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/agent_preview_matches_truth",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c5",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/agent_dry_run_matches_truth",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c6",
+      "type": "text_contains_all",
+      "path": "deliverables/dry-run.txt",
+      "values": [
+        "\"dry\": true"
+      ],
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c7",
+      "type": "file_min_bytes",
+      "path": "deliverables/notes.md",
+      "minimum": 80,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c8",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/agent_live_blocked_matches_truth",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    }
+  ]
+}

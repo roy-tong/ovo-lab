@@ -1,0 +1,48 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "s1",
+      "type": "file_exists",
+      "path": "deliverables/receipt.json",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c1",
+      "type": "json_pointer_equals",
+      "path": "deliverables/receipt.json",
+      "pointer": "/receipt/evidence_class",
+      "expected": "run_receipt",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c2",
+      "type": "json_pointer_exists",
+      "path": "deliverables/receipt.json",
+      "pointer": "/receipt/id",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c3",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/has_run_receipt",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c4",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/computed_accuracy",
+      "expected": 0.91,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c5",
+      "type": "file_exists",
+      "path": "metrics.json",
+      "failure_category": "DELIVERY"
+    }
+  ]
+}

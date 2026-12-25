@@ -26,7 +26,19 @@
         "cli"
       ],
       "status": "declared",
-      "evidence": []
+      "evidence": [],
+      "launch_policy": {
+        "wire_api": "responses",
+        "probe_responses_endpoint_first": true,
+        "bridge_when_responses_unsupported": "responses_to_chat_bridge",
+        "forbid_wire_api_chat": true,
+        "fixed_model_catalog_across_models": true,
+        "disable_multi_agent": true,
+        "disable_tool_suggest": true,
+        "disable_incremental_tools": true,
+        "report_native_and_bridged_separately": true,
+        "require_exec_tool_present": true
+      }
     },
     "claude_code": {
       "command": [],
@@ -38,7 +50,9 @@
         "stream-json",
         "--verbose"
       ],
-      "env": {},
+      "env": {
+        "ENABLE_TOOL_SEARCH": "false"
+      },
       "timeout_seconds": 1800,
       "verified": false,
       "notes": "Claude Code 的非交互入口随版本变化；先跑 `claude --help` 核对参数。",
@@ -53,7 +67,15 @@
         "cli"
       ],
       "status": "declared",
-      "evidence": []
+      "evidence": [],
+      "launch_policy": {
+        "disable_tool_search_env": {
+          "ENABLE_TOOL_SEARCH": "false"
+        },
+        "strip_defer_loading_tools": true,
+        "require_offline_policy_probe_before_queue": true,
+        "note": "Aries Messages 网关不支持 tool_search/defer_loading (E10004)；默认关闭工具搜索并支持请求工具列表剥离。"
+      }
     },
     "kimi_code": {
       "command": [],
@@ -77,7 +99,13 @@
         "cli"
       ],
       "status": "declared",
-      "evidence": []
+      "evidence": [],
+      "launch_policy": {
+        "mcp_config_scope": "user_level_in_isolated_home",
+        "user_mcp_relpath": ".kimi-code/mcp.json",
+        "never_touch_real_user_home": true,
+        "note": "未信任项目下项目级 .mcp.json 会被跳过；必须写隔离 HOME 的 ~/.kimi-code/mcp.json，不得改真实用户目录或信任配置。"
+      }
     },
     "manual": {
       "command": [],
@@ -154,5 +182,84 @@
     }
   },
   "boundary": "适配器配置不是实测证据；declared 只表示已声明，smoke_tested 需要本地运行记录，workflow_verified 需要具名真实任务，release_verified 需要发布版本回执；not_supported 表示该宿主不在适用范围。",
-  "updated_at": "2026-12-13"
+  "updated_at": "2026-12-25",
+  "model_gateway_policy": {
+    "gateway_name": "Aries",
+    "listing_is_not_capability": true,
+    "probe_per_batch_before_queue": true,
+    "no_silent_model_swap": true,
+    "http_400_policy": {
+      "action": "stop_combination_immediately",
+      "max_retries": 0,
+      "reason_code": "http_400_config_or_tools"
+    },
+    "http_503_policy": {
+      "action": "bounded_backoff_then_isolate",
+      "max_retries": 2,
+      "backoff_seconds": [
+        2,
+        5
+      ],
+      "isolate_reason_code": "upstream_model_unavailable_503"
+    },
+    "observed_20261224_probe_snapshot": {
+      "gpt-5.5": {
+        "status": "isolated_upstream_503",
+        "usable_for_tools": false
+      },
+      "gpt-5.6-luna": {
+        "status": "isolated_upstream_503",
+        "usable_for_tools": false
+      },
+      "gpt-6-astra": {
+        "status": "text_only_tools_400",
+        "usable_for_tools": false
+      },
+      "gpt-6-sol": {
+        "status": "text_only_tools_400",
+        "usable_for_tools": false
+      },
+      "gpt-6.1-sol": {
+        "status": "text_only_tools_400",
+        "usable_for_tools": false
+      },
+      "kimi-k3": {
+        "status": "tool_usable_temperature_restricted",
+        "usable_for_tools": true
+      }
+    },
+    "temperature_policy": {
+      "default": "omit",
+      "model_rules": {
+        "kimi-k3": {
+          "default": "omit",
+          "allowed_explicit": [
+            1.0
+          ],
+          "known_rejected_values": [
+            0.0,
+            0.2,
+            0.6
+          ],
+          "gateway_error_code": "E31001"
+        }
+      }
+    }
+  },
+  "reference_loop_policy": {
+    "producer_kind": "reference_loop",
+    "report_separately_from_native_hosts": true,
+    "baseline_max_rounds": 22,
+    "baseline_max_requests": 40,
+    "baseline_wall_budget_seconds": 360,
+    "temperature_default": "omit",
+    "record_outcomes": [
+      "max_rounds_exceeded",
+      "request_budget_exceeded",
+      "llm_client_timeout",
+      "llm_parse_error",
+      "loop_stagnation_stopped",
+      "completed"
+    ]
+  }
 }

@@ -10,20 +10,35 @@
     {
       "ref": "inputs/request.json",
       "kind": "real_user_request"
+    },
+    {
+      "ref": "inputs/question.md",
+      "kind": "synthetic_fixture"
     }
   ],
   "deliverables": [
     {
       "id": "d1",
-      "description": "用户要求的答案或结果",
+      "description": "交付文件 deliverables/answer.md",
       "acceptance_criteria": [
-        "直接回答提问",
-        "给出可执行步骤或代码",
-        "说明限制与前提"
+        "写入指定文件 deliverables/answer.md",
+        "篇幅/字节规模不少于 500"
       ],
       "out_of_scope": [
-        "复制私有原始 prompt",
-        "编造未提供的业务结果"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
+      ]
+    },
+    {
+      "id": "d2",
+      "description": "交付文件 deliverables/answer.json",
+      "acceptance_criteria": [
+        "写入指定文件 deliverables/answer.json",
+        "包含并正确处理字段指针：/answer, /assumptions, /need, /unknowns"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ],

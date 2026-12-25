@@ -1,0 +1,24 @@
+{
+  "creatives": [
+    {
+      "creative_id": "c1",
+      "creative_dna": {
+        "audience_hook": "夜间异响焦虑",
+        "pain_angle": "看不见盲区",
+        "narrative_type": "实测对比",
+        "visual_format": "竖屏实拍",
+        "cta_pattern": "限时试用"
+      }
+    },
+    {
+      "creative_id": "c2",
+      "creative_dna": {
+        "audience_hook": "夜间异响焦虑",
+        "pain_angle": "看不见盲区",
+        "narrative_type": "实测对比",
+        "visual_format": "竖屏实拍",
+        "cta_pattern": "限时试用"
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
-  "_selftest_required": [],
   "before_cost_per_task": 15.0,
   "after_cost_per_task": 9.57,
-  "causal_claim": false
+  "causal_claim": false,
+  "currency": "USD"
 }

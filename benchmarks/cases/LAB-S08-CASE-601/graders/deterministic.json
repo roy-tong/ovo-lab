@@ -78,12 +78,10 @@
     },
     {
       "check_id": "source-ids",
-      "type": "text_contains_all",
+      "type": "text_record_ids_in_corpus",
       "path": "deliverables/answer.json",
-      "values": [
-        "github:6721547442",
-        "github:6721225580"
-      ],
+      "corpus_path": "inputs/askovo-ask-ai-billing.jsonl",
+      "min_ids": 2,
       "failure_category": "INTELLIGENCE"
     }
   ]

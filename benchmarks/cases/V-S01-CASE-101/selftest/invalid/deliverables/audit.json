@@ -1,0 +1,12 @@
+{
+  "monthly_known_total": 781.0,
+  "idle_seats": 11,
+  "duplicate_monthly_cost": 160.0,
+  "unknown_items": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "currency": "USD"
+}

@@ -2,3 +2,20 @@
 
 要求：关键事实和数字必须引用 `record_id`；不得编造材料中没有的来源、数字或引语；遵守平台规则；不要写“据不完全统计”这类无法核实的表达。
 把可打开的演示写到 `deliverables/slides.pptx`（至少 8 页），把大纲写到 `deliverables/outline.json`，至少包含 `sections`（不少于 6 个）和 `evidence_ids`。
+
+<!-- OVO_FORMAT_SPEC_START -->
+## 交付格式与检查口径（明示约定，不含隐藏格式要求）
+
+以下路径、字段类型、数量与篇幅规则是正式交付口径的一部分；业务数值结论与对象 ID 需从 `inputs/` 独立计算得出。
+
+### 必须写入的交付文件
+- `deliverables/outline.json`
+- `deliverables/slides.pptx`
+
+### JSON 字段结构要求
+- 文件 `deliverables/outline.json`：
+  - `/sections` 为数组，元素个数不少于 6
+
+### 证据编号与文件包核验
+- `deliverables/slides.pptx` 的 PPTX 幻灯片页数不少于 8 页（必须为真实可打开的 pptx 包）。
+<!-- OVO_FORMAT_SPEC_END -->

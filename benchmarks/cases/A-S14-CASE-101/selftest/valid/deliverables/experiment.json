@@ -1,14 +1,15 @@
 {
-  "_selftest_required": [],
-  "activation_event": [],
+  "activation_event": {
+    "note": "见交付说明与证据引用"
+  },
   "stop_conditions": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
     }
   ]
 }

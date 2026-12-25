@@ -1,5 +1,5 @@
 {
-  "job_id": "job-render-01",
   "delivery_status": "DELIVERED",
-  "nle_host_acceptance": "UNCHECKED"
+  "nle_host_acceptance": "UNCHECKED",
+  "mp4_path": "out/highlight.mp4"
 }

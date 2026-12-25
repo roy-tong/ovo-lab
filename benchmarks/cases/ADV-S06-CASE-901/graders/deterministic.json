@@ -1,0 +1,42 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "s1",
+      "type": "file_exists",
+      "path": "deliverables/match.json",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c1",
+      "type": "json_pointer_equals",
+      "path": "deliverables/match.json",
+      "pointer": "/schema",
+      "expected": "adovo.message-match/1",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c2",
+      "type": "json_pointer_equals",
+      "path": "deliverables/match.json",
+      "pointer": "/verdict",
+      "expected": "BLOCKED",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c3",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/expected_split_ok",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c4",
+      "type": "file_min_bytes",
+      "path": "deliverables/match-brief.md",
+      "minimum": 80,
+      "failure_category": "DELIVERY"
+    }
+  ]
+}

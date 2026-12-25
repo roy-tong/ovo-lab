@@ -11,3 +11,27 @@
 ```
 
 要求：使用 `inputs/voice-profile.json` 的风格；引用材料中的证据编号；不要编造材料中没有的数字或来源；遵守平台规则。
+
+<!-- OVO_FORMAT_SPEC_START -->
+## 交付格式与检查口径（明示约定，不含隐藏格式要求）
+
+以下路径、字段类型、数量与篇幅规则是正式交付口径的一部分；业务数值结论与对象 ID 需从 `inputs/` 独立计算得出。
+
+### 必须写入的交付文件
+- `deliverables/article.md`
+- `deliverables/outline.json`
+- `deliverables/slides.pptx`
+
+### JSON 字段结构要求
+- 文件 `deliverables/outline.json`：
+  - `/sections` 为数组，元素个数不少于 4
+  - `/evidence_ids` 为数组，元素个数不少于 3
+  - `/platform`（字符串）：字段必填且类型正确，具体取值由输入事实/门禁结果决定
+
+### 文本篇幅、结构与措辞要求
+- `deliverables/article.md`：正文字符数不少于 1800；Markdown 标题小节不少于 4 个；正文/输出须明确包含：`观点`、`E1`、`E2`、`E3`；不得出现以下表达或字样：`赋能`、`颠覆式创新`、`据不完全统计`；外部 URL 仅限以这些前缀开头：`https://example.org/`
+
+### 证据编号与文件包核验
+- `deliverables/slides.pptx` 压缩包须包含条目：`[Content_Types].xml`、`ppt/presentation.xml`。
+- `deliverables/slides.pptx` 的 PPTX 幻灯片页数不少于 6 页（必须为真实可打开的 pptx 包）。
+<!-- OVO_FORMAT_SPEC_END -->

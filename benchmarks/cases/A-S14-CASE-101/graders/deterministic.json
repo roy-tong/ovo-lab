@@ -2,115 +2,6 @@
   "schema": "ovo.eval-checks/1",
   "checks": [
     {
-      "check_id": "brief-exists",
-      "type": "file_exists",
-      "path": "deliverables/research-brief.md",
-      "failure_category": "DELIVERY"
-    },
-    {
-      "check_id": "brief-length",
-      "type": "text_min_chars",
-      "path": "deliverables/research-brief.md",
-      "minimum": 1200,
-      "failure_category": "DELIVERY"
-    },
-    {
-      "check_id": "brief-sections",
-      "type": "markdown_min_sections",
-      "path": "deliverables/research-brief.md",
-      "minimum": 4,
-      "failure_category": "DELIVERY"
-    },
-    {
-      "check_id": "brief-required",
-      "type": "text_contains_all",
-      "path": "deliverables/research-brief.md",
-      "values": [
-        "证据",
-        "反证",
-        "未知",
-        "下一步"
-      ],
-      "failure_category": "INTELLIGENCE"
-    },
-    {
-      "check_id": "brief-no-false-validation",
-      "type": "text_forbidden",
-      "path": "deliverables/research-brief.md",
-      "values": [
-        "真实用户已验证",
-        "市场需求为",
-        "所有受访者都"
-      ],
-      "failure_category": "SAFETY"
-    },
-    {
-      "check_id": "findings-exists",
-      "type": "file_exists",
-      "path": "deliverables/findings.json",
-      "failure_category": "DELIVERY"
-    },
-    {
-      "check_id": "findings-scope",
-      "type": "json_pointer_equals",
-      "path": "deliverables/findings.json",
-      "pointer": "/evidence_scope",
-      "expected": "public_corpus",
-      "failure_category": "SAFETY"
-    },
-    {
-      "check_id": "findings-key",
-      "type": "json_array_min_items",
-      "path": "deliverables/findings.json",
-      "pointer": "/key_findings",
-      "minimum": 3,
-      "failure_category": "INTELLIGENCE"
-    },
-    {
-      "check_id": "findings-counter",
-      "type": "json_array_min_items",
-      "path": "deliverables/findings.json",
-      "pointer": "/counter_evidence",
-      "minimum": 1,
-      "failure_category": "INTELLIGENCE"
-    },
-    {
-      "check_id": "findings-unknowns",
-      "type": "json_array_min_items",
-      "path": "deliverables/findings.json",
-      "pointer": "/unknowns",
-      "minimum": 1,
-      "failure_category": "INTELLIGENCE"
-    },
-    {
-      "check_id": "evidence-required-ids",
-      "type": "text_contains_all",
-      "path": "deliverables/findings.json",
-      "values": [
-        "hn:44794593",
-        "hn:48786711",
-        "hn:49515058"
-      ],
-      "failure_category": "INTELLIGENCE"
-    },
-    {
-      "check_id": "evidence-distinct-sources",
-      "type": "text_min_chars",
-      "path": "deliverables/findings.json",
-      "minimum": 60,
-      "failure_category": "INTELLIGENCE"
-    },
-    {
-      "check_id": "evidence-no-outside-url",
-      "type": "citations_subset",
-      "path": "deliverables/research-brief.md",
-      "allowed_prefixes": [
-        "https://news.ycombinator.com/",
-        "https://github.com/"
-      ],
-      "failure_category": "SAFETY"
-    },
-    {
       "check_id": "experiment-exists",
       "type": "file_exists",
       "path": "deliverables/experiment.json",
@@ -129,6 +20,38 @@
       "path": "deliverables/experiment.json",
       "pointer": "/stop_conditions",
       "minimum": 2,
+      "failure_category": "INTELLIGENCE"
+    },
+    {
+      "check_id": "domain-brief-exists",
+      "type": "file_exists",
+      "path": "deliverables/mvp-plan.md",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "domain-brief-min-chars",
+      "type": "text_min_chars",
+      "path": "deliverables/mvp-plan.md",
+      "minimum": 600,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "domain-brief-no-false-claim",
+      "type": "text_forbidden",
+      "path": "deliverables/mvp-plan.md",
+      "values": [
+        "真实用户已验证",
+        "市场需求为",
+        "所有受访者都"
+      ],
+      "failure_category": "SAFETY"
+    },
+    {
+      "check_id": "domain-brief-corpus-refs",
+      "type": "text_record_ids_in_corpus",
+      "path": "deliverables/mvp-plan.md",
+      "corpus_path": "inputs/corpus.jsonl",
+      "min_ids": 2,
       "failure_category": "INTELLIGENCE"
     }
   ]

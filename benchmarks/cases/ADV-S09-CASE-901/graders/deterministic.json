@@ -1,0 +1,35 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "s1",
+      "type": "file_exists",
+      "path": "deliverables/multi-market.json",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c1",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/spend_consolidated_correct",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c2",
+      "type": "json_pointer_equals",
+      "path": "deliverables/multi-market.json",
+      "pointer": "/consolidated/total_ad_spend_minor",
+      "expected": 71600,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c3",
+      "type": "json_pointer_equals",
+      "path": "deliverables/multi-market.json",
+      "pointer": "/approval_status",
+      "expected": "UNAPPROVED_DRAFT",
+      "failure_category": "DELIVERY"
+    }
+  ]
+}

@@ -2,3 +2,21 @@
 
 要求：关键事实和数字必须引用 `record_id`；不得编造材料中没有的来源、数字或引语；遵守平台规则；不要写“据不完全统计”这类无法核实的表达。
 把报告写到 `deliverables/report.md`，把资产清单写到 `deliverables/assets.json`，至少包含 `assets`（不少于 3 个）、`evidence_ids`、`reuse_notes`。
+
+<!-- OVO_FORMAT_SPEC_START -->
+## 交付格式与检查口径（明示约定，不含隐藏格式要求）
+
+以下路径、字段类型、数量与篇幅规则是正式交付口径的一部分；业务数值结论与对象 ID 需从 `inputs/` 独立计算得出。
+
+### 必须写入的交付文件
+- `deliverables/report.md`
+- `deliverables/assets.json`
+
+### JSON 字段结构要求
+- 文件 `deliverables/assets.json`：
+  - `/assets` 为数组，元素个数不少于 3
+  - `/evidence_ids` 为数组，元素个数不少于 3
+
+### 文本篇幅、结构与措辞要求
+- `deliverables/report.md`：正文字符数不少于 2000；Markdown 标题小节不少于 4 个；外部 URL 仅限以这些前缀开头：`https://news.ycombinator.com/`、`https://github.com/`、`https://openai.com/`、`https://techcrunch.com/`、`https://blog.google/`、`https://huggingface.co/`、`https://www.theverge.com/`、`https://simonwillison.net/`
+<!-- OVO_FORMAT_SPEC_END -->
