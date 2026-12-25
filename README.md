@@ -70,7 +70,7 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 | `verovo` | `2.0.2` | stable | `verovo` | 8 (full) / 8 | `ovo-lab>=1.1.1` |
 | `folovo` | `1.6.5` | preview | `folovo` | 12 (full) / 12 | `ovo-lab>=1.8.4` |
 | `vidovo` | `1.25.2` | preview | `vidovo` | 12 (task) / 48 | `ovo-lab>=1.8.0` |
-| `resovo` | `1.3.4` | preview | `resovo` | 11 (full) / 11 | `ovo-lab>=1.4.0` |
+| `resovo` | `1.3.5` | preview | `resovo` | 11 (full) / 11 | `ovo-lab>=1.4.0` |
 | `adovo` | `2.1.1` | preview | `adovo` | 10 (task) / 12 | `ovo-lab>=1.4.0` |
 <!--/OVO:RELEASE-MANIFEST-->
 
