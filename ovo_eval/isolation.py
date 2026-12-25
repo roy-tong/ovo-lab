@@ -467,6 +467,8 @@ def run_sandboxed_session(
 
     argv: List[str] = list(command)
     backend = backend_info["backend"]
+    if not require_sandbox and (not backend_info["available"] or backend == "linux-bwrap"):
+        backend = None
     if backend == "macos-seatbelt":
         argv = ["/usr/bin/sandbox-exec", "-f", str(profile_path)] + argv
     elif backend == "linux-bwrap":
