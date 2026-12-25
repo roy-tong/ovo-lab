@@ -1,0 +1,30 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "ADV-S03-CASE-901",
+  "scenario_id": "ADV-S03",
+  "product": "adovo",
+  "title": "CSV 买量与订单导入审计口径",
+  "variant": "sandbox_capability",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/ads.csv",
+    "inputs/orders.csv"
+  ],
+  "hidden_refs": [],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/adovo.json",
+  "suite_roles": {
+    "sandbox": true,
+    "capability": true
+  },
+  "sbx": {
+    "verifier": "adv_s03",
+    "venv_name": "adovo-agent",
+    "prepare": [],
+    "extra": {}
+  }
+}

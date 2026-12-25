@@ -1,34 +1,35 @@
 {
-  "_selftest_required": [
-    "hn:47216355",
-    "hn:48160091"
-  ],
   "items": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 3"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 4"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 5"
     }
+  ],
+  "source_ids": [
+    "hn:40004935",
+    "hn:42390761",
+    "hn:47216355"
   ],
   "unknowns": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ]
 }

@@ -91,7 +91,7 @@ class BenchmarkRegistryTest(unittest.TestCase):
         self.assertGreaterEqual(result["totals"]["cases"], 4)
         self.assertGreaterEqual(result["totals"]["scenario_contracts"], 4)
         self.assertIn("scenarios_without_case", result["missing"])
-        self.assertEqual(["resovo"], result["missing"]["products_without_flagship_case"])
+        self.assertEqual([], result["missing"]["products_without_flagship_case"])
 
 
 class PrivateRootTest(unittest.TestCase):

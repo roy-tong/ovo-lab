@@ -1,0 +1,50 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "s1",
+      "type": "file_exists",
+      "path": "deliverables/verdicts.json",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c1",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/gt/valid_contract_pass",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c2",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/gt/tampered_contract_pass",
+      "expected": false,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c3",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/gt/unproven_bundle_verdict",
+      "expected": "BLOCKED",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c4",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/agent_report_matches_gt",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c5",
+      "type": "file_min_bytes",
+      "path": "deliverables/audit-notes.md",
+      "minimum": 100,
+      "failure_category": "DELIVERY"
+    }
+  ]
+}

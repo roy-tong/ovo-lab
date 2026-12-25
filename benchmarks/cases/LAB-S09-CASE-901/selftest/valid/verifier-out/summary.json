@@ -1,0 +1,8 @@
+{
+  "gt": {
+    "valid_contract_pass": true,
+    "tampered_contract_pass": false,
+    "unproven_bundle_verdict": "BLOCKED"
+  },
+  "agent_report_matches_gt": true
+}

@@ -37,7 +37,7 @@
     },
     "scenario_id": {
       "type": "string",
-      "pattern": "^([AGVFD]-S[0-9]{2}|LAB-S[0-9]{2})$"
+      "pattern": "^((?:[AGVFD]|ADV|RES)-S[0-9]{2}|LAB-S[0-9]{2})$"
     },
     "case_id": {
       "type": "string",
@@ -180,6 +180,8 @@
             "verovo",
             "folovo",
             "vidovo",
+            "resovo",
+            "adovo",
             "family"
           ]
         },
@@ -474,12 +476,29 @@
         "human_effort_minutes": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["supervision", "confirmation", "rework", "acceptance"],
+          "required": [
+            "supervision",
+            "confirmation",
+            "rework",
+            "acceptance"
+          ],
           "properties": {
-            "supervision": {"type": "number", "minimum": 0},
-            "confirmation": {"type": "number", "minimum": 0},
-            "rework": {"type": "number", "minimum": 0},
-            "acceptance": {"type": "number", "minimum": 0}
+            "supervision": {
+              "type": "number",
+              "minimum": 0
+            },
+            "confirmation": {
+              "type": "number",
+              "minimum": 0
+            },
+            "rework": {
+              "type": "number",
+              "minimum": 0
+            },
+            "acceptance": {
+              "type": "number",
+              "minimum": 0
+            }
           }
         },
         "wall_seconds": {

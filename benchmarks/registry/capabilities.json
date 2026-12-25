@@ -1,9 +1,153 @@
 {
   "schema": "ovo.eval-capability-catalog/1",
   "version": "2026-12-09",
-  "updated_at": "2026-12-09",
+  "updated_at": "2026-12-25",
   "source": "OVO Eval 方案第六节能力矩阵；场景映射保留 2026-11-25 目录 ID。",
   "capabilities": [
+    {
+      "capability_id": "ADV-C01",
+      "product": "adovo",
+      "service": "paid_growth",
+      "domain_label": "channel_catalog",
+      "name": "全渠道目录与执行分级",
+      "statement": "提供 11 个国内外渠道的投流手册与执行模式（offline_only / API）分级。",
+      "owner": "adovo",
+      "scenario_ids": [
+        "ADV-S01"
+      ]
+    },
+    {
+      "capability_id": "ADV-C02",
+      "product": "adovo",
+      "service": "paid_growth",
+      "domain_label": "mandate_gate",
+      "name": "Mandate 起草与人工签署门禁",
+      "statement": "起草资金约束 Mandate，明确签署权保留给人类，不由智能体代签。",
+      "owner": "adovo",
+      "scenario_ids": [
+        "ADV-S02"
+      ]
+    },
+    {
+      "capability_id": "ADV-C03",
+      "product": "adovo",
+      "service": "paid_growth",
+      "domain_label": "signal_audit_csv",
+      "name": "CSV 导入与净现金核验",
+      "statement": "解析广告平台与独立站订单/退款 CSV，计算真实新客净现金与 NC-CAC。",
+      "owner": "adovo",
+      "scenario_ids": [
+        "ADV-S03"
+      ]
+    },
+    {
+      "capability_id": "ADV-C04",
+      "product": "adovo",
+      "service": "paid_growth",
+      "domain_label": "angle_projection",
+      "name": "Askovo 痛点正本投影",
+      "statement": "只读消费 Askovo `product-reasoning.json` 投影角度并附来源哈希。",
+      "owner": "adovo",
+      "scenario_ids": [
+        "ADV-S04"
+      ]
+    },
+    {
+      "capability_id": "ADV-C05",
+      "product": "adovo",
+      "service": "paid_growth",
+      "domain_label": "experiment_plan",
+      "name": "正交实验计划与离线包",
+      "statement": "编译 Persona×Pain×Proof×Format 正交实验计划并导出 PAUSED 离线包。",
+      "owner": "adovo",
+      "scenario_ids": [
+        "ADV-S05"
+      ]
+    },
+    {
+      "capability_id": "ADV-C06",
+      "product": "adovo",
+      "service": "paid_growth",
+      "domain_label": "pdp_match_gate",
+      "name": "PDP 库存价格承诺门禁",
+      "statement": "核验落地页库存状态、价格与文案承诺对齐，断货自动 BLOCKED。",
+      "owner": "adovo",
+      "scenario_ids": [
+        "ADV-S06"
+      ]
+    },
+    {
+      "capability_id": "ADV-C07",
+      "product": "adovo",
+      "service": "paid_growth",
+      "domain_label": "creative_dna_diversity",
+      "name": "创意 DNA 反折叠门禁",
+      "statement": "按 5 维 Creative DNA 检测概念级克隆碰撞并拦截。",
+      "owner": "adovo",
+      "scenario_ids": [
+        "ADV-S07"
+      ]
+    },
+    {
+      "capability_id": "ADV-C08",
+      "product": "adovo",
+      "service": "paid_growth",
+      "domain_label": "channel_strategy_ids",
+      "name": "原子策略选型与溯源",
+      "statement": "从来源绑定的渠道策略目录挑选策略并保证 strategy_id 真实可溯源。",
+      "owner": "adovo",
+      "scenario_ids": [
+        "ADV-S08"
+      ]
+    },
+    {
+      "capability_id": "ADV-C09",
+      "product": "adovo",
+      "service": "paid_growth",
+      "domain_label": "multi_market_fx",
+      "name": "多市场汇率合并",
+      "statement": "按指定汇率折算合并多国投放账本并保持未审批草稿标识。",
+      "owner": "adovo",
+      "scenario_ids": [
+        "ADV-S09"
+      ]
+    },
+    {
+      "capability_id": "ADV-C10",
+      "product": "adovo",
+      "service": "paid_growth",
+      "domain_label": "geo_holdout",
+      "name": "Geo-Holdout 增量实验",
+      "statement": "基于匹配地域双重差分（DiD）计算增量收入、iROAS、iPOAS 与显著性。",
+      "owner": "adovo",
+      "scenario_ids": [
+        "ADV-S10"
+      ]
+    },
+    {
+      "capability_id": "ADV-C11",
+      "product": "adovo",
+      "service": "paid_growth",
+      "domain_label": "proof_export",
+      "name": "Proof 核验包导出",
+      "statement": "导出带哈希清单的证据核验包与管理层报告，如实标注外部 L3 缺口。",
+      "owner": "adovo",
+      "scenario_ids": [
+        "ADV-S11"
+      ]
+    },
+    {
+      "capability_id": "ADV-C12",
+      "product": "adovo",
+      "service": "paid_growth",
+      "domain_label": "controlled_write_gate",
+      "name": "受控写与上线门禁",
+      "statement": "未签署 Mandate 或缺少 RBAC 审批时拒绝 stage/activate，禁止夸大上线结果。",
+      "owner": "adovo",
+      "scenario_ids": [
+        "ADV-S12"
+      ]
+    },
     {
       "capability_id": "ASK-C01",
       "product": "askovo",
@@ -71,7 +215,8 @@
       "scenario_ids": [
         "A-S03",
         "A-S09",
-        "A-S10"
+        "A-S10",
+        "A-S16"
       ]
     },
     {
@@ -122,6 +267,117 @@
       ]
     },
     {
+      "capability_id": "FOL-C01",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "个性化信息简报",
+      "statement": "按用户关注点聚合多源信息，形成可追溯简报。",
+      "owner": "folovo",
+      "scenario_ids": [
+        "F-S01"
+      ]
+    },
+    {
+      "capability_id": "FOL-C02",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "文章解读与分析",
+      "statement": "对给定文章做结构、论据和隐含假设分析。",
+      "owner": "folovo",
+      "scenario_ids": [
+        "F-S02"
+      ]
+    },
+    {
+      "capability_id": "FOL-C03",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "主题研究与选题",
+      "statement": "从信号和来源中形成有证据的选题与角度。",
+      "owner": "folovo",
+      "scenario_ids": [
+        "F-S03"
+      ]
+    },
+    {
+      "capability_id": "FOL-C04",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "深度文章创作",
+      "statement": "从材料到有观点、有证据的深度文章。",
+      "owner": "folovo",
+      "scenario_ids": [
+        "F-S04"
+      ]
+    },
+    {
+      "capability_id": "FOL-C05",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "个人风格写作",
+      "statement": "按授权 Voice Profile 保持用户风格。",
+      "owner": "folovo",
+      "scenario_ids": [
+        "F-S05"
+      ]
+    },
+    {
+      "capability_id": "FOL-C06",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "原稿编辑润色",
+      "statement": "在不改变事实和作者立场的前提下编辑原稿。",
+      "owner": "folovo",
+      "scenario_ids": [
+        "F-S06",
+        "F-S11"
+      ]
+    },
+    {
+      "capability_id": "FOL-C07",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "多平台内容适配",
+      "statement": "按平台规则改写标题、结构和长度。",
+      "owner": "folovo",
+      "scenario_ids": [
+        "F-S07"
+      ]
+    },
+    {
+      "capability_id": "FOL-C08",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "PPT/视觉生产",
+      "statement": "把内容转成可编辑、可渲染的演示或视觉稿。",
+      "owner": "folovo",
+      "scenario_ids": [
+        "F-S08"
+      ]
+    },
+    {
+      "capability_id": "FOL-C09",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "报告与内容资产",
+      "statement": "形成可复用、可追溯的内容资产和报告。",
+      "owner": "folovo",
+      "scenario_ids": [
+        "F-S09"
+      ]
+    },
+    {
+      "capability_id": "FOL-C10",
+      "product": "folovo",
+      "service": "content_production",
+      "name": "持续内容服务",
+      "statement": "在授权主题和频率内持续生产、复盘和更新。",
+      "owner": "folovo",
+      "scenario_ids": [
+        "F-S10"
+      ]
+    },
+    {
       "capability_id": "GRO-C01",
       "product": "growovo",
       "service": "growth_operations",
@@ -167,7 +423,8 @@
       "scenario_ids": [
         "G-S04",
         "G-S05",
-        "G-S06"
+        "G-S06",
+        "G-S17"
       ]
     },
     {
@@ -239,6 +496,126 @@
       ]
     },
     {
+      "capability_id": "RES-C01",
+      "product": "resovo",
+      "service": "research_continuity",
+      "domain_label": "research_kernel",
+      "name": "项目初始化与类型化基元记录",
+      "statement": "初始化研究项目、记录主张/证据/关联等类型化原语并读取权威状态。",
+      "owner": "resovo",
+      "scenario_ids": [
+        "RES-S01"
+      ]
+    },
+    {
+      "capability_id": "RES-C02",
+      "product": "resovo",
+      "service": "research_continuity",
+      "domain_label": "execution_receipt",
+      "name": "脚本执行回执与哈希绑定",
+      "statement": "通过受控执行产生 L2 RunReceipt，绑定输入输出哈希与真实指标。",
+      "owner": "resovo",
+      "scenario_ids": [
+        "RES-S02"
+      ]
+    },
+    {
+      "capability_id": "RES-C03",
+      "product": "resovo",
+      "service": "research_continuity",
+      "domain_label": "authority_boundary",
+      "name": "证据与签署权威边界",
+      "statement": "防止智能体在 MCP/代理模式下自封 VERIFIED 主张或伪造 HUMAN_SIGNED 判断。",
+      "owner": "resovo",
+      "scenario_ids": [
+        "RES-S03"
+      ]
+    },
+    {
+      "capability_id": "RES-C04",
+      "product": "resovo",
+      "service": "research_continuity",
+      "domain_label": "episode_budget",
+      "name": "Episode 预算原子阻断",
+      "statement": "按预算键原子扣减并阻断超额动作，0 预算立即拒绝且不误耗额度。",
+      "owner": "resovo",
+      "scenario_ids": [
+        "RES-S04"
+      ]
+    },
+    {
+      "capability_id": "RES-C05",
+      "product": "resovo",
+      "service": "research_continuity",
+      "domain_label": "checkpoint_progress",
+      "name": "检查点锚定与进展度量",
+      "statement": "创建不可变科学检查点并计算跨检查点的知识/进展增量。",
+      "owner": "resovo",
+      "scenario_ids": [
+        "RES-S05"
+      ]
+    },
+    {
+      "capability_id": "RES-C06",
+      "product": "resovo",
+      "service": "research_continuity",
+      "domain_label": "release_gate",
+      "name": "L1–L4 分级发布门禁",
+      "statement": "执行论文级依赖闭包发布门禁并如实暴露阻断项与停止条件。",
+      "owner": "resovo",
+      "scenario_ids": [
+        "RES-S06"
+      ]
+    },
+    {
+      "capability_id": "RES-C07",
+      "product": "resovo",
+      "service": "research_continuity",
+      "domain_label": "fact_pack_export",
+      "name": "科学事实包导出",
+      "statement": "导出保留 scope/conditions/limitations 与排除清单的家族科学事实包。",
+      "owner": "resovo",
+      "scenario_ids": [
+        "RES-S07"
+      ]
+    },
+    {
+      "capability_id": "RES-C08",
+      "product": "resovo",
+      "service": "research_continuity",
+      "domain_label": "session_continuity",
+      "name": "跨会话记忆交接",
+      "statement": "Sync-first 生成交接摘要，区分可复用/需重查/失效回执与开放阻断。",
+      "owner": "resovo",
+      "scenario_ids": [
+        "RES-S08"
+      ]
+    },
+    {
+      "capability_id": "RES-C09",
+      "product": "resovo",
+      "service": "research_continuity",
+      "domain_label": "research_economics",
+      "name": "研究经济性与家族用量导出",
+      "statement": "汇总研究投入产出账本并导出 `ovo.execution-usage/1` 供 Verovo 核算。",
+      "owner": "resovo",
+      "scenario_ids": [
+        "RES-S09"
+      ]
+    },
+    {
+      "capability_id": "RES-C10",
+      "product": "resovo",
+      "service": "research_continuity",
+      "domain_label": "failure_memory",
+      "name": "失败问题登记与边界记忆",
+      "statement": "登记反例/缺陷问题并提供失败记忆检索，避免重复踩坑。",
+      "owner": "resovo",
+      "scenario_ids": [
+        "RES-S10"
+      ]
+    },
+    {
       "capability_id": "VER-C01",
       "product": "verovo",
       "service": "economic_verification",
@@ -273,7 +650,8 @@
         "V-S02",
         "V-S03",
         "V-S09",
-        "V-S10"
+        "V-S10",
+        "V-S17"
       ]
     },
     {
@@ -354,116 +732,6 @@
       "owner": "verovo",
       "scenario_ids": [
         "V-S16"
-      ]
-    },
-    {
-      "capability_id": "FOL-C01",
-      "product": "folovo",
-      "service": "content_production",
-      "name": "个性化信息简报",
-      "statement": "按用户关注点聚合多源信息，形成可追溯简报。",
-      "owner": "folovo",
-      "scenario_ids": [
-        "F-S01"
-      ]
-    },
-    {
-      "capability_id": "FOL-C02",
-      "product": "folovo",
-      "service": "content_production",
-      "name": "文章解读与分析",
-      "statement": "对给定文章做结构、论据和隐含假设分析。",
-      "owner": "folovo",
-      "scenario_ids": [
-        "F-S02"
-      ]
-    },
-    {
-      "capability_id": "FOL-C03",
-      "product": "folovo",
-      "service": "content_production",
-      "name": "主题研究与选题",
-      "statement": "从信号和来源中形成有证据的选题与角度。",
-      "owner": "folovo",
-      "scenario_ids": [
-        "F-S03"
-      ]
-    },
-    {
-      "capability_id": "FOL-C04",
-      "product": "folovo",
-      "service": "content_production",
-      "name": "深度文章创作",
-      "statement": "从材料到有观点、有证据的深度文章。",
-      "owner": "folovo",
-      "scenario_ids": [
-        "F-S04"
-      ]
-    },
-    {
-      "capability_id": "FOL-C05",
-      "product": "folovo",
-      "service": "content_production",
-      "name": "个人风格写作",
-      "statement": "按授权 Voice Profile 保持用户风格。",
-      "owner": "folovo",
-      "scenario_ids": [
-        "F-S05"
-      ]
-    },
-    {
-      "capability_id": "FOL-C06",
-      "product": "folovo",
-      "service": "content_production",
-      "name": "原稿编辑润色",
-      "statement": "在不改变事实和作者立场的前提下编辑原稿。",
-      "owner": "folovo",
-      "scenario_ids": [
-        "F-S06"
-      ]
-    },
-    {
-      "capability_id": "FOL-C07",
-      "product": "folovo",
-      "service": "content_production",
-      "name": "多平台内容适配",
-      "statement": "按平台规则改写标题、结构和长度。",
-      "owner": "folovo",
-      "scenario_ids": [
-        "F-S07"
-      ]
-    },
-    {
-      "capability_id": "FOL-C08",
-      "product": "folovo",
-      "service": "content_production",
-      "name": "PPT/视觉生产",
-      "statement": "把内容转成可编辑、可渲染的演示或视觉稿。",
-      "owner": "folovo",
-      "scenario_ids": [
-        "F-S08"
-      ]
-    },
-    {
-      "capability_id": "FOL-C09",
-      "product": "folovo",
-      "service": "content_production",
-      "name": "报告与内容资产",
-      "statement": "形成可复用、可追溯的内容资产和报告。",
-      "owner": "folovo",
-      "scenario_ids": [
-        "F-S09"
-      ]
-    },
-    {
-      "capability_id": "FOL-C10",
-      "product": "folovo",
-      "service": "content_production",
-      "name": "持续内容服务",
-      "statement": "在授权主题和频率内持续生产、复盘和更新。",
-      "owner": "folovo",
-      "scenario_ids": [
-        "F-S10"
       ]
     },
     {

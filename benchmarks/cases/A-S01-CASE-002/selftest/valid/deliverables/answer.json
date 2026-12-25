@@ -1,22 +1,23 @@
 {
-  "_selftest_required": [],
-  "need": [],
+  "need": {
+    "note": "见交付说明与证据引用"
+  },
   "assumptions": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ],
   "unknowns": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ],
   "clarification": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ]
 }

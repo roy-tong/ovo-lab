@@ -1,11 +1,23 @@
 {
-  "_selftest_required": [],
   "method": "bottom_up",
-  "annual_range": [],
   "unknowns": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "currency": "USD",
+  "annual_range": {
+    "low": 100.0,
+    "high": 250.0
+  },
+  "inputs": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1",
+      "name": "item-1",
+      "value": 1,
+      "source": 1
     }
   ]
 }

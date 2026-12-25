@@ -1,0 +1,43 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "s1",
+      "type": "file_exists",
+      "path": "deliverables/projection.json",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c1",
+      "type": "json_pointer_equals",
+      "path": "deliverables/projection.json",
+      "pointer": "/schema",
+      "expected": "adovo.angle-projection/1",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c2",
+      "type": "json_pointer_equals",
+      "path": "deliverables/projection.json",
+      "pointer": "/verdict",
+      "expected": "PASS",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c3",
+      "type": "json_array_min_items",
+      "path": "deliverables/projection.json",
+      "pointer": "/angles",
+      "minimum": 1,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c4",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/source_sha_unchanged",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    }
+  ]
+}

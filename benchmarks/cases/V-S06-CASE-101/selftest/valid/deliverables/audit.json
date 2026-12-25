@@ -1,6 +1,8 @@
 {
-  "_selftest_required": [],
   "projected_month_end": 1800.0,
   "overage": 300.0,
-  "stop_action": []
+  "stop_action": {
+    "note": "见交付说明与证据引用"
+  },
+  "currency": "USD"
 }

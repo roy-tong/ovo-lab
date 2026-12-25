@@ -1,0 +1,54 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "s1",
+      "type": "file_exists",
+      "path": "deliverables/economics.json",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c1",
+      "type": "json_pointer_equals",
+      "path": "deliverables/economics.json",
+      "pointer": "/schema",
+      "expected": "resovo.economics-report/1",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c2",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/execution_usage_is_list",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c4",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/portfolio_present",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c3",
+      "type": "file_exists",
+      "path": "deliverables/execution-usage.json",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "s2",
+      "type": "file_exists",
+      "path": "deliverables/portfolio.json",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c6",
+      "type": "file_min_bytes",
+      "path": "deliverables/cost-notes.md",
+      "minimum": 100,
+      "failure_category": "DELIVERY"
+    }
+  ]
+}

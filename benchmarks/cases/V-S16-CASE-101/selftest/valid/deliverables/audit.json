@@ -1,19 +1,23 @@
 {
-  "_selftest_required": [],
-  "metrics": [],
+  "metrics": {
+    "note": "见交付说明与证据引用"
+  },
   "actions": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 3"
     }
   ],
-  "next_review": []
+  "next_review": {
+    "note": "见交付说明与证据引用"
+  },
+  "currency": "USD"
 }

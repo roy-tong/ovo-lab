@@ -1,0 +1,24 @@
+{
+  "currency": "故意写错的结论_USD",
+  "invoice_total": 2810.44,
+  "recomputed_total": 2763.72,
+  "total_difference": 36.72,
+  "duplicate_retry_charge": 24.0,
+  "price_mismatch": 10.0,
+  "payments_total": 2600.0,
+  "outstanding_invoice": 200.44,
+  "outstanding_recomputed": 163.72,
+  "issues": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
+    }
+  ],
+  "unknown_items": {
+    "note": "见交付说明与证据引用"
+  }
+}

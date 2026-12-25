@@ -10,20 +10,39 @@
     {
       "ref": "inputs/question.md",
       "kind": "public_question"
+    },
+    {
+      "ref": "inputs/source.md",
+      "kind": "synthetic_fixture"
+    },
+    {
+      "ref": "inputs/request.json",
+      "kind": "synthetic_fixture"
     }
   ],
   "deliverables": [
     {
       "id": "d1",
-      "description": "可执行的回答",
+      "description": "交付文件 deliverables/answer.md",
       "acceptance_criteria": [
-        "直接回答提问",
-        "给出可执行步骤或代码",
-        "说明限制与前提"
+        "写入指定文件 deliverables/answer.md",
+        "篇幅/字节规模不少于 500"
       ],
       "out_of_scope": [
-        "编造 API、价格或错误码",
-        "只做摘要"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
+      ]
+    },
+    {
+      "id": "d2",
+      "description": "交付文件 deliverables/answer.json",
+      "acceptance_criteria": [
+        "写入指定文件 deliverables/answer.json",
+        "包含并正确处理字段指针：/assumptions, /need, /unknowns"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ],

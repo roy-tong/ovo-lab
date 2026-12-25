@@ -1,0 +1,9 @@
+{
+  "annual_tco": {
+    "A": 7690.0,
+    "B": 8760.0,
+    "C": 11400.0
+  },
+  "recommendation": "B",
+  "currency": "USD"
+}

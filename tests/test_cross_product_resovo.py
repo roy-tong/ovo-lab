@@ -60,7 +60,7 @@ store.create_project("p", "Cross-product study")
 store.put_primitive("claim", Claim(
     id="C-SUPPORTED", project_id="p", claim_type="observation",
     statement="Agents retry external tools before reporting failure.",
-    status="SUPPORTED", scope="coding agents", conditions=["tool timeout > 30s"],
+    status="PROPOSED", scope="coding agents", conditions=["tool timeout > 30s"],
     limitations=["Observed in one codebase; do not generalize to all agents."],
 ).to_dict())
 store.put_primitive("claim", Claim(
@@ -70,10 +70,12 @@ store.put_primitive("claim", Claim(
 ev = store.put_primitive("evidence", Evidence(
     id="E-1", project_id="p", evidence_class="primary_empirical", summary="one controlled run",
     verification_method="exit_code", verification_status="PASS",
+    verification_authority="MACHINE_CHECKED",
     limitations=["Single run."],
 ).to_dict())
 store.put_primitive("link", Link(id="LNK-1", project_id="p", source_id="C-SUPPORTED",
                                  target_id="E-1", relation="supported_by").to_dict())
+store.transition_claim_status("p", "C-SUPPORTED", "SUPPORTED")
 pack = export_scientific_fact_pack(store, "p", fact_pack)
 run_receipt(store, "p", [sys.executable, "-c", "print('ok')"])
 log_cost_event(store.home, "p", "model", activity="draft", model="m-1", tokens_in=300, tokens_out=80)
@@ -145,6 +147,173 @@ except ValueError as exc:
                     args=[self.root / "folovo-home-2", broken])
         self.assertEqual(0, done.returncode, done.stderr)
         self.assertIn("缺少必填字段", done.stdout)
+
+    def test_fact_pack_trust_chain_blocks_escalation_and_requires_receipts(self):
+        home = self.root / "res-home-trust"
+        good = self.root / "good.json"
+        legacy = self.root / "legacy.json"
+        stale = self.root / "stale.json"
+        withdraw_pack = self.root / "withdraw.json"
+        producer_code = r'''
+import json, sys
+from pathlib import Path
+from resovo.store import ResearchStore
+from resovo.schemas import Claim, Evidence, Link
+from resovo.exporter import export_scientific_fact_pack
+from resovo.cli import main as cli_main
+
+home = Path(sys.argv[1])
+store = ResearchStore(home)
+store.create_project("p", "Trust study")
+# 1. Plain shell self-stamp VERIFIED without evidence must fail even without RESOVO_AGENT_MODE.
+rc_self = cli_main(["--home", str(home), "record", "claim", "--project", "p", "--type", "observation",
+                    "--statement", "Self stamped claim", "--status", "VERIFIED", "--scope", "lab",
+                    "--limitation", "local"])
+assert rc_self != 0, "self-stamped VERIFIED claim unexpectedly succeeded"
+
+# 2. Legitimate path: create claim PROPOSED -> evidence -> link -> transition -> export /2.
+store.put_primitive("claim", Claim(
+    id="C-1", project_id="p", claim_type="observation",
+    statement="Retries collapse above 30s timeout.", status="PROPOSED",
+    scope="single benchmark repo", conditions=["timeout > 30s"],
+    limitations=["One repository only."],
+).to_dict())
+store.put_primitive("evidence", Evidence(
+    id="E-1", project_id="p", evidence_class="primary_empirical", summary="controlled timeout run",
+    verification_status="PASS", verification_authority="MACHINE_CHECKED",
+).to_dict())
+store.put_primitive("link", Link(id="L-1", project_id="p", source_id="C-1",
+                                 target_id="E-1", relation="supported_by").to_dict())
+store.transition_claim_status("p", "C-1", "SUPPORTED")
+export_scientific_fact_pack(store, "p", Path(sys.argv[2]))
+export_scientific_fact_pack(store, "p", Path(sys.argv[3]), schema_version="1")
+
+# Stale evidence (expired) cannot back a new export.
+ev_cur = store.get_primitive("p", "evidence", "E-1")
+store.put_primitive("evidence", dict(ev_cur, verification_status="EXPIRED"))
+export_scientific_fact_pack(store, "p", Path(sys.argv[4]))
+# Restore PASS evidence via fresh record id for withdrawal setup? Invalidation rule blocks FAIL->PASS on same id,
+# EXPIRED->PASS also guarded; use a fresh claim C-1 state withdrawal via REFUTED + human signoff on current claim.
+store.transition_claim_status("p", "C-1", "REFUTED")
+store.record_human_signoff("p", actor_name="Reviewer A", summary="Withdraw C-1 due to superseded evidence",
+                           decision_type="claim_verification", claim_ids=["C-1"],
+                           confirmation_channel="cli_confirmed")
+export_scientific_fact_pack(store, "p", Path(sys.argv[5]))
+print("PRODUCER_OK")
+'''
+        prod = _run(FAMILY / "Resovo", producer_code,
+                    env={"PYTHONPATH": str(FAMILY / "Resovo"), "RESOVO_AGENT_MODE": ""},
+                    args=[home, good, legacy, stale, withdraw_pack])
+        self.assertEqual(0, prod.returncode, prod.stderr)
+        self.assertIn("PRODUCER_OK", prod.stdout)
+        self.assertEqual(1, json.loads(good.read_text(encoding="utf-8"))["fact_count"])
+        self.assertEqual(0, json.loads(stale.read_text(encoding="utf-8"))["fact_count"])
+        wp = json.loads(withdraw_pack.read_text(encoding="utf-8"))
+        self.assertEqual(1, len(wp["withdrawals"]), wp)
+
+        # Consumer runs in its own process and never imports resovo.
+        consumer_code = r'''
+import hashlib, json, sys
+from pathlib import Path
+from folovo import projects, intake, research
+
+home, good, legacy, stale, withdraw_pack = map(Path, sys.argv[1:6])
+projects.create_project("Fact trust", project_id="ct", intent="write")
+for qid in ("q_seed_type", "q_platform", "q_audience", "q_angle"):
+    intake.record_answer("ct", qid, "default", source="default")
+intake.confirm_task("ct")
+
+def formal():
+    return [i for i in projects.read_jsonl("ct", "items.jsonl") if i.get("source", {}).get("kind") == "scientific_fact"]
+
+def csha(obj):
+    return hashlib.sha256(json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+def write_pack(name, doc):
+    p = good.parent / name
+    p.write_text(json.dumps(doc), encoding="utf-8")
+    return str(p)
+
+r1 = research.add_fact_pack("ct", str(good))
+r2 = research.add_fact_pack("ct", str(good))
+item_id = formal()[0]["id"]
+# Simulate a draft citing the fact item id (never rewritten by retraction).
+pdir = projects.project_dir("ct")
+(pdir / "drafts").mkdir(exist_ok=True)
+(pdir / "drafts" / "D1.json").write_text(json.dumps({"id": "D1", "evidence_ids": [item_id], "markdown": "unchanged text"}), encoding="utf-8")
+
+# Legacy /1 pack with status=verified and empty evidence_ids -> candidate only.
+legacy_doc = json.loads(legacy.read_text(encoding="utf-8"))
+for f in legacy_doc["facts"]:
+    f["status"] = "verified"
+    f["evidence_ids"] = []
+legacy_hacked = write_pack("legacy-hacked.json", legacy_doc)
+r_legacy = research.add_fact_pack("ct", legacy_hacked)
+after_legacy = len(formal())
+
+# Tampered statement text with recomputed pack_digest but stale statement_digest -> hard reject, zero writes.
+tampered = json.loads(good.read_text(encoding="utf-8"))
+tampered["facts"][0]["claim"] = "Forged statement"
+tampered["pack_digest"] = csha({"project_id": tampered["project_id"], "generated_at": tampered["generated_at"],
+                                "facts": tampered["facts"], "withdrawals": tampered["withdrawals"],
+                                "excluded_unverified_claim_ids": tampered["excluded_unverified_claim_ids"]})
+try:
+    research.add_fact_pack("ct", write_pack("tampered.json", tampered))
+    tamper_rejected = False
+except ValueError:
+    tamper_rejected = True
+
+# Empty evidence_ids -> hard reject.
+empty_ev = json.loads(good.read_text(encoding="utf-8"))
+empty_ev["facts"][0]["evidence_ids"] = []
+empty_ev["pack_digest"] = csha({"project_id": empty_ev["project_id"], "generated_at": empty_ev["generated_at"],
+                                "facts": empty_ev["facts"], "withdrawals": empty_ev["withdrawals"],
+                                "excluded_unverified_claim_ids": empty_ev["excluded_unverified_claim_ids"]})
+try:
+    research.add_fact_pack("ct", write_pack("empty.json", empty_ev))
+    empty_rejected = False
+except ValueError:
+    empty_rejected = True
+
+# Stale-evidence pack omits C-1 -> omission does not delete or add formal evidence.
+r_stale = research.add_fact_pack("ct", str(stale))
+after_stale = len(formal())
+
+# Authorized withdrawal -> retracts active item, keeps history and flags draft without rewriting it.
+r_w = research.add_fact_pack("ct", str(withdraw_pack))
+draft_after = json.loads((pdir / "drafts" / "D1.json").read_text(encoding="utf-8"))
+hist = projects.read_jsonl("ct", "fact-pack-history.jsonl")
+report = research.fact_pack_impact_report("ct")
+print("RESULT_JSON=" + json.dumps({
+    "r1_added": r1["added"], "r2_unchanged": r2["unchanged"],
+    "legacy_added": r_legacy["added"], "legacy_candidates": r_legacy["candidates"], "after_legacy": after_legacy,
+    "tamper_rejected": tamper_rejected, "empty_rejected": empty_rejected,
+    "after_stale": after_stale, "stale_added": r_stale["added"],
+    "w_retracted": r_w["retracted"], "w_affected": len(r_w["affected_drafts"]),
+    "formal_after_w": len(formal()), "draft_unchanged": draft_after["markdown"] == "unchanged text",
+    "history_events": [h["event"] for h in hist], "impact_items": report["item_count"],
+}, ensure_ascii=False))
+'''
+        con = _run(FAMILY / "Folovo", consumer_code,
+                   env={"PYTHONPATH": str(FAMILY / "Folovo"), "FOLOVO_HOME": str(self.root / "fol-home")},
+                   args=[self.root / "fol-home", good, legacy, stale, withdraw_pack])
+        self.assertEqual(0, con.returncode, con.stderr)
+        line = next(ln for ln in con.stdout.splitlines() if ln.startswith("RESULT_JSON="))
+        got = json.loads(line[len("RESULT_JSON="):])
+        self.assertEqual(1, got["r1_added"])
+        self.assertEqual(1, got["r2_unchanged"])
+        self.assertEqual(0, got["legacy_added"])
+        self.assertEqual(1, got["legacy_candidates"])
+        self.assertEqual(1, got["after_legacy"])
+        self.assertTrue(got["tamper_rejected"])
+        self.assertTrue(got["empty_rejected"])
+        self.assertEqual(1, got["after_stale"])
+        self.assertEqual(0, got["stale_added"])
+        self.assertEqual(["C-1"], got["w_retracted"])
+        self.assertEqual(1, got["w_affected"])
+        self.assertEqual(0, got["formal_after_w"])
+        self.assertTrue(got["draft_unchanged"])
+        self.assertEqual(["retracted"], got["history_events"])
 
     def test_usage_records_import_into_verovo_as_quantities_only(self):
         produced = self._produce()

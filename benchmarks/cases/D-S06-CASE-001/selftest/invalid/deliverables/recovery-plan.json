@@ -1,5 +1,6 @@
 {
-  "job_id": "job-crash-01",
-  "recommended_action": "wait",
-  "repair_shot_ids": []
+  "recommended_action": "故意写错的结论_repair",
+  "repair_shot_ids": [
+    "故意错误项"
+  ]
 }

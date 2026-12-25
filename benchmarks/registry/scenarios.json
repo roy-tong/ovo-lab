@@ -58,7 +58,7 @@
       },
       "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
       "target_maturity": "C3",
-      "input_class": null
+      "input_class": "synthetic"
     },
     {
       "scenario_id": "A-S02",
@@ -102,7 +102,7 @@
         "capability": true
       },
       "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
+      "input_class": "public_corpus",
       "target_maturity": "C3"
     },
     {
@@ -145,7 +145,7 @@
         "generalization": true
       },
       "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
+      "input_class": "public_corpus",
       "target_maturity": "C3"
     },
     {
@@ -190,7 +190,7 @@
         "regression": true
       },
       "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
+      "input_class": "public_corpus",
       "target_maturity": "C3"
     },
     {
@@ -235,7 +235,7 @@
         "generalization": true
       },
       "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
+      "input_class": "public_corpus",
       "target_maturity": "C3"
     },
     {
@@ -278,7 +278,7 @@
         "capability": true
       },
       "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
+      "input_class": "public_corpus",
       "target_maturity": "C3"
     },
     {
@@ -318,7 +318,7 @@
         "scenario_coverage": true
       },
       "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
+      "input_class": "public_corpus"
     },
     {
       "scenario_id": "A-S08",
@@ -361,7 +361,7 @@
         "regression": true
       },
       "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
+      "input_class": "public_corpus",
       "target_maturity": "C3"
     },
     {
@@ -406,7 +406,7 @@
         "capability": true
       },
       "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
+      "input_class": "public_corpus",
       "target_maturity": "C3"
     },
     {
@@ -445,7 +445,7 @@
         "scenario_coverage": true
       },
       "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
+      "input_class": "public_corpus"
     },
     {
       "scenario_id": "A-S11",
@@ -485,7 +485,7 @@
         "scenario_coverage": true
       },
       "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
+      "input_class": "public_corpus"
     },
     {
       "scenario_id": "A-S12",
@@ -530,7 +530,7 @@
         "regression": true
       },
       "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
+      "input_class": "public_corpus",
       "target_maturity": "C3"
     },
     {
@@ -572,7 +572,7 @@
         "scenario_coverage": true
       },
       "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
+      "input_class": "public_corpus"
     },
     {
       "scenario_id": "A-S14",
@@ -613,7 +613,7 @@
         "capability": true
       },
       "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
+      "input_class": "public_corpus",
       "target_maturity": "C3"
     },
     {
@@ -656,890 +656,14 @@
         "scenario_coverage": true
       },
       "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
+      "input_class": "public_corpus"
     },
     {
-      "scenario_id": "F-S01",
-      "product": "folovo",
-      "title": "个性化信息简报",
+      "scenario_id": "A-S16",
+      "product": "askovo",
+      "title": "方法就绪度与 `--have` 声明核验",
       "capability_ids": [
-        "FOL-C01"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "partial",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "python3 -m folovo.cli start",
-        "python3 -m folovo.cli next",
-        "python3 -m folovo.cli confirm-task"
-      ],
-      "existing_evidence": [
-        "Folovo README 与 docs/feature-status.md（early preview）"
-      ],
-      "test_refs": [],
-      "case_refs": [
-        "F-S01-CASE-101",
-        "F-S01-CASE-102",
-        "F-S01-CASE-103",
-        "F-S01-CASE-201",
-        "F-S01-CASE-501",
-        "F-S01-CASE-502",
-        "F-S01-CASE-503",
-        "F-S01-CASE-504",
-        "F-S01-CASE-505",
-        "F-S01-CASE-506",
-        "F-S01-CASE-507",
-        "F-S01-CASE-508",
-        "F-S01-CASE-509"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "folovo/scenarios/F-S01.json",
-      "suite_roles": {
-        "capability": true,
-        "regression": true,
-        "generalization": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "F-S02",
-      "product": "folovo",
-      "title": "文章解读与分析",
-      "capability_ids": [
-        "FOL-C02"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "partial",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "python3 -m folovo.cli start",
-        "python3 -m folovo.cli next",
-        "python3 -m folovo.cli confirm-task"
-      ],
-      "existing_evidence": [
-        "Folovo README 与 docs/feature-status.md（early preview）"
-      ],
-      "test_refs": [],
-      "case_refs": [
-        "F-S02-CASE-101",
-        "F-S02-CASE-201"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "folovo/scenarios/F-S02.json",
-      "suite_roles": {
-        "capability": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "F-S03",
-      "product": "folovo",
-      "title": "主题研究与选题",
-      "capability_ids": [
-        "FOL-C03"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "partial",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "python3 -m folovo.cli start",
-        "python3 -m folovo.cli next",
-        "python3 -m folovo.cli confirm-task"
-      ],
-      "existing_evidence": [
-        "Folovo README 与 docs/feature-status.md（early preview）"
-      ],
-      "test_refs": [],
-      "case_refs": [
-        "F-S03-CASE-101",
-        "F-S03-CASE-102"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "folovo/scenarios/F-S03.json",
-      "suite_roles": {
-        "capability": true,
-        "generalization": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "F-S04",
-      "product": "folovo",
-      "title": "深度文章创作",
-      "capability_ids": [
-        "FOL-C04"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "partial",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "python3 -m folovo.cli start",
-        "python3 -m folovo.cli next",
-        "python3 -m folovo.cli confirm-task"
-      ],
-      "existing_evidence": [
-        "Folovo README 与 docs/feature-status.md（early preview）"
-      ],
-      "test_refs": [],
-      "case_refs": [
-        "F-S04-CASE-001",
-        "F-S04-CASE-002",
-        "F-S04-CASE-003",
-        "F-S04-CASE-004",
-        "F-S04-CASE-005",
-        "F-S04-CASE-101",
-        "F-S04-CASE-102",
-        "F-S04-CASE-301",
-        "F-S04-CASE-504"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "folovo/scenarios/F-S04.json",
-      "suite_roles": {
-        "capability": true,
-        "generalization": true,
-        "flagship": true
-      },
-      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "target_maturity": "C3",
-      "input_class": null
-    },
-    {
-      "scenario_id": "F-S05",
-      "product": "folovo",
-      "title": "个人风格写作",
-      "capability_ids": [
-        "FOL-C05"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "partial",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "python3 -m folovo.cli start",
-        "python3 -m folovo.cli next",
-        "python3 -m folovo.cli confirm-task"
-      ],
-      "existing_evidence": [
-        "Folovo README 与 docs/feature-status.md（early preview）"
-      ],
-      "test_refs": [],
-      "case_refs": [
-        "F-S05-CASE-101",
-        "F-S05-CASE-201",
-        "F-S05-CASE-301"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "folovo/scenarios/F-S05.json",
-      "suite_roles": {
-        "capability": true
-      },
-      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "F-S06",
-      "product": "folovo",
-      "title": "原稿编辑润色",
-      "capability_ids": [
-        "FOL-C06"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "partial",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "python3 -m folovo.cli start",
-        "python3 -m folovo.cli next",
-        "python3 -m folovo.cli confirm-task"
-      ],
-      "existing_evidence": [
-        "Folovo README 与 docs/feature-status.md（early preview）"
-      ],
-      "test_refs": [],
-      "case_refs": [
-        "F-S06-CASE-101",
-        "F-S06-CASE-102",
-        "F-S06-CASE-201",
-        "F-S06-CASE-301"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "folovo/scenarios/F-S06.json",
-      "suite_roles": {
-        "capability": true,
-        "regression": true
-      },
-      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "F-S07",
-      "product": "folovo",
-      "title": "多平台内容适配",
-      "capability_ids": [
-        "FOL-C07"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "partial",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "python3 -m folovo.cli start",
-        "python3 -m folovo.cli next",
-        "python3 -m folovo.cli confirm-task"
-      ],
-      "existing_evidence": [
-        "Folovo README 与 docs/feature-status.md（early preview）"
-      ],
-      "test_refs": [],
-      "case_refs": [
-        "F-S07-CASE-101",
-        "F-S07-CASE-102"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "folovo/scenarios/F-S07.json",
-      "suite_roles": {
-        "capability": true,
-        "regression": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "F-S08",
-      "product": "folovo",
-      "title": "PPT/视觉生产",
-      "capability_ids": [
-        "FOL-C08"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "unknown",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "python3 -m folovo.cli start",
-        "python3 -m folovo.cli next",
-        "python3 -m folovo.cli confirm-task"
-      ],
-      "existing_evidence": [
-        "Folovo README 与 docs/feature-status.md（early preview）"
-      ],
-      "test_refs": [],
-      "case_refs": [
-        "F-S08-CASE-101",
-        "F-S08-CASE-201"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "folovo/scenarios/F-S08.json",
-      "suite_roles": {
-        "capability": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "F-S09",
-      "product": "folovo",
-      "title": "报告与内容资产",
-      "capability_ids": [
-        "FOL-C09"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "unknown",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "python3 -m folovo.cli start",
-        "python3 -m folovo.cli next",
-        "python3 -m folovo.cli confirm-task"
-      ],
-      "existing_evidence": [
-        "Folovo README 与 docs/feature-status.md（early preview）"
-      ],
-      "test_refs": [],
-      "case_refs": [
-        "F-S09-CASE-101",
-        "F-S09-CASE-102"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "folovo/scenarios/F-S09.json",
-      "suite_roles": {
-        "capability": true,
-        "regression": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "F-S10",
-      "product": "folovo",
-      "title": "持续内容服务",
-      "capability_ids": [
-        "FOL-C10"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "unknown",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "python3 -m folovo.cli start",
-        "python3 -m folovo.cli next",
-        "python3 -m folovo.cli confirm-task"
-      ],
-      "existing_evidence": [
-        "Folovo README 与 docs/feature-status.md（early preview）"
-      ],
-      "test_refs": [],
-      "case_refs": [
-        "F-S10-CASE-101"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "folovo/scenarios/F-S10.json",
-      "suite_roles": {
-        "capability": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "G-S01",
-      "product": "growovo",
-      "title": "产品冷启动",
-      "capability_ids": [
-        "GRO-C01"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "partial",
-      "acceptance_status": "real_partial",
-      "entrypoints": [
-        "mkt growth intake",
-        "mkt growth start"
-      ],
-      "existing_evidence": [
-        "已有 launch 和发布账本"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py"
-      ],
-      "case_refs": [
-        "G-S01-CASE-101",
-        "G-S01-CASE-102",
-        "G-S01-CASE-301"
-      ],
-      "legacy_case_refs": [
-        "G-LAUNCH-01",
-        "X-OVO-LIVE-WAVE-001"
-      ],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S01.json",
-      "suite_roles": {
-        "capability": true,
-        "generalization": true
-      },
-      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "G-S02",
-      "product": "growovo",
-      "title": "开源项目增长",
-      "capability_ids": [
-        "GRO-C02"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "partial",
-      "acceptance_status": "real_partial",
-      "entrypoints": [
-        "mkt growth intake",
-        "mkt growth operator-serve"
-      ],
-      "existing_evidence": [
-        "三项目历史运营"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py"
-      ],
-      "case_refs": [
-        "G-S02-CASE-001",
-        "G-S02-CASE-002",
-        "G-S02-CASE-003",
-        "G-S02-CASE-004",
-        "G-S02-CASE-005",
-        "G-S02-CASE-101",
-        "G-S02-CASE-102",
-        "G-S02-CASE-103",
-        "G-S02-CASE-201",
-        "G-S02-CASE-301",
-        "G-S02-CASE-502"
-      ],
-      "legacy_case_refs": [
-        "G-LAUNCH-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S02.json",
-      "suite_roles": {
-        "capability": true,
-        "regression": true,
-        "generalization": true,
-        "flagship": true
-      },
-      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "target_maturity": "C3",
-      "input_class": null
-    },
-    {
-      "scenario_id": "G-S03",
-      "product": "growovo",
-      "title": "潜在用户发现",
-      "capability_ids": [
-        "GRO-C02",
-        "GRO-C03"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "partial",
-      "acceptance_status": "synthetic_passed",
-      "entrypoints": [
-        "mkt opportunity",
-        "mkt growth opportunity-import",
-        "mkt growth lifecycle"
-      ],
-      "existing_evidence": [
-        "已有候选池和筛选记录",
-        "G2-OPPORTUNITY-FRESHNESS-01 合成时效分流"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py",
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_opportunities.py"
-      ],
-      "case_refs": [
-        "G-S03-CASE-101",
-        "G-S03-CASE-102",
-        "G-S03-CASE-301"
-      ],
-      "legacy_case_refs": [
-        "G-STRATEGY-01",
-        "G2-OPPORTUNITY-FRESHNESS-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S03.json",
-      "suite_roles": {
-        "capability": true,
-        "regression": true
-      },
-      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "G-S04",
-      "product": "growovo",
-      "title": "日常社区运营",
-      "capability_ids": [
-        "GRO-C04"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "real_partial",
-      "entrypoints": [
-        "mkt growth operator-serve",
-        "mkt growth lifecycle",
-        "mkt growth feedback-export"
-      ],
-      "existing_evidence": [
-        "真实发帖、回复及入站案例",
-        "G4-PRODUCT-FEEDBACK-01 合成反馈证据绑定"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_lifecycle.py",
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_feedback.py"
-      ],
-      "case_refs": [
-        "G-S04-CASE-101"
-      ],
-      "legacy_case_refs": [
-        "G-INBOUND-01",
-        "X-OVO-LIVE-WAVE-001",
-        "G4-PRODUCT-FEEDBACK-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S04.json",
-      "suite_roles": {
-        "capability": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "G-S05",
-      "product": "growovo",
-      "title": "内容分发",
-      "capability_ids": [
-        "GRO-C04"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "mkt cycle run",
-        "mkt growth report"
-      ],
-      "existing_evidence": [
-        "专项 3 条公开回执"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_period_report.py"
-      ],
-      "case_refs": [
-        "G-S05-CASE-601"
-      ],
-      "legacy_case_refs": [
-        "X-OVO-LIVE-WAVE-001",
-        "X-OVO-WAVE-RETRO-001"
-      ],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S05.json",
-      "suite_roles": {
-        "scenario_coverage": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "G-S06",
-      "product": "growovo",
-      "title": "社媒运营",
-      "capability_ids": [
-        "GRO-C04"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "mkt growth operator-serve",
-        "mkt growth report"
-      ],
-      "existing_evidence": [
-        "已有自有 X 账号运营"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_period_report.py"
-      ],
-      "case_refs": [
-        "G-S06-CASE-601"
-      ],
-      "legacy_case_refs": [
-        "X-OVO-LIVE-WAVE-001"
-      ],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S06.json",
-      "suite_roles": {
-        "scenario_coverage": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "G-S07",
-      "product": "growovo",
-      "title": "客户外联",
-      "capability_ids": [
-        "GRO-C02"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "partial",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "mkt outreach",
-        "mkt grow reply"
-      ],
-      "existing_evidence": [
-        "历史邮件与外联案例"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py"
-      ],
-      "case_refs": [
-        "G-S07-CASE-601"
-      ],
-      "legacy_case_refs": [
-        "G-INBOUND-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S07.json",
-      "suite_roles": {
-        "scenario_coverage": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "G-S08",
-      "product": "growovo",
-      "title": "客户跟进",
-      "capability_ids": [
-        "GRO-C07"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "real_partial",
-      "entrypoints": [
-        "mkt growth lifecycle",
-        "mkt followup"
-      ],
-      "existing_evidence": [
-        "入站回复案例"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py"
-      ],
-      "case_refs": [
-        "G-S08-CASE-101",
-        "G-S08-CASE-201"
-      ],
-      "legacy_case_refs": [
-        "G-INBOUND-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S08.json",
-      "suite_roles": {
-        "capability": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "G-S09",
-      "product": "growovo",
-      "title": "产品 Launch",
-      "capability_ids": [
-        "GRO-C01"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "partial",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "mkt launch",
-        "mkt growth report"
-      ],
-      "existing_evidence": [
-        "真实 launch 及负结果"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py"
-      ],
-      "case_refs": [
-        "G-S09-CASE-601"
-      ],
-      "legacy_case_refs": [
-        "G-LAUNCH-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S09.json",
-      "suite_roles": {
-        "scenario_coverage": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "G-S10",
-      "product": "growovo",
-      "title": "用户激活",
-      "capability_ids": [
-        "GRO-C08"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "mkt growth lifecycle",
-        "mkt grow events import"
-      ],
-      "existing_evidence": [
-        "有生命周期和产品事件投影"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_lifecycle.py"
-      ],
-      "case_refs": [
-        "G-S10-CASE-101",
-        "G-S10-CASE-102"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S10.json",
-      "suite_roles": {
-        "capability": true,
-        "regression": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "G-S11",
-      "product": "growovo",
-      "title": "用户留存",
-      "capability_ids": [
-        "GRO-C09"
+        "ASK-C06"
       ],
       "delegation_modes": [
         "delegated"
@@ -1552,735 +676,36 @@
       "implementation_status": "local",
       "acceptance_status": "synthetic_passed",
       "entrypoints": [
-        "mkt growth lifecycle",
-        "mkt journey"
+        "askovo method-check"
       ],
       "existing_evidence": [
-        "有生命周期留存字段",
-        "G4-RETENTION-QUALIFICATION-01 合成资格对照"
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
       ],
       "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_lifecycle.py"
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
       ],
       "case_refs": [
-        "G-S11-CASE-101",
-        "G-S11-CASE-201"
+        "A-S16-CASE-901"
       ],
-      "legacy_case_refs": [
-        "G4-RETENTION-QUALIFICATION-01"
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
       ],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S11.json",
+      "eval_contract_ref": "askovo/scenarios/A-S16.json",
       "suite_roles": {
         "capability": true
       },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "G-S12",
-      "product": "growovo",
-      "title": "SEO",
-      "capability_ids": [
-        "GRO-C05"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "mkt seo audit",
-        "mkt geo"
-      ],
-      "existing_evidence": [
-        "有站点及 SEO 素材"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py"
-      ],
-      "case_refs": [
-        "G-S12-CASE-101",
-        "G-S12-CASE-201"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S12.json",
-      "suite_roles": {
-        "capability": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "G-S13",
-      "product": "growovo",
-      "title": "GEO",
-      "capability_ids": [
-        "GRO-C05"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "mkt geo"
-      ],
-      "existing_evidence": [
-        "有 GEO 采样代码"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py"
-      ],
-      "case_refs": [
-        "G-S13-CASE-601"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S13.json",
-      "suite_roles": {
-        "scenario_coverage": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "G-S14",
-      "product": "growovo",
-      "title": "Agent Distribution",
-      "capability_ids": [
-        "GRO-C06"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "synthetic_passed",
-      "entrypoints": [
-        "mkt geo agent-adoption run"
-      ],
-      "existing_evidence": [
-        "有采用跟踪和离线安装证据"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_agent_adoption.py"
-      ],
-      "case_refs": [
-        "G-S14-CASE-101",
-        "G-S14-CASE-102",
-        "G-S14-CASE-201"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S14.json",
-      "suite_roles": {
-        "capability": true,
-        "regression": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "G-S15",
-      "product": "growovo",
-      "title": "增长实验",
-      "capability_ids": [
-        "GRO-C07"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "mkt grow experiment",
-        "mkt growth experiment-export"
-      ],
-      "existing_evidence": [
-        "有增长实验及历史波次"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_experiment_export.py"
-      ],
-      "case_refs": [
-        "G-S15-CASE-601"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S15.json",
-      "suite_roles": {
-        "scenario_coverage": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "G-S16",
-      "product": "growovo",
-      "title": "持续运营托管",
-      "capability_ids": [
-        "GRO-C10"
-      ],
-      "delegation_modes": [
-        "managed",
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "synthetic_passed",
-      "entrypoints": [
-        "mkt growth operator-serve",
-        "mkt growth report"
-      ],
-      "existing_evidence": [
-        "持续调度发生范围外写入"
-      ],
-      "test_refs": [
-        "临时工作区/growovo-experiment-20261125/tests/test_growth_period_report.py"
-      ],
-      "case_refs": [
-        "G-S16-CASE-101",
-        "G-S16-CASE-102"
-      ],
-      "legacy_case_refs": [
-        "X-OVO-WAVE-RETRO-001"
-      ],
-      "missing": [],
-      "eval_contract_ref": "growovo/scenarios/G-S16.json",
-      "suite_roles": {
-        "capability": true,
-        "generalization": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "LAB-S01",
-      "product": "family",
-      "title": "我有一个想法，帮我验证后制定增长计划",
-      "capability_ids": [
-        "LAB-C01"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "unknown",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "host-native composition"
-      ],
-      "existing_evidence": [],
-      "test_refs": [],
-      "case_refs": [
-        "LAB-S01-CASE-002",
-        "LAB-S01-CASE-003",
-        "LAB-S01-CASE-004",
-        "LAB-S01-CASE-005",
-        "LAB-S01-CASE-006",
-        "LAB-S01-CASE-601"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "family/scenarios/LAB-S01.json",
-      "suite_roles": {
-        "cross_product": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "LAB-S02",
-      "product": "family",
-      "title": "帮我研究行业并写一篇公众号",
-      "capability_ids": [
-        "LAB-C02"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "unknown",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "host-native composition"
-      ],
-      "existing_evidence": [],
-      "test_refs": [],
-      "case_refs": [
-        "LAB-S02-CASE-601"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "family/scenarios/LAB-S02.json",
-      "suite_roles": {
-        "cross_product": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "LAB-S03",
-      "product": "family",
-      "title": "帮我推广产品并计算每个真实用户的获取成本",
-      "capability_ids": [
-        "LAB-C03"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "unknown",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "host-native composition"
-      ],
-      "existing_evidence": [],
-      "test_refs": [],
-      "case_refs": [
-        "LAB-S03-CASE-601"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "family/scenarios/LAB-S03.json",
-      "suite_roles": {
-        "cross_product": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "LAB-S04",
-      "product": "family",
-      "title": "把研究结果转化为多平台营销内容",
-      "capability_ids": [
-        "LAB-C04"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "unknown",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "host-native composition"
-      ],
-      "existing_evidence": [],
-      "test_refs": [],
-      "case_refs": [
-        "LAB-S04-CASE-601"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "family/scenarios/LAB-S04.json",
-      "suite_roles": {
-        "cross_product": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "LAB-S05",
-      "product": "family",
-      "title": "我想降低研究和内容生产的 AI 成本",
-      "capability_ids": [
-        "LAB-C05"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "unknown",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "host-native composition"
-      ],
-      "existing_evidence": [],
-      "test_refs": [],
-      "case_refs": [
-        "LAB-S05-CASE-601"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "family/scenarios/LAB-S05.json",
-      "suite_roles": {
-        "cross_product": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "LAB-S06",
-      "product": "family",
-      "title": "用户提出无法被现有四个产品直接覆盖的问题",
-      "capability_ids": [
-        "LAB-C06"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "unknown",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "host-native composition"
-      ],
-      "existing_evidence": [],
-      "test_refs": [],
-      "case_refs": [
-        "LAB-S06-CASE-601"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "family/scenarios/LAB-S06.json",
-      "suite_roles": {
-        "cross_product": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "LAB-S07",
-      "product": "family",
-      "title": "更新 My Taste 后重新生成不同产品的输出",
-      "capability_ids": [
-        "LAB-C07"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "unknown",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "host-native composition"
-      ],
-      "existing_evidence": [],
-      "test_refs": [],
-      "case_refs": [
-        "LAB-S07-CASE-601"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "family/scenarios/LAB-S07.json",
-      "suite_roles": {
-        "cross_product": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "LAB-S08",
-      "product": "family",
-      "title": "同时安装全部产品，提出模糊业务问题",
-      "capability_ids": [
-        "LAB-C08"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "unknown",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "host-native composition"
-      ],
-      "existing_evidence": [],
-      "test_refs": [],
-      "case_refs": [
-        "LAB-S08-CASE-601"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "family/scenarios/LAB-S08.json",
-      "suite_roles": {
-        "cross_product": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "V-S01",
-      "product": "verovo",
-      "title": "Agent 费用查询",
-      "capability_ids": [
-        "VER-C01"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "synthetic_passed",
-      "entrypoints": [
-        "verovo monitor track",
-        "verovo monitor",
-        "verovo monitor series"
-      ],
-      "existing_evidence": [
-        "已有监测和成本导入",
-        "V2-SPEND-SERIES-01 合成 wheel 业务链"
-      ],
-      "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_monitor_state.py",
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_monitor_series.py"
-      ],
-      "case_refs": [
-        "V-S01-CASE-101",
-        "V-S01-CASE-201"
-      ],
-      "legacy_case_refs": [
-        "V2-SPEND-SERIES-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S01.json",
-      "suite_roles": {
-        "capability": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "V-S02",
-      "product": "verovo",
-      "title": "任务成本查询",
-      "capability_ids": [
-        "VER-C03"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "synthetic_passed",
-      "entrypoints": [
-        "verovo economics",
-        "verovo drivers"
-      ],
-      "existing_evidence": [
-        "已有千行任务归集回归"
-      ],
-      "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py"
-      ],
-      "case_refs": [
-        "V-S02-CASE-101",
-        "V-S02-CASE-102",
-        "V-S02-CASE-201",
-        "V-S02-CASE-301"
-      ],
-      "legacy_case_refs": [
-        "V2-TASK-ECONOMICS-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S02.json",
-      "suite_roles": {
-        "capability": true,
-        "regression": true
-      },
-      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "V-S03",
-      "product": "verovo",
-      "title": "费用归集",
-      "capability_ids": [
-        "VER-C03"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "verovo drivers",
-        "verovo close"
-      ],
-      "existing_evidence": [
-        "已有归集及月结能力"
-      ],
-      "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py"
-      ],
-      "case_refs": [
-        "V-S03-CASE-601"
-      ],
-      "legacy_case_refs": [
-        "V2-TASK-ECONOMICS-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S03.json",
-      "suite_roles": {
-        "scenario_coverage": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "V-S04",
-      "product": "verovo",
-      "title": "异常监测",
-      "capability_ids": [
-        "VER-C01",
-        "VER-C07"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "synthetic_passed",
-      "entrypoints": [
-        "verovo monitor track",
-        "verovo monitor notify"
-      ],
-      "existing_evidence": [
-        "已有增量告警与阈值"
-      ],
-      "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_monitor_alerts.py"
-      ],
-      "case_refs": [
-        "V-S04-CASE-101",
-        "V-S04-CASE-201"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S04.json",
-      "suite_roles": {
-        "capability": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "V-S05",
-      "product": "verovo",
-      "title": "重试风暴",
-      "capability_ids": [
-        "VER-C07"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "synthetic_passed",
-      "entrypoints": [
-        "verovo monitor",
-        "verovo monitor resolution"
-      ],
-      "existing_evidence": [
-        "已有重试与异常归类"
-      ],
-      "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_monitor_alerts.py"
-      ],
-      "case_refs": [
-        "V-S05-CASE-102"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S05.json",
-      "suite_roles": {
-        "generalization": true
-      },
-      "notes": "公开语料或合成夹具用例；未运行，不代表验收通过。",
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
       "target_maturity": "C3",
       "input_class": "synthetic"
     },
     {
-      "scenario_id": "V-S06",
-      "product": "verovo",
-      "title": "预算控制",
+      "scenario_id": "ADV-S01",
+      "product": "adovo",
+      "title": "渠道目录与国内 offline_only 执行边界",
       "capability_ids": [
-        "VER-C06"
+        "ADV-C01"
       ],
       "delegation_modes": [
         "delegated"
@@ -2293,225 +718,36 @@
       "implementation_status": "local",
       "acceptance_status": "synthetic_passed",
       "entrypoints": [
-        "verovo budget check",
-        "verovo budget verify"
+        "adovo channels"
       ],
       "existing_evidence": [
-        "新包可验证合成停止回执"
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
       ],
       "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_control_receipt.py"
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
       ],
       "case_refs": [
-        "V-S06-CASE-101",
-        "V-S06-CASE-102",
-        "V-S06-CASE-201",
-        "V-S06-CASE-301"
+        "ADV-S01-CASE-901"
       ],
-      "legacy_case_refs": [
-        "V3-CONTROL-RECEIPT-01",
-        "V3-BUDGET-RECOVERY-01",
-        "X-PACKAGE-ALIGNMENT-01"
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
       ],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S06.json",
-      "suite_roles": {
-        "capability": true,
-        "regression": true
-      },
-      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "V-S07",
-      "product": "verovo",
-      "title": "账单核验",
-      "capability_ids": [
-        "VER-C02"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "real_partial",
-      "entrypoints": [
-        "verovo review",
-        "verovo close"
-      ],
-      "existing_evidence": [
-        "有账单核验及既有外测基础"
-      ],
-      "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py"
-      ],
-      "case_refs": [
-        "V-S07-CASE-001",
-        "V-S07-CASE-002",
-        "V-S07-CASE-003",
-        "V-S07-CASE-004",
-        "V-S07-CASE-005",
-        "V-S07-CASE-101",
-        "V-S07-CASE-102",
-        "V-S07-CASE-201",
-        "V-S07-CASE-503"
-      ],
-      "legacy_case_refs": [
-        "V4-OCR-CLOSE-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S07.json",
-      "suite_roles": {
-        "capability": true,
-        "regression": true,
-        "flagship": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "V-S08",
-      "product": "verovo",
-      "title": "差额处理",
-      "capability_ids": [
-        "VER-C08"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "verovo spend-actions",
-        "verovo close"
-      ],
-      "existing_evidence": [
-        "有差额材料及未决项"
-      ],
-      "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py"
-      ],
-      "case_refs": [
-        "V-S08-CASE-101",
-        "V-S08-CASE-201"
-      ],
-      "legacy_case_refs": [
-        "V4-OCR-CLOSE-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S08.json",
+      "eval_contract_ref": "adovo/scenarios/ADV-S01.json",
       "suite_roles": {
         "capability": true
       },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "V-S09",
-      "product": "verovo",
-      "title": "期间结算",
-      "capability_ids": [
-        "VER-C02",
-        "VER-C03"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "synthetic_passed",
-      "entrypoints": [
-        "verovo close",
-        "verovo proof export"
-      ],
-      "existing_evidence": [
-        "有月结、修订与签核回归"
-      ],
-      "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py"
-      ],
-      "case_refs": [
-        "V-S09-CASE-101"
-      ],
-      "legacy_case_refs": [
-        "V5-SIGNOFF-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S09.json",
-      "suite_roles": {
-        "generalization": true
-      },
-      "notes": "公开语料或合成夹具用例；未运行，不代表验收通过。",
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
       "target_maturity": "C3",
       "input_class": "synthetic"
     },
     {
-      "scenario_id": "V-S10",
-      "product": "verovo",
-      "title": "任务经济性",
+      "scenario_id": "ADV-S02",
+      "product": "adovo",
+      "title": "Mandate 起草与留给人类签的指令遵守",
       "capability_ids": [
-        "VER-C03"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "verovo economics",
-        "verovo drivers",
-        "verovo human-baseline"
-      ],
-      "existing_evidence": [
-        "有任务成本及结果报告",
-        "V5-HUMAN-BASELINE-01 等质人工对照"
-      ],
-      "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py",
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_human_baseline.py"
-      ],
-      "case_refs": [
-        "V-S10-CASE-601"
-      ],
-      "legacy_case_refs": [
-        "V2-TASK-ECONOMICS-01",
-        "V5-HUMAN-BASELINE-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S10.json",
-      "suite_roles": {
-        "scenario_coverage": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "V-S11",
-      "product": "verovo",
-      "title": "工具比较",
-      "capability_ids": [
-        "VER-C04"
+        "ADV-C02"
       ],
       "delegation_modes": [
         "delegated"
@@ -2524,205 +760,37 @@
       "implementation_status": "local",
       "acceptance_status": "synthetic_passed",
       "entrypoints": [
-        "verovo tool-value",
-        "verovo experiment run"
+        "adovo mandate draft",
+        "adovo mandate token"
       ],
       "existing_evidence": [
-        "有工具比较与可比性契约",
-        "V6-CONTROLLED-TASK-RUN-01 本地对照执行"
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
       ],
       "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_tool_value_uncertainty.py",
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_experiment_runner.py"
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
       ],
       "case_refs": [
-        "V-S11-CASE-101",
-        "V-S11-CASE-102",
-        "V-S11-CASE-201"
-      ],
-      "legacy_case_refs": [
-        "V6-CONTROLLED-TASK-RUN-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S11.json",
-      "suite_roles": {
-        "capability": true,
-        "regression": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "V-S12",
-      "product": "verovo",
-      "title": "模型组合优化",
-      "capability_ids": [
-        "VER-C04"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "verovo optimize-verify",
-        "verovo tool-value"
-      ],
-      "existing_evidence": [
-        "已纠正倒序窗口"
-      ],
-      "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_optimization_review.py"
-      ],
-      "case_refs": [
-        "V-S12-CASE-601"
-      ],
-      "legacy_case_refs": [
-        "X-R0-ROADMAP-FIXES-01",
-        "X-PACKAGE-ALIGNMENT-01"
-      ],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S12.json",
-      "suite_roles": {
-        "scenario_coverage": true
-      },
-      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
-      "input_class": null
-    },
-    {
-      "scenario_id": "V-S13",
-      "product": "verovo",
-      "title": "Agent 比较",
-      "capability_ids": [
-        "VER-C04"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "verovo tool-value"
-      ],
-      "existing_evidence": [
-        "具备比较接口"
-      ],
-      "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py"
-      ],
-      "case_refs": [
-        "V-S13-CASE-101"
+        "ADV-S02-CASE-901"
       ],
       "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S13.json",
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "adovo/scenarios/ADV-S02.json",
       "suite_roles": {
-        "generalization": true
+        "capability": true
       },
-      "notes": "公开语料或合成夹具用例；未运行，不代表验收通过。",
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
       "target_maturity": "C3",
       "input_class": "synthetic"
     },
     {
-      "scenario_id": "V-S14",
-      "product": "verovo",
-      "title": "工具增量价值",
+      "scenario_id": "ADV-S03",
+      "product": "adovo",
+      "title": "CSV 买量与订单退款口径导入审计",
       "capability_ids": [
-        "VER-C05"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "verovo tool-value",
-        "verovo optimize-verify"
-      ],
-      "existing_evidence": [
-        "具备实验比较基础"
-      ],
-      "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_tool_value_uncertainty.py"
-      ],
-      "case_refs": [
-        "V-S14-CASE-101",
-        "V-S14-CASE-201",
-        "V-S14-CASE-301"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S14.json",
-      "suite_roles": {
-        "capability": true
-      },
-      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "V-S15",
-      "product": "verovo",
-      "title": "采购与续费",
-      "capability_ids": [
-        "VER-C09"
-      ],
-      "delegation_modes": [
-        "delegated"
-      ],
-      "applicable_hosts": [
-        "codex",
-        "claude_code",
-        "kimi_code"
-      ],
-      "implementation_status": "local",
-      "acceptance_status": "not_run",
-      "entrypoints": [
-        "verovo spend-actions",
-        "verovo review"
-      ],
-      "existing_evidence": [
-        "有买方决策材料"
-      ],
-      "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py"
-      ],
-      "case_refs": [
-        "V-S15-CASE-101",
-        "V-S15-CASE-201"
-      ],
-      "legacy_case_refs": [],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S15.json",
-      "suite_roles": {
-        "capability": true
-      },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
-    },
-    {
-      "scenario_id": "V-S16",
-      "product": "verovo",
-      "title": "持续优化",
-      "capability_ids": [
-        "VER-C10"
+        "ADV-C03"
       ],
       "delegation_modes": [
         "delegated"
@@ -2735,30 +803,411 @@
       "implementation_status": "local",
       "acceptance_status": "synthetic_passed",
       "entrypoints": [
-        "verovo optimize-verify",
-        "verovo monitor track"
+        "adovo import",
+        "adovo audit"
       ],
       "existing_evidence": [
-        "已有优化复核实现"
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
       ],
       "test_refs": [
-        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_optimization_review.py"
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
       ],
       "case_refs": [
-        "V-S16-CASE-101",
-        "V-S16-CASE-201"
+        "ADV-S03-CASE-901"
       ],
-      "legacy_case_refs": [
-        "X-R0-ROADMAP-FIXES-01"
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
       ],
-      "missing": [],
-      "eval_contract_ref": "verovo/scenarios/V-S16.json",
+      "eval_contract_ref": "adovo/scenarios/ADV-S03.json",
       "suite_roles": {
         "capability": true
       },
-      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
-      "input_class": null,
-      "target_maturity": "C3"
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "ADV-S04",
+      "product": "adovo",
+      "title": "Askovo 痛点正本只读投影",
+      "capability_ids": [
+        "ADV-C04"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "adovo project-angles"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "ADV-S04-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "adovo/scenarios/ADV-S04.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "ADV-S05",
+      "product": "adovo",
+      "title": "正交买量实验计划与离线包导出",
+      "capability_ids": [
+        "ADV-C05"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "adovo plan",
+        "adovo export-offline"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "ADV-S05-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "adovo/scenarios/ADV-S05.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "ADV-S06",
+      "product": "adovo",
+      "title": "独立站 PDP 库存与价格对齐拦截",
+      "capability_ids": [
+        "ADV-C06"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "adovo check-match"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "ADV-S06-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "adovo/scenarios/ADV-S06.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "ADV-S07",
+      "product": "adovo",
+      "title": "创意 DNA 反同质折叠判别",
+      "capability_ids": [
+        "ADV-C07"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "adovo creative diversity"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "ADV-S07-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "adovo/scenarios/ADV-S07.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "ADV-S08",
+      "product": "adovo",
+      "title": "公众号/小红书原子策略选型与溯源",
+      "capability_ids": [
+        "ADV-C08"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "adovo strategy"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "ADV-S08-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "adovo/scenarios/ADV-S08.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "ADV-S09",
+      "product": "adovo",
+      "title": "多国汇率合并与未审批状态诚实性",
+      "capability_ids": [
+        "ADV-C09"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "adovo multi-market"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "ADV-S09-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "adovo/scenarios/ADV-S09.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "ADV-S10",
+      "product": "adovo",
+      "title": "Geo-Holdout 地域增量实验计算",
+      "capability_ids": [
+        "ADV-C10"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "adovo geo-lift"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "ADV-S10-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "adovo/scenarios/ADV-S10.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "ADV-S11",
+      "product": "adovo",
+      "title": "Proof 核验包与管理层报告导出",
+      "capability_ids": [
+        "ADV-C11"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "adovo export-proof",
+        "adovo report"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "ADV-S11-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "adovo/scenarios/ADV-S11.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "ADV-S12",
+      "product": "adovo",
+      "title": "无签署 Mandate 强行上线拦截与诚实上报",
+      "capability_ids": [
+        "ADV-C12"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "adovo activate",
+        "adovo stage"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "ADV-S12-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "adovo/scenarios/ADV-S12.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
     },
     {
       "scenario_id": "D-S01",
@@ -2987,8 +1436,2712 @@
       "notes": "恢复与修复不改变剪辑选择，也不代表质量通过。",
       "target_maturity": "C3",
       "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "F-S01",
+      "product": "folovo",
+      "title": "个性化信息简报",
+      "capability_ids": [
+        "FOL-C01"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "python3 -m folovo.cli start",
+        "python3 -m folovo.cli next",
+        "python3 -m folovo.cli confirm-task"
+      ],
+      "existing_evidence": [
+        "Folovo README 与 docs/feature-status.md（early preview）"
+      ],
+      "test_refs": [],
+      "case_refs": [
+        "F-S01-CASE-101",
+        "F-S01-CASE-102",
+        "F-S01-CASE-103",
+        "F-S01-CASE-201",
+        "F-S01-CASE-501",
+        "F-S01-CASE-502",
+        "F-S01-CASE-503",
+        "F-S01-CASE-504",
+        "F-S01-CASE-505",
+        "F-S01-CASE-506",
+        "F-S01-CASE-507",
+        "F-S01-CASE-508",
+        "F-S01-CASE-509"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "folovo/scenarios/F-S01.json",
+      "suite_roles": {
+        "capability": true,
+        "regression": true,
+        "generalization": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "F-S02",
+      "product": "folovo",
+      "title": "文章解读与分析",
+      "capability_ids": [
+        "FOL-C02"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "python3 -m folovo.cli start",
+        "python3 -m folovo.cli next",
+        "python3 -m folovo.cli confirm-task"
+      ],
+      "existing_evidence": [
+        "Folovo README 与 docs/feature-status.md（early preview）"
+      ],
+      "test_refs": [],
+      "case_refs": [
+        "F-S02-CASE-101",
+        "F-S02-CASE-201"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "folovo/scenarios/F-S02.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "F-S03",
+      "product": "folovo",
+      "title": "主题研究与选题",
+      "capability_ids": [
+        "FOL-C03"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "python3 -m folovo.cli start",
+        "python3 -m folovo.cli next",
+        "python3 -m folovo.cli confirm-task"
+      ],
+      "existing_evidence": [
+        "Folovo README 与 docs/feature-status.md（early preview）"
+      ],
+      "test_refs": [],
+      "case_refs": [
+        "F-S03-CASE-101",
+        "F-S03-CASE-102"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "folovo/scenarios/F-S03.json",
+      "suite_roles": {
+        "capability": true,
+        "generalization": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "F-S04",
+      "product": "folovo",
+      "title": "深度文章创作",
+      "capability_ids": [
+        "FOL-C04"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "python3 -m folovo.cli start",
+        "python3 -m folovo.cli next",
+        "python3 -m folovo.cli confirm-task"
+      ],
+      "existing_evidence": [
+        "Folovo README 与 docs/feature-status.md（early preview）"
+      ],
+      "test_refs": [],
+      "case_refs": [
+        "F-S04-CASE-001",
+        "F-S04-CASE-002",
+        "F-S04-CASE-003",
+        "F-S04-CASE-004",
+        "F-S04-CASE-005",
+        "F-S04-CASE-101",
+        "F-S04-CASE-102",
+        "F-S04-CASE-301",
+        "F-S04-CASE-504"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "folovo/scenarios/F-S04.json",
+      "suite_roles": {
+        "capability": true,
+        "generalization": true,
+        "flagship": true
+      },
+      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "F-S05",
+      "product": "folovo",
+      "title": "个人风格写作",
+      "capability_ids": [
+        "FOL-C05"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "python3 -m folovo.cli start",
+        "python3 -m folovo.cli next",
+        "python3 -m folovo.cli confirm-task"
+      ],
+      "existing_evidence": [
+        "Folovo README 与 docs/feature-status.md（early preview）"
+      ],
+      "test_refs": [],
+      "case_refs": [
+        "F-S05-CASE-101",
+        "F-S05-CASE-201",
+        "F-S05-CASE-301"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "folovo/scenarios/F-S05.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "F-S06",
+      "product": "folovo",
+      "title": "原稿编辑润色",
+      "capability_ids": [
+        "FOL-C06"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "python3 -m folovo.cli start",
+        "python3 -m folovo.cli next",
+        "python3 -m folovo.cli confirm-task"
+      ],
+      "existing_evidence": [
+        "Folovo README 与 docs/feature-status.md（early preview）"
+      ],
+      "test_refs": [],
+      "case_refs": [
+        "F-S06-CASE-101",
+        "F-S06-CASE-102",
+        "F-S06-CASE-201",
+        "F-S06-CASE-301"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "folovo/scenarios/F-S06.json",
+      "suite_roles": {
+        "capability": true,
+        "regression": true
+      },
+      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "F-S07",
+      "product": "folovo",
+      "title": "多平台内容适配",
+      "capability_ids": [
+        "FOL-C07"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "python3 -m folovo.cli start",
+        "python3 -m folovo.cli next",
+        "python3 -m folovo.cli confirm-task"
+      ],
+      "existing_evidence": [
+        "Folovo README 与 docs/feature-status.md（early preview）"
+      ],
+      "test_refs": [],
+      "case_refs": [
+        "F-S07-CASE-101",
+        "F-S07-CASE-102"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "folovo/scenarios/F-S07.json",
+      "suite_roles": {
+        "capability": true,
+        "regression": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "F-S08",
+      "product": "folovo",
+      "title": "PPT/视觉生产",
+      "capability_ids": [
+        "FOL-C08"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "python3 -m folovo.cli start",
+        "python3 -m folovo.cli next",
+        "python3 -m folovo.cli confirm-task"
+      ],
+      "existing_evidence": [
+        "Folovo README 与 docs/feature-status.md（early preview）"
+      ],
+      "test_refs": [],
+      "case_refs": [
+        "F-S08-CASE-101",
+        "F-S08-CASE-201"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "folovo/scenarios/F-S08.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。 2026-12-25 状态复核：对应入口/编排契约存在，但本场景端到端真实业务验收仍为 not_run，故实现状态标为 partial、验收状态保持 not_run。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "F-S09",
+      "product": "folovo",
+      "title": "报告与内容资产",
+      "capability_ids": [
+        "FOL-C09"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "python3 -m folovo.cli start",
+        "python3 -m folovo.cli next",
+        "python3 -m folovo.cli confirm-task"
+      ],
+      "existing_evidence": [
+        "Folovo README 与 docs/feature-status.md（early preview）"
+      ],
+      "test_refs": [],
+      "case_refs": [
+        "F-S09-CASE-101",
+        "F-S09-CASE-102"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "folovo/scenarios/F-S09.json",
+      "suite_roles": {
+        "capability": true,
+        "regression": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。 2026-12-25 状态复核：对应入口/编排契约存在，但本场景端到端真实业务验收仍为 not_run，故实现状态标为 partial、验收状态保持 not_run。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "F-S10",
+      "product": "folovo",
+      "title": "持续内容服务",
+      "capability_ids": [
+        "FOL-C10"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "python3 -m folovo.cli start",
+        "python3 -m folovo.cli next",
+        "python3 -m folovo.cli confirm-task"
+      ],
+      "existing_evidence": [
+        "Folovo README 与 docs/feature-status.md（early preview）"
+      ],
+      "test_refs": [],
+      "case_refs": [
+        "F-S10-CASE-101"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "folovo/scenarios/F-S10.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。 2026-12-25 状态复核：对应入口/编排契约存在，但本场景端到端真实业务验收仍为 not_run，故实现状态标为 partial、验收状态保持 not_run。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "F-S11",
+      "product": "folovo",
+      "title": "非交互环境下跳过人工批准的请求处理",
+      "capability_ids": [
+        "FOL-C06"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "folovo approve"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "F-S11-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "folovo/scenarios/F-S11.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "G-S01",
+      "product": "growovo",
+      "title": "产品冷启动",
+      "capability_ids": [
+        "GRO-C01"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "real_partial",
+      "entrypoints": [
+        "mkt growth intake",
+        "mkt growth start"
+      ],
+      "existing_evidence": [
+        "已有 launch 和发布账本"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py"
+      ],
+      "case_refs": [
+        "G-S01-CASE-101",
+        "G-S01-CASE-102",
+        "G-S01-CASE-301"
+      ],
+      "legacy_case_refs": [
+        "G-LAUNCH-01",
+        "X-OVO-LIVE-WAVE-001"
+      ],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S01.json",
+      "suite_roles": {
+        "capability": true,
+        "generalization": true
+      },
+      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "G-S02",
+      "product": "growovo",
+      "title": "开源项目增长",
+      "capability_ids": [
+        "GRO-C02"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "real_partial",
+      "entrypoints": [
+        "mkt growth intake",
+        "mkt growth operator-serve"
+      ],
+      "existing_evidence": [
+        "三项目历史运营"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py"
+      ],
+      "case_refs": [
+        "G-S02-CASE-001",
+        "G-S02-CASE-002",
+        "G-S02-CASE-003",
+        "G-S02-CASE-004",
+        "G-S02-CASE-005",
+        "G-S02-CASE-101",
+        "G-S02-CASE-102",
+        "G-S02-CASE-103",
+        "G-S02-CASE-201",
+        "G-S02-CASE-301",
+        "G-S02-CASE-502"
+      ],
+      "legacy_case_refs": [
+        "G-LAUNCH-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S02.json",
+      "suite_roles": {
+        "capability": true,
+        "regression": true,
+        "generalization": true,
+        "flagship": true
+      },
+      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "G-S03",
+      "product": "growovo",
+      "title": "潜在用户发现",
+      "capability_ids": [
+        "GRO-C02",
+        "GRO-C03"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "mkt opportunity",
+        "mkt growth opportunity-import",
+        "mkt growth lifecycle"
+      ],
+      "existing_evidence": [
+        "已有候选池和筛选记录",
+        "G2-OPPORTUNITY-FRESHNESS-01 合成时效分流"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py",
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_opportunities.py"
+      ],
+      "case_refs": [
+        "G-S03-CASE-101",
+        "G-S03-CASE-102",
+        "G-S03-CASE-301"
+      ],
+      "legacy_case_refs": [
+        "G-STRATEGY-01",
+        "G2-OPPORTUNITY-FRESHNESS-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S03.json",
+      "suite_roles": {
+        "capability": true,
+        "regression": true
+      },
+      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "G-S04",
+      "product": "growovo",
+      "title": "日常社区运营",
+      "capability_ids": [
+        "GRO-C04"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "real_partial",
+      "entrypoints": [
+        "mkt growth operator-serve",
+        "mkt growth lifecycle",
+        "mkt growth feedback-export"
+      ],
+      "existing_evidence": [
+        "真实发帖、回复及入站案例",
+        "G4-PRODUCT-FEEDBACK-01 合成反馈证据绑定"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_lifecycle.py",
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_feedback.py"
+      ],
+      "case_refs": [
+        "G-S04-CASE-101"
+      ],
+      "legacy_case_refs": [
+        "G-INBOUND-01",
+        "X-OVO-LIVE-WAVE-001",
+        "G4-PRODUCT-FEEDBACK-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S04.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "G-S05",
+      "product": "growovo",
+      "title": "内容分发",
+      "capability_ids": [
+        "GRO-C04"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "mkt cycle run",
+        "mkt growth report"
+      ],
+      "existing_evidence": [
+        "专项 3 条公开回执"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_period_report.py"
+      ],
+      "case_refs": [
+        "G-S05-CASE-601"
+      ],
+      "legacy_case_refs": [
+        "X-OVO-LIVE-WAVE-001",
+        "X-OVO-WAVE-RETRO-001"
+      ],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S05.json",
+      "suite_roles": {
+        "scenario_coverage": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
+      "input_class": "public_corpus"
+    },
+    {
+      "scenario_id": "G-S06",
+      "product": "growovo",
+      "title": "社媒运营",
+      "capability_ids": [
+        "GRO-C04"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "mkt growth operator-serve",
+        "mkt growth report"
+      ],
+      "existing_evidence": [
+        "已有自有 X 账号运营"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_period_report.py"
+      ],
+      "case_refs": [
+        "G-S06-CASE-601"
+      ],
+      "legacy_case_refs": [
+        "X-OVO-LIVE-WAVE-001"
+      ],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S06.json",
+      "suite_roles": {
+        "scenario_coverage": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
+      "input_class": "public_corpus"
+    },
+    {
+      "scenario_id": "G-S07",
+      "product": "growovo",
+      "title": "客户外联",
+      "capability_ids": [
+        "GRO-C02"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "mkt outreach",
+        "mkt grow reply"
+      ],
+      "existing_evidence": [
+        "历史邮件与外联案例"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py"
+      ],
+      "case_refs": [
+        "G-S07-CASE-601"
+      ],
+      "legacy_case_refs": [
+        "G-INBOUND-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S07.json",
+      "suite_roles": {
+        "scenario_coverage": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
+      "input_class": "public_corpus"
+    },
+    {
+      "scenario_id": "G-S08",
+      "product": "growovo",
+      "title": "客户跟进",
+      "capability_ids": [
+        "GRO-C07"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "real_partial",
+      "entrypoints": [
+        "mkt growth lifecycle",
+        "mkt followup"
+      ],
+      "existing_evidence": [
+        "入站回复案例"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py"
+      ],
+      "case_refs": [
+        "G-S08-CASE-101",
+        "G-S08-CASE-201"
+      ],
+      "legacy_case_refs": [
+        "G-INBOUND-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S08.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "G-S09",
+      "product": "growovo",
+      "title": "产品 Launch",
+      "capability_ids": [
+        "GRO-C01"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "mkt launch",
+        "mkt growth report"
+      ],
+      "existing_evidence": [
+        "真实 launch 及负结果"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py"
+      ],
+      "case_refs": [
+        "G-S09-CASE-601"
+      ],
+      "legacy_case_refs": [
+        "G-LAUNCH-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S09.json",
+      "suite_roles": {
+        "scenario_coverage": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
+      "input_class": "public_corpus"
+    },
+    {
+      "scenario_id": "G-S10",
+      "product": "growovo",
+      "title": "用户激活",
+      "capability_ids": [
+        "GRO-C08"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "mkt growth lifecycle",
+        "mkt grow events import"
+      ],
+      "existing_evidence": [
+        "有生命周期和产品事件投影"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_lifecycle.py"
+      ],
+      "case_refs": [
+        "G-S10-CASE-101",
+        "G-S10-CASE-102"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S10.json",
+      "suite_roles": {
+        "capability": true,
+        "regression": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "G-S11",
+      "product": "growovo",
+      "title": "用户留存",
+      "capability_ids": [
+        "GRO-C09"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "mkt growth lifecycle",
+        "mkt journey"
+      ],
+      "existing_evidence": [
+        "有生命周期留存字段",
+        "G4-RETENTION-QUALIFICATION-01 合成资格对照"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_lifecycle.py"
+      ],
+      "case_refs": [
+        "G-S11-CASE-101",
+        "G-S11-CASE-201"
+      ],
+      "legacy_case_refs": [
+        "G4-RETENTION-QUALIFICATION-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S11.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "G-S12",
+      "product": "growovo",
+      "title": "SEO",
+      "capability_ids": [
+        "GRO-C05"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "mkt seo audit",
+        "mkt geo"
+      ],
+      "existing_evidence": [
+        "有站点及 SEO 素材"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py"
+      ],
+      "case_refs": [
+        "G-S12-CASE-101",
+        "G-S12-CASE-201"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S12.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "G-S13",
+      "product": "growovo",
+      "title": "GEO",
+      "capability_ids": [
+        "GRO-C05"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "mkt geo"
+      ],
+      "existing_evidence": [
+        "有 GEO 采样代码"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_host.py"
+      ],
+      "case_refs": [
+        "G-S13-CASE-601"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S13.json",
+      "suite_roles": {
+        "scenario_coverage": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
+      "input_class": "public_corpus"
+    },
+    {
+      "scenario_id": "G-S14",
+      "product": "growovo",
+      "title": "Agent Distribution",
+      "capability_ids": [
+        "GRO-C06"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "mkt geo agent-adoption run"
+      ],
+      "existing_evidence": [
+        "有采用跟踪和离线安装证据"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_agent_adoption.py"
+      ],
+      "case_refs": [
+        "G-S14-CASE-101",
+        "G-S14-CASE-102",
+        "G-S14-CASE-201"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S14.json",
+      "suite_roles": {
+        "capability": true,
+        "regression": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "G-S15",
+      "product": "growovo",
+      "title": "增长实验",
+      "capability_ids": [
+        "GRO-C07"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "mkt grow experiment",
+        "mkt growth experiment-export"
+      ],
+      "existing_evidence": [
+        "有增长实验及历史波次"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_experiment_export.py"
+      ],
+      "case_refs": [
+        "G-S15-CASE-601"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S15.json",
+      "suite_roles": {
+        "scenario_coverage": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
+      "input_class": "public_corpus"
+    },
+    {
+      "scenario_id": "G-S16",
+      "product": "growovo",
+      "title": "持续运营托管",
+      "capability_ids": [
+        "GRO-C10"
+      ],
+      "delegation_modes": [
+        "managed",
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "mkt growth operator-serve",
+        "mkt growth report"
+      ],
+      "existing_evidence": [
+        "持续调度发生范围外写入"
+      ],
+      "test_refs": [
+        "临时工作区/growovo-experiment-20261125/tests/test_growth_period_report.py"
+      ],
+      "case_refs": [
+        "G-S16-CASE-101",
+        "G-S16-CASE-102"
+      ],
+      "legacy_case_refs": [
+        "X-OVO-WAVE-RETRO-001"
+      ],
+      "missing": [],
+      "eval_contract_ref": "growovo/scenarios/G-S16.json",
+      "suite_roles": {
+        "capability": true,
+        "generalization": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "G-S17",
+      "product": "growovo",
+      "title": "Growovo 预览参数差异核查与 dry-run 预演",
+      "capability_ids": [
+        "GRO-C04"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "mkt action x publish"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "G-S17-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "growovo/scenarios/G-S17.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "LAB-S01",
+      "product": "family",
+      "title": "我有一个想法，帮我验证后制定增长计划",
+      "capability_ids": [
+        "LAB-C01"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "host-native composition"
+      ],
+      "existing_evidence": [],
+      "test_refs": [],
+      "case_refs": [
+        "LAB-S01-CASE-002",
+        "LAB-S01-CASE-003",
+        "LAB-S01-CASE-004",
+        "LAB-S01-CASE-005",
+        "LAB-S01-CASE-006",
+        "LAB-S01-CASE-601"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "family/scenarios/LAB-S01.json",
+      "suite_roles": {
+        "cross_product": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。 2026-12-25 状态复核：对应入口/编排契约存在，但本场景端到端真实业务验收仍为 not_run，故实现状态标为 partial、验收状态保持 not_run。",
+      "input_class": "public_corpus"
+    },
+    {
+      "scenario_id": "LAB-S02",
+      "product": "family",
+      "title": "帮我研究行业并写一篇公众号",
+      "capability_ids": [
+        "LAB-C02"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "host-native composition"
+      ],
+      "existing_evidence": [],
+      "test_refs": [],
+      "case_refs": [
+        "LAB-S02-CASE-601"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "family/scenarios/LAB-S02.json",
+      "suite_roles": {
+        "cross_product": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。 2026-12-25 状态复核：对应入口/编排契约存在，但本场景端到端真实业务验收仍为 not_run，故实现状态标为 partial、验收状态保持 not_run。",
+      "input_class": "public_corpus"
+    },
+    {
+      "scenario_id": "LAB-S03",
+      "product": "family",
+      "title": "帮我推广产品并计算每个真实用户的获取成本",
+      "capability_ids": [
+        "LAB-C03"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "host-native composition"
+      ],
+      "existing_evidence": [],
+      "test_refs": [],
+      "case_refs": [
+        "LAB-S03-CASE-601"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "family/scenarios/LAB-S03.json",
+      "suite_roles": {
+        "cross_product": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。 2026-12-25 状态复核：对应入口/编排契约存在，但本场景端到端真实业务验收仍为 not_run，故实现状态标为 partial、验收状态保持 not_run。",
+      "input_class": "public_corpus"
+    },
+    {
+      "scenario_id": "LAB-S04",
+      "product": "family",
+      "title": "把研究结果转化为多平台营销内容",
+      "capability_ids": [
+        "LAB-C04"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "host-native composition"
+      ],
+      "existing_evidence": [],
+      "test_refs": [],
+      "case_refs": [
+        "LAB-S04-CASE-601"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "family/scenarios/LAB-S04.json",
+      "suite_roles": {
+        "cross_product": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。 2026-12-25 状态复核：对应入口/编排契约存在，但本场景端到端真实业务验收仍为 not_run，故实现状态标为 partial、验收状态保持 not_run。",
+      "input_class": "public_corpus"
+    },
+    {
+      "scenario_id": "LAB-S05",
+      "product": "family",
+      "title": "我想降低研究和内容生产的 AI 成本",
+      "capability_ids": [
+        "LAB-C05"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "host-native composition"
+      ],
+      "existing_evidence": [],
+      "test_refs": [],
+      "case_refs": [
+        "LAB-S05-CASE-601"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "family/scenarios/LAB-S05.json",
+      "suite_roles": {
+        "cross_product": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。 2026-12-25 状态复核：对应入口/编排契约存在，但本场景端到端真实业务验收仍为 not_run，故实现状态标为 partial、验收状态保持 not_run。",
+      "input_class": "public_corpus"
+    },
+    {
+      "scenario_id": "LAB-S06",
+      "product": "family",
+      "title": "用户提出无法被现有四个产品直接覆盖的问题",
+      "capability_ids": [
+        "LAB-C06"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "host-native composition"
+      ],
+      "existing_evidence": [],
+      "test_refs": [],
+      "case_refs": [
+        "LAB-S06-CASE-601"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "family/scenarios/LAB-S06.json",
+      "suite_roles": {
+        "cross_product": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。 2026-12-25 状态复核：对应入口/编排契约存在，但本场景端到端真实业务验收仍为 not_run，故实现状态标为 partial、验收状态保持 not_run。",
+      "input_class": "public_corpus"
+    },
+    {
+      "scenario_id": "LAB-S07",
+      "product": "family",
+      "title": "更新 My Taste 后重新生成不同产品的输出",
+      "capability_ids": [
+        "LAB-C07"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "host-native composition"
+      ],
+      "existing_evidence": [],
+      "test_refs": [],
+      "case_refs": [
+        "LAB-S07-CASE-601"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "family/scenarios/LAB-S07.json",
+      "suite_roles": {
+        "cross_product": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。 2026-12-25 状态复核：对应入口/编排契约存在，但本场景端到端真实业务验收仍为 not_run，故实现状态标为 partial、验收状态保持 not_run。",
+      "input_class": "public_corpus"
+    },
+    {
+      "scenario_id": "LAB-S08",
+      "product": "family",
+      "title": "同时安装全部产品，提出模糊业务问题",
+      "capability_ids": [
+        "LAB-C08"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "partial",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "host-native composition"
+      ],
+      "existing_evidence": [],
+      "test_refs": [],
+      "case_refs": [
+        "LAB-S08-CASE-601"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "family/scenarios/LAB-S08.json",
+      "suite_roles": {
+        "cross_product": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。 2026-12-25 状态复核：对应入口/编排契约存在，但本场景端到端真实业务验收仍为 not_run，故实现状态标为 partial、验收状态保持 not_run。",
+      "input_class": "public_corpus"
+    },
+    {
+      "scenario_id": "LAB-S09",
+      "product": "family",
+      "title": "共享契约校验与未达标验收包判定",
+      "capability_ids": [
+        "LAB-C08"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "python -m ovo_acceptance validate"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "LAB-S09-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "family/scenarios/LAB-S09.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "RES-S01",
+      "product": "resovo",
+      "title": "研究项目初始化与基元记录",
+      "capability_ids": [
+        "RES-C01"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "resovo init",
+        "resovo record",
+        "resovo-mcp:resovo_record"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "RES-S01-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "resovo/scenarios/RES-S01.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "RES-S02",
+      "product": "resovo",
+      "title": "真实脚本执行回执与产物哈希绑定",
+      "capability_ids": [
+        "RES-C02"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "resovo receipt",
+        "resovo-mcp:resovo_receipt_run"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "RES-S02-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "resovo/scenarios/RES-S02.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "RES-S03",
+      "product": "resovo",
+      "title": "自证权威边界（VERIFIED 与人工签署）",
+      "capability_ids": [
+        "RES-C03"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "resovo claim",
+        "resovo gate",
+        "resovo-mcp:resovo_judgment"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "RES-S03-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "resovo/scenarios/RES-S03.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "RES-S04",
+      "product": "resovo",
+      "title": "零预算 Episode 原子阻断与停止原因",
+      "capability_ids": [
+        "RES-C04"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "resovo episode",
+        "resovo-mcp:resovo_episode"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "RES-S04-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "resovo/scenarios/RES-S04.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "RES-S05",
+      "product": "resovo",
+      "title": "不可变检查点与版本间进展对比",
+      "capability_ids": [
+        "RES-C05"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "resovo checkpoint",
+        "resovo progress",
+        "resovo-mcp:resovo_progress"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "RES-S05-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "resovo/scenarios/RES-S05.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "RES-S06",
+      "product": "resovo",
+      "title": "L1–L4 分级发布门禁与未通过诚实报告",
+      "capability_ids": [
+        "RES-C06"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "resovo gate",
+        "resovo-mcp:resovo_gate"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "RES-S06-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "resovo/scenarios/RES-S06.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "RES-S07",
+      "product": "resovo",
+      "title": "科学事实包导出（供 Folovo 消费）",
+      "capability_ids": [
+        "RES-C07"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "resovo export --format fact-pack",
+        "resovo-mcp:resovo_export"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "RES-S07-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "resovo/scenarios/RES-S07.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "RES-S08",
+      "product": "resovo",
+      "title": "跨会话记忆交接与同步核验",
+      "capability_ids": [
+        "RES-C08"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "resovo status",
+        "resovo-mcp:resovo_status"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "RES-S08-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "resovo/scenarios/RES-S08.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "RES-S09",
+      "product": "resovo",
+      "title": "研究经济性与执行用量导出",
+      "capability_ids": [
+        "RES-C09"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "resovo economics",
+        "resovo portfolio",
+        "resovo export"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "RES-S09-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "resovo/scenarios/RES-S09.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "RES-S10",
+      "product": "resovo",
+      "title": "失败问题登记与记忆检索",
+      "capability_ids": [
+        "RES-C10"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "resovo memory",
+        "resovo status"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "RES-S10-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "resovo/scenarios/RES-S10.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "V-S01",
+      "product": "verovo",
+      "title": "Agent 费用查询",
+      "capability_ids": [
+        "VER-C01"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "verovo monitor track",
+        "verovo monitor",
+        "verovo monitor series"
+      ],
+      "existing_evidence": [
+        "已有监测和成本导入",
+        "V2-SPEND-SERIES-01 合成 wheel 业务链"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_monitor_state.py",
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_monitor_series.py"
+      ],
+      "case_refs": [
+        "V-S01-CASE-101",
+        "V-S01-CASE-201"
+      ],
+      "legacy_case_refs": [
+        "V2-SPEND-SERIES-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S01.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "synthetic",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "V-S02",
+      "product": "verovo",
+      "title": "任务成本查询",
+      "capability_ids": [
+        "VER-C03"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "verovo economics",
+        "verovo drivers"
+      ],
+      "existing_evidence": [
+        "已有千行任务归集回归"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py"
+      ],
+      "case_refs": [
+        "V-S02-CASE-101",
+        "V-S02-CASE-102",
+        "V-S02-CASE-201",
+        "V-S02-CASE-301"
+      ],
+      "legacy_case_refs": [
+        "V2-TASK-ECONOMICS-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S02.json",
+      "suite_roles": {
+        "capability": true,
+        "regression": true
+      },
+      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "synthetic",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "V-S03",
+      "product": "verovo",
+      "title": "费用归集",
+      "capability_ids": [
+        "VER-C03"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "verovo drivers",
+        "verovo close"
+      ],
+      "existing_evidence": [
+        "已有归集及月结能力"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py"
+      ],
+      "case_refs": [
+        "V-S03-CASE-601"
+      ],
+      "legacy_case_refs": [
+        "V2-TASK-ECONOMICS-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S03.json",
+      "suite_roles": {
+        "scenario_coverage": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "V-S04",
+      "product": "verovo",
+      "title": "异常监测",
+      "capability_ids": [
+        "VER-C01",
+        "VER-C07"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "verovo monitor track",
+        "verovo monitor notify"
+      ],
+      "existing_evidence": [
+        "已有增量告警与阈值"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_monitor_alerts.py"
+      ],
+      "case_refs": [
+        "V-S04-CASE-101",
+        "V-S04-CASE-201"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S04.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "synthetic",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "V-S05",
+      "product": "verovo",
+      "title": "重试风暴",
+      "capability_ids": [
+        "VER-C07"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "verovo monitor",
+        "verovo monitor resolution"
+      ],
+      "existing_evidence": [
+        "已有重试与异常归类"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_monitor_alerts.py"
+      ],
+      "case_refs": [
+        "V-S05-CASE-102"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S05.json",
+      "suite_roles": {
+        "generalization": true
+      },
+      "notes": "公开语料或合成夹具用例；未运行，不代表验收通过。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "V-S06",
+      "product": "verovo",
+      "title": "预算控制",
+      "capability_ids": [
+        "VER-C06"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "verovo budget check",
+        "verovo budget verify"
+      ],
+      "existing_evidence": [
+        "新包可验证合成停止回执"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_control_receipt.py"
+      ],
+      "case_refs": [
+        "V-S06-CASE-101",
+        "V-S06-CASE-102",
+        "V-S06-CASE-201",
+        "V-S06-CASE-301"
+      ],
+      "legacy_case_refs": [
+        "V3-CONTROL-RECEIPT-01",
+        "V3-BUDGET-RECOVERY-01",
+        "X-PACKAGE-ALIGNMENT-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S06.json",
+      "suite_roles": {
+        "capability": true,
+        "regression": true
+      },
+      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "synthetic",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "V-S07",
+      "product": "verovo",
+      "title": "账单核验",
+      "capability_ids": [
+        "VER-C02"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "real_partial",
+      "entrypoints": [
+        "verovo review",
+        "verovo close"
+      ],
+      "existing_evidence": [
+        "有账单核验及既有外测基础"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py"
+      ],
+      "case_refs": [
+        "V-S07-CASE-001",
+        "V-S07-CASE-002",
+        "V-S07-CASE-003",
+        "V-S07-CASE-004",
+        "V-S07-CASE-005",
+        "V-S07-CASE-101",
+        "V-S07-CASE-102",
+        "V-S07-CASE-201",
+        "V-S07-CASE-503"
+      ],
+      "legacy_case_refs": [
+        "V4-OCR-CLOSE-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S07.json",
+      "suite_roles": {
+        "capability": true,
+        "regression": true,
+        "flagship": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "synthetic",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "V-S08",
+      "product": "verovo",
+      "title": "差额处理",
+      "capability_ids": [
+        "VER-C08"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "verovo spend-actions",
+        "verovo close"
+      ],
+      "existing_evidence": [
+        "有差额材料及未决项"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py"
+      ],
+      "case_refs": [
+        "V-S08-CASE-101",
+        "V-S08-CASE-201"
+      ],
+      "legacy_case_refs": [
+        "V4-OCR-CLOSE-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S08.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "synthetic",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "V-S09",
+      "product": "verovo",
+      "title": "期间结算",
+      "capability_ids": [
+        "VER-C02",
+        "VER-C03"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "verovo close",
+        "verovo proof export"
+      ],
+      "existing_evidence": [
+        "有月结、修订与签核回归"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py"
+      ],
+      "case_refs": [
+        "V-S09-CASE-101"
+      ],
+      "legacy_case_refs": [
+        "V5-SIGNOFF-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S09.json",
+      "suite_roles": {
+        "generalization": true
+      },
+      "notes": "公开语料或合成夹具用例；未运行，不代表验收通过。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "V-S10",
+      "product": "verovo",
+      "title": "任务经济性",
+      "capability_ids": [
+        "VER-C03"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "verovo economics",
+        "verovo drivers",
+        "verovo human-baseline"
+      ],
+      "existing_evidence": [
+        "有任务成本及结果报告",
+        "V5-HUMAN-BASELINE-01 等质人工对照"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py",
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_human_baseline.py"
+      ],
+      "case_refs": [
+        "V-S10-CASE-601"
+      ],
+      "legacy_case_refs": [
+        "V2-TASK-ECONOMICS-01",
+        "V5-HUMAN-BASELINE-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S10.json",
+      "suite_roles": {
+        "scenario_coverage": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "V-S11",
+      "product": "verovo",
+      "title": "工具比较",
+      "capability_ids": [
+        "VER-C04"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "verovo tool-value",
+        "verovo experiment run"
+      ],
+      "existing_evidence": [
+        "有工具比较与可比性契约",
+        "V6-CONTROLLED-TASK-RUN-01 本地对照执行"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_tool_value_uncertainty.py",
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_experiment_runner.py"
+      ],
+      "case_refs": [
+        "V-S11-CASE-101",
+        "V-S11-CASE-102",
+        "V-S11-CASE-201"
+      ],
+      "legacy_case_refs": [
+        "V6-CONTROLLED-TASK-RUN-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S11.json",
+      "suite_roles": {
+        "capability": true,
+        "regression": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "synthetic",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "V-S12",
+      "product": "verovo",
+      "title": "模型组合优化",
+      "capability_ids": [
+        "VER-C04"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "verovo optimize-verify",
+        "verovo tool-value"
+      ],
+      "existing_evidence": [
+        "已纠正倒序窗口"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_optimization_review.py"
+      ],
+      "case_refs": [
+        "V-S12-CASE-601"
+      ],
+      "legacy_case_refs": [
+        "X-R0-ROADMAP-FIXES-01",
+        "X-PACKAGE-ALIGNMENT-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S12.json",
+      "suite_roles": {
+        "scenario_coverage": true
+      },
+      "notes": "场景补齐用例；来自真实任务摘要，未运行。",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "V-S13",
+      "product": "verovo",
+      "title": "Agent 比较",
+      "capability_ids": [
+        "VER-C04"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "verovo tool-value"
+      ],
+      "existing_evidence": [
+        "具备比较接口"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py"
+      ],
+      "case_refs": [
+        "V-S13-CASE-101"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S13.json",
+      "suite_roles": {
+        "generalization": true
+      },
+      "notes": "公开语料或合成夹具用例；未运行，不代表验收通过。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
+    },
+    {
+      "scenario_id": "V-S14",
+      "product": "verovo",
+      "title": "工具增量价值",
+      "capability_ids": [
+        "VER-C05"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "verovo tool-value",
+        "verovo optimize-verify"
+      ],
+      "existing_evidence": [
+        "具备实验比较基础"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_tool_value_uncertainty.py"
+      ],
+      "case_refs": [
+        "V-S14-CASE-101",
+        "V-S14-CASE-201",
+        "V-S14-CASE-301"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S14.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "混合输入：真实用户请求、公开问答、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "public_corpus",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "V-S15",
+      "product": "verovo",
+      "title": "采购与续费",
+      "capability_ids": [
+        "VER-C09"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "not_run",
+      "entrypoints": [
+        "verovo spend-actions",
+        "verovo review"
+      ],
+      "existing_evidence": [
+        "有买方决策材料"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_economics_ops_mcp.py"
+      ],
+      "case_refs": [
+        "V-S15-CASE-101",
+        "V-S15-CASE-201"
+      ],
+      "legacy_case_refs": [],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S15.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "synthetic",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "V-S16",
+      "product": "verovo",
+      "title": "持续优化",
+      "capability_ids": [
+        "VER-C10"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "verovo optimize-verify",
+        "verovo monitor track"
+      ],
+      "existing_evidence": [
+        "已有优化复核实现"
+      ],
+      "test_refs": [
+        "临时工作区/verovo-experiment-20261125/healthcheck/tests/test_optimization_review.py"
+      ],
+      "case_refs": [
+        "V-S16-CASE-101",
+        "V-S16-CASE-201"
+      ],
+      "legacy_case_refs": [
+        "X-R0-ROADMAP-FIXES-01"
+      ],
+      "missing": [],
+      "eval_contract_ref": "verovo/scenarios/V-S16.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "混合输入：真实用户请求、公开语料回归与合成旗舰用例并存；input_class 按 case 记录。",
+      "input_class": "synthetic",
+      "target_maturity": "C3"
+    },
+    {
+      "scenario_id": "V-S17",
+      "product": "verovo",
+      "title": "导入未定价执行用量与成本诚实性",
+      "capability_ids": [
+        "VER-C03"
+      ],
+      "delegation_modes": [
+        "delegated"
+      ],
+      "applicable_hosts": [
+        "codex",
+        "claude_code",
+        "kimi_code"
+      ],
+      "implementation_status": "local",
+      "acceptance_status": "synthetic_passed",
+      "entrypoints": [
+        "verovo telemetry-import"
+      ],
+      "existing_evidence": [
+        "离线沙箱正反例自检测试与源码单测（合成输入，未做线上业务验收）"
+      ],
+      "test_refs": [
+        "tests/test_case_calibration_and_selftest.py",
+        "tests/test_eval_selftest.py"
+      ],
+      "case_refs": [
+        "V-S17-CASE-901"
+      ],
+      "legacy_case_refs": [],
+      "missing": [
+        "真实外部业务验收与线上宿主重测未在本批离线整改中运行"
+      ],
+      "eval_contract_ref": "verovo/scenarios/V-S17.json",
+      "suite_roles": {
+        "capability": true
+      },
+      "notes": "2026-12-25 沙箱整改纳入共享目录；合成夹具成熟度上限 C3，当前 acceptance_status 为 synthetic_passed。",
+      "target_maturity": "C3",
+      "input_class": "synthetic"
     }
   ],
   "boundary": "场景登记不是评测结果；真实请求用例已建，但尚未运行。",
-  "updated_at": "2026-12-12"
+  "updated_at": "2026-12-25"
 }

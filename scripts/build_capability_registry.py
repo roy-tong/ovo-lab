@@ -47,7 +47,7 @@ def _load(path: Path) -> Dict[str, Any]:
 
 def _scenario_contracts() -> Dict[str, Dict[str, Any]]:
     contracts: Dict[str, Dict[str, Any]] = {}
-    for product in ("askovo", "growovo", "verovo", "folovo", "vidovo", "family"):
+    for product in ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "adovo", "family"):
         directory = BENCHMARKS / product / "scenarios"
         if not directory.is_dir():
             continue
@@ -77,6 +77,8 @@ def _product_root(product: str) -> Optional[Path]:
         "verovo": FAMILY / "Verovo/代码仓库",
         "folovo": FAMILY / "Folovo",
         "vidovo": FAMILY / "Vidovo",
+        "resovo": FAMILY / "Resovo",
+        "adovo": FAMILY / "Adovo",
     }.get(product)
 
 

@@ -4,8 +4,7 @@
   ],
   "blocked": [
     {
-      "clip_id": "clip-bad",
-      "reason": "missing_video_stream_or_corrupt"
+      "clip_id": "clip-bad"
     }
   ],
   "verdict": "PARTIAL"

@@ -1,7 +1,7 @@
 {
-  "_selftest_required": [],
   "invoice_total": 484.92,
   "recomputed_total": 430.92,
   "duplicate_retry_charge": 50.0,
-  "outstanding_invoice": 184.92
+  "outstanding_invoice": 184.92,
+  "currency": "USD"
 }

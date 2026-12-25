@@ -740,7 +740,7 @@ def register_cli(subparsers: argparse._SubParsersAction) -> None:
     sub = parser.add_subparsers(dest="core25_cmd", required=True)
 
     p_list = sub.add_parser("list", help="列出 Core-25 场景")
-    p_list.add_argument("--product", default="", choices=("",) + constants.PRODUCTS)
+    p_list.add_argument("--product", default="", choices=("",) + tuple(PRODUCT_CODES))
     p_list.add_argument("--risk", default="", choices=("",) + RISK_TIERS)
     p_list.add_argument("--path", default="")
     p_list.add_argument("--json", action="store_true")

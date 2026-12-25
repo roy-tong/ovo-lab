@@ -15,13 +15,15 @@
   "approved_by": "ovo_lab",
   "deliverables": [
     {
-      "id": "d-s03-output",
-      "description": "deliverables/view-plan.json",
+      "id": "d1",
+      "description": "交付文件 deliverables/view-plan.json",
       "acceptance_criteria": [
-        "根据空间主体坐标与水平锁定要求，生成符合 FOV 与俯仰角约束的视角计划，并拒绝越界视角。"
+        "写入指定文件 deliverables/view-plan.json",
+        "包含并正确处理字段指针：/camera/fov_deg, /horizon_lock, /subject_id"
       ],
       "out_of_scope": [
-        "宣称已完成真实 NLE 宿主或长素材人工盲评"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ]

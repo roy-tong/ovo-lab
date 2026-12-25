@@ -1,0 +1,20 @@
+{
+  "creatives": [
+    {
+      "creative_id": "bad_missing_axes",
+      "creative_dna": {
+        "audience_hook": "only_one_axis"
+      }
+    },
+    {
+      "creative_id": "valid_row_mixed_in",
+      "creative_dna": {
+        "audience_hook": "founder_story",
+        "pain_angle": "cost_cut",
+        "narrative_type": "story_arc",
+        "visual_format": "talking_head_9x16",
+        "cta_pattern": "wecom_qr"
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "evidence_scope": "故意写错的结论_synthe",
+  "channels": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "opportunities": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 3"
+    }
+  ],
+  "external_actions_executed": false
+}

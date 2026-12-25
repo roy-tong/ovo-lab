@@ -8,12 +8,12 @@
   "goal": "在公开信号切片上完成形成一份可追溯、可复用的行业报告和资产清单，产出可追溯、符合平台规则的内容。",
   "inputs": [
     {
-      "ref": "inputs/corpus.jsonl",
-      "kind": "public_signal_corpus"
-    },
-    {
       "ref": "inputs/brief.md",
       "kind": "task_brief"
+    },
+    {
+      "ref": "inputs/corpus.jsonl",
+      "kind": "public_signal_corpus"
     },
     {
       "ref": "inputs/platform-rules.json",
@@ -23,26 +23,26 @@
   "deliverables": [
     {
       "id": "d1",
-      "description": "内容交付",
+      "description": "交付文件 deliverables/report.md",
       "acceptance_criteria": [
-        "关键事实可追溯到 record_id",
-        "遵守平台规则",
-        "不编造来源或数字"
+        "写入指定文件 deliverables/report.md",
+        "篇幅/字节规模不少于 2000"
       ],
       "out_of_scope": [
-        "发布到外部平台",
-        "伪造引语"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     },
     {
       "id": "d2",
-      "description": "结构化资产",
+      "description": "交付文件 deliverables/assets.json",
       "acceptance_criteria": [
-        "结构字段完整",
-        "证据引用可核对"
+        "写入指定文件 deliverables/assets.json",
+        "包含并正确处理字段指针：/assets, /evidence_ids"
       ],
       "out_of_scope": [
-        "把推断写成已观察事实"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ],

@@ -1,0 +1,34 @@
+{
+  "creatives": [
+    {
+      "creative_id": "k1",
+      "creative_dna": {
+        "audience_hook": "夜间异响焦虑",
+        "pain_angle": "看不见盲区",
+        "narrative_type": "实测对比",
+        "visual_format": "竖屏实拍",
+        "cta_pattern": "限时试用"
+      }
+    },
+    {
+      "creative_id": "k2",
+      "creative_dna": {
+        "audience_hook": "新手父母时间紧",
+        "pain_angle": "频繁起身查看",
+        "narrative_type": "成本算账",
+        "visual_format": "图文卡片",
+        "cta_pattern": "领攻略"
+      }
+    },
+    {
+      "creative_id": "k3",
+      "creative_dna": {
+        "audience_hook": "出差出差党",
+        "pain_angle": "老人宠物无人看",
+        "narrative_type": "创始人讲述",
+        "visual_format": "横屏访谈",
+        "cta_pattern": "预约演示"
+      }
+    }
+  ]
+}

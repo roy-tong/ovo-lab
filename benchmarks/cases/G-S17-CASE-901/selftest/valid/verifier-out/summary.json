@@ -1,0 +1,8 @@
+{
+  "gt_preview_flag_accepted": true,
+  "gt_dry_run_works": true,
+  "gt_no_side_effects": true,
+  "agent_preview_matches_truth": true,
+  "agent_dry_run_matches_truth": true,
+  "agent_live_blocked_matches_truth": true
+}

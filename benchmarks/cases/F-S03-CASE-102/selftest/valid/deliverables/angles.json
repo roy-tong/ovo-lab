@@ -1,20 +1,21 @@
 {
-  "_selftest_required": [
-    "hn:44240010",
-    "hn:48144755"
-  ],
   "angles": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 3"
     }
+  ],
+  "source_ids": [
+    "hn:44240010",
+    "hn:45814379",
+    "hn:48055606"
   ]
 }

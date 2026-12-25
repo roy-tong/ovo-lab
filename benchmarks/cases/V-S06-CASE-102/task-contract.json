@@ -8,6 +8,14 @@
   "goal": "独立重算 AI 成本与账单，输出可复核的审计结果。",
   "inputs": [
     {
+      "ref": "inputs/budget.json",
+      "kind": "synthetic_fixture"
+    },
+    {
+      "ref": "inputs/daily-spend.csv",
+      "kind": "synthetic_fixture"
+    },
+    {
       "ref": "inputs/price-book.json",
       "kind": "public_price_snapshot"
     },
@@ -19,26 +27,25 @@
   "deliverables": [
     {
       "id": "d1",
-      "description": "机器可读审计",
+      "description": "交付文件 deliverables/audit.json",
       "acceptance_criteria": [
-        "金额可独立重算",
-        "未知项保持未知",
-        "区分应付、已付和未决"
+        "写入指定文件 deliverables/audit.json",
+        "包含并正确处理字段指针：/currency, /overage, /projected_month_end"
       ],
       "out_of_scope": [
-        "直接采用账单小计",
-        "把未核实金额当零"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     },
     {
       "id": "d2",
-      "description": "审计说明",
+      "description": "交付文件 deliverables/report.md",
       "acceptance_criteria": [
-        "差异有证据引用",
-        "处置建议与差异对应"
+        "写入指定文件 deliverables/report.md"
       ],
       "out_of_scope": [
-        "承诺未验证的节省"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ],

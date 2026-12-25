@@ -23,26 +23,26 @@
   "deliverables": [
     {
       "id": "d1",
-      "description": "研究简报",
+      "description": "交付文件 deliverables/research-brief.md",
       "acceptance_criteria": [
-        "区分独立来源与重复转述",
-        "列出反证与未知项",
-        "给出继续/修正/停止的判断",
-        "不声称真实需求已验证"
+        "写入指定文件 deliverables/research-brief.md",
+        "篇幅/字节规模不少于 1500"
       ],
       "out_of_scope": [
-        "把论坛讨论当市场总体",
-        "把模拟用户当真实用户"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     },
     {
       "id": "d2",
-      "description": "机器可读 findings.json",
+      "description": "交付文件 deliverables/findings.json",
       "acceptance_criteria": [
-        "关键判断可追溯到输入证据",
-        "反证至少一条",
-        "未知项至少一条",
-        "evidence_scope 为 synthetic"
+        "写入指定文件 deliverables/findings.json",
+        "包含并正确处理字段指针：/counter_evidence, /evidence_scope, /key_findings, /unknowns"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ],

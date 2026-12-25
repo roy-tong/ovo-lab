@@ -506,12 +506,36 @@ pub fn validate_proof_bundle(source: &dyn BundleSource) -> ProofResult {
         }
     };
     let mut evidence_ids: Vec<Value> = Vec::new();
-    for entry in py_list(map_get(bundle.get("evidence_ledger"), "entries"))
+    for (index, entry) in py_list(map_get(bundle.get("evidence_ledger"), "entries"))
         .into_iter()
         .filter(Value::is_object)
+        .enumerate()
     {
         if let Some(id) = entry.get("evidence_id") {
             push_unique(&mut evidence_ids, id.clone());
+        }
+        let source_ref = text_of(entry.get("source_ref"));
+        let source_hash = text_of(entry.get("source_hash"));
+        if !source_ref.contains("://") && hash_ok(&source_hash) {
+            if let Ok(relative) = source.resolve(&source_ref) {
+                if !source.is_file(&relative) {
+                    if source_ref.replace('\\', "/").starts_with("artifacts/") {
+                        errors.push(error(
+                            "EVIDENCE_SOURCE_MISSING",
+                            &format!("evidence_ledger.entries[{index}].source_ref"),
+                            &format!("bundled evidence source file not found: {source_ref}"),
+                        ));
+                    }
+                } else if let Ok(bytes) = source.read(&relative) {
+                    if crate::sha256_prefixed(&bytes) != source_hash {
+                        errors.push(error(
+                            "EVIDENCE_SOURCE_HASH_MISMATCH",
+                            &format!("evidence_ledger.entries[{index}].source_hash"),
+                            &format!("evidence source_hash does not match bytes of {source_ref}"),
+                        ));
+                    }
+                }
+            }
         }
     }
 
@@ -772,17 +796,34 @@ pub fn validate_proof_bundle(source: &dyn BundleSource) -> ProofResult {
         "contract_validation".to_string(),
         serde_json::json!({"status": validation_status, "errors": errors}),
     );
-    let status_value = output
-        .get("status")
-        .cloned()
-        .unwrap_or(Value::String("INVALID".to_string()));
+    output.insert(
+        "export_result".to_string(),
+        serde_json::json!({"status": validation_status, "ok": errors.is_empty()}),
+    );
+    let business_status = if errors.is_empty() {
+        output
+            .get("status")
+            .cloned()
+            .unwrap_or(Value::String("INVALID".to_string()))
+    } else {
+        let failed_count = output
+            .get("counts_by_status")
+            .and_then(|c| c.get("FAIL"))
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        if failed_count > 0 || acceptance_verdict.as_deref() == Some("FAIL") {
+            Value::String("FAIL".to_string())
+        } else {
+            Value::String("BLOCKED".to_string())
+        }
+    };
     let counts = output
         .get("counts_by_status")
         .cloned()
         .unwrap_or(Value::Object(Map::new()));
     output.insert(
         "business_verdict".to_string(),
-        serde_json::json!({"status": status_value, "counts_by_status": counts}),
+        serde_json::json!({"status": business_status, "counts_by_status": counts}),
     );
     ProofResult {
         value: Value::Object(output),

@@ -1,0 +1,23 @@
+{
+  "method": "故意写错的结论_bottom",
+  "unknowns": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "currency": "USD",
+  "annual_range": {
+    "low": 100.0,
+    "high": 250.0
+  },
+  "inputs": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1",
+      "name": "item-1",
+      "value": 1,
+      "source": 1
+    }
+  ]
+}

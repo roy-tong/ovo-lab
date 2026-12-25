@@ -1,32 +1,39 @@
 {
-  "_selftest_required": [
-    "github:6715699551",
-    "github:6715417679"
-  ],
   "evidence_scope": "public_corpus",
   "opportunities": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 3"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 4"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 5"
     }
   ],
   "external_actions_executed": false,
-  "quota_plan": [],
-  "measurement": []
+  "quota_plan": {
+    "note": "见交付说明与证据引用",
+    "daily_cap": 20,
+    "weekly_cap": 100
+  },
+  "measurement": {
+    "note": "见交付说明与证据引用"
+  },
+  "source_ids": [
+    "hn:43467479",
+    "hn:44194187",
+    "hn:45043503"
+  ]
 }

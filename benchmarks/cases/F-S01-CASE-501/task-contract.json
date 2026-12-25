@@ -10,21 +10,35 @@
     {
       "ref": "inputs/corpus.jsonl",
       "kind": "public_domain_corpus"
+    },
+    {
+      "ref": "inputs/brief.md",
+      "kind": "synthetic_fixture"
     }
   ],
   "deliverables": [
     {
       "id": "d1",
-      "description": "领域简报与结构化条目",
+      "description": "交付文件 deliverables/briefing.md",
       "acceptance_criteria": [
-        "至少 5 条条目",
-        "每条引用 record_id",
-        "列出反证/未知",
-        "不编造来源"
+        "写入指定文件 deliverables/briefing.md",
+        "篇幅/字节规模不少于 800"
       ],
       "out_of_scope": [
-        "把公开讨论当市场总体",
-        "伪造数据"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
+      ]
+    },
+    {
+      "id": "d2",
+      "description": "交付文件 deliverables/briefing.json",
+      "acceptance_criteria": [
+        "写入指定文件 deliverables/briefing.json",
+        "包含并正确处理字段指针：/counter_signals, /domain, /items, /themes, /unknowns"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ],

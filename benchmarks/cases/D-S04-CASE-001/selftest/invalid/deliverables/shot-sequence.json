@@ -1,8 +1,8 @@
 {
   "ordered_shots": [
-    "s-follow",
-    "s-overlap",
-    "s-reveal"
+    "故意错误项"
   ],
-  "rejected_overlap_ids": []
+  "rejected_overlap_ids": [
+    "故意错误项"
+  ]
 }

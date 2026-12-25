@@ -105,10 +105,9 @@ GENERALIZATIONS = ("single_case", "repeated", "multi_context")
 CONTEXT_FIELDS = ("product_version", "account_permission", "platform", "region")
 
 EVAL_PRODUCT_PREFIX = {"askovo": "A", "growovo": "G", "verovo": "V", "folovo": "F",
-                       "vidovo": "D", "family": "LAB"}
-EVAL_CAPABILITY_PREFIX = {"askovo": "ASK", "growovo": "GRO",
-                          "verovo": "VER", "folovo": "FOL", "vidovo": "VID",
-                          "family": "LAB"}
+                       "vidovo": "D", "resovo": "RES", "adovo": "ADV", "family": "LAB"}
+EVAL_CAPABILITY_PREFIX = {"askovo": "ASK", "growovo": "GRO", "verovo": "VER", "folovo": "FOL",
+                          "vidovo": "VID", "resovo": "RES", "adovo": "ADV", "family": "LAB"}
 MATURITY_LEVELS = ("C0", "C1", "C2", "C3", "C4", "C5")
 HARD_GATES = ("H1", "H2", "H3", "H4", "H5", "H6", "H7")
 EVAL_ARMS = ("host_only", "host_plus_public_prompt",
@@ -1434,18 +1433,24 @@ def validate_bundle(bundle: Dict[str, Any]) -> Dict[str, Any]:
         })
 
     overall = _worst(statuses) if statuses else "BLOCKED"
-    verdict = {
+    reported_verdict = {
         "FAILED": "FAIL",
         "BLOCKED": "BLOCKED",
         "ACCEPTED_WITH_GAP": "PASS_WITH_GAP",
         "ACCEPTED": "PASS",
     }[overall]
-    if errors:
-        verdict = "INVALID" if not deliverable_results else verdict
+    # Validation errors always win: never report PASS / PASS_WITH_GAP when refs,
+    # schema or integrity checks failed. INVALID is kept for structure state only.
+    if errors and reported_verdict in ("PASS", "PASS_WITH_GAP"):
+        verdict = "FAIL"
+    else:
+        verdict = reported_verdict
     return {
         "schema": BUNDLE_SCHEMA,
         "contract_id": contract_id,
         "verdict": verdict,
+        "reported_verdict": reported_verdict,
+        "structural_status": "INVALID" if errors else "VALID",
         "deliverables": deliverable_results,
         "errors": errors,
         "ok": not errors and verdict in ("PASS", "PASS_WITH_GAP"),

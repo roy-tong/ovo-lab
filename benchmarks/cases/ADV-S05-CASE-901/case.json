@@ -1,0 +1,34 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "ADV-S05-CASE-901",
+  "scenario_id": "ADV-S05",
+  "product": "adovo",
+  "title": "正交痛点实验计划与离线包导出",
+  "variant": "sandbox_capability",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/product-reasoning.json",
+    "inputs/mandate.json"
+  ],
+  "hidden_refs": [],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/adovo.json",
+  "suite_roles": {
+    "sandbox": true,
+    "capability": true
+  },
+  "sbx": {
+    "verifier": "adv_s05",
+    "venv_name": "adovo-agent",
+    "prepare": [
+      {
+        "argv_tpl": "sign_mandate"
+      }
+    ],
+    "extra": {}
+  }
+}

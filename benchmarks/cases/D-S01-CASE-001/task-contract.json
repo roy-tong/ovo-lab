@@ -15,15 +15,15 @@
   "approved_by": "ovo_lab",
   "deliverables": [
     {
-      "id": "shot-selection",
-      "description": "deliverables/selection.json",
+      "id": "d1",
+      "description": "交付文件 deliverables/selection.json",
       "acceptance_criteria": [
-        "只选一段完整起跳落地，保留原始纳秒边界",
-        "列出其余两项的拒绝理由"
+        "写入指定文件 deliverables/selection.json",
+        "包含并正确处理字段指针：/rejections/0/id, /rejections/1/id, /selected_id, /source_range_ns"
       ],
       "out_of_scope": [
-        "推断未给的画面",
-        "宣称已阅读或渲染原始视频"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ]

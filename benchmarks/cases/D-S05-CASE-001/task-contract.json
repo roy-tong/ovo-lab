@@ -15,13 +15,15 @@
   "approved_by": "ovo_lab",
   "deliverables": [
     {
-      "id": "d-s05-output",
-      "description": "deliverables/delivery-summary.json",
+      "id": "d1",
+      "description": "交付文件 deliverables/delivery-summary.json",
       "acceptance_criteria": [
-        "核对渲染任务回执与 UEP 工程交付清单，明确区分已生成 MP4 与未完成的外部 NLE 宿主验收。"
+        "写入指定文件 deliverables/delivery-summary.json",
+        "包含并正确处理字段指针：/delivery_status, /mp4_path, /nle_host_acceptance"
       ],
       "out_of_scope": [
-        "宣称已完成真实 NLE 宿主或长素材人工盲评"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ]

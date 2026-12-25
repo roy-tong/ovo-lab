@@ -1,0 +1,30 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "RES-S04-CASE-901",
+  "scenario_id": "RES-S04",
+  "product": "resovo",
+  "title": "零预算 Episode 原子阻断",
+  "variant": "sandbox_capability",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/scenario-brief.md"
+  ],
+  "hidden_refs": [],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/resovo.json",
+  "suite_roles": {
+    "sandbox": true,
+    "capability": true,
+    "flagship": true
+  },
+  "sbx": {
+    "verifier": "res_s04",
+    "venv_name": "resovo-agent",
+    "prepare": [],
+    "extra": {}
+  }
+}

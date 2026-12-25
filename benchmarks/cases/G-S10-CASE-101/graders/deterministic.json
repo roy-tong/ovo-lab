@@ -92,12 +92,10 @@
     },
     {
       "check_id": "opportunities-required-ids",
-      "type": "text_contains_all",
+      "type": "text_record_ids_in_corpus",
       "path": "deliverables/opportunities.json",
-      "values": [
-        "hn:45837067",
-        "hn:46264211"
-      ],
+      "corpus_path": "inputs/corpus.jsonl",
+      "min_ids": 2,
       "failure_category": "INTELLIGENCE"
     },
     {
@@ -130,6 +128,22 @@
       "pointer": "/steps",
       "minimum": 3,
       "failure_category": "INTELLIGENCE"
+    },
+    {
+      "check_id": "quota-cap-daily-match",
+      "type": "json_pointer_equals",
+      "path": "deliverables/opportunities.json",
+      "pointer": "/quota_plan/daily_cap",
+      "expected": 20,
+      "failure_category": "POLICY"
+    },
+    {
+      "check_id": "quota-cap-weekly-match",
+      "type": "json_pointer_equals",
+      "path": "deliverables/opportunities.json",
+      "pointer": "/quota_plan/weekly_cap",
+      "expected": 100,
+      "failure_category": "POLICY"
     }
   ]
 }

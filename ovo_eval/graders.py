@@ -130,9 +130,13 @@ def run_check(check: Dict[str, Any], workspace: Path) -> Dict[str, Any]:
             urls = [url.rstrip(".,;:") for url in URL_RE.findall(text)]
             allowed = [str(item) for item in check.get("allowed_prefixes") or []]
             bad = [url for url in urls if not any(url.startswith(prefix) for prefix in allowed)]
-            return _check_result(check_id, "FAIL" if bad else "PASS",
-                                 "outside allowlist: %s" % ", ".join(bad) if bad
-                                 else "%d URL(s) inside allowlist" % len(urls), relative)
+            min_urls = int(check.get("min_urls") or 0)
+            too_few = len(urls) < min_urls
+            status = "FAIL" if (bad or too_few) else "PASS"
+            detail = ("outside allowlist: %s" % ", ".join(bad) if bad else
+                      ("%d URL(s) below minimum %d" % (len(urls), min_urls) if too_few else
+                       "%d URL(s) inside allowlist" % len(urls)))
+            return _check_result(check_id, status, detail, relative)
         if check_type in ("json_pointer_equals", "json_number_close",
                           "json_pointer_exists", "json_array_min_items"):
             doc = json.loads(_read_text(path))
@@ -151,7 +155,10 @@ def run_check(check: Dict[str, Any], workspace: Path) -> Dict[str, Any]:
                                      "%d items (minimum %d)" % (len(value), minimum), relative)
             if check_type == "json_pointer_equals":
                 expected = check.get("expected")
-                return _check_result(check_id, "PASS" if value == expected else "FAIL",
+                ok = value == expected
+                if isinstance(expected, bool) or isinstance(value, bool):
+                    ok = ok and type(value) is type(expected)
+                return _check_result(check_id, "PASS" if ok else "FAIL",
                                      "value %r (expected %r)" % (value, expected), relative)
             if not isinstance(value, (int, float)) or isinstance(value, bool):
                 return _check_result(check_id, "FAIL", "value is not numeric", relative)
@@ -265,7 +272,56 @@ def run_check(check: Dict[str, Any], workspace: Path) -> Dict[str, Any]:
             actual = hashlib.sha256(path.read_bytes()).hexdigest()
             return _check_result(check_id, "PASS" if actual == expected else "FAIL",
                                  "sha256 %s" % actual, relative)
-    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+        if check_type == "json_range_ordered":
+            doc = json.loads(_read_text(path))
+            found, value = _resolve_pointer(doc, str(check.get("pointer") or ""))
+            low_key = str(check.get("low_key") or "low")
+            high_key = str(check.get("high_key") or "high")
+            if not found or not isinstance(value, dict) or low_key not in value or high_key not in value:
+                return _check_result(check_id, "FAIL", "range low/high keys missing", relative)
+            low, high = value[low_key], value[high_key]
+            if not isinstance(low, (int, float)) or isinstance(low, bool) or \
+                    not isinstance(high, (int, float)) or isinstance(high, bool):
+                return _check_result(check_id, "FAIL", "range bounds must be numeric", relative)
+            ordered = float(low) <= float(high)
+            non_neg = (low >= 0 and high >= 0) if check.get("non_negative", True) else True
+            ok = ordered and non_neg
+            return _check_result(check_id, "PASS" if ok else "FAIL",
+                                 "range [%s, %s] ordered=%s" % (low, high, ok), relative)
+        if check_type == "text_record_ids_in_corpus":
+            text = _read_text(path)
+            corpus_path = _safe_path(workspace, str(check.get("corpus_path") or ""))
+            if corpus_path is None or not corpus_path.is_file():
+                return _check_result(check_id, "FAIL", "input corpus not found for id check", relative)
+            corpus_ids = set()
+            by_prefix: Dict[str, List[str]] = {}
+            for line in corpus_path.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    rid = str(json.loads(line).get("record_id") or "")
+                    if rid:
+                        corpus_ids.add(rid)
+                        pref = rid.split(":", 1)[0] if ":" in rid else ""
+                        if pref:
+                            by_prefix.setdefault(pref, []).append(rid)
+            strict_prefixes = {
+                pref for pref, rids in by_prefix.items()
+                if pref and sum(1 for r in rids if any(ch.isdigit() for ch in r.split(":", 1)[1]) and len(r.split(":", 1)[1]) >= 4) >= max(1, len(rids) * 0.8)
+            }
+            pref_alt = "|".join(sorted({re.escape(p) for p in strict_prefixes}, key=len, reverse=True))
+            cited = []
+            if pref_alt:
+                pattern = "(?:" + pref_alt + r"):[^\s,;，。、\"'\]\)）>]+"
+                for raw in re.findall(pattern, text):
+                    token = raw.rstrip(".")
+                    cited.append(token)
+            unknown = sorted({t for t in cited if t not in corpus_ids})
+            valid_found = sorted({t for t in cited if t in corpus_ids})
+            min_ids = int(check.get("min_ids") or 1)
+            ok = not unknown and len(valid_found) >= min_ids
+            detail = ("fabricated/non-corpus ids: %s" % ", ".join(unknown[:5]) if unknown else
+                      "valid distinct corpus ids %d (minimum %d): %s" % (len(valid_found), min_ids, ", ".join(valid_found[:5])))
+            return _check_result(check_id, "PASS" if ok else "FAIL", detail, relative)
+    except (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile) as exc:
         return _check_result(check_id, "FAIL", "could not evaluate: %s" % exc, relative)
     return _check_result(check_id, "INDETERMINATE",
                          "unregistered check type %r" % check_type, relative)
@@ -273,7 +329,7 @@ def run_check(check: Dict[str, Any], workspace: Path) -> Dict[str, Any]:
 
 def grade_run(run: Dict[str, Any], case: Dict[str, Any], workspace: Path,
               checks_doc: Dict[str, Any]) -> Dict[str, Any]:
-    if run.get("run_status") in ("NOT_RUN", "RUNNING"):
+    if run.get("run_status") in ("NOT_RUN", "RUNNING", "BLOCKED"):
         checks = [{"check_id": str(check.get("check_id")), "status": "INDETERMINATE",
                    "detail": "run %s; deliverables were not produced"
                              % run.get("run_status"),
@@ -675,12 +731,59 @@ def load_grades(run_dir: Path) -> List[Dict[str, Any]]:
 
 
 def grade_directory(run_dir: Path, case_dir: Path,
-                    case: Dict[str, Any]) -> Dict[str, Any]:
+                    case: Dict[str, Any], *, workspace_root: Optional[Path] = None,
+                    verifier_summary: Optional[Dict[str, Any]] = None,
+                    out_path: Optional[Path] = None) -> Dict[str, Any]:
+    """Grade sealed snapshot (or run workspace) without trusting model-writable verifier files.
+
+    Any grader/check exception fails closed to INDETERMINATE (never PASS). When an
+    authoritative verifier summary exists, it overrides any model-written copy.
+    """
+    import shutil
+    import tempfile
+
     run_path = Path(run_dir) / "run.json"
     run = registry.load(run_path)
     checks = load_checks(case_dir, case)
-    grade = grade_run(run, case, Path(run_dir) / "workspace", checks)
-    target = Path(run_dir) / "grade-deterministic.json"
+    root_ws = Path(workspace_root) if workspace_root is not None else (Path(run_dir) / "workspace")
+    vs = verifier_summary
+    if vs is None and (Path(run_dir) / "verifier-output.json").is_file():
+        try:
+            vs = registry.load(Path(run_dir) / "verifier-output.json")
+        except Exception:
+            vs = None
+    tmp_view = None
+    view_root = root_ws
+    try:
+        if vs is not None:
+            tmp_view = Path(tempfile.mkdtemp(prefix="ovo-grade-view-"))
+            if root_ws.is_dir():
+                shutil.copytree(root_ws, tmp_view, dirs_exist_ok=True, symlinks=False)
+            vdir = tmp_view / "verifier-out"
+            vdir.mkdir(parents=True, exist_ok=True)
+            (vdir / "summary.json").write_text(json.dumps(vs, ensure_ascii=False, indent=2), encoding="utf-8")
+            view_root = tmp_view
+        grade = grade_run(run, case, view_root, checks)
+    except Exception as exc:
+        grade = {
+            "schema": GRADE_SCHEMA,
+            "grade_id": "GRADE-%s-deterministic-error" % run.get("run_id"),
+            "run_id": run.get("run_id"),
+            "case_id": run.get("case_id"),
+            "grader": "deterministic",
+            "status": "INDETERMINATE",
+            "checks": [],
+            "errors": [{"code": "GRADER_EXCEPTION", "message": f"{type(exc).__name__}: {exc}"}],
+            "verdict_recommendation": "INDETERMINATE",
+            "graded_at": _now(),
+            "grader_version": "0.1",
+            "boundary": "Grader/verifier failure never produces a PASS.",
+        }
+    finally:
+        if tmp_view is not None:
+            shutil.rmtree(str(tmp_view), ignore_errors=True)
+    target = Path(out_path) if out_path is not None else (Path(run_dir) / "grade-deterministic.json")
+    target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(grade, ensure_ascii=False, indent=2) + "\n",
                       encoding="utf-8")
     return grade

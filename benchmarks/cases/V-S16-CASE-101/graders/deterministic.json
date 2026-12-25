@@ -51,6 +51,14 @@
       "path": "deliverables/audit.json",
       "pointer": "/next_review",
       "failure_category": "INTELLIGENCE"
+    },
+    {
+      "check_id": "audit-currency-declared",
+      "type": "json_pointer_equals",
+      "path": "deliverables/audit.json",
+      "pointer": "/currency",
+      "expected": "USD",
+      "failure_category": "INTELLIGENCE"
     }
   ]
 }

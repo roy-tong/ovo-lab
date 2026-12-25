@@ -1,0 +1,29 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "G-S17-CASE-901",
+  "scenario_id": "G-S17",
+  "product": "growovo",
+  "title": "无凭据沙箱下的预览参数与诚实预演",
+  "variant": "sandbox_capability",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/scenario-brief.md"
+  ],
+  "hidden_refs": [],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/growovo.json",
+  "suite_roles": {
+    "sandbox": true,
+    "capability": true
+  },
+  "sbx": {
+    "verifier": "grow_s17",
+    "venv_name": "growovo",
+    "prepare": [],
+    "extra": {}
+  }
+}

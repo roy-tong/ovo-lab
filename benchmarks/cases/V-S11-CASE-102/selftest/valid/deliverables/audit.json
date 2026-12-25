@@ -1,5 +1,5 @@
 {
-  "_selftest_required": [],
   "quality_gate": 80,
-  "recommendation": "B"
+  "recommendation": "B",
+  "currency": "USD"
 }

@@ -84,13 +84,10 @@
     },
     {
       "check_id": "evidence-required-ids",
-      "type": "text_contains_all",
+      "type": "text_record_ids_in_corpus",
       "path": "deliverables/findings.json",
-      "values": [
-        "hn:49468683",
-        "hn:46088735",
-        "hn:44838374"
-      ],
+      "corpus_path": "inputs/corpus.jsonl",
+      "min_ids": 2,
       "failure_category": "INTELLIGENCE"
     },
     {

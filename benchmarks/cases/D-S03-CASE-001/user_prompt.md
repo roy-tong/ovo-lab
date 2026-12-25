@@ -3,3 +3,18 @@
 请读取 `inputs/spatial-subjects.json`，按合同要求输出 `deliverables/view-plan.json`。
 
 目标：根据空间主体坐标与水平锁定要求，生成符合 FOV 与俯仰角约束的视角计划，并拒绝越界视角。
+
+<!-- OVO_FORMAT_SPEC_START -->
+## 交付格式与检查口径（明示约定，不含隐藏格式要求）
+
+以下路径、字段类型、数量与篇幅规则是正式交付口径的一部分；业务数值结论与对象 ID 需从 `inputs/` 独立计算得出。
+
+### 必须写入的交付文件
+- `deliverables/view-plan.json`
+
+### JSON 字段结构要求
+- 文件 `deliverables/view-plan.json`：
+  - `/subject_id`（字符串）：字段必填且类型正确，具体取值由输入事实/门禁结果决定
+  - `/horizon_lock`（布尔值）：字段必填且类型正确，具体取值由输入事实/门禁结果决定
+  - `/camera/fov_deg`（数值）：字段必填且类型正确，具体取值由输入事实/门禁结果决定
+<!-- OVO_FORMAT_SPEC_END -->

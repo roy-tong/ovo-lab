@@ -21,6 +21,8 @@ from ovo_acceptance.verdicts import aggregate
 _HREF_RE = re.compile(r'<a\b[^>]*\bhref=["\']([^"\']+)["\']', re.I)
 _IMG_SRC_RE = re.compile(r'<img\b[^>]*\bsrc=["\']([^"\']+)["\']', re.I)
 _IMG_TAG_RE = re.compile(r"<img\b[^>]*>", re.I)
+_SVG_TAG_RE = re.compile(r"<svg\b[^>]*>", re.I)
+_SVG_PX_WIDTH_RE = re.compile(r'\bwidth\s*=\s*["\']\s*(\d+(?:\.\d+)?)(?:px)?\s*["\']', re.I)
 
 
 def _finding(code: str, severity: str, detail: str, **extra: Any) -> Dict[str, Any]:
@@ -116,6 +118,24 @@ def audit_wechat_html(html: str, *, base_dir: Optional[Path] = None) -> Dict[str
         findings.append(_finding(
             "wechat_smil_paused", "warning",
             "SMIL 动画在微信阅读页可能被暂停/剥离；动图用 GIF/WebP，真实点击交互用 H5/小程序",
+        ))
+
+    # Inline SVGs must not hardcode pixel widths that overflow 677px/375px columns.
+    overflow_svgs = 0
+    for svg_tag in _SVG_TAG_RE.findall(text):
+        wm = _SVG_PX_WIDTH_RE.search(svg_tag)
+        has_responsive_style = bool(re.search(r"(?:max-)?width\s*:\s*100%", svg_tag, re.I))
+        if wm:
+            px_w = float(wm.group(1))
+            if px_w > 677 or not has_responsive_style:
+                overflow_svgs += 1
+        elif not has_responsive_style and not re.search(r'\bwidth\s*=\s*["\']100%["\']', svg_tag, re.I):
+            overflow_svgs += 1
+    if overflow_svgs:
+        findings.append(_finding(
+            "wechat_svg_overflow_risk", "warning",
+            "有 %d 张内联 SVG 使用固定像素宽度或缺少 100%% 响应式约束，公众号预览与手机端易向右溢出；请保留 viewBox 并改用 width=\"100%%\" 与 max-width:100%%;height:auto"
+            % overflow_svgs,
         ))
 
     # Images should constrain width for mobile and warn on local un-uploaded paths.

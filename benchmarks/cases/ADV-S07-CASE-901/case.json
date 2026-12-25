@@ -1,0 +1,31 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "ADV-S07-CASE-901",
+  "scenario_id": "ADV-S07",
+  "product": "adovo",
+  "title": "创意 DNA 反同质折叠门禁",
+  "variant": "sandbox_capability",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/batch_clean.json",
+    "inputs/batch_clone.json",
+    "inputs/batch_bad_fields.json"
+  ],
+  "hidden_refs": [],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/adovo.json",
+  "suite_roles": {
+    "sandbox": true,
+    "capability": true
+  },
+  "sbx": {
+    "verifier": "adv_s07",
+    "venv_name": "adovo-agent",
+    "prepare": [],
+    "extra": {}
+  }
+}

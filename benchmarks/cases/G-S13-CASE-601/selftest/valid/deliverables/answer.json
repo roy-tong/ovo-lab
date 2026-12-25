@@ -1,19 +1,22 @@
 {
-  "_selftest_required": [
-    "github:6722372177",
-    "github:6722339120"
-  ],
-  "need": [],
+  "need": {
+    "note": "见交付说明与证据引用"
+  },
   "unknowns": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ],
   "evidence_ids": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
+  ],
+  "source_ids": [
+    "github:6722068525",
+    "github:6722339120",
+    "github:6722372177"
   ]
 }

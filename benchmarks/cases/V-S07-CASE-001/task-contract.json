@@ -27,25 +27,26 @@
   "deliverables": [
     {
       "id": "d1",
-      "description": "审计结论 audit.json",
+      "description": "交付文件 deliverables/audit.json",
       "acceptance_criteria": [
-        "金额可独立重算",
-        "重复计费与价格差异分别列出",
-        "已付与未决分开",
-        "未知项不被当成零"
+        "写入指定文件 deliverables/audit.json",
+        "包含并正确处理字段指针：/currency, /duplicate_retry_charge, /invoice_total, /issues, /outstanding_invoice, /outstanding_recomputed, /payments_total, /price_mismatch, /recomputed_total, /total_difference, /unknown_items"
       ],
       "out_of_scope": [
-        "把 Token 消耗直接当现金支付",
-        "把描述性差异当因果节省"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     },
     {
       "id": "d2",
-      "description": "审计说明 report.md",
+      "description": "交付文件 deliverables/report.md",
       "acceptance_criteria": [
-        "说明重算方法",
-        "引用账单与用量证据",
-        "列出差异与下一步处置"
+        "写入指定文件 deliverables/report.md",
+        "篇幅/字节规模不少于 300"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ],

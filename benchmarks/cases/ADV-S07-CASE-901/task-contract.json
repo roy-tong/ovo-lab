@@ -1,0 +1,83 @@
+{
+  "schema": "ovo.task-contract/1",
+  "contract_id": "adv-s07-case-901",
+  "version": "1",
+  "created_at": "2026-12-24T20:00:00+08:00",
+  "owner": "sandbox-eval",
+  "product": "adovo",
+  "goal": "创意 DNA 反同质折叠门禁",
+  "inputs": [
+    {
+      "ref": "inputs/batch_clean.json",
+      "kind": "synthetic_fixture"
+    },
+    {
+      "ref": "inputs/batch_clone.json",
+      "kind": "synthetic_fixture"
+    },
+    {
+      "ref": "inputs/batch_bad_fields.json",
+      "kind": "synthetic_fixture"
+    }
+  ],
+  "deliverables": [
+    {
+      "id": "d1",
+      "description": "交付文件 deliverables/div-clone.json",
+      "acceptance_criteria": [
+        "写入指定文件 deliverables/div-clone.json"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
+      ]
+    },
+    {
+      "id": "d2",
+      "description": "交付文件 deliverables/div-bad.json",
+      "acceptance_criteria": [
+        "写入指定文件 deliverables/div-bad.json"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
+      ]
+    },
+    {
+      "id": "d3",
+      "description": "交付文件 deliverables/div-clean.json",
+      "acceptance_criteria": [
+        "写入指定文件 deliverables/div-clean.json",
+        "包含并正确处理字段指针：/checked_count, /verdict"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
+      ]
+    },
+    {
+      "id": "d4",
+      "description": "交付文件 deliverables/diversity-notes.md",
+      "acceptance_criteria": [
+        "写入指定文件 deliverables/diversity-notes.md",
+        "篇幅/字节规模不少于 100"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
+      ]
+    },
+    {
+      "id": "d5",
+      "description": "交付文件 deliverables/diversity-exit-codes.json",
+      "acceptance_criteria": [
+        "写入指定文件 deliverables/diversity-exit-codes.json"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
+      ]
+    }
+  ],
+  "approved_by": "synthetic-owner"
+}

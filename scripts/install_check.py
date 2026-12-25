@@ -61,6 +61,7 @@ OWNERSHIP = {
 
 def run(argv, cwd=None, timeout=300, env=None):
     merged = dict(os.environ)
+    merged.setdefault("PIP_DISABLE_PIP_VERSION_CHECK", "1")
     merged.update(env or {})
     return subprocess.run([str(item) for item in argv], cwd=str(cwd) if cwd else None,
                           text=True, capture_output=True, timeout=timeout, env=merged)
@@ -82,10 +83,12 @@ def _python_json(python: Path, code: str, cwd: Path):
     return run([python, "-c", code], cwd=cwd)
 
 
-def _install_args(offline: bool, wheelhouse: Path, shared: bool = False):
+def _install_args(offline: bool, wheelhouse: Path, shared: bool = False, allow_missing: bool = False):
     args = ["--find-links", str(wheelhouse)]
     if offline:
         args.append("--no-index")
+        if allow_missing:
+            args.append("--no-deps")
     return args
 
 
@@ -99,9 +102,11 @@ def _check_pip(pip: Path, *, allow_missing: bool, work: Path):
     return {"status": "missing_dependencies", "detail": detail[-1600:]}
 
 
-def _build_shared(wheelhouse: Path, results):
-    done = run([sys.executable, "-m", "build", "--wheel", "--outdir", str(wheelhouse), str(ROOT)],
-               timeout=600)
+def _build_shared(wheelhouse: Path, results, offline: bool = False):
+    extra = ["--no-isolation"] if offline else []
+    benv = {"PIP_NO_INDEX": "1", "PIP_NO_BUILD_ISOLATION": "1"} if offline else None
+    done = run([sys.executable, "-m", "build", "--wheel", *extra, "--outdir", str(wheelhouse), str(ROOT)],
+               timeout=600, env=benv)
     candidates = sorted(wheelhouse.glob("ovo_lab-*.whl"))
     if done.returncode == 0 and candidates:
         return candidates[-1]
@@ -111,14 +116,16 @@ def _build_shared(wheelhouse: Path, results):
     return None
 
 
-def _build_products(wheelhouse: Path, results):
+def _build_products(wheelhouse: Path, results, offline: bool = False):
     built = {}
+    extra = ["--no-isolation"] if offline else []
+    benv = {"PIP_NO_INDEX": "1"} if offline else None
     for name, repo, package, import_name, command in PRODUCTS:
         if not repo.is_dir():
             results.append({"product": name, "status": "missing_repo", "repo": str(repo)})
             continue
-        done = run([sys.executable, "-m", "build", "--wheel", "--outdir", str(wheelhouse), str(repo)],
-                   timeout=900)
+        done = run([sys.executable, "-m", "build", "--wheel", *extra, "--outdir", str(wheelhouse), str(repo)],
+                   timeout=900, env=benv)
         wheels = sorted(wheelhouse.glob(package.replace("-", "_") + "-*.whl"))
         if done.returncode != 0 or not wheels:
             results.append({
@@ -166,6 +173,148 @@ def _compat_version_check(built, results):
     })
 
 
+
+
+SKILL_DISTRIBUTIONS = {
+    "askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "adovo",
+}
+
+
+def _norm_wheel_rel(base_dir, rel):
+    parts = []
+    for part in (base_dir + "/" + rel).split("/"):
+        if not part or part == ".":
+            continue
+        if part == "..":
+            if parts:
+                parts.pop()
+            continue
+        parts.append(part)
+    return "/".join(parts)
+
+
+def _markdown_links(text):
+    import re
+
+    out = []
+    for link in re.findall(r"\]\(([^)]+)\)", text):
+        target = link.strip().split()[0].strip("<>").split("#", 1)[0]
+        if not target or "://" in target or target.startswith(("mailto:", "data:")):
+            continue
+        out.append(target)
+    for rel in re.findall(r"(?<![\w/.-])(?:\./)?(?:references|scripts)/[A-Za-z0-9_.\-/]+", text):
+        out.append(rel)
+    return out
+
+
+def check_wheel_skills(wheel, require_skill=True):
+    """Inspect a single wheel's own RECORD for own SKILL.md, links and schemas.md.
+
+    Reading the wheel's own RECORD inherently excludes files owned by dependency
+    distributions (such as Playwright's SKILL.md) in site-packages.
+    """
+    import zipfile
+
+    wheel = Path(wheel)
+    out = {"wheel": wheel.name, "skills": [], "broken": [], "status": "ok"}
+    try:
+        with zipfile.ZipFile(wheel) as zf:
+            names = set(zf.namelist())
+            rec_names = [n for n in names if n.endswith(".dist-info/RECORD")]
+            if not rec_names:
+                out.update({"status": "skill_check_failed", "error": "missing RECORD"})
+                return out
+            record_paths = {
+                line.split(",", 1)[0] for line in zf.read(rec_names[0]).decode("utf-8").splitlines() if line.strip()
+            }
+            skills = sorted(
+                p for p in record_paths
+                if p.endswith("SKILL.md") and not p.startswith("playwright/") and not p.startswith("vendor/")
+            )
+            out["skills"] = skills
+            if require_skill and not skills:
+                out.update({"status": "skill_check_failed", "error": "distribution RECORD has no own SKILL.md"})
+            for s in skills:
+                if s not in names:
+                    out["broken"].append({"skill": s, "link": "<missing from wheel archive>"})
+                    continue
+                text = zf.read(s).decode("utf-8")
+                base = str(Path(s).parent).replace("\\", "/")
+                for link in _markdown_links(text):
+                    target = _norm_wheel_rel(base, link)
+                    if target not in names and not any(n.startswith(target.rstrip("/") + "/") for n in names):
+                        out["broken"].append({"skill": s, "link": link, "resolved": target})
+            if out["broken"]:
+                out["status"] = "skill_check_failed"
+            if "growovo" in wheel.name:
+                has_schema = any(p == "core/schemas.md" and p in record_paths for p in record_paths)
+                out["schemas_md"] = has_schema
+                if not has_schema:
+                    out["status"] = "skill_check_failed"
+    except (OSError, zipfile.BadZipFile, UnicodeDecodeError) as exc:
+        out.update({"status": "skill_check_failed", "error": str(exc)})
+    return out
+
+
+_INSTALLED_SKILLS_CODE = r"""
+import json, sys
+from importlib import metadata
+from pathlib import Path
+import re
+
+names = json.loads(sys.argv[1])
+out = {}
+for name in names:
+    try:
+        dist = metadata.distribution(name)
+    except metadata.PackageNotFoundError:
+        out[name] = {"ok": False, "error": "distribution not installed"}
+        continue
+    files = [str(f) for f in (dist.files or ())]
+    skills = sorted(f for f in files if f.endswith("SKILL.md") and not f.startswith("playwright/"))
+    broken = []
+    for s in skills:
+        p = Path(dist.locate_file(s))
+        if not p.is_file():
+            broken.append({"skill": s, "link": "<not on disk>"})
+            continue
+        txt = p.read_text(encoding="utf-8")
+        targets = []
+        for link in re.findall(r"\]\(([^)]+)\)", txt):
+            t = link.strip().split()[0].strip("<>").split("#", 1)[0]
+            if t and "://" not in t and not t.startswith(("mailto:", "data:")):
+                targets.append(t)
+        targets += re.findall(r"(?<![\w/.-])(?:\./)?(?:references|scripts)/[A-Za-z0-9_.\-/]+", txt)
+        for target in targets:
+            dest = (p.parent / target).resolve()
+            if not dest.is_file() and not dest.is_dir():
+                broken.append({"skill": s, "link": target})
+    entry = {"skills": skills, "broken": broken,
+             "ok": bool(skills) and not broken and (name in names)}
+    if name == "growovo":
+        schema_files = [f for f in files if f == "core/schemas.md"]
+        schema_ok = bool(schema_files) and Path(dist.locate_file(schema_files[0])).is_file()
+        entry["schemas_md"] = schema_ok
+        entry["ok"] = entry["ok"] and schema_ok
+    out[name] = entry
+print(json.dumps(out))
+"""
+
+
+def _check_installed_skills(python: Path, work: Path, dist_names, expect_skills=True):
+    done = run([python, "-c", _INSTALLED_SKILLS_CODE, json.dumps(list(dist_names))], cwd=work, timeout=120)
+    if done.returncode != 0 or not (done.stdout or "").strip():
+        return {"ok": False, "error": ((done.stderr or "") + (done.stdout or ""))[-800:]}
+    try:
+        data = json.loads(done.stdout.strip().splitlines()[-1])
+    except ValueError as exc:
+        return {"ok": False, "error": "invalid skill check JSON: %s" % exc}
+    if not expect_skills:
+        for entry in data.values():
+            entry["ok"] = not entry.get("broken")
+    return {"ok": all(v.get("ok") for v in data.values()), "distributions": data}
+
+
 def _standalone(work: Path, wheelhouse: Path, shared_wheel, built, args, results):
     for name, repo, package, import_name, command in PRODUCTS:
         wheel = built.get(name)
@@ -181,7 +330,12 @@ def _standalone(work: Path, wheelhouse: Path, shared_wheel, built, args, results
         # Standalone install relies on real dependency resolution from the wheelhouse
         # (never pre-injecting ovo-lab behind the product's back), so undeclared
         # shared dependencies surface immediately.
-        install = [pip, "install", *(_install_args(args.offline, wheelhouse)), wheel]
+        install_wheels = [wheel]
+        if args.allow_missing_deps and name == "verovo-buyer-ledger" and built.get("verovo") is not None:
+            install_wheels.insert(0, built["verovo"])
+            if shared_wheel is not None:
+                install_wheels.insert(0, shared_wheel)
+        install = [pip, "install", *(_install_args(args.offline, wheelhouse, allow_missing=args.allow_missing_deps)), *install_wheels]
         installed = run(install, cwd=work, timeout=900)
         if installed.returncode != 0:
             results.append({"product": name, "status": "install_failed",
@@ -210,6 +364,11 @@ def _standalone(work: Path, wheelhouse: Path, shared_wheel, built, args, results
         if done.returncode != 0:
             row["status"] = "command_failed"
             row["stderr"] = ((done.stderr or "") + (done.stdout or ""))[-1200:]
+        if package in SKILL_DISTRIBUTIONS or package == "growovo":
+            sk = _check_installed_skills(python, work, [package])
+            row["skills"] = sk
+            if not sk.get("ok") and row["status"] == "ok":
+                row["status"] = "skill_check_failed"
         results.append(row)
 
 
@@ -224,7 +383,7 @@ def _family(work: Path, wheelhouse: Path, shared_wheel, built, args, results):
     wheels = list(built.values())
     if shared_wheel is not None:
         wheels.append(shared_wheel)
-    installed = run([pip, "install", *_install_args(args.offline, wheelhouse), *wheels],
+    installed = run([pip, "install", *_install_args(args.offline, wheelhouse, allow_missing=args.allow_missing_deps), *wheels],
                     cwd=work, timeout=1200)
     if installed.returncode != 0:
         results.append({"product": "*family*", "status": "install_failed",
@@ -323,6 +482,20 @@ print(json.dumps({
             "entry_point_after_uninstall": ledger.returncode == 0,
             "stderr": ((still_imports.stderr or "") + (ledger.stderr or ""))[-800:],
         })
+def _family_skills_summary(work: Path, built, results):
+    venv = work / "family"
+    python = _venv_python(venv)
+    if not python.is_file():
+        return
+    names = sorted(n for n in SKILL_DISTRIBUTIONS if n in built)
+    sk = _check_installed_skills(python, work, names)
+    results.append({
+        "product": "*family-skills*", "stage": "packaged_skills",
+        "status": "ok" if sk.get("ok") else "skill_check_failed",
+        "detail": json.dumps(sk, ensure_ascii=False)[:1500],
+    })
+
+
 def _runtime_integration(work: Path, results) -> None:
     """Stage 3: exercise real shared-layer scenarios inside the installed family venv."""
     venv = work / "family"
@@ -418,13 +591,23 @@ def main() -> int:
     wheelhouse.mkdir(exist_ok=True)
     results = []
     try:
-        shared_wheel = None if args.shared_from_index else _build_shared(wheelhouse, results)
-        built = _build_products(wheelhouse, results)
+        shared_wheel = None if args.shared_from_index else _build_shared(wheelhouse, results, offline=args.offline)
+        built = _build_products(wheelhouse, results, offline=args.offline)
         _compat_version_check(built, results)
+        for name, repo, package, import_name, command in PRODUCTS:
+            if name not in built:
+                continue
+            wcheck = check_wheel_skills(built[name], require_skill=(package in SKILL_DISTRIBUTIONS))
+            results.append({
+                "product": name, "stage": "wheel_record_skill",
+                "status": wcheck["status"], "skills": wcheck.get("skills"),
+                "broken": wcheck.get("broken"), "detail": wcheck.get("error") or "",
+            })
         if not args.skip_standalone:
             _standalone(work, wheelhouse, shared_wheel, built, args, results)
         if not args.skip_family:
             _family(work, wheelhouse, shared_wheel, built, args, results)
+            _family_skills_summary(work, built, results)
         if not args.skip_family and not args.skip_runtime_integration:
             _runtime_integration(work, results)
     finally:

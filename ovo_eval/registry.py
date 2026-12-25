@@ -17,9 +17,9 @@ from ovo_acceptance import model
 
 from . import constants
 
-SCENARIO_RE = re.compile(r"^([AGVFD]-S[0-9]{2}|LAB-S[0-9]{2})$")
-CAPABILITY_RE = re.compile(r"^((ASK|GRO|VER|FOL|VID)-C[0-9]{2}|LAB-C[0-9]{2})$")
-CASE_RE = re.compile(r"^(?:[AGVFD]-S[0-9]{2}|LAB-S[0-9]{2})-CASE-[A-Za-z0-9._-]+$")
+SCENARIO_RE = re.compile(r"^((?:[AGVFD]|ADV|RES)-S[0-9]{2}|LAB-S[0-9]{2})$")
+CAPABILITY_RE = re.compile(r"^((ASK|GRO|VER|FOL|VID|RES|ADV)-C[0-9]{2}|LAB-C[0-9]{2})$")
+CASE_RE = re.compile(r"^(?:(?:[AGVFD]|ADV|RES)-S[0-9]{2}|LAB-S[0-9]{2})-CASE-[A-Za-z0-9._-]+$")
 
 CHECK_TYPES = {
     "file_exists": ("path",),
@@ -41,6 +41,8 @@ CHECK_TYPES = {
     "json_source_ids_in_corpus": ("path", "pointer", "corpus_path"),
     "json_array_items_have_fields": ("path", "pointer", "required_fields"),
     "file_hash_equals": ("path", "sha256"),
+    "json_range_ordered": ("path", "pointer"),
+    "text_record_ids_in_corpus": ("path", "corpus_path"),
 }
 
 
@@ -361,7 +363,7 @@ def validate_checks(doc: Dict[str, Any]) -> List[Dict[str, str]]:
             errors.append(_error("FAILURE_CATEGORY", path + ".failure_category",
                                  "unregistered category"))
         if check_type in ("json_pointer_equals", "json_number_close",
-                          "json_pointer_exists", "json_array_min_items"):
+                          "json_pointer_exists", "json_array_min_items", "json_range_ordered"):
             pointer = row.get("pointer")
             if not isinstance(pointer, str) or not pointer.startswith("/"):
                 errors.append(_error("JSON_POINTER", path + ".pointer",

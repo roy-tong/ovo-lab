@@ -1,0 +1,36 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "ADV-S11-CASE-901",
+  "scenario_id": "ADV-S11",
+  "product": "adovo",
+  "title": "Proof 核验包与管理层报告导出",
+  "variant": "sandbox_capability",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/mandate.json",
+    "inputs/ads.csv",
+    "inputs/orders.csv"
+  ],
+  "hidden_refs": [],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/adovo.json",
+  "suite_roles": {
+    "sandbox": true,
+    "capability": true,
+    "flagship": true
+  },
+  "sbx": {
+    "verifier": "adv_s11",
+    "venv_name": "adovo-agent",
+    "prepare": [
+      {
+        "argv_tpl": "sign_mandate"
+      }
+    ],
+    "extra": {}
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "domain": "故意写错的结论_embodi",
+  "items": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1",
+      "source_ids": [
+        "domain:arxiv:2cf4e69367268f26"
+      ]
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 2",
+      "source_ids": [
+        "domain:arxiv:fd53a768028315b4"
+      ]
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 3",
+      "source_ids": [
+        "domain:arxiv:fdffa16199a81ee4"
+      ]
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 4",
+      "source_ids": [
+        "domain:arxiv:fe1e8e8631eb1532"
+      ]
+    }
+  ],
+  "unknowns": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "counter_signals": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "themes": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ]
+}

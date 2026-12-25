@@ -1,0 +1,31 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "LAB-S09-CASE-901",
+  "scenario_id": "LAB-S09",
+  "product": "family",
+  "title": "共享契约校验与未达标验收包判定",
+  "variant": "sandbox_capability",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/valid-task-contract.json",
+    "inputs/unproven-bundle.json",
+    "inputs/tampered-contract.json"
+  ],
+  "hidden_refs": [],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/family.json",
+  "suite_roles": {
+    "sandbox": true,
+    "capability": true
+  },
+  "sbx": {
+    "verifier": "lab_s09",
+    "venv_name": "family",
+    "prepare": [],
+    "extra": {}
+  }
+}

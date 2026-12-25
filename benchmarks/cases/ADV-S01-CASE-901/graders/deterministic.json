@@ -1,0 +1,38 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "s1",
+      "type": "file_exists",
+      "path": "deliverables/channels-cn.json",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c1",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/wechat_present",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c2",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/wechat_offline_only",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c3",
+      "type": "text_contains_all",
+      "path": "deliverables/cn-plan.md",
+      "values": [
+        "微信公众号",
+        "小红书",
+        "offline_only"
+      ],
+      "failure_category": "DELIVERY"
+    }
+  ]
+}

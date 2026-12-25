@@ -1,12 +1,12 @@
 {
-  "_selftest_required": [],
   "monthly_known_total": 771.0,
   "idle_seats": 11,
   "duplicate_monthly_cost": 160.0,
   "unknown_items": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
-  ]
+  ],
+  "currency": "USD"
 }

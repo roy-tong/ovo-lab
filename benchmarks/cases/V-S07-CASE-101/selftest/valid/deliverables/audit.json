@@ -1,5 +1,4 @@
 {
-  "_selftest_required": [],
   "invoice_total": 2839.32,
   "recomputed_total": 2785.32,
   "total_difference": 54.0,
@@ -7,8 +6,9 @@
   "outstanding_invoice": 839.32,
   "issues": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
-  ]
+  ],
+  "currency": "USD"
 }

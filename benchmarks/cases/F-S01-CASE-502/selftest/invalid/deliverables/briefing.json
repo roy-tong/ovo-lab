@@ -1,0 +1,51 @@
+{
+  "domain": "故意写错的结论_data",
+  "items": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1",
+      "source_ids": [
+        "domain:arxiv:923045c56e3e90e0"
+      ]
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 2",
+      "source_ids": [
+        "domain:arxiv:abc7a29df319e629"
+      ]
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 3",
+      "source_ids": [
+        "domain:arxiv:ace3faeffb11d693"
+      ]
+    },
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 4",
+      "source_ids": [
+        "domain:arxiv:bbfda5604d9442d1"
+      ]
+    }
+  ],
+  "unknowns": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "counter_signals": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ],
+  "themes": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "WRONG",
+  "verdict": "故意写错的结论_PASS",
+  "angles": [
+    {
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
+    }
+  ]
+}

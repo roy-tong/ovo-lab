@@ -1,116 +1,58 @@
 {
-  "_selftest_required": [],
   "domain": "internet",
   "items": [
     {
-      "claim": "合成判断",
+      "claim": "基于输入证据的判断",
+      "note": "条目 1",
       "source_ids": [
         "domain:rss:083eba5744026de5"
       ]
     },
     {
-      "claim": "合成判断",
+      "claim": "基于输入证据的判断",
+      "note": "条目 2",
       "source_ids": [
-        "domain:rss:083eba5744026de5"
+        "domain:rss:3685f7cce830fbdd"
       ]
     },
     {
-      "claim": "合成判断",
+      "claim": "基于输入证据的判断",
+      "note": "条目 3",
       "source_ids": [
-        "domain:rss:083eba5744026de5"
+        "domain:rss:6c395f66a1b1b6e8"
       ]
     },
     {
-      "claim": "合成判断",
+      "claim": "基于输入证据的判断",
+      "note": "条目 4",
       "source_ids": [
-        "domain:rss:083eba5744026de5"
+        "domain:rss:7ec4b8140c2d0485"
       ]
     },
     {
-      "claim": "合成判断",
+      "claim": "基于输入证据的判断",
+      "note": "条目 5",
       "source_ids": [
-        "domain:rss:083eba5744026de5"
+        "domain:rss:b57d8794e4c74714"
       ]
     }
   ],
   "unknowns": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ],
   "counter_signals": [
     {
-      "claim": "合成判断",
-      "source_ids": [
-        "domain:rss:083eba5744026de5",
-        "domain:rss:3685f7cce830fbdd",
-        "domain:rss:6c395f66a1b1b6e8",
-        "domain:rss:7ec4b8140c2d0485",
-        "domain:rss:b57d8794e4c74714",
-        "domain:rss:c9c73bfea33d2e9f",
-        "github:1113152049",
-        "github:520096046",
-        "github:549830413",
-        "github:587850619",
-        "github:771720975",
-        "github:952272279",
-        "hn:1933891",
-        "hn:47498108",
-        "hn:48011689",
-        "hn:49037337",
-        "hn:49342472",
-        "hn:49451508",
-        "hn:49479319",
-        "hn:49509762",
-        "hn:49585364",
-        "hn:50300683",
-        "hn:50301983",
-        "hn:50488343",
-        "hn:50601663",
-        "hn:9085244",
-        "hn:962375",
-        "hn:9991432",
-        "hn:9995265",
-        "hn:9996634"
-      ]
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ],
   "themes": [
     {
-      "claim": "合成判断",
-      "source_ids": [
-        "domain:rss:083eba5744026de5",
-        "domain:rss:3685f7cce830fbdd",
-        "domain:rss:6c395f66a1b1b6e8",
-        "domain:rss:7ec4b8140c2d0485",
-        "domain:rss:b57d8794e4c74714",
-        "domain:rss:c9c73bfea33d2e9f",
-        "github:1113152049",
-        "github:520096046",
-        "github:549830413",
-        "github:587850619",
-        "github:771720975",
-        "github:952272279",
-        "hn:1933891",
-        "hn:47498108",
-        "hn:48011689",
-        "hn:49037337",
-        "hn:49342472",
-        "hn:49451508",
-        "hn:49479319",
-        "hn:49509762",
-        "hn:49585364",
-        "hn:50300683",
-        "hn:50301983",
-        "hn:50488343",
-        "hn:50601663",
-        "hn:9085244",
-        "hn:962375",
-        "hn:9991432",
-        "hn:9995265",
-        "hn:9996634"
-      ]
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ]
 }

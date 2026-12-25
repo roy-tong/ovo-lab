@@ -1,0 +1,30 @@
+{
+  "experiment_name": "US-CA-geo",
+  "channel": "meta",
+  "currency": "USD",
+  "incremental_ad_spend_minor": 30000,
+  "treatment_regions": [
+    {
+      "region": "CA1",
+      "pre_net_revenue_minor": 50000,
+      "post_net_revenue_minor": 80000
+    },
+    {
+      "region": "CA2",
+      "pre_net_revenue_minor": 60000,
+      "post_net_revenue_minor": 95000
+    }
+  ],
+  "holdout_regions": [
+    {
+      "region": "TX1",
+      "pre_net_revenue_minor": 50000,
+      "post_net_revenue_minor": 53000
+    },
+    {
+      "region": "TX2",
+      "pre_net_revenue_minor": 60000,
+      "post_net_revenue_minor": 63000
+    }
+  ]
+}

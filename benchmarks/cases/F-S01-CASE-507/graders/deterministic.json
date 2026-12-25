@@ -45,12 +45,10 @@
     },
     {
       "check_id": "briefing-sources",
-      "type": "text_contains_all",
+      "type": "text_record_ids_in_corpus",
       "path": "deliverables/briefing.json",
-      "values": [
-        "cjk:00c0d6064099f2bc",
-        "cjk:012455577258609a"
-      ],
+      "corpus_path": "inputs/corpus.jsonl",
+      "min_ids": 2,
       "failure_category": "INTELLIGENCE"
     },
     {

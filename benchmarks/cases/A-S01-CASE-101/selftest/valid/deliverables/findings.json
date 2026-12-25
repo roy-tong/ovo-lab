@@ -1,41 +1,43 @@
 {
-  "_selftest_required": [
-    "hn:50544095",
-    "hn:48949953",
-    "github:6706323297"
-  ],
   "evidence_scope": "public_corpus",
   "key_findings": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 2"
     },
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 3"
     }
   ],
   "counter_evidence": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ],
   "unknowns": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ],
-  "recommendation": [],
+  "source_ids": [
+    "github:6706323297",
+    "hn:46808714",
+    "hn:49011806"
+  ],
+  "recommendation": {
+    "note": "见交付说明与证据引用"
+  },
   "next_validation": [
     {
-      "claim": "合成判断",
-      "source_ids": []
+      "claim": "基于输入证据的判断",
+      "note": "条目 1"
     }
   ]
 }

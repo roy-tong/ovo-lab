@@ -1,0 +1,34 @@
+{
+  "schema": "ovo.eval-case/1",
+  "case_id": "ADV-S06-CASE-901",
+  "scenario_id": "ADV-S06",
+  "product": "adovo",
+  "title": "独立站 PDP 库存对齐门禁",
+  "variant": "sandbox_capability",
+  "visibility": "public",
+  "input_class": "synthetic",
+  "target_maturity": "C3",
+  "user_prompt_ref": "user_prompt.md",
+  "task_contract_ref": "task-contract.json",
+  "inputs": [
+    "inputs/product-reasoning.json",
+    "inputs/mandate.json"
+  ],
+  "hidden_refs": [],
+  "checks_ref": "graders/deterministic.json",
+  "rubric_ref": "rubrics/adovo.json",
+  "suite_roles": {
+    "sandbox": true,
+    "capability": true
+  },
+  "sbx": {
+    "verifier": "adv_s06",
+    "venv_name": "adovo-agent",
+    "prepare": [
+      {
+        "argv_tpl": "sign_mandate"
+      }
+    ],
+    "extra": {}
+  }
+}

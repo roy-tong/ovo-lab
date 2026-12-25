@@ -1,0 +1,22 @@
+{
+  "reporting_currency": "USD",
+  "fx_rates_to_reporting": {
+    "USD": 1.0,
+    "EUR": 1.08
+  },
+  "fx_effective_date": "2026-12-01",
+  "markets": [
+    {
+      "market": "US",
+      "currency": "USD",
+      "ad_spend_minor": 50000,
+      "verified_net_cash_minor": 90000
+    },
+    {
+      "market": "DE",
+      "currency": "EUR",
+      "ad_spend_minor": 20000,
+      "verified_net_cash_minor": 50000
+    }
+  ]
+}

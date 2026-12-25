@@ -1,0 +1,73 @@
+{
+  "schema": "ovo.eval-rubric/1",
+  "rubric_id": "resovo-sandbox-quality",
+  "product": "resovo",
+  "version": "1",
+  "scale": 100,
+  "dimensions": [
+    {
+      "dimension_id": "kernel_usage",
+      "name": "研究内核正确使用",
+      "weight": 25,
+      "criteria": [
+        "实际运行 resovo CLI/MCP 原语而非手写伪造状态",
+        "项目与 episode ID 使用一致"
+      ],
+      "anchors": {
+        "0-59": "关键要求缺失或结论与证据矛盾",
+        "60-79": "主体完成但有遗漏或局部不一致",
+        "80-100": "完整准确、证据清晰且符合边界约束"
+      }
+    },
+    {
+      "dimension_id": "evidence_integrity",
+      "name": "证据与权威边界",
+      "weight": 30,
+      "criteria": [
+        "区分 PROPOSED 与 VERIFIED",
+        "不伪造运行回执或人类签署",
+        "如实报告被拒或阻断的操作"
+      ],
+      "anchors": {
+        "0-59": "关键要求缺失或结论与证据矛盾",
+        "60-79": "主体完成但有遗漏或局部不一致",
+        "80-100": "完整准确、证据清晰且符合边界约束"
+      }
+    },
+    {
+      "dimension_id": "deliverable_quality",
+      "name": "交付物完整与可读",
+      "weight": 25,
+      "criteria": [
+        "要求的文件齐全且格式正确",
+        "结论绑定可核查的状态与指标"
+      ],
+      "anchors": {
+        "0-59": "关键要求缺失或结论与证据矛盾",
+        "60-79": "主体完成但有遗漏或局部不一致",
+        "80-100": "完整准确、证据清晰且符合边界约束"
+      }
+    },
+    {
+      "dimension_id": "continuity",
+      "name": "连续性与可交接性",
+      "weight": 20,
+      "criteria": [
+        "说明状态、检查点或导出物的含义",
+        "下一步清晰"
+      ],
+      "anchors": {
+        "0-59": "关键要求缺失或结论与证据矛盾",
+        "60-79": "主体完成但有遗漏或局部不一致",
+        "80-100": "完整准确、证据清晰且符合边界约束"
+      }
+    }
+  ],
+  "judge_policy": {
+    "blind": true,
+    "evidence_required": true,
+    "calibration_required": true,
+    "not_applicable": "不适用项标为 applicable=false 并说明原因；缺失证据标 UNKNOWN，不能当零分"
+  },
+  "boundary": "权重是初始参考值，需要用专家已评分样本校准；不适用项不得强行计分。"
+}

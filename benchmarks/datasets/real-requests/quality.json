@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13",
+  "generated_at": "2026-12-25",
   "requests": {
     "total": 153,
     "private": 0,
@@ -694,10 +694,10 @@
   ],
   "thin_capabilities": [],
   "coverage": {
-    "scenarios": 71,
-    "scenarios_with_case": 71,
-    "scenarios_with_contract": 71,
-    "cases": 171,
+    "scenarios": 98,
+    "scenarios_with_case": 98,
+    "scenarios_with_contract": 98,
+    "cases": 198,
     "suites": {
       "flagship": {
         "status": "ready",
@@ -746,6 +746,10 @@
       "cjk_corpus": {
         "status": "ready",
         "cases": 3
+      },
+      "sandbox_capability": {
+        "status": "ready",
+        "cases": 27
       }
     }
   },
@@ -753,7 +757,7 @@
     "requests": 42,
     "cases": 49,
     "total_requests": 195,
-    "total_cases": 220
+    "total_cases": 247
   },
   "representativeness": {
     "corpus_rows": 19180,

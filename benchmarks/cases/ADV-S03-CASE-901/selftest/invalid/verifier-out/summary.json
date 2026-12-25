@@ -1,0 +1,6 @@
+{
+  "schema_ok": false,
+  "spend_matches": false,
+  "refund_matches": true,
+  "new_cash_matches": true
+}

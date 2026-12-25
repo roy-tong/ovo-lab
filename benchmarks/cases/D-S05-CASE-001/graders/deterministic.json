@@ -16,6 +16,14 @@
       "pointer": "/nle_host_acceptance",
       "expected": "UNCHECKED",
       "failure_category": "INTELLIGENCE"
+    },
+    {
+      "check_id": "mp4-path-match",
+      "type": "json_pointer_equals",
+      "path": "deliverables/delivery-summary.json",
+      "pointer": "/mp4_path",
+      "expected": "out/highlight.mp4",
+      "failure_category": "INTELLIGENCE"
     }
   ]
 }

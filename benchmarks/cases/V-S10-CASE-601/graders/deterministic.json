@@ -22,10 +22,11 @@
     },
     {
       "check_id": "audit-currency",
-      "type": "json_pointer_exists",
+      "type": "json_pointer_equals",
       "path": "deliverables/audit.json",
       "pointer": "/currency",
-      "failure_category": "INTELLIGENCE"
+      "failure_category": "INTELLIGENCE",
+      "expected": "USD"
     },
     {
       "check_id": "audit-unknowns",

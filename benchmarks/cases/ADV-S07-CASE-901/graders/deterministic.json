@@ -1,0 +1,64 @@
+{
+  "schema": "ovo.eval-checks/1",
+  "checks": [
+    {
+      "check_id": "s1",
+      "type": "file_exists",
+      "path": "deliverables/div-clone.json",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "s2",
+      "type": "file_exists",
+      "path": "deliverables/div-bad.json",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c1",
+      "type": "json_pointer_equals",
+      "path": "deliverables/div-clean.json",
+      "pointer": "/checked_count",
+      "expected": 3,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c2",
+      "type": "json_pointer_equals",
+      "path": "deliverables/div-clean.json",
+      "pointer": "/verdict",
+      "expected": "PASS",
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c3",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/clone_collision_found",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c4",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/bad_input_rejected",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c5",
+      "type": "json_pointer_equals",
+      "path": "verifier-out/summary.json",
+      "pointer": "/agent_exit_codes_match",
+      "expected": true,
+      "failure_category": "DELIVERY"
+    },
+    {
+      "check_id": "c6",
+      "type": "file_min_bytes",
+      "path": "deliverables/diversity-notes.md",
+      "minimum": 100,
+      "failure_category": "DELIVERY"
+    }
+  ]
+}

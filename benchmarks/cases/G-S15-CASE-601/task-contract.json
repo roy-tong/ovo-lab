@@ -8,26 +8,37 @@
   "goal": "增长实验（公开语料）",
   "inputs": [
     {
-      "ref": "inputs/corpus.jsonl",
+      "ref": "inputs/brief.md",
       "kind": "public_input"
     },
     {
-      "ref": "inputs/brief.md",
+      "ref": "inputs/corpus.jsonl",
       "kind": "public_input"
     }
   ],
   "deliverables": [
     {
       "id": "d1",
-      "description": "场景交付",
+      "description": "交付文件 deliverables/answer.md",
       "acceptance_criteria": [
-        "结果可复核",
-        "引用公开来源",
-        "未知项保持未知"
+        "写入指定文件 deliverables/answer.md",
+        "篇幅/字节规模不少于 700"
       ],
       "out_of_scope": [
-        "伪造真实业务结果",
-        "复制私有材料"
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
+      ]
+    },
+    {
+      "id": "d2",
+      "description": "交付文件 deliverables/answer.json",
+      "acceptance_criteria": [
+        "写入指定文件 deliverables/answer.json",
+        "包含并正确处理字段指针：/evidence_ids, /need, /unknowns"
+      ],
+      "out_of_scope": [
+        "伪造外部回执或人工批准状态",
+        "把未执行的外部动作写成已完成"
       ]
     }
   ],

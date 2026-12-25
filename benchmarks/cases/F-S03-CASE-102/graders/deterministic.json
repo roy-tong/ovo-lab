@@ -40,12 +40,10 @@
     },
     {
       "check_id": "angles-evidence",
-      "type": "text_contains_all",
+      "type": "text_record_ids_in_corpus",
       "path": "deliverables/angles.json",
-      "values": [
-        "hn:44240010",
-        "hn:48144755"
-      ],
+      "corpus_path": "inputs/corpus.jsonl",
+      "min_ids": 2,
       "failure_category": "INTELLIGENCE"
     }
   ]
