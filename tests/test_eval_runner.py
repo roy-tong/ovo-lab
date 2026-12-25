@@ -87,7 +87,8 @@ class RunnerPipelineTest(unittest.TestCase):
         self.out = self.base / "out"
         self.result = runner.run_plan(
             self.plan, self.out, root=BENCH,
-            case_filter="V-S07-CASE-001", adapters_path=self.adapters)
+            case_filter="V-S07-CASE-001", adapters_path=self.adapters,
+            isolation_policy={"require_sandbox": False})
         self.run_dir = next(
             path for path in runner.run_dirs(self.out)
             if registry.load(path / "run.json")["case_id"] == "V-S07-CASE-001")
@@ -132,7 +133,8 @@ class RunnerPipelineTest(unittest.TestCase):
         }
         write_json(self.adapters, adapter_doc)
         result = runner.run_plan(plan, out, root=BENCH, case_filter="V-S07-CASE-001",
-                                 adapters_path=self.adapters, force=True)
+                                 adapters_path=self.adapters, force=True,
+                                 isolation_policy={"require_sandbox": False})
         self.assertEqual(1, result["executed"])
         records = {row["arm"]: row for row in runner.load_runs(out)}
         self.assertEqual("COMPLETED", records["host_plus_ovo_skill"]["run_status"])

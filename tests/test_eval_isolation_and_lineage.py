@@ -25,8 +25,9 @@ FAMILY = ROOT.parent
 
 class SandboxIsolationAcceptanceTest(unittest.TestCase):
     def setUp(self):
-        if not isolation.detect_backend()["available"]:
-            self.skipTest("OS sandbox backend unavailable on this host")
+        info = isolation.detect_backend()
+        if not info["available"] or info.get("backend") != "macos-seatbelt":
+            self.skipTest("macOS Seatbelt sandbox backend required for loopback proxy/deny acceptance test")
         self.tmp = tempfile.TemporaryDirectory(prefix="ovo-iso-test-")
         self.root = Path(self.tmp.name)
 
