@@ -56,6 +56,9 @@ class PackagedSkillInstallTest(unittest.TestCase):
                 raise AssertionError(f"wheel build failed for {name}: {proc.stderr[-1000:]}")
             wheels = sorted(cls.wheelhouse.glob(pkg + "-*.whl"), key=lambda p: p.stat().st_mtime)
             cls.built[name] = wheels[-1]
+        if not cls.built:
+            cls.tmp.cleanup()
+            raise unittest.SkipTest("sibling product checkouts not present in standalone ovo-lab CI")
 
     @classmethod
     def tearDownClass(cls):

@@ -19,6 +19,9 @@ BENCH = ROOT / "benchmarks"
 
 class AdapterVerificationTest(unittest.TestCase):
     def test_verified_is_only_true_after_a_real_command(self):
+        from ovo_eval import isolation
+        if isolation.detect_backend().get("backend") != "macos-seatbelt":
+            self.skipTest("adapters.verify runs with OS sandbox; verified on macOS Seatbelt host")
         with tempfile.TemporaryDirectory() as directory:
             result = adapters.verify(
                 {"command": [sys.executable, "-c", "print('OK')"], "verified": False},
