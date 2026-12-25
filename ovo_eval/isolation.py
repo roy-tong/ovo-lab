@@ -450,6 +450,13 @@ def run_sandboxed_session(
         # Only expose parent directory as read root when it is an actual virtualenv root.
         if (Path(pd).parent / "pyvenv.cfg").is_file():
             candidates.append(str(Path(pd).parent))
+            for py_name in ("python", "python3"):
+                link = Path(pd) / py_name
+                if link.exists():
+                    real_bin = link.resolve().parent
+                    toolchain_root = real_bin.parent
+                    if (toolchain_root / "lib").is_dir() and (toolchain_root / "bin").is_dir():
+                        candidates.append(str(toolchain_root))
         for cand in candidates:
             if _resolved(cand) not in known_ra:
                 merged_read_allow.append(cand)
