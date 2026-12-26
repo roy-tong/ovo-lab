@@ -1,4 +1,5 @@
 //! `ovo` — zero-environment pure-Rust assembly CLI & MCP server for OVO Lab.
+mod compat;
 mod connect;
 mod doctor;
 mod mcp;
@@ -34,8 +35,22 @@ fn usage() -> String {
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    match dispatch(&args) {
+    let raw_args: Vec<String> = std::env::args().collect();
+    let invoked = raw_args
+        .first()
+        .and_then(|p| std::path::Path::new(p).file_name())
+        .and_then(|n| n.to_str())
+        .unwrap_or("ovo")
+        .trim_end_matches(".exe");
+    let args: Vec<String> = raw_args.iter().skip(1).cloned().collect();
+    let layout = OvoLayout::resolve();
+    let res = if invoked != "ovo" {
+        compat::dispatch_legacy(&layout, invoked, &args)
+            .unwrap_or_else(|| dispatch(&args))
+    } else {
+        dispatch(&args)
+    };
+    match res {
         Ok(code) => ExitCode::from(code),
         Err(msg) => {
             eprintln!("ERROR: {msg}");
@@ -87,6 +102,30 @@ fn dispatch(args: &[String]) -> Result<u8, String> {
         "verovo" => native::cmd_verovo(&args[1..]),
         "resovo" => native::cmd_resovo(&args[1..]),
         "vidovo" => native::cmd_vidovo(&args[1..]),
+        "wal" => native::cmd_wal(&args[1..]),
+        "audit-cross-border" => native::cmd_audit_cross_border(&args[1..]),
+        "compat" => {
+            let cmd = args.get(1).ok_or("usage: ovo compat <LEGACY_CMD> [args...]")?;
+            compat::dispatch_legacy(&layout, cmd, &args[2..])
+                .ok_or_else(|| format!("unknown legacy command: {cmd}"))?
+        }
+        "install-aliases" => {
+            let dir = args
+                .get(1)
+                .map(PathBuf::from)
+                .unwrap_or_else(|| layout.bin_dir.clone());
+            let list = compat::install_legacy_symlinks(&dir)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "target_dir": dir.display().to_string(),
+                    "aliases_installed": list.len(),
+                    "commands": list,
+                }))
+                .unwrap()
+            );
+            Ok(0)
+        }
         other => Err(format!("unknown subcommand: {other}\n\n{}", usage())),
     }
 }

@@ -5,9 +5,11 @@ use crate::paths::OvoLayout;
 use ovo_adovo::{diagnose_parallel, DiagnosticInput};
 use ovo_askovo::{decompose_question, verify_study_citations};
 use ovo_engine::{
-    atomic_write, check_delivery, ActionNode, DecisionSession, ExperienceLibrary, GateOptions,
-    Money, PlanProposal, TradeoffNote,
+    atomic_write, build_lineage_report, check_delivery, run_dag, ActionNode, DagNode,
+    DecisionSession, ExperienceLibrary, GateOptions, Money, PlanProposal, TradeoffNote, WalLog,
 };
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 use ovo_folovo::{check_url_whitelist, route_multi_intent};
 use ovo_growovo::{preflight_wave, OutboundCandidate};
 use ovo_resovo::{ClaimNode, ResearchGraph};
@@ -140,6 +142,12 @@ pub fn cmd_experience(layout: &OvoLayout, args: &[String]) -> Result<u8, String>
             let rec = json!({"op": "retract", "id": id});
             append_jsonl(&user_overlay_path(layout), &rec)?;
             println!("{}", serde_json::to_string_pretty(&json!({"status":"RETRACTED","id":id})).unwrap());
+            Ok(0)
+        }
+        "lineage-report" => {
+            let lib = load_library(layout, corpus.as_deref())?;
+            let rep = build_lineage_report(&lineage_log_path(layout), &lib);
+            println!("{}", serde_json::to_string_pretty(&rep).unwrap());
             Ok(0)
         }
         other => Err(format!("unknown experience subcommand: {other}")),
@@ -569,4 +577,99 @@ pub fn cmd_folovo(args: &[String]) -> Result<u8, String> {
         }
         _ => Err("usage: ovo folovo <route|check-urls> ...".into()),
     }
+}
+
+pub fn cmd_wal(args: &[String]) -> Result<u8, String> {
+    let sub = args.first().map(String::as_str).unwrap_or("");
+    let path = args.get(1).ok_or("usage: ovo wal verify <PATH>")?;
+    if sub != "verify" {
+        return Err("usage: ovo wal verify <PATH>".into());
+    }
+    let res = WalLog::new(path).verify_chain();
+    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+    Ok(if res["status"] == "PASS" { 0 } else { 1 })
+}
+
+/// Cross-product read-only audit DAG (`终版架构与验收.md` §3.6).
+/// Runs Adovo + Verovo in parallel; triggers Askovo + Folovo ONLY if `landing_page_gap == true`.
+pub fn cmd_audit_cross_border(args: &[String]) -> Result<u8, String> {
+    let path = arg_value(args, "--input").ok_or("usage: ovo audit-cross-border --input <JSON>")?;
+    let d = read_json_file(&path)?;
+    let landing_gap = d.get("landing_page_gap").and_then(Value::as_bool).unwrap_or(false);
+
+    let ad_inp = DiagnosticInput {
+        currency: d.get("currency").and_then(Value::as_str).unwrap_or("USD").into(),
+        scale: 2,
+        spend_minor: d.get("spend_minor").and_then(Value::as_i64).unwrap_or(0) as i128,
+        budget_cap_minor: d.get("budget_cap_minor").and_then(Value::as_i64).unwrap_or(50000) as i128,
+        stop_loss_minor: d.get("stop_loss_minor").and_then(Value::as_i64).unwrap_or(15000) as i128,
+        verified_conversions: d.get("verified_conversions").and_then(Value::as_u64).unwrap_or(0),
+        platform_conversions: d.get("platform_conversions").and_then(Value::as_u64).unwrap_or(0),
+        creative_fatigued: d.get("creative_fatigued").and_then(Value::as_bool).unwrap_or(false),
+        refund_rate: d.get("refund_rate").and_then(Value::as_f64).unwrap_or(0.0),
+        out_of_stock: d.get("out_of_stock").and_then(Value::as_bool).unwrap_or(false),
+        persist: false,
+    };
+    let charges: Vec<ChargeRow> = d
+        .get("charges")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .enumerate()
+                .map(|(i, r)| ChargeRow {
+                    id: r.get("id").and_then(Value::as_str).unwrap_or(&format!("r{i}")).into(),
+                    amount_minor: r.get("amount_minor").and_then(Value::as_i64).map(|v| v as i128),
+                    currency: r.get("currency").and_then(Value::as_str).unwrap_or("USD").into(),
+                    scale: 2,
+                    description: r.get("description").and_then(Value::as_str).unwrap_or("").into(),
+                    provider_error: r.get("provider_error").and_then(Value::as_bool),
+                    legitimate_retry: r.get("legitimate_retry").and_then(Value::as_bool),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let question = d.get("research_question").and_then(Value::as_str).unwrap_or("投放承诺与独立站转化流失核查").to_string();
+    let draft_text = d.get("draft_text").and_then(Value::as_str).unwrap_or("").to_string();
+    let allowed: Vec<String> = d
+        .get("allowed_domains")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+        .unwrap_or_default();
+
+    let nodes = vec![
+        DagNode {
+            id: "adovo_diagnose".into(),
+            depends_on: vec![],
+            condition_met: true,
+            run: Box::new(move || Ok(diagnose_parallel(&ad_inp))),
+        },
+        DagNode {
+            id: "verovo_reconcile".into(),
+            depends_on: vec![],
+            condition_met: true,
+            run: Box::new(move || Ok(reconcile_charges(&charges, &[]))),
+        },
+        DagNode {
+            id: "askovo_decompose".into(),
+            depends_on: vec!["adovo_diagnose".into()],
+            condition_met: landing_gap,
+            run: Box::new(move || Ok(decompose_question(&question))),
+        },
+        DagNode {
+            id: "folovo_check_urls".into(),
+            depends_on: vec!["adovo_diagnose".into()],
+            condition_met: landing_gap,
+            run: Box::new(move || Ok(check_url_whitelist(&[], &draft_text, &allowed))),
+        },
+    ];
+    let outcomes = run_dag(nodes, 4, Arc::new(AtomicBool::new(false)));
+    let payload = json!({
+        "mode": "cross_border_read_only_dag",
+        "landing_page_gap": landing_gap,
+        "write_executed": false,
+        "rebalance_actions_emitted": 0,
+        "nodes": outcomes.iter().map(|o| o.to_json()).collect::<Vec<_>>(),
+    });
+    println!("{}", serde_json::to_string_pretty(&payload).unwrap());
+    Ok(0)
 }
