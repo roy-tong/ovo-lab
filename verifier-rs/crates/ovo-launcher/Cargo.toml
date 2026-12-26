@@ -1,0 +1,16 @@
+[package]
+name = "ovo-launcher"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Zero-environment single-binary launcher, host connector, doctor, and offline verifier for OVO Lab."
+
+[[bin]]
+name = "ovo"
+path = "src/main.rs"
+
+[dependencies]
+ovo-verify-core = { workspace = true }
+serde_json = { workspace = true }
+sha2 = "0.10"

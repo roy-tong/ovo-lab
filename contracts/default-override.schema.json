@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "ovo.default-override/1",
+  "title": "OVO whitelisted default override record",
+  "description": "Executor-reverified override for a whitelisted editorial_default or tactical_default rule, bound to task, action, rule version, and expiry. Never valid for non-overridable invariants.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "override_id", "task_id", "action_id", "rule_id",
+    "rule_version", "override_value", "reason", "expires_at", "producer_id"
+  ],
+  "properties": {
+    "schema": {"const": "ovo.default-override/1"},
+    "override_id": {"type": "string", "minLength": 1},
+    "task_id": {"type": "string", "minLength": 1},
+    "action_id": {"type": "string", "minLength": 1},
+    "rule_id": {"type": "string", "minLength": 1},
+    "rule_version": {"type": "string", "minLength": 1},
+    "override_value": {},
+    "reason": {"type": "string", "minLength": 4},
+    "trigger_signal": {"type": "string"},
+    "expires_at": {"type": "string", "minLength": 1},
+    "producer_id": {"type": "string", "minLength": 1}
+  }
+}

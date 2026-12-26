@@ -144,10 +144,26 @@ def compile_policy(request: Dict[str, Any], pack: Dict[str, Any], *,
             if rule.get("intent"):
                 dropped.append({"rule_id": rule["rule_id"], "reason": "intent_required"})
 
+    # When multiple editorial_default rules share (platform, topic), keep the more
+    # intent-specific rule so e.g. RedNote editorial_insight (900) cleanly overrides
+    # a generic default (700) without leaving competing entries in applied.
+    best_default_by_topic: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    for rule in selected:
+        if rule["kind"] == "editorial_default":
+            key = (rule["platform"], _topic(rule["rule_id"]))
+            prev = best_default_by_topic.get(key)
+            specificity = 1 if rule.get("intent") else 0
+            prev_spec = (1 if prev.get("intent") else 0) if prev is not None else -1
+            if prev is None or specificity > prev_spec:
+                best_default_by_topic[key] = rule
+
     for rule in selected:
         rule_id = rule["rule_id"]
         override = overrides.get(rule_id) or overrides.get(_topic(rule_id))
         kind = rule["kind"]
+        if kind == "editorial_default" and best_default_by_topic.get((rule["platform"], _topic(rule_id))) is not rule:
+            dropped.append({"rule_id": rule_id, "reason": "superseded_by_specific_intent_default"})
+            continue
         if kind == "hard":
             # 硬规则永远保留在生效集合里；用户尝试覆盖只记未决，不把
             # 安全约束从 effective policy 中删掉。

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "ovo.compound-outcome/1",
+  "title": "OVO compound read-only/preview delivery outcome",
+  "description": "Unified result returned by single-call compound delivery entrypoints across OVO Lab products.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "product", "command", "mode", "verdict", "deliverables", "open_items", "boundary"],
+  "properties": {
+    "schema": {"const": "ovo.compound-outcome/1"},
+    "product": {"enum": ["askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "adovo"]},
+    "command": {"type": "string", "minLength": 1},
+    "mode": {"enum": ["read_only", "preview", "local_artifact"]},
+    "verdict": {"enum": ["PASS", "PASS_WITH_GAP", "FAIL", "BLOCKED", "UNPROVEN"]},
+    "deliverables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "path"],
+        "properties": {
+          "name": {"type": "string"},
+          "path": {"type": "string"},
+          "schema": {"type": "string"},
+          "sha256": {"type": "string"}
+        }
+      }
+    },
+    "proof_bundle_path": {"type": ["string", "null"]},
+    "metrics": {"type": "object"},
+    "open_items": {"type": "array", "items": {"type": "string"}},
+    "next_human_decision": {"type": ["string", "null"]},
+    "duration_ms": {"type": "number", "minimum": 0},
+    "boundary": {"type": "string", "minLength": 1}
+  }
+}

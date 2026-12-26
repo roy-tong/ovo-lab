@@ -23,7 +23,7 @@
   "counts": {
     "product-local": 702,
     "module": 129,
-    "schema": 44
+    "schema": 50
   },
   "schemas": {
     "adovo.account-memory/1": {
@@ -1710,6 +1710,11 @@
       "status": "module",
       "module": "ovo_content/acquisition.py"
     },
+    "ovo.actionable-error/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "actionable-error.schema.json"
+    },
     "ovo.adoption-record/1": {
       "owner": "family",
       "status": "module",
@@ -1775,6 +1780,11 @@
       "status": "schema",
       "contract": "capability-usage-v2.schema.json"
     },
+    "ovo.compound-outcome/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "compound-outcome.schema.json"
+    },
     "ovo.content-artifact/1": {
       "owner": "family",
       "status": "schema",
@@ -1814,6 +1824,11 @@
       "owner": "family",
       "status": "module",
       "module": "ovo_content/deck_studio.py"
+    },
+    "ovo.default-override/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "default-override.schema.json"
     },
     "ovo.delegated-task/1": {
       "owner": "family",
@@ -2205,6 +2220,11 @@
       "status": "module",
       "module": "ovo_acceptance/host_matrix.py"
     },
+    "ovo.host-connection/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "host-connection.schema.json"
+    },
     "ovo.host-dispatch/1": {
       "owner": "family",
       "status": "module",
@@ -2224,6 +2244,11 @@
       "owner": "family",
       "status": "schema",
       "contract": "install-check.schema.json"
+    },
+    "ovo.launcher-manifest/1": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "launcher-manifest.schema.json"
     },
     "ovo.local-case-ref/1": {
       "owner": "family",
@@ -2444,6 +2469,11 @@
       "owner": "family",
       "status": "schema",
       "contract": "storyboard-handoff.schema.json"
+    },
+    "ovo.strategy-card/2": {
+      "owner": "family",
+      "status": "schema",
+      "contract": "strategy-card.schema.json"
     },
     "ovo.suite-integrity/1": {
       "owner": "family",
