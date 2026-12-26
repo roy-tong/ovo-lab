@@ -53,3 +53,4 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 The second command must exit 1 with `BLOCKED`; that is the expected demonstration, not a test failure. `tests/test_bundle_examples.py` pins both outcomes when present.
 
 Version changes must keep `pyproject.toml`, `setup.py`, `CHANGELOG.md` and `tests/test_release_version_consistency.py` aligned.
+- `install_check.py` accepts repeatable `--extra-find-links` for additional offline wheelhouses. With `--offline --allow-missing-deps`, it tries normal dependency resolution first and records `offline_no_deps_fallback` only when it falls back to `--no-deps`.
