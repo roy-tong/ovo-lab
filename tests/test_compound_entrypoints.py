@@ -8,15 +8,21 @@ from unittest import TestCase
 WORKTREE_ROOT = Path(__file__).resolve().parents[2]
 
 
-def _ensure_path(rel: str) -> None:
-    p = str(WORKTREE_ROOT / rel)
-    if p not in sys.path:
-        sys.path.insert(0, p)
+def _ensure_path(rel: str, alt: str = "") -> None:
+    for cand in (rel, alt):
+        if not cand:
+            continue
+        p = WORKTREE_ROOT / cand
+        if p.is_dir():
+            s = str(p)
+            if s not in sys.path:
+                sys.path.insert(0, s)
+            return
 
 
 class CompoundEntrypointsTest(TestCase):
     def test_verovo_run_close(self) -> None:
-        _ensure_path("Verovo/healthcheck")
+        _ensure_path("Verovo/代码仓库/healthcheck", "Verovo/healthcheck")
         from verovo_healthcheck.run_close import run_close
 
         res = run_close(
@@ -102,7 +108,7 @@ class CompoundEntrypointsTest(TestCase):
             self.assertTrue((Path(tmp) / "pack-v2.json").is_file())
 
     def test_growovo_preflight_pack(self) -> None:
-        _ensure_path("Growovo")
+        _ensure_path("Growovo/代码仓库/Growovo", "Growovo")
         from core.domains.misc.preflight_pack import preflight_pack
 
         res = preflight_pack(

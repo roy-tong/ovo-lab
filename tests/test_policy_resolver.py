@@ -185,8 +185,13 @@ class PolicyResolverTest(unittest.TestCase):
     def test_editorial_intent_selects_folovo_default(self):
         record = policy.compile_policy(request(intent="editorial_insight"), self.pack)
         applied = {item["rule_id"] for item in record["applied"]}
+        dropped = {item["rule_id"]: item["reason"] for item in record["dropped"]}
         self.assertIn("folovo.xiaohongshu.limit.body", applied)
-        self.assertIn("growovo.xiaohongshu.limit.body", applied)
+        self.assertNotIn("growovo.xiaohongshu.limit.body", applied)
+        self.assertEqual(
+            "superseded_by_specific_intent_default",
+            dropped.get("growovo.xiaohongshu.limit.body"),
+        )
 
 
 if __name__ == "__main__":

@@ -432,7 +432,36 @@ def build_parser() -> argparse.ArgumentParser:
                                 help="工作区根目录（含 askovo/ growovo/ verovo/ folovo/）")
     context_parser.add_argument("--json", action="store_true")
     context_parser.set_defaults(func=_cmd_skill_context)
+
+    gate_parser = sub.add_parser(
+        "check-delivery", help="交卷前确定性自检：校验非空产物、注册表、契约必填字段、水印与覆写绑定")
+    gate_parser.add_argument("delivery_dir", help="待校验的交付目录")
+    gate_parser.add_argument("--required", action="append", default=[], help="必交相对文件路径（可重复）")
+    gate_parser.add_argument("--task-id", default="", help="预期 task_id（校验 default-override 绑定）")
+    gate_parser.add_argument("--action-id", default="", help="预期 action_id（校验 default-override 绑定）")
+    gate_parser.add_argument("--allow-synthetic", action="store_true", help="非正式模式：允许 synthetic_test 水印")
+    gate_parser.add_argument("--json", action="store_true")
+    gate_parser.set_defaults(func=_cmd_check_delivery)
     return parser
+
+
+def _cmd_check_delivery(args: argparse.Namespace) -> int:
+    from . import delivery_gate
+
+    res = delivery_gate.check_delivery(
+        Path(args.delivery_dir),
+        required_files=args.required,
+        expected_task_id=args.task_id,
+        expected_action_id=args.action_id,
+        live_mode=not args.allow_synthetic,
+    )
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        print(f"check-delivery: {res['verdict']} (files={res['checked_files']}, registry={res['registry_count']})")
+        for f in res.get("findings") or ():
+            print(f"  [{f['level']}] {f['code']} {f['path']}: {f['message']}")
+    return 0 if res["verdict"] == "PASS" else 1
 
 
 def _cmd_skill_context(args: argparse.Namespace) -> int:
