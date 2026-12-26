@@ -5151,7 +5151,7 @@
   ],
   "releases": {
     "adovo": {
-      "version": "2.1.2",
+      "version": "2.1.5",
       "channel": "preview",
       "package": "adovo"
     },
@@ -5176,12 +5176,12 @@
       "package": "resovo"
     },
     "verovo": {
-      "version": "2.0.3",
+      "version": "2.1.2",
       "channel": "stable",
       "package": "verovo"
     },
     "vidovo": {
-      "version": "1.25.3",
+      "version": "1.25.6",
       "channel": "preview",
       "package": "vidovo"
     }

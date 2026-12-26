@@ -40,7 +40,7 @@
   "repositories": {
     "website": {
       "repository": "roy-tong/ovo",
-      "ref": "672c30a6c80c5828189c472424e4b2db51277f36",
+      "ref": "8a83316b6bdf04437152993f3735b6715f270b45",
       "path": "website"
     },
     "tool_center": {
