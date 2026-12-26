@@ -2,6 +2,7 @@
 mod connect;
 mod doctor;
 mod mcp;
+mod native;
 mod paths;
 mod runtime;
 mod shims;
@@ -77,32 +78,15 @@ fn dispatch(args: &[String]) -> Result<u8, String> {
         "connect" => cmd_connect(&layout, &args[1..]),
         "verify" => cmd_verify(&args[1..]),
         "mcp" => mcp::run_mcp_stdio(),
-        "growovo" => {
-            if args.get(1).map(String::as_str) != Some("search") {
-                return Err("usage: ovo growovo search <QUERY>".into());
-            }
-            let query = args.get(2).ok_or("growovo search requires <QUERY>")?;
-            let lib = ovo_growovo::default_experience_library();
-            let res = ovo_growovo::search_experiences(&lib, query, 6).to_json();
-            println!("{}", serde_json::to_string_pretty(&res).unwrap());
-            Ok(0)
-        }
-        "folovo" => {
-            if args.get(1).map(String::as_str) != Some("route") {
-                return Err("usage: ovo folovo route <TEXT>".into());
-            }
-            let text = args.get(2).ok_or("folovo route requires <TEXT>")?;
-            println!("{}", serde_json::to_string_pretty(&ovo_folovo::route_multi_intent(text)).unwrap());
-            Ok(0)
-        }
-        "askovo" => {
-            if args.get(1).map(String::as_str) != Some("decompose") {
-                return Err("usage: ovo askovo decompose <QUESTION>".into());
-            }
-            let q = args.get(2).ok_or("askovo decompose requires <QUESTION>")?;
-            println!("{}", serde_json::to_string_pretty(&ovo_askovo::decompose_question(q)).unwrap());
-            Ok(0)
-        }
+        "experience" => native::cmd_experience(&layout, &args[1..]),
+        "session" => native::cmd_session(&layout, &args[1..]),
+        "growovo" => native::cmd_growovo(&layout, &args[1..]),
+        "folovo" => native::cmd_folovo(&args[1..]),
+        "askovo" => native::cmd_askovo(&args[1..]),
+        "adovo" => native::cmd_adovo(&args[1..]),
+        "verovo" => native::cmd_verovo(&args[1..]),
+        "resovo" => native::cmd_resovo(&args[1..]),
+        "vidovo" => native::cmd_vidovo(&args[1..]),
         other => Err(format!("unknown subcommand: {other}\n\n{}", usage())),
     }
 }
@@ -305,6 +289,7 @@ fn cmd_verify(args: &[String]) -> Result<u8, String> {
             println!("{}", serde_json::to_string_pretty(&res).unwrap());
             Ok(if ok { 0 } else { 1 })
         }
+        "delivery" => native::cmd_verify_delivery(&args[1..]),
         other => Err(format!("unknown verify subcommand: {other}")),
     }
 }

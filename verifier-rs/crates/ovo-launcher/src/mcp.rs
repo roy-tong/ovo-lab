@@ -1,14 +1,17 @@
 //! Native pure-Rust MCP stdio server (`ovo mcp`) — zero Python, ~2ms startup.
 use ovo_adovo::{diagnose_parallel, DiagnosticInput};
 use ovo_askovo::decompose_question;
+use ovo_engine::{check_delivery, GateOptions};
 use ovo_folovo::{check_url_whitelist, route_multi_intent};
-use ovo_growovo::{default_experience_library, search_experiences};
+use ovo_growovo::search_experiences;
+use ovo_resovo::{ClaimNode, ResearchGraph};
 use ovo_verovo::{reconcile_charges, ChargeRow};
 use ovo_verify_core::VERSION;
 use ovo_vidovo::{build_cut_plan, CutSegment};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::io::{self, BufRead, Write};
+use std::path::Path;
 
 fn tool_defs() -> Value {
     json!([
@@ -92,6 +95,56 @@ fn tool_defs() -> Value {
                     "reject_ids": {"type": "array", "items": {"type": "string"}}
                 }
             }
+        },
+        {
+            "name": "ovo_experience_add",
+            "description": "Add a user experience card at runtime (persisted JSONL, zero recompile).",
+            "inputSchema": {
+                "type": "object",
+                "required": ["id", "title", "principle"],
+                "properties": {
+                    "id": {"type": "string"},
+                    "product": {"type": "string"},
+                    "title": {"type": "string"},
+                    "principle": {"type": "string"},
+                    "symptoms": {"type": "array", "items": {"type": "string"}}
+                }
+            }
+        },
+        {
+            "name": "ovo_experience_retract",
+            "description": "Retract an experience card immediately so it stops entering future candidate sets.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {"id": {"type": "string"}}
+            }
+        },
+        {
+            "name": "ovo_resovo_propagate",
+            "description": "Propagate STALE_UPSTREAM invalidation across a research claim/evidence DAG.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["changed_node", "nodes"],
+                "properties": {
+                    "changed_node": {"type": "string"},
+                    "nodes": {"type": "array", "items": {"type": "object"}}
+                }
+            }
+        },
+        {
+            "name": "ovo_verify_delivery",
+            "description": "Run the pure-Rust independent delivery gate against a directory (881 schemas).",
+            "inputSchema": {
+                "type": "object",
+                "required": ["delivery_dir"],
+                "properties": {
+                    "delivery_dir": {"type": "string"},
+                    "required_files": {"type": "array", "items": {"type": "string"}},
+                    "task_id": {"type": "string"},
+                    "action_id": {"type": "string"}
+                }
+            }
         }
     ])
 }
@@ -105,7 +158,8 @@ fn call_tool(name: &str, args: &Value) -> Result<Value, (i32, String)> {
                 .filter(|s| !s.trim().is_empty())
                 .ok_or((-32602, "missing required string parameter: query".to_string()))?;
             let limit = args.get("limit").and_then(Value::as_u64).unwrap_or(6) as usize;
-            let lib = default_experience_library();
+            let lib = crate::native::load_library(&crate::paths::OvoLayout::resolve(), None)
+                .map_err(|e| (-32603, e))?;
             Ok(search_experiences(&lib, query, limit).to_json())
         }
         "ovo_folovo_route" => {
@@ -195,6 +249,58 @@ fn call_tool(name: &str, args: &Value) -> Result<Value, (i32, String)> {
                 .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
                 .unwrap_or_default();
             Ok(build_cut_plan(&segs, &rejects))
+        }
+        "ovo_experience_add" => {
+            let id = args.get("id").and_then(Value::as_str).filter(|s| !s.trim().is_empty())
+                .ok_or((-32602, "missing required string parameter: id".to_string()))?;
+            let layout = crate::paths::OvoLayout::resolve();
+            crate::native::append_jsonl(&crate::native::user_overlay_path(&layout), args)
+                .map_err(|e| (-32603, e))?;
+            Ok(json!({"status": "ADDED", "id": id}))
+        }
+        "ovo_experience_retract" => {
+            let id = args.get("id").and_then(Value::as_str).filter(|s| !s.trim().is_empty())
+                .ok_or((-32602, "missing required string parameter: id".to_string()))?;
+            let layout = crate::paths::OvoLayout::resolve();
+            crate::native::append_jsonl(&crate::native::user_overlay_path(&layout), &json!({"op": "retract", "id": id}))
+                .map_err(|e| (-32603, e))?;
+            Ok(json!({"status": "RETRACTED", "id": id}))
+        }
+        "ovo_resovo_propagate" => {
+            let changed = args.get("changed_node").and_then(Value::as_str)
+                .ok_or((-32602, "missing required string parameter: changed_node".to_string()))?;
+            let mut g = ResearchGraph::default();
+            if let Some(nodes) = args.get("nodes").and_then(Value::as_array) {
+                for n in nodes {
+                    g.add_node(ClaimNode {
+                        id: n.get("id").and_then(Value::as_str).unwrap_or("").into(),
+                        status: n.get("status").and_then(Value::as_str).unwrap_or("VERIFIED").into(),
+                        depends_on: n.get("depends_on").and_then(Value::as_array)
+                            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                            .unwrap_or_default(),
+                        signed_version: n.get("signed_version").and_then(Value::as_u64).map(|v| v as u32),
+                        version: n.get("version").and_then(Value::as_u64).unwrap_or(1) as u32,
+                    });
+                }
+            }
+            Ok(g.propagate_change(changed))
+        }
+        "ovo_verify_delivery" => {
+            let dir = args.get("delivery_dir").and_then(Value::as_str)
+                .ok_or((-32602, "missing required string parameter: delivery_dir".to_string()))?;
+            let contracts_dir = crate::native::default_contracts_dir();
+            let req_files = args.get("required_files").and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                .unwrap_or_default();
+            let opts = GateOptions {
+                required_files: req_files,
+                contracts_dir,
+                expected_task_id: args.get("task_id").and_then(Value::as_str).unwrap_or("").into(),
+                expected_action_id: args.get("action_id").and_then(Value::as_str).unwrap_or("").into(),
+                live_mode: true,
+                now_iso: String::new(),
+            };
+            Ok(check_delivery(Path::new(dir), &opts))
         }
         other => Err((-32601, format!("unknown tool: {other}"))),
     }

@@ -92,6 +92,58 @@ impl ExperienceLibrary {
         self.cards.values().filter(|c| !c.retracted)
     }
 
+    pub fn from_json_value(doc: &Value) -> Result<Self, String> {
+        let mut lib = Self::new();
+        let arr = doc
+            .get("cards")
+            .and_then(Value::as_array)
+            .or_else(|| doc.as_array())
+            .ok_or_else(|| "experience JSON must contain a 'cards' array".to_string())?;
+        for item in arr {
+            if let Some(card) = card_from_json(item) {
+                lib.upsert(card);
+            }
+        }
+        Ok(lib)
+    }
+
+    pub fn load_json_file(path: &std::path::Path) -> Result<Self, String> {
+        let raw = std::fs::read_to_string(path)
+            .map_err(|e| format!("read {}: {e}", path.display()))?;
+        let doc: Value = serde_json::from_str(&raw)
+            .map_err(|e| format!("parse {}: {e}", path.display()))?;
+        Self::from_json_value(&doc)
+    }
+
+    /// Overlay runtime user experiences & retractions from an append-only JSONL file.
+    pub fn apply_jsonl_overlay(&mut self, path: &std::path::Path) -> Result<usize, String> {
+        if !path.is_file() {
+            return Ok(0);
+        }
+        let raw = std::fs::read_to_string(path)
+            .map_err(|e| format!("read {}: {e}", path.display()))?;
+        let mut count = 0usize;
+        for line in raw.lines() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            let Ok(v) = serde_json::from_str::<Value>(trimmed) else {
+                continue;
+            };
+            if v.get("op").and_then(Value::as_str) == Some("retract") {
+                if let Some(id) = v.get("id").and_then(Value::as_str) {
+                    self.retract(id);
+                    count += 1;
+                }
+            } else if let Some(card) = card_from_json(&v) {
+                self.upsert(card);
+                count += 1;
+            }
+        }
+        Ok(count)
+    }
+
     /// Parse natural language into positive goal clauses vs negated/excluded clauses.
     pub fn parse_intent(query: &str) -> ParsedIntent {
         let lower = query.to_lowercase();
@@ -595,6 +647,38 @@ fn extract_tokens(text: &str) -> Vec<String> {
     flush_ascii(&mut ascii_buf, &mut out);
     flush_cjk(&mut cjk_buf, &mut out);
     out
+}
+
+fn card_from_json(v: &Value) -> Option<ExperienceCard> {
+    let id = v.get("id").and_then(Value::as_str)?.trim();
+    if id.is_empty() {
+        return None;
+    }
+    let vec_str = |key: &str| -> Vec<String> {
+        v.get(key)
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .unwrap_or_default()
+    };
+    Some(ExperienceCard {
+        id: id.to_string(),
+        product: v.get("product").and_then(Value::as_str).unwrap_or("family").into(),
+        title: v.get("title").and_then(Value::as_str).unwrap_or(id).into(),
+        mechanism: v.get("mechanism").and_then(Value::as_str).unwrap_or("experience").into(),
+        principle: v.get("principle").and_then(Value::as_str).unwrap_or("").into(),
+        symptoms: vec_str("symptoms"),
+        tags: vec_str("tags"),
+        audience: v.get("audience").and_then(Value::as_str).unwrap_or("").into(),
+        failure_modes: vec_str("failure_modes"),
+        counterexamples: vec_str("counterexamples"),
+        prerequisites: vec_str("prerequisites"),
+        observable_metric: v.get("observable_metric").and_then(Value::as_str).unwrap_or("").into(),
+        stop_condition: v.get("stop_condition").and_then(Value::as_str).unwrap_or("").into(),
+        historical_runs: v.get("historical_runs").and_then(Value::as_u64).unwrap_or(0),
+        retracted: v.get("retracted").and_then(Value::as_bool).unwrap_or(false),
+        source_ref: v.get("source_ref").and_then(Value::as_str).unwrap_or("user").into(),
+        version: v.get("version").and_then(Value::as_u64).unwrap_or(1) as u32,
+    })
 }
 
 fn is_stopword(tok: &str) -> bool {

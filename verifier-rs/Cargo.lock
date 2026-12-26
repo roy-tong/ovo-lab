@@ -120,7 +120,6 @@ dependencies = [
 name = "ovo-askovo"
 version = "1.10.1"
 dependencies = [
- "ovo-engine",
  "serde_json",
 ]
 
@@ -172,7 +171,6 @@ dependencies = [
 name = "ovo-resovo"
 version = "1.10.1"
 dependencies = [
- "ovo-engine",
  "serde_json",
 ]
 
@@ -214,7 +212,6 @@ dependencies = [
 name = "ovo-vidovo"
 version = "1.10.1"
 dependencies = [
- "ovo-engine",
  "serde_json",
 ]
 
