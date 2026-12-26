@@ -244,7 +244,13 @@ fn cmd_connect(layout: &OvoLayout, args: &[String]) -> Result<u8, String> {
 }
 
 fn cmd_verify(args: &[String]) -> Result<u8, String> {
-    let sub = args.first().ok_or("verify needs validate|bundle|proof|ledger|usage")?;
+    let sub = args.first().ok_or("verify needs validate|bundle|proof|ledger|usage|delivery|registry")?;
+    if sub == "registry" {
+        return native::cmd_verify_registry(&args[1..]);
+    }
+    if sub == "delivery" {
+        return native::cmd_verify_delivery(&args[1..]);
+    }
     let path = args.get(1).ok_or("verify needs a file or directory path")?;
     let json_out = args.iter().any(|a| a == "--json");
     let mut kind = String::new();
@@ -330,6 +336,7 @@ fn cmd_verify(args: &[String]) -> Result<u8, String> {
             Ok(if ok { 0 } else { 1 })
         }
         "delivery" => native::cmd_verify_delivery(&args[1..]),
+        "registry" => native::cmd_verify_registry(&args[1..]),
         other => Err(format!("unknown verify subcommand: {other}")),
     }
 }

@@ -2,6 +2,37 @@
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
+/// Compare two SHA-256 artifact manifests (`path -> sha256`) and classify exact deltas.
+pub fn diff_checkpoints(
+    prev: &BTreeMap<String, String>,
+    next: &BTreeMap<String, String>,
+) -> Value {
+    let mut added = Vec::new();
+    let mut removed = Vec::new();
+    let mut modified = Vec::new();
+    let mut unchanged = 0usize;
+
+    for (path, next_hash) in next {
+        match prev.get(path) {
+            None => added.push(path.clone()),
+            Some(prev_hash) if prev_hash != next_hash => modified.push(path.clone()),
+            Some(_) => unchanged += 1,
+        }
+    }
+    for path in prev.keys() {
+        if !next.contains_key(path) {
+            removed.push(path.clone());
+        }
+    }
+    json!({
+        "added": added,
+        "removed": removed,
+        "modified": modified,
+        "unchanged_count": unchanged,
+        "identical": added.is_empty() && removed.is_empty() && modified.is_empty(),
+    })
+}
+
 #[derive(Debug, Clone)]
 pub struct ClaimNode {
     pub id: String,

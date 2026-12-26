@@ -218,3 +218,71 @@ pub fn export_markdown_to_html(
         "html": html,
     })
 }
+
+/// Self-contained 16:9 keyboard-navigable HTML slide deck exporter (zero external deps).
+pub fn export_deck_html(
+    title: &str,
+    slides: &[(String, Vec<String>)], // (heading, bullets)
+    allowed_domains: &[String],
+) -> Value {
+    if slides.is_empty() {
+        return json!({"status": "FAIL", "reason": "EMPTY_DECK", "html": Value::Null});
+    }
+    let combined: String = slides
+        .iter()
+        .map(|(h, bs)| format!("{h}\n{}", bs.join("\n")))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let wl = check_url_whitelist(&[], &combined, allowed_domains);
+    if wl["status"] != "PASS" {
+        return json!({
+            "status": "FAIL",
+            "reason": "URL_WHITELIST_VIOLATION",
+            "rejected_body_urls": wl["rejected_body_urls"],
+            "html": Value::Null,
+        });
+    }
+    let mut sections = String::new();
+    let total = slides.len();
+    for (i, (heading, bullets)) in slides.iter().enumerate() {
+        let li: String = bullets
+            .iter()
+            .map(|b| format!("<li>{}</li>", escape_html(b)))
+            .collect();
+        let active = if i == 0 { " active" } else { "" };
+        sections.push_str(&format!(
+            "<section class=\"slide{active}\"><h2>{}</h2><ul>{li}</ul><footer>{} / {total}</footer></section>\n",
+            escape_html(heading),
+            i + 1
+        ));
+    }
+    let html = format!(
+        "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>{}</title><style>body{{margin:0;background:#0e0f12;color:#f5f6f8;font-family:-apple-system,BlinkMacSystemFont,sans-serif}}.slide{{display:none;box-sizing:border-box;width:100vw;height:100vh;padding:8vh 8vw;flex-direction:column;justify-content:center}}.slide.active{{display:flex}}h2{{font-size:clamp(28px,4vw,52px);margin:0 0 24px}}ul{{font-size:clamp(18px,2.1vw,28px);line-height:1.6}}footer{{position:fixed;bottom:24px;right:32px;opacity:.6;font-size:14px}}</style></head><body>{sections}<script>const s=[...document.querySelectorAll('.slide')];let i=0;const show=n=>{{i=(n+s.length)%s.length;s.forEach((e,k)=>e.classList.toggle('active',k===i))}};addEventListener('keydown',e=>{{if(e.key==='ArrowRight'||e.key===' ')show(i+1);if(e.key==='ArrowLeft')show(i-1)}});</script></body></html>\n",
+        escape_html(title)
+    );
+    json!({
+        "status": "PASS",
+        "title": title,
+        "slides_count": total,
+        "bytes": html.len(),
+        "html": html,
+    })
+}
+
+/// Deterministic placeholder & boundary quality gate for drafts.
+pub fn check_draft_hygiene(text: &str) -> Value {
+    let lower = text.to_lowercase();
+    let mut findings = Vec::new();
+    for marker in ["todo", "tbd", "fixme", "lorem ipsum", "【待补充】", "占位符"] {
+        if lower.contains(marker) {
+            findings.push(json!({"code": "PLACEHOLDER_DETECTED", "marker": marker}));
+        }
+    }
+    if text.trim().is_empty() {
+        findings.push(json!({"code": "EMPTY_DRAFT", "marker": ""}));
+    }
+    json!({
+        "status": if findings.is_empty() { "PASS" } else { "FAIL" },
+        "findings": findings,
+    })
+}

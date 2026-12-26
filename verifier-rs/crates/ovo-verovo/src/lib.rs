@@ -194,3 +194,149 @@ pub fn reconcile_ndjson_file(path: &Path) -> Result<Value, String> {
         "rows_per_sec": if elapsed_ms > 0.0 { ((rows as f64) / (elapsed_ms / 1000.0)).round() } else { 0.0 },
     }))
 }
+
+/// Zero-dep RFC-4180 CSV line parser handling quoted fields and escaped quotes.
+pub fn parse_csv_line(line: &str) -> Vec<String> {
+    let mut fields = Vec::new();
+    let mut cur = String::new();
+    let mut chars = line.chars().peekable();
+    let mut in_quotes = false;
+    while let Some(ch) = chars.next() {
+        if in_quotes {
+            if ch == '"' {
+                if chars.peek() == Some(&'"') {
+                    chars.next();
+                    cur.push('"');
+                } else {
+                    in_quotes = false;
+                }
+            } else {
+                cur.push(ch);
+            }
+        } else if ch == '"' && cur.is_empty() {
+            in_quotes = true;
+        } else if ch == ',' {
+            fields.push(std::mem::take(&mut cur));
+        } else if ch != '\r' {
+            cur.push(ch);
+        }
+    }
+    fields.push(cur);
+    fields
+}
+
+/// Compute exact minor-unit decimal string -> `i128` minor units without floating point.
+pub fn parse_decimal_minor(raw: &str, scale: u8) -> Result<i128, String> {
+    let s = raw.trim();
+    if s.is_empty() {
+        return Err("empty amount".into());
+    }
+    let (neg, body) = if let Some(r) = s.strip_prefix('-') {
+        (true, r)
+    } else if let Some(r) = s.strip_prefix('+') {
+        (false, r)
+    } else {
+        (false, s)
+    };
+    let mut parts = body.split('.');
+    let whole_str = parts.next().unwrap_or("");
+    let frac_str = parts.next().unwrap_or("");
+    if parts.next().is_some() {
+        return Err(format!("invalid decimal: {raw}"));
+    }
+    let whole: i128 = if whole_str.is_empty() { 0 } else {
+        whole_str.parse::<i128>().map_err(|_| format!("invalid integer part: {raw}"))?
+    };
+    if frac_str.len() > scale as usize {
+        return Err(format!("precision exceeds scale {scale}: {raw}"));
+    }
+    let mut frac_padded = frac_str.to_string();
+    while frac_padded.len() < scale as usize {
+        frac_padded.push('0');
+    }
+    let frac: i128 = if frac_padded.is_empty() { 0 } else {
+        frac_padded.parse::<i128>().map_err(|_| format!("invalid frac part: {raw}"))?
+    };
+    let factor = 10_i128.pow(scale as u32);
+    let abs = whole.checked_mul(factor).and_then(|w| w.checked_add(frac))
+        .ok_or_else(|| "amount overflow".to_string())?;
+    Ok(if neg { -abs } else { abs })
+}
+
+/// Streaming pure-Rust CSV invoice reconciliation (`amount`, `currency`, optional `provider_error`, `legitimate_retry`).
+pub fn reconcile_csv_file(path: &Path) -> Result<Value, String> {
+    let file = File::open(path).map_err(|e| format!("open {}: {e}", path.display()))?;
+    let mut lines = BufReader::new(file).lines();
+    let Some(Ok(header_line)) = lines.next() else {
+        return Err("empty CSV file".into());
+    };
+    let headers: Vec<String> = parse_csv_line(&header_line)
+        .into_iter()
+        .map(|h| h.trim().to_ascii_lowercase())
+        .collect();
+    let col = |name: &str| headers.iter().position(|h| h == name);
+    let amt_idx = col("amount").or_else(|| col("amount_decimal"));
+    let ccy_idx = col("currency");
+    let err_idx = col("provider_error");
+    let leg_idx = col("legitimate_retry");
+
+    let mut billed = MultiCurrencyTotals::default();
+    let mut excess = MultiCurrencyTotals::default();
+    let mut rows = 0u64;
+    let mut missing = 0u64;
+    let mut errors = Vec::new();
+
+    for line in lines {
+        let line = line.map_err(|e| format!("read line: {e}"))?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        rows += 1;
+        let fields = parse_csv_line(&line);
+        let raw_amt = amt_idx.and_then(|i| fields.get(i)).map(String::as_str).unwrap_or("");
+        if raw_amt.trim().is_empty() {
+            missing += 1;
+            continue;
+        }
+        let ccy = ccy_idx
+            .and_then(|i| fields.get(i))
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+            .unwrap_or("USD");
+        let scale = if ccy.eq_ignore_ascii_case("JPY") { 0 } else { 2 };
+        match parse_decimal_minor(raw_amt, scale) {
+            Ok(minor) => {
+                let m = Money::new(minor, ccy, scale);
+                if let Err(e) = billed.add(&m) {
+                    errors.push(e);
+                    continue;
+                }
+                let is_err = err_idx.and_then(|i| fields.get(i)).map(|s| s.eq_ignore_ascii_case("true")).unwrap_or(false);
+                let is_legit = leg_idx.and_then(|i| fields.get(i)).map(|s| s.eq_ignore_ascii_case("true")).unwrap_or(false);
+                let has_leg_col = leg_idx.and_then(|i| fields.get(i)).map(|s| !s.trim().is_empty()).unwrap_or(false);
+                if is_err && has_leg_col && !is_legit {
+                    let _ = excess.add(&m);
+                }
+            }
+            Err(e) => errors.push(format!("row {rows}: {e}")),
+        }
+    }
+    let ccys = billed.currencies();
+    let status = if !errors.is_empty() || ccys.len() > 1 {
+        "FAIL"
+    } else if missing > 0 {
+        "PASS_WITH_GAP"
+    } else {
+        "PASS"
+    };
+    Ok(json!({
+        "status": status,
+        "error": if ccys.len() > 1 { json!("MIXED_CURRENCIES") } else { Value::Null },
+        "rows_processed": rows,
+        "missing_amount_count": missing,
+        "currencies": ccys,
+        "billed_by_currency": billed.to_json(),
+        "confirmed_excess_by_currency": excess.to_json(),
+        "errors": errors,
+    }))
+}

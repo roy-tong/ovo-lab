@@ -374,8 +374,23 @@ pub fn cmd_adovo(args: &[String]) -> Result<u8, String> {
     Ok(0)
 }
 
+pub fn cmd_verify_registry(args: &[String]) -> Result<u8, String> {
+    let contracts_dir = arg_value(args, "--contracts")
+        .map(PathBuf::from)
+        .unwrap_or_else(default_contracts_dir);
+    let res = ovo_engine::audit_registry(&contracts_dir);
+    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+    Ok(if res["status"] == "PASS" { 0 } else { 1 })
+}
+
 pub fn cmd_verovo(args: &[String]) -> Result<u8, String> {
     let sub = args.first().map(String::as_str).unwrap_or("");
+    if sub == "close-csv" {
+        let path = arg_value(args, "--input").ok_or("usage: ovo verovo close-csv --input <CSV>")?;
+        let res = ovo_verovo::reconcile_csv_file(Path::new(&path))?;
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "FAIL" { 1 } else { 0 });
+    }
     if sub == "close-stream" {
         let path = arg_value(args, "--input").ok_or("usage: ovo verovo close-stream --input <NDJSON>")?;
         let res = ovo_verovo::reconcile_ndjson_file(Path::new(&path))?;
@@ -383,7 +398,7 @@ pub fn cmd_verovo(args: &[String]) -> Result<u8, String> {
         return Ok(if res["status"] == "FAIL" { 1 } else { 0 });
     }
     if sub != "close" {
-        return Err("usage: ovo verovo <close|close-stream> --input <FILE>".into());
+        return Err("usage: ovo verovo <close|close-stream|close-csv> --input <FILE>".into());
     }
     let path = arg_value(args, "--input").ok_or("requires --input <JSON>")?;
     let d = read_json_file(&path)?;
@@ -606,7 +621,38 @@ pub fn cmd_folovo(args: &[String]) -> Result<u8, String> {
             );
             Ok(0)
         }
-        _ => Err("usage: ovo folovo <route|check-urls|export-html> ...".into()),
+        Some("export-deck") => {
+            let input = arg_value(args, "--input").ok_or("usage: ovo folovo export-deck --input <JSON> --out <HTML>")?;
+            let out = arg_value(args, "--out").ok_or("export-deck requires --out <HTML>")?;
+            let d = read_json_file(&input)?;
+            let title = d.get("title").and_then(Value::as_str).unwrap_or("OVO Deck");
+            let allowed = arg_values(args, "--allow-domain");
+            let slides: Vec<(String, Vec<String>)> = d
+                .get("slides")
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .map(|s| {
+                            let h = s.get("heading").and_then(Value::as_str).unwrap_or("").to_string();
+                            let b = s.get("bullets").and_then(Value::as_array)
+                                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                                .unwrap_or_default();
+                            (h, b)
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            let res = ovo_folovo::export_deck_html(title, &slides, &allowed);
+            if res["status"] != "PASS" {
+                println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                return Ok(1);
+            }
+            let html = res["html"].as_str().unwrap_or("");
+            atomic_write(Path::new(&out), html.as_bytes())?;
+            println!("{}", serde_json::to_string_pretty(&json!({"status":"PASS","out":out,"slides_count":slides.len(),"bytes":html.len()})).unwrap());
+            Ok(0)
+        }
+        _ => Err("usage: ovo folovo <route|check-urls|export-html|export-deck> ...".into()),
     }
 }
 

@@ -94,6 +94,50 @@ pub fn verify_study_citations(
     })
 }
 
+/// Build and validate the canonical 7-node reasoning chain:
+/// `scene -> user -> pain -> need -> feature -> product -> business`.
+pub fn build_seven_node_chain(
+    nodes: &[(String, String, Vec<String>)], // (node_name, statement, evidence_refs)
+    known_evidence_ids: &[String],
+) -> Value {
+    const ORDER: &[&str] = &["scene", "user", "pain", "need", "feature", "product", "business"];
+    let known: BTreeSet<&str> = known_evidence_ids.iter().map(String::as_str).collect();
+    let mut missing_nodes = Vec::new();
+    let mut empty_nodes = Vec::new();
+    let mut missing_refs = BTreeSet::new();
+    let mut out_nodes = Vec::new();
+
+    for &expected in ORDER {
+        match nodes.iter().find(|(k, _, _)| k.eq_ignore_ascii_case(expected)) {
+            None => missing_nodes.push(expected.to_string()),
+            Some((name, stmt, refs)) => {
+                if stmt.trim().is_empty() {
+                    empty_nodes.push(name.clone());
+                }
+                for r in refs {
+                    if !known.contains(r.as_str()) {
+                        missing_refs.insert(r.clone());
+                    }
+                }
+                out_nodes.push(json!({
+                    "node": expected,
+                    "statement": stmt,
+                    "evidence_refs": refs,
+                }));
+            }
+        }
+    }
+    let missing_refs_vec: Vec<String> = missing_refs.into_iter().collect();
+    let ok = missing_nodes.is_empty() && empty_nodes.is_empty() && missing_refs_vec.is_empty();
+    json!({
+        "status": if ok { "PASS" } else { "FAIL" },
+        "chain": out_nodes,
+        "missing_nodes": missing_nodes,
+        "empty_nodes": empty_nodes,
+        "missing_evidence_refs": missing_refs_vec,
+    })
+}
+
 fn has_any(haystack: &str, needles: &[&str]) -> bool {
     needles.iter().any(|n| haystack.contains(n))
 }

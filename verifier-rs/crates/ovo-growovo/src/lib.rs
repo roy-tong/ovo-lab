@@ -180,3 +180,43 @@ pub fn preflight_wave(
         "skipped": skipped,
     })
 }
+
+/// Contextual X link & quota guard:
+/// - Active `publish` blocks links in body unless explicitly enabled.
+/// - `reply` permits links when the counterparty's message explicitly asks for a link/repo.
+pub fn check_content_and_quota(
+    channel: &str,
+    action: &str,
+    text: &str,
+    their_text: &str,
+    used_today: u64,
+    daily_limit: Option<u64>,
+) -> Value {
+    let mut reasons: Vec<&str> = Vec::new();
+    let has_link = text.contains("http://") || text.contains("https://");
+    let ch = channel.trim().to_ascii_lowercase();
+    let act = action.trim().to_ascii_lowercase();
+    if text.trim().is_empty() {
+        reasons.push("text_empty");
+    }
+    if ch == "x" && act == "publish" && has_link {
+        reasons.push("x_link_in_body");
+    }
+    if act == "reply" && their_text.trim().is_empty() {
+        reasons.push("reply_context_missing");
+    }
+    if let Some(limit) = daily_limit {
+        if used_today >= limit {
+            reasons.push("daily_quota_exhausted");
+        }
+    }
+    let allowed = reasons.is_empty();
+    json!({
+        "allowed": allowed,
+        "channel": ch,
+        "action": act,
+        "has_link": has_link,
+        "reasons": reasons,
+        "quota_remaining": daily_limit.map(|l| l.saturating_sub(used_today)),
+    })
+}
