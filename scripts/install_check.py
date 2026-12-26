@@ -93,8 +93,11 @@ def _python_json(python: Path, code: str, cwd: Path):
     return run([python, "-c", code], cwd=cwd)
 
 
-def _install_args(offline: bool, wheelhouse: Path, shared: bool = False, allow_missing: bool = False):
+def _install_args(offline: bool, wheelhouse: Path, shared: bool = False, allow_missing: bool = False,
+                  extra_find_links=()):
     args = ["--find-links", str(wheelhouse)]
+    for extra in (extra_find_links or ()):
+        args.extend(["--find-links", str(extra)])
     if offline:
         args.append("--no-index")
         if allow_missing:
@@ -340,13 +343,19 @@ def _standalone(work: Path, wheelhouse: Path, shared_wheel, built, args, results
         # Standalone install relies on real dependency resolution from the wheelhouse
         # (never pre-injecting ovo-lab behind the product's back), so undeclared
         # shared dependencies surface immediately.
-        install_wheels = [wheel]
-        if args.allow_missing_deps and name == "verovo-buyer-ledger" and built.get("verovo") is not None:
-            install_wheels.insert(0, built["verovo"])
+        extra_links = list(getattr(args, "extra_find_links", []) or [])
+        full_install = [pip, "install", *(_install_args(args.offline, wheelhouse, extra_find_links=extra_links)), wheel]
+        installed = run(full_install, cwd=work, timeout=900)
+        used_fallback = False
+        if installed.returncode != 0 and args.offline and args.allow_missing_deps:
+            install_wheels = [wheel]
+            if name == "verovo-buyer-ledger" and built.get("verovo") is not None:
+                install_wheels.insert(0, built["verovo"])
             if shared_wheel is not None:
                 install_wheels.insert(0, shared_wheel)
-        install = [pip, "install", *(_install_args(args.offline, wheelhouse, allow_missing=args.allow_missing_deps)), *install_wheels]
-        installed = run(install, cwd=work, timeout=900)
+            fallback_install = [pip, "install", *(_install_args(args.offline, wheelhouse, allow_missing=True, extra_find_links=extra_links)), *install_wheels]
+            installed = run(fallback_install, cwd=work, timeout=900)
+            used_fallback = installed.returncode == 0
         if installed.returncode != 0:
             results.append({"product": name, "status": "install_failed",
                             "wheel": wheel.name,
@@ -354,6 +363,8 @@ def _standalone(work: Path, wheelhouse: Path, shared_wheel, built, args, results
             continue
         dependency = _check_pip(pip, allow_missing=args.allow_missing_deps, work=work)
         row = {"product": name, "wheel": wheel.name, **dependency}
+        if used_fallback:
+            row["offline_no_deps_fallback"] = True
         python = _venv_python(venv)
         imported = _python_json(python, "import %s" % import_name, work)
         row["import"] = "ok" if imported.returncode == 0 else "failed"
@@ -393,14 +404,42 @@ def _family(work: Path, wheelhouse: Path, shared_wheel, built, args, results):
     wheels = list(built.values())
     if shared_wheel is not None:
         wheels.append(shared_wheel)
-    installed = run([pip, "install", *_install_args(args.offline, wheelhouse, allow_missing=args.allow_missing_deps), *wheels],
-                    cwd=work, timeout=1200)
-    if installed.returncode != 0:
-        results.append({"product": "*family*", "status": "install_failed",
-                        "stderr": (installed.stderr or installed.stdout)[-1600:]})
+    extra_links = list(getattr(args, "extra_find_links", []) or [])
+    install = run([pip, "install", *(_install_args(args.offline, wheelhouse, extra_find_links=extra_links)), *wheels],
+                  cwd=work, timeout=1200)
+    install_ok = install.returncode == 0
+    install_err = (install.stderr or install.stdout or "")
+    fallback_no_deps = []
+    if not install_ok and args.offline and args.allow_missing_deps:
+        ordered_wheels = []
+        if shared_wheel is not None:
+            ordered_wheels.append(shared_wheel)
+        if built.get("verovo") is not None:
+            ordered_wheels.append(built["verovo"])
+        for w in wheels:
+            if w not in ordered_wheels:
+                ordered_wheels.append(w)
+        failures = []
+        for w in ordered_wheels:
+            inst_one = run([pip, "install", *(_install_args(args.offline, wheelhouse, extra_find_links=extra_links)), str(w)],
+                           cwd=work, timeout=600)
+            if inst_one.returncode != 0:
+                retry_one = run([pip, "install", *(_install_args(args.offline, wheelhouse, allow_missing=True, extra_find_links=extra_links)), str(w)],
+                                cwd=work, timeout=600)
+                if retry_one.returncode != 0:
+                    failures.append(w.name)
+                    install_err = retry_one.stderr or retry_one.stdout or install_err
+                else:
+                    fallback_no_deps.append(w.name)
+        install_ok = not failures
+    if not install_ok:
+        results.append({"product": "*family*", "status": "install_failed", "stderr": install_err[-1600:]})
         return
     dependency = _check_pip(pip, allow_missing=args.allow_missing_deps, work=work)
-    results.append({"product": "*family*", **dependency})
+    fam_row = {"product": "*family*", **dependency}
+    if fallback_no_deps:
+        fam_row["offline_no_deps_fallback"] = fallback_no_deps
+    results.append(fam_row)
     python = _venv_python(venv)
     ownership_code = """
 import json
@@ -622,7 +661,9 @@ def main() -> int:
     parser.add_argument("--allow-missing-deps", action="store_true",
                         help="Report missing dependencies without failing.")
     parser.add_argument("--offline", action="store_true",
-                        help="Resolve only from the built wheelhouse (no PyPI).")
+                        help="Resolve only from local wheelhouses (no PyPI).")
+    parser.add_argument("--extra-find-links", action="append", default=[],
+                        help="Extra local wheel directory for offline third-party dependencies (repeatable).")
     parser.add_argument("--shared-from-index", action="store_true",
                         help="Do not preinstall the local shared wheel; resolve ovo-lab from the index.")
     parser.add_argument("--skip-standalone", action="store_true")
@@ -666,7 +707,8 @@ def main() -> int:
         "schema": "ovo.install-check/2",
         "work_dir": str(work),
         "mode": {"offline": args.offline, "shared_from_index": args.shared_from_index,
-                 "allow_missing_deps": args.allow_missing_deps},
+                 "allow_missing_deps": args.allow_missing_deps,
+                 "extra_find_links": args.extra_find_links},
         "status": "PASS" if results and all(row["status"] == "ok" for row in results) else "FAIL",
         "products": results,
         "boundary": "验证 wheel 构建、独立/家族安装、真实依赖解析、pip check、模块归属、兼容包卸载与共享模块导入；不证明真实任务、外部服务、浏览器登录态或可选系统工具可用。",

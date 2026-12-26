@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.1 — 2026-12-26
+
+### Added
+
+- `install_check.py` accepts repeatable `--extra-find-links` offline wheel directories and tries full local dependency resolution before explicitly recorded `--no-deps` fallbacks; fallback keeps local shared wheels and reports `offline_no_deps_fallback` and dependency gaps.
+
 ## 1.10.0 — 2026-12-25
 
 ### Added
