@@ -104,8 +104,8 @@ jobs:
           - os: macos-latest
             target: aarch64-apple-darwin
             python: python3
-          # macos-13 is retired; cross-build the Intel binary on an arm64 runner.
-          - os: macos-latest
+          # Native Intel runner avoids cross-architecture stalls.
+          - os: macos-15-intel
             target: x86_64-apple-darwin
             python: python3
           - os: ubuntu-latest
