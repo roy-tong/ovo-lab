@@ -4,6 +4,14 @@ members = [
     "crates/ovo-verify-core",
     "crates/ovo-verify-cli",
     "crates/ovo-verify-wasm",
+    "crates/ovo-engine",
+    "crates/ovo-askovo",
+    "crates/ovo-growovo",
+    "crates/ovo-verovo",
+    "crates/ovo-folovo",
+    "crates/ovo-vidovo",
+    "crates/ovo-resovo",
+    "crates/ovo-adovo",
     "crates/ovo-launcher",
 ]
 

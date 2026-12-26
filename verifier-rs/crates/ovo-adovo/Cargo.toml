@@ -1,0 +1,11 @@
+[package]
+name = "ovo-adovo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Pure-Rust Adovo domain: multi-factor parallel risk diagnostics (zero short-circuit, pure read-only planning) and exact multi-currency audit."
+
+[dependencies]
+ovo-engine = { path = "../ovo-engine" }
+serde_json = { workspace = true }

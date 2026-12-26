@@ -1,6 +1,7 @@
-//! `ovo` — zero-environment single-binary launcher for OVO Lab.
+//! `ovo` — zero-environment pure-Rust assembly CLI & MCP server for OVO Lab.
 mod connect;
 mod doctor;
+mod mcp;
 mod paths;
 mod runtime;
 mod shims;
@@ -12,9 +13,15 @@ use std::process::ExitCode;
 
 fn usage() -> String {
     format!(
-        "ovo {VERSION} — OVO Lab zero-environment launcher\n\
+        "ovo {VERSION} — OVO Lab native Rust CLI & MCP server\n\
          \n\
          usage:\n  \
+         ovo mcp\n  \
+         ovo growovo search <QUERY> [--limit N]\n  \
+         ovo folovo route <TEXT>\n  \
+         ovo askovo decompose <QUESTION>\n  \
+         ovo adovo diagnose --input <JSON>\n  \
+         ovo verovo close --input <JSON>\n  \
          ovo install [all|<product>...] [--from-bundle PATH] [--wheelhouse DIR] [--manifest FILE] [--offline] [--json]\n  \
          ovo bundle export --wheelhouse DIR --out FILE\n  \
          ovo connect [--host NAME]... [--profile task|full] [--auto] [--disconnect] [--verify-only] [--skip-handshake] [--json]\n  \
@@ -69,6 +76,33 @@ fn dispatch(args: &[String]) -> Result<u8, String> {
         "bundle" => cmd_bundle(&layout, &args[1..]),
         "connect" => cmd_connect(&layout, &args[1..]),
         "verify" => cmd_verify(&args[1..]),
+        "mcp" => mcp::run_mcp_stdio(),
+        "growovo" => {
+            if args.get(1).map(String::as_str) != Some("search") {
+                return Err("usage: ovo growovo search <QUERY>".into());
+            }
+            let query = args.get(2).ok_or("growovo search requires <QUERY>")?;
+            let lib = ovo_growovo::default_experience_library();
+            let res = ovo_growovo::search_experiences(&lib, query, 6).to_json();
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        "folovo" => {
+            if args.get(1).map(String::as_str) != Some("route") {
+                return Err("usage: ovo folovo route <TEXT>".into());
+            }
+            let text = args.get(2).ok_or("folovo route requires <TEXT>")?;
+            println!("{}", serde_json::to_string_pretty(&ovo_folovo::route_multi_intent(text)).unwrap());
+            Ok(0)
+        }
+        "askovo" => {
+            if args.get(1).map(String::as_str) != Some("decompose") {
+                return Err("usage: ovo askovo decompose <QUESTION>".into());
+            }
+            let q = args.get(2).ok_or("askovo decompose requires <QUESTION>")?;
+            println!("{}", serde_json::to_string_pretty(&ovo_askovo::decompose_question(q)).unwrap());
+            Ok(0)
+        }
         other => Err(format!("unknown subcommand: {other}\n\n{}", usage())),
     }
 }

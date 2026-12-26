@@ -1,0 +1,11 @@
+[package]
+name = "ovo-resovo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Pure-Rust Resovo domain: typed claim/evidence DAG with automatic assumption-change invalidation propagation."
+
+[dependencies]
+ovo-engine = { path = "../ovo-engine" }
+serde_json = { workspace = true }

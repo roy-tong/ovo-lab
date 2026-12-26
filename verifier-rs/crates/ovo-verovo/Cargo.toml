@@ -1,0 +1,11 @@
+[package]
+name = "ovo-verovo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Pure-Rust Verovo domain: exact i128 multi-currency ledger close, unknown-amount quarantine, and retry audit."
+
+[dependencies]
+ovo-engine = { path = "../ovo-engine" }
+serde_json = { workspace = true }
