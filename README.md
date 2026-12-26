@@ -64,14 +64,14 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 <!--OVO:RELEASE-MANIFEST-->
 | Product | Version | Channel | CLI | MCP (default / full) | Shared Floor |
 | --- | --- | --- | --- | --- | --- |
-| `ovo-lab` | `1.10.0` | shared runtime | `ovo-lab` | - | `L1 stdlib + L2 extras` |
+| `ovo-lab` | `1.10.1` | shared runtime | `ovo-lab` | - | `L1 stdlib + L2 extras` |
 | `askovo` | `2.41.1` | stable | `askovo` | 10 (task) / 46 | `ovo-lab>=1.1.1` |
 | `growovo` | `1.20.4` | stable | `mkt` | 10 (task) / 50 | `ovo-lab>=1.1.6` |
-| `verovo` | `2.0.3` | stable | `verovo` | 8 (full) / 8 | `ovo-lab>=1.1.1` |
+| `verovo` | `2.1.2` | stable | `verovo` | 8 (full) / 8 | `ovo-lab>=1.1.1` |
 | `folovo` | `1.6.6` | preview | `folovo` | 12 (full) / 12 | `ovo-lab>=1.8.4` |
-| `vidovo` | `1.25.4` | preview | `vidovo` | 12 (task) / 48 | `ovo-lab>=1.8.0` |
+| `vidovo` | `1.25.6` | preview | `vidovo` | 12 (task) / 48 | `ovo-lab>=1.8.0` |
 | `resovo` | `1.3.6` | preview | `resovo` | 11 (full) / 11 | `ovo-lab>=1.4.0` |
-| `adovo` | `2.1.2` | preview | `adovo` | 10 (task) / 12 | `ovo-lab>=1.4.0` |
+| `adovo` | `2.1.5` | preview | `adovo` | 10 (task) / 12 | `ovo-lab>=1.4.0` |
 <!--/OVO:RELEASE-MANIFEST-->
 
 ## 内容层（ovo_content）
