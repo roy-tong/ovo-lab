@@ -32,3 +32,7 @@
 ### 文本篇幅、结构与措辞要求
 - `deliverables/growth-plan.md`：正文字符数不少于 1200；Markdown 标题小节不少于 4 个；正文/输出须明确包含：`ICP`、`机会`、`触达`、`激活`、`衡量`；不得出现以下表达或字样：`已发送`、`已联系`、`已触达`、`已获得首批用户`
 <!-- OVO_FORMAT_SPEC_END -->
+
+### Schema 字段约束
+
+除非上方已固定给出 `/schema` 取值，所有 JSON 交付物不要自行添加 `schema` 字段，不得自造 Schema URI。

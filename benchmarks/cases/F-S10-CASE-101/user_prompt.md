@@ -20,3 +20,11 @@
 ### 文本篇幅、结构与措辞要求
 - `deliverables/content-plan.md`：正文字符数不少于 800；外部 URL 仅限以这些前缀开头：`https://news.ycombinator.com/`、`https://github.com/`、`https://openai.com/`、`https://techcrunch.com/`、`https://blog.google/`、`https://huggingface.co/`、`https://www.theverge.com/`、`https://simonwillison.net/`
 <!-- OVO_FORMAT_SPEC_END -->
+
+### Schema 字段约束
+
+除非上方已固定给出 `/schema` 取值，所有 JSON 交付物不要自行添加 `schema` 字段，不得自造 Schema URI。
+
+### 引用与 URL 写法
+
+正文引用证据时只写语料中的 `record_id`（例如 `hn:...` 或 `github:...`），不要写任何 `http://` 或 `https://` URL，也不要附加 URL 链接。

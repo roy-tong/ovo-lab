@@ -1,6 +1,6 @@
 {
   "schema": "ovo.family-schemas/1",
-  "updated_at": "2026-12-25",
+  "updated_at": "2026-12-26",
   "note": "全族的文档类型（schema URI）登记表。ovo-lab/tests/test_schema_registry_coverage.py 会扫描各产品加共同层的 Python 源码，把里头的每个 schema URI 拿来和这张表比对：代码里出现没登记的 URI 就失败，表里登记了代码里已经不用的 URI 也失败。扫的是代码，不是 example/data/测试里的产物 JSON——生产者才是权威，扫产物会让这张表每次跑分析都过期。状态只有三种：schema（contracts/ 里有 JSON Schema，由 ovo_acceptance 的校验器判）、module（定在 ovo_acceptance 的某个模块里，自带校验函数，没有独立 schema 文件）、product-local（产品自用文档类型，家族层不认识也不校验）。ovo. 前缀只属于前两种：产品自定义的文档必须用自己产品的命名空间。",
   "roots": {
     "family": "ovo-lab",
@@ -21,7 +21,7 @@
     "product-local": "产品自用，家族层不校验"
   },
   "counts": {
-    "product-local": 701,
+    "product-local": 702,
     "module": 129,
     "schema": 44
   },
@@ -35,6 +35,10 @@
       "status": "product-local"
     },
     "adovo.angle-projection/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.approval-trust-store/1": {
       "owner": "adovo",
       "status": "product-local"
     },
@@ -191,6 +195,14 @@
       "status": "product-local"
     },
     "adovo.live-probe/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.mandate-approval-receipt/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.mandate-approval-request/1": {
       "owner": "adovo",
       "status": "product-local"
     },
@@ -1893,6 +1905,11 @@
       "status": "module",
       "module": "ovo_eval/attribution.py"
     },
+    "ovo.eval-execution-attempt/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/lineage.py"
+    },
     "ovo.eval-experiment-defaults/1": {
       "owner": "family",
       "status": "module",
@@ -1903,6 +1920,16 @@
       "status": "module",
       "module": "ovo_eval/export.py"
     },
+    "ovo.eval-frozen-selection/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/lineage.py"
+    },
+    "ovo.eval-grade-record/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/lineage.py"
+    },
     "ovo.eval-grade/1": {
       "owner": "family",
       "status": "module",
@@ -1912,6 +1939,11 @@
       "owner": "family",
       "status": "module",
       "module": "ovo_eval/adapters.py"
+    },
+    "ovo.eval-isolation-result/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/isolation.py"
     },
     "ovo.eval-judge-calibration-result/1": {
       "owner": "family",
@@ -1973,6 +2005,11 @@
       "status": "module",
       "module": "ovo_eval/intake.py"
     },
+    "ovo.eval-reference-loop-result/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/reference_loop.py"
+    },
     "ovo.eval-registry-coverage/1": {
       "owner": "family",
       "status": "module",
@@ -1998,6 +2035,11 @@
       "status": "module",
       "module": "ovo_eval/runner.py"
     },
+    "ovo.eval-run-proxy-stats/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/proxy.py"
+    },
     "ovo.eval-run/1": {
       "owner": "family",
       "status": "schema",
@@ -2012,6 +2054,11 @@
       "owner": "family",
       "status": "schema",
       "contract": "eval-scenario.schema.json"
+    },
+    "ovo.eval-sealed-snapshot/1": {
+      "owner": "family",
+      "status": "module",
+      "module": "ovo_eval/isolation.py"
     },
     "ovo.eval-selftest/1": {
       "owner": "family",
@@ -2560,6 +2607,10 @@
       "owner": "resovo",
       "status": "product-local"
     },
+    "resovo.human-approval-receipt/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
     "resovo.issue/1": {
       "owner": "resovo",
       "status": "product-local"
@@ -2593,6 +2644,10 @@
       "status": "product-local"
     },
     "resovo.scientific-fact-pack/1": {
+      "owner": "resovo",
+      "status": "product-local"
+    },
+    "resovo.scientific-fact-pack/2": {
       "owner": "resovo",
       "status": "product-local"
     },
@@ -3643,57 +3698,6 @@
     "vidovo.typed-shot-patch/1": {
       "owner": "vidovo",
       "status": "product-local"
-    },
-    "resovo.scientific-fact-pack/2": {
-      "owner": "resovo",
-      "status": "product-local"
-    },
-    "adovo.approval-trust-store/1": {
-      "owner": "adovo",
-      "status": "product-local"
-    },
-    "adovo.mandate-approval-receipt/1": {
-      "owner": "adovo",
-      "status": "product-local"
-    },
-    "adovo.mandate-approval-request/1": {
-      "owner": "adovo",
-      "status": "product-local"
-    },
-    "ovo.eval-isolation-result/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "ovo_eval/isolation.py"
-    },
-    "ovo.eval-sealed-snapshot/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "ovo_eval/isolation.py"
-    },
-    "ovo.eval-run-proxy-stats/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "ovo_eval/proxy.py"
-    },
-    "ovo.eval-execution-attempt/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "ovo_eval/lineage.py"
-    },
-    "ovo.eval-grade-record/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "ovo_eval/lineage.py"
-    },
-    "ovo.eval-frozen-selection/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "ovo_eval/lineage.py"
-    },
-    "ovo.eval-reference-loop-result/1": {
-      "owner": "family",
-      "status": "module",
-      "module": "ovo_eval/reference_loop.py"
     }
   }
 }

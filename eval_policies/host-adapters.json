@@ -2,7 +2,14 @@
   "schema": "ovo.eval-host-adapters/1",
   "adapters": {
     "codex": {
-      "command": [],
+      "command": [
+        "codex",
+        "exec",
+        "--skip-git-repo-check",
+        "--cd",
+        "{workspace}",
+        "{prompt}"
+      ],
       "suggested_command": [
         "codex",
         "exec",
@@ -14,7 +21,7 @@
       "env": {},
       "timeout_seconds": 1800,
       "verified": false,
-      "notes": "命令模板需在本机安装 Codex 后实测再启用；未配置时运行记为 NOT_RUN。",
+      "notes": "预置非交互命令模板；verified=false 表示尚未在本机通过 adapters verify 实测，不代表命令已验收。",
       "transports": {
         "cli": "supported_path",
         "mcp_stdio": "supported_path",
@@ -41,7 +48,14 @@
       }
     },
     "claude_code": {
-      "command": [],
+      "command": [
+        "claude",
+        "-p",
+        "{prompt}",
+        "--output-format",
+        "stream-json",
+        "--verbose"
+      ],
       "suggested_command": [
         "claude",
         "-p",
@@ -55,7 +69,7 @@
       },
       "timeout_seconds": 1800,
       "verified": false,
-      "notes": "Claude Code 的非交互入口随版本变化；先跑 `claude --help` 核对参数。",
+      "notes": "预置非交互命令模板；verified=false 表示尚未在本机通过 adapters verify 实测，不代表命令已验收。",
       "transports": {
         "cli": "supported_path",
         "mcp_stdio": "supported_path",
@@ -78,7 +92,11 @@
       }
     },
     "kimi_code": {
-      "command": [],
+      "command": [
+        "kimi",
+        "--print",
+        "{prompt}"
+      ],
       "suggested_command": [
         "kimi",
         "--print",
@@ -87,7 +105,7 @@
       "env": {},
       "timeout_seconds": 1800,
       "verified": false,
-      "notes": "Kimi Code 的 print 模式参数需按当前版本核对。",
+      "notes": "预置非交互命令模板；verified=false 表示尚未在本机通过 adapters verify 实测，不代表命令已验收。",
       "transports": {
         "cli": "supported_path",
         "mcp_stdio": "supported_path",

@@ -24,7 +24,7 @@ class InstallCheckTest(unittest.TestCase):
         mod = _load_install_check()
         names = {row[0] for row in mod.PRODUCTS}
         self.assertEqual(
-            {"askovo", "folovo", "verovo", "verovo-buyer-ledger", "growovo", "uep", "vidovo", "adovo"},
+            {"askovo", "folovo", "verovo", "verovo-buyer-ledger", "growovo", "uep", "vidovo", "resovo", "adovo"},
             names,
         )
         self.assertEqual({"adovo"}, mod.OWNERSHIP["adovo"])

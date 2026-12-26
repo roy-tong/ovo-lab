@@ -44,7 +44,7 @@
       "type": "json_number_close",
       "path": "deliverables/audit.json",
       "pointer": "/net_due",
-      "expected": 899.0,
+      "expected": 999.0,
       "tolerance": 0.01,
       "failure_category": "INTELLIGENCE"
     },

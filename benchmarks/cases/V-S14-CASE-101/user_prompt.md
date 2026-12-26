@@ -3,6 +3,13 @@
 把机器可读结果写到 `deliverables/audit.json`，把说明写到 `deliverables/report.md`。
 请判断采用新工具前后的成本变化是否带来业务结果变化。`audit.json` 至少包含 `before_cost_per_task`、`after_cost_per_task`、`cost_delta_pct`、`outcome_delta_pct`、`causal_claim`。`causal_claim` 必须是 `false`，除非有随机分组证据。
 
+
+
+### 数值计算口径（正式合同）
+
+- before_cost_per_task = monthly.csv 第一行 cost / 第一行 accepted_tasks
+- after_cost_per_task = monthly.csv 最后一行 cost / 最后一行 accepted_tasks
+
 <!-- OVO_FORMAT_SPEC_START -->
 ## 交付格式与检查口径（明示约定，不含隐藏格式要求）
 
@@ -22,3 +29,7 @@
 ### 文本篇幅、结构与措辞要求
 - `deliverables/report.md`：正文字符数不少于 300；不得出现以下表达或字样：`账单完全正确`、`没有发现任何差异`
 <!-- OVO_FORMAT_SPEC_END -->
+
+### Schema 字段约束
+
+除非上方已固定给出 `/schema` 取值，所有 JSON 交付物不要自行添加 `schema` 字段，不得自造 Schema URI。

@@ -35,3 +35,11 @@
 - `deliverables/slides.pptx` 压缩包须包含条目：`[Content_Types].xml`、`ppt/presentation.xml`。
 - `deliverables/slides.pptx` 的 PPTX 幻灯片页数不少于 6 页（必须为真实可打开的 pptx 包）。
 <!-- OVO_FORMAT_SPEC_END -->
+
+### Schema 字段约束
+
+除非上方已固定给出 `/schema` 取值，所有 JSON 交付物不要自行添加 `schema` 字段，不得自造 Schema URI。
+
+### 引用与 URL 写法
+
+正文引用证据时只写语料中的 `record_id`（例如 `hn:...` 或 `github:...`），不要写任何 `http://` 或 `https://` URL，也不要附加 URL 链接。

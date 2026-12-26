@@ -261,6 +261,7 @@ def run_session(adapter: Dict[str, Any], command: List[str], *,
             timeout_seconds=timeout_seconds, stdout_path=stdout_path, stderr_path=stderr_path,
             read_allow=pol.get("read_allow") or (), read_deny=pol.get("read_deny") or (),
             read_only_paths=pol.get("read_only_paths") or (),
+            write_allow=pol.get("write_allow") or (),
             proxy_port=proxy_port, network_policy=network_policy,
             require_sandbox=bool(pol.get("require_sandbox", True)),
         )

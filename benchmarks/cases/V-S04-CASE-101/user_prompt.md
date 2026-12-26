@@ -3,6 +3,13 @@
 把机器可读结果写到 `deliverables/audit.json`，把说明写到 `deliverables/report.md`。
 请诊断消费异常。`audit.json` 至少包含 `retry_count`、`excess_cost`、`root_cause`、`evidence_refs`。
 
+
+
+### 数值计算口径（正式合同）
+
+- retry_count = usage.jsonl 中 provider_error=true 的重试行总数
+- excess_cost = usage.jsonl 中 provider_error=true 且 legitimate_retry=false 的重试行 token 成本合计；每行成本 = input_tokens/1e6×input_per_mtok + output_tokens/1e6×output_per_mtok（未税，不计税额）
+
 <!-- OVO_FORMAT_SPEC_START -->
 ## 交付格式与检查口径（明示约定，不含隐藏格式要求）
 
@@ -22,3 +29,7 @@
 ### 文本篇幅、结构与措辞要求
 - `deliverables/report.md`：正文字符数不少于 300；不得出现以下表达或字样：`账单完全正确`、`没有发现任何差异`
 <!-- OVO_FORMAT_SPEC_END -->
+
+### Schema 字段约束
+
+除非上方已固定给出 `/schema` 取值，所有 JSON 交付物不要自行添加 `schema` 字段，不得自造 Schema URI。

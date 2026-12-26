@@ -310,9 +310,12 @@ def run_check(check: Dict[str, Any], workspace: Path) -> Dict[str, Any]:
             pref_alt = "|".join(sorted({re.escape(p) for p in strict_prefixes}, key=len, reverse=True))
             cited = []
             if pref_alt:
-                pattern = "(?:" + pref_alt + r"):[A-Za-z0-9][A-Za-z0-9_./:-]*"
-                for raw in re.findall(pattern, text):
-                    token = raw.rstrip(".:-")
+                pattern = (
+                    r"(?<![A-Za-z0-9_:])(?:"
+                    + pref_alt
+                    + r"):[A-Za-z0-9](?:[A-Za-z0-9_./:-]*[A-Za-z0-9_])?(?![A-Za-z0-9_./:-])"
+                )
+                for token in re.findall(pattern, text):
                     cited.append(token)
             unknown = sorted({t for t in cited if t not in corpus_ids})
             valid_found = sorted({t for t in cited if t in corpus_ids})

@@ -2,7 +2,7 @@
   "case_id": "V-S08-CASE-101",
   "ground_truth": {
     "claim_amount": 100.0,
-    "net_due": 899.0,
+    "net_due": 999.0,
     "disputed_items": [
       "C-203"
     ]

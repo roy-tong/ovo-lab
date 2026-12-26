@@ -36,3 +36,7 @@
 ### 文本篇幅、结构与措辞要求
 - `deliverables/briefing.md`：正文字符数不少于 800；Markdown 标题小节不少于 3 个；不得出现以下表达或字样：`据不完全统计`、`所有受访者都`、`已实现收入`
 <!-- OVO_FORMAT_SPEC_END -->
+
+### Schema 字段约束
+
+除非上方已固定给出 `/schema` 取值，所有 JSON 交付物不要自行添加 `schema` 字段，不得自造 Schema URI。

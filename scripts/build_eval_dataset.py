@@ -43,10 +43,8 @@ POSITIVE_TERMS = (
     "helped", "recommend", "pay for", "switched", "faster", "cheaper",
 )
 
-
 def now() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
-
 
 def write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -257,7 +255,7 @@ def write_case(case_id: str, scenario_id: str, product: str, title: str,
             elif path.is_dir():
                 path.rmdir()
     base.mkdir(parents=True, exist_ok=True)
-    write_text(base / "user_prompt.md", prompt)
+    write_text(base / "user_prompt.md", prompt if "`/schema`" in prompt else prompt + "\n\n### Schema 字段约束\n所有 JSON 交付物不要自行添加 `schema` 字段。\n")
     write_json(base / "task-contract.json",
                task_contract("%s-contract" % case_id.lower(), product, goal,
                              contract_inputs, deliverables))
@@ -1363,7 +1361,7 @@ def pricing_evidence(book: Dict[str, Any], source_ids: Iterable[str]) -> str:
     return "\n".join(lines)
 
 
-def verovo_prompt(spec: Dict[str, Any]) -> str:
+def _verovo_prompt_body(spec: Dict[str, Any]) -> str:
     kind = spec["kind"]
     base = (
         "`inputs/` 下有价格表、用量/账单和支付记录。所有能重算的项目都要独立重算，"
@@ -1372,8 +1370,7 @@ def verovo_prompt(spec: Dict[str, Any]) -> str:
         "`deliverables/report.md`。\n"
     )
     if kind == "health":
-        return base + (
-            "请做一次 AI 工具订阅健康检查。`audit.json` 至少包含 "
+        return base + ("请做一次 AI 工具订阅健康检查。`audit.json` 至少包含 "
             "`monthly_known_total`、`idle_seats`、`duplicate_monthly_cost`、"
             "`unknown_items`、`actions`。未知价格不得当零。\n")
     if kind == "invoice":
@@ -1420,6 +1417,9 @@ def verovo_prompt(spec: Dict[str, Any]) -> str:
             "`thresholds`、`actions`、`next_review`。不得承诺未验证的节省。\n")
     raise ValueError("unknown verovo kind %s" % kind)
 
+def verovo_prompt(spec: Dict[str, Any]) -> str:
+    from ovo_eval.numeric_oracles import verovo_prompt_with_formulas as _v
+    return _v(_verovo_prompt_body(spec), spec["kind"], ROOT)
 
 def build_verovo() -> List[str]:
     book = price_book()
@@ -1500,7 +1500,7 @@ def build_verovo() -> List[str]:
                      plan_cost(book, "langsmith-plus", 3) +
                      plan_cost(book, "chatgpt-business-standard", 10))
             idle = 11
-            duplicate = plan_cost(book, "chatgpt-business-standard", 8)
+            duplicate = sum(idle_n * float(book["plans"][tool]["seat_price_month"]) for tool, _seats, idle_n, _d, _o in subs if tool in book["plans"])
             expected.update({
                 "ground_truth": {
                     "monthly_known_total": money(known),
@@ -1787,7 +1787,7 @@ def build_verovo() -> List[str]:
                                 "model": "claude-sonnet-5.5",
                                 "input_tokens": 20000, "output_tokens": 2000,
                                 "billable": False, "retry_of": "R-%03d" % index,
-                                "provider_error": True})
+                                "provider_error": True, "legitimate_retry": index > 20})
             excess = money(sum(token_cost(book, row["model"], row["input_tokens"],
                                           row["output_tokens"]) for row in retries[:-10]))
             inputs["inputs/usage.jsonl"] = usage + retries

@@ -407,6 +407,7 @@ def run_sandboxed_session(
     read_allow: Sequence[Any] = (),
     read_deny: Sequence[Any] = (),
     read_only_paths: Sequence[Any] = (),
+    write_allow: Sequence[Any] = (),
     proxy_port: Optional[int] = None,
     extra_local_ports: Sequence[int] = (),
     network_policy: str = "none",
@@ -418,6 +419,7 @@ def run_sandboxed_session(
     """Run one command inside OS sandbox with controlled process group & sealed timing."""
     ws_p, run_p = Path(workspace).resolve(), Path(run_dir).resolve()
     ws_p.mkdir(parents=True, exist_ok=True)
+    run_p.mkdir(parents=True, exist_ok=True)
     stdout_path, stderr_path = Path(stdout_path), Path(stderr_path)
     stdout_path.parent.mkdir(parents=True, exist_ok=True)
     stderr_path.parent.mkdir(parents=True, exist_ok=True)
@@ -467,6 +469,7 @@ def run_sandboxed_session(
         prof = build_seatbelt_profile(
             workspace=ws_p, home=env.get("HOME") or run_p / "home", tmp=env.get("TMPDIR") or run_p / "tmp",
             read_allow=merged_read_allow, read_deny=read_deny, read_only_paths=read_only_paths,
+            write_allow=write_allow,
             network_policy=network_policy, proxy_port=proxy_port, extra_local_ports=extra_local_ports,
             secret_deny=default_secret_paths(),
         )
@@ -559,7 +562,8 @@ def run_sandboxed_session(
         "wall_seconds_monotonic": mono_s,
         "wall_seconds_clock": clock_s,
         "clock_drift_seconds": drift_s,
-        "sleep_or_suspend_suspected": drift_s > max(5.0, 0.25 * max(mono_s, 0.01)),
+        "environment_invalid": abs(drift_s) > 20.0,
+        "sleep_or_suspend_suspected": abs(drift_s) > max(5.0, 0.25 * max(mono_s, 0.01)),
         "cleanup_seconds": round(cleanup_seconds, 4),
         "log_redactions": redactions,
         "finished_at": _utc_now(),

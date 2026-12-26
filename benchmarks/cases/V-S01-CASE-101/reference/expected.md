@@ -4,19 +4,22 @@
 
 ## 边界与未知项
 - notion-ai 不在价格表内，金额保持未知
-- 重复成本是重叠席位的下限，不是已确认浪费
+- duplicate_monthly_cost = 已知工具闲置席位的未税月成本合计（下限），不是已确认浪费
 
 ## 计算结果
 ```json
 {
   "monthly_known_total": 771.0,
   "idle_seats": 11,
-  "duplicate_monthly_cost": 160.0,
+  "duplicate_monthly_cost": 146.0,
   "unknown_items": [
     "notion-ai"
   ]
 }
 ```
+
+## 数值口径
+- net_due = 非争议账单的税前金额合计
 
 ## 边界
 公开语料是便利样本，不能外推为市场总体；本答案只锚定给定切片内的可核对事实。

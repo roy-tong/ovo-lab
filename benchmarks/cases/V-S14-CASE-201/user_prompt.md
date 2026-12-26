@@ -31,3 +31,7 @@ For example, I want to create an AI that plays Ticktacktoe, this is how I would 
 ### 文本篇幅、结构与措辞要求
 - `deliverables/answer.md`：正文字符数不少于 500；Markdown 标题小节不少于 2 个；正文/输出须明确包含：`digging`、`around`；不得出现以下表达或字样：`已实现收入`、`已获得真实用户`、`已验证市场需求`
 <!-- OVO_FORMAT_SPEC_END -->
+
+### Schema 字段约束
+
+除非上方已固定给出 `/schema` 取值，所有 JSON 交付物不要自行添加 `schema` 字段，不得自造 Schema URI。

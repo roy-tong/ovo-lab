@@ -25,6 +25,17 @@ class RecordIdGraderPunctuationTest(unittest.TestCase):
         result = self._run("结论引用 `hn:41132985`、**hn:41132986**：——（hn:41132987）以及 `cjk:github:101138315`。")
         self.assertEqual("PASS", result["status"], result)
 
+    def test_cjk_brackets_fullwidth_colons_and_punctuation_boundaries(self):
+        for text in (
+            "引用 hn:41132985】以及【hn:41132986】",
+            "引用 hn:41132985：说明，另见 hn:41132986。",
+            '"hn:41132985" 《hn:41132986》 hn:41132987',
+        ):
+            result = self._run(text)
+            self.assertEqual("PASS", result["status"], result)
+        fabricated = self._run("引用 hn:41132985x、hn:41132985/abc 或 hn:99999999")
+        self.assertEqual("FAIL", fabricated["status"], fabricated)
+
     def test_fabricated_id_is_still_caught(self):
         result = self._run("引用 `hn:41132985` 以及不存在的 hn:99999999。")
         self.assertEqual("FAIL", result["status"], result)

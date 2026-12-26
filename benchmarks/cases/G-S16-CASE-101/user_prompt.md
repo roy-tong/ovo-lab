@@ -41,3 +41,16 @@
 ### 证据编号与文件包核验
 - 文件 `deliverables/opportunities.json`：至少引用 2 个不同的真实 `record_id`（来自 `inputs/corpus.jsonl`），不得引用语料外的编造编号；可用任何能支持结论的等效记录。
 <!-- OVO_FORMAT_SPEC_END -->
+
+### Schema 字段约束
+
+除非上方已固定给出 `/schema` 取值，所有 JSON 交付物不要自行添加 `schema` 字段，不得自造 Schema URI。
+
+### 配额与交付补充
+
+- `quota_plan.daily_cap` 与 `quota_plan.weekly_cap` 从 `inputs/policy.json` 原样读取，本输入分别为 20 和 100，不得写示例占位值 0
+- `opportunities.json` 的 `/opportunities` 每项包含 `record_id`、`url`、`fit_reason`、`next_action`；`record_id` 必须来自 corpus，`external_actions_executed` 固定为 false
+
+### 配额文件结构
+
+- 还必须写入 `deliverables/quota.json`，包含 `daily_cap=20`、`weekly_cap=100`、`stop_conditions`（非空数组）和 `review_cadence`（非空字符串）

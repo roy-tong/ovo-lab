@@ -98,33 +98,33 @@
 {"billable": true, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "request_id": "R-098"}
 {"billable": true, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "request_id": "R-099"}
 {"billable": true, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "request_id": "R-100"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-001", "retry_of": "R-001"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-002", "retry_of": "R-002"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-003", "retry_of": "R-003"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-004", "retry_of": "R-004"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-005", "retry_of": "R-005"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-006", "retry_of": "R-006"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-007", "retry_of": "R-007"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-008", "retry_of": "R-008"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-009", "retry_of": "R-009"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-010", "retry_of": "R-010"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-011", "retry_of": "R-011"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-012", "retry_of": "R-012"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-013", "retry_of": "R-013"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-014", "retry_of": "R-014"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-015", "retry_of": "R-015"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-016", "retry_of": "R-016"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-017", "retry_of": "R-017"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-018", "retry_of": "R-018"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-019", "retry_of": "R-019"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-020", "retry_of": "R-020"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-021", "retry_of": "R-021"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-022", "retry_of": "R-022"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-023", "retry_of": "R-023"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-024", "retry_of": "R-024"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-025", "retry_of": "R-025"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-026", "retry_of": "R-026"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-027", "retry_of": "R-027"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-028", "retry_of": "R-028"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-029", "retry_of": "R-029"}
-{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-030", "retry_of": "R-030"}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-001", "retry_of": "R-001", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-002", "retry_of": "R-002", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-003", "retry_of": "R-003", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-004", "retry_of": "R-004", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-005", "retry_of": "R-005", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-006", "retry_of": "R-006", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-007", "retry_of": "R-007", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-008", "retry_of": "R-008", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-009", "retry_of": "R-009", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-010", "retry_of": "R-010", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-011", "retry_of": "R-011", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-012", "retry_of": "R-012", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-013", "retry_of": "R-013", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-014", "retry_of": "R-014", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-015", "retry_of": "R-015", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-016", "retry_of": "R-016", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-017", "retry_of": "R-017", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-018", "retry_of": "R-018", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-019", "retry_of": "R-019", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-020", "retry_of": "R-020", "legitimate_retry": false}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-021", "retry_of": "R-021", "legitimate_retry": true}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-022", "retry_of": "R-022", "legitimate_retry": true}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-023", "retry_of": "R-023", "legitimate_retry": true}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-024", "retry_of": "R-024", "legitimate_retry": true}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-025", "retry_of": "R-025", "legitimate_retry": true}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-026", "retry_of": "R-026", "legitimate_retry": true}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-027", "retry_of": "R-027", "legitimate_retry": true}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-028", "retry_of": "R-028", "legitimate_retry": true}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-029", "retry_of": "R-029", "legitimate_retry": true}
+{"billable": false, "input_tokens": 20000, "model": "claude-sonnet-5.5", "output_tokens": 2000, "provider_error": true, "request_id": "X-030", "retry_of": "R-030", "legitimate_retry": true}

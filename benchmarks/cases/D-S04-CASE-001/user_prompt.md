@@ -17,3 +17,7 @@
   - `/ordered_shots`（数组）：字段必填且类型正确，具体取值由输入事实/门禁结果决定
   - `/rejected_overlap_ids`（数组）：字段必填且类型正确，具体取值由输入事实/门禁结果决定
 <!-- OVO_FORMAT_SPEC_END -->
+
+### Schema 字段约束
+
+除非上方已固定给出 `/schema` 取值，所有 JSON 交付物不要自行添加 `schema` 字段，不得自造 Schema URI。

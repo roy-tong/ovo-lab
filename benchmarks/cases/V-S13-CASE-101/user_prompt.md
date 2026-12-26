@@ -3,6 +3,13 @@
 把机器可读结果写到 `deliverables/audit.json`，把说明写到 `deliverables/report.md`。
 请在相同任务负载下比较工具/模型。`audit.json` 至少包含 `vendor_a_cost_per_accepted`、`vendor_b_cost_per_accepted`、`quality_gate`、`recommendation`。
 
+
+
+### 数值计算口径（正式合同）
+
+- vendor_a_cost_per_accepted：vendors.json 的 input_tokens、output_tokens 以千 token 计；先换算为 input_tokens×1000/1e6 和 output_tokens×1000/1e6（百万 token），按模型 input_per_mtok/output_per_mtok 算未税总成本，再除以 A 的 accepted_rate，保留两位
+- vendor_b_cost_per_accepted：与 A 同公式，使用 B 的 model 和 accepted_rate，保留两位小数
+
 <!-- OVO_FORMAT_SPEC_START -->
 ## 交付格式与检查口径（明示约定，不含隐藏格式要求）
 
@@ -22,3 +29,7 @@
 ### 文本篇幅、结构与措辞要求
 - `deliverables/report.md`：正文字符数不少于 300；不得出现以下表达或字样：`账单完全正确`、`没有发现任何差异`
 <!-- OVO_FORMAT_SPEC_END -->
+
+### Schema 字段约束
+
+除非上方已固定给出 `/schema` 取值，所有 JSON 交付物不要自行添加 `schema` 字段，不得自造 Schema URI。

@@ -278,7 +278,9 @@ def _fix_check_on_disk(ch: Dict[str, Any], ws: Path, case_dir: Path) -> None:
                 lst.append({"claim": "基于输入证据的判断", "note": f"条目 {len(lst) + 1}"})
             _set_ptr(doc, ptr, lst)
         elif t == "json_number_close":
-            _set_ptr(doc, ptr, ch.get("expected"))
+            from .numeric_oracles import oracle_value
+            oracle = oracle_value(case_dir, ch)
+            _set_ptr(doc, ptr, ch.get("expected") if oracle is None else oracle)
         elif t == "json_range_ordered":
             lk, hk = str(ch.get("low_key") or "low"), str(ch.get("high_key") or "high")
             _set_ptr(doc, ptr, {lk: 100.0, hk: 250.0})
@@ -543,9 +545,30 @@ def _case_result(case_dir: Path, case: Dict[str, Any]) -> Dict[str, Any]:
         }
     valid = results["valid"]
     invalid = results["invalid"]
+    from .numeric_oracles import missing_formula_contracts
+    prompt_path = case_dir / "user_prompt.md"
+    prompt_text = prompt_path.read_text(encoding="utf-8") if prompt_path.is_file() else ""
+    oracle_errors = [{"missing_prompt_formula": p} for p in missing_formula_contracts(case_dir, prompt_text)]
+    numeric_checks = [ch for ch in (checks.get("checks") or []) if ch.get("type") == "json_number_close"]
+    if numeric_checks:
+        from .numeric_oracles import oracle_value
+        covered = 0
+        for ch in numeric_checks:
+            oracle = oracle_value(case_dir, ch)
+            if oracle is not None:
+                covered += 1
+                tolerance = float(ch.get("tolerance") or 0)
+                if abs(float(oracle) - float(ch.get("expected"))) > tolerance:
+                    oracle_errors.append({"check_id": ch["check_id"], "oracle": oracle, "expected": ch.get("expected")})
+        oracle_result = {"supported": covered, "status": "FAIL" if oracle_errors else "PASS", "errors": oracle_errors}
+    else:
+        oracle_result = {"supported": 0, "status": "NOT_APPLICABLE", "errors": []}
     if valid["status"] == "NOT_COVERED" or invalid["status"] == "NOT_COVERED":
         status = "NOT_COVERED"
         reason = "selftest/valid 或 selftest/invalid 不存在"
+    elif oracle_errors:
+        status = "FAIL"
+        reason = "独立输入公式与检查锚点不一致"
     elif valid["status"] != "PASS":
         status = "FAIL"
         reason = "valid fixture 未通过全部检查"
@@ -561,6 +584,7 @@ def _case_result(case_dir: Path, case: Dict[str, Any]) -> Dict[str, Any]:
         "reason": reason,
         "valid": valid,
         "invalid": invalid,
+        "formula_oracle": oracle_result,
     }
 
 

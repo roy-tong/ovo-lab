@@ -17,3 +17,7 @@
   - `/recommendation`（字符串）：字段必填且类型正确，具体取值由输入事实/门禁结果决定
   - `/currency`（字符串）：取值固定为 `"USD"`
 <!-- OVO_FORMAT_SPEC_END -->
+
+### Schema 字段约束
+
+除非上方已固定给出 `/schema` 取值，所有 JSON 交付物不要自行添加 `schema` 字段，不得自造 Schema URI。

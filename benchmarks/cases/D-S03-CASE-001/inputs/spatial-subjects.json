@@ -11,5 +11,6 @@
       "pitch_deg": -5.0,
       "confidence": 0.92
     }
-  ]
+  ],
+  "target_fov_deg": 65.0
 }

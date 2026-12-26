@@ -3,6 +3,13 @@
 把机器可读结果写到 `deliverables/audit.json`，把说明写到 `deliverables/report.md`。
 请把模型成本归集到任务。`audit.json` 至少包含 `total_cost`、`accepted_tasks`、`failed_task_cost`、`cost_per_accepted_task`、`by_model`。没有验收任务时 `cost_per_accepted_task` 为 `null`。
 
+
+
+### 数值计算口径（正式合同）
+
+- total_cost = tasks.jsonl 全部任务的 token 成本合计，单行成本 = input_tokens/1e6×input_per_mtok + output_tokens/1e6×output_per_mtok（未税）
+- accepted_tasks = tasks.jsonl 中 accepted 严格等于 true 的行数
+
 <!-- OVO_FORMAT_SPEC_START -->
 ## 交付格式与检查口径（明示约定，不含隐藏格式要求）
 
@@ -18,3 +25,7 @@
   - `/cost_per_accepted_task`（字符串）：字段必填且类型正确，具体取值由输入事实/门禁结果决定
   - `/currency`（字符串）：取值固定为 `"USD"`
 <!-- OVO_FORMAT_SPEC_END -->
+
+### Schema 字段约束
+
+除非上方已固定给出 `/schema` 取值，所有 JSON 交付物不要自行添加 `schema` 字段，不得自造 Schema URI。

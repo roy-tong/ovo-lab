@@ -50,11 +50,11 @@
     },
     {
       "check_id": "voice-check-forbidden",
-      "type": "json_array_min_items",
+      "type": "json_pointer_equals",
       "path": "deliverables/voice-check.json",
       "pointer": "/forbidden_used",
-      "minimum": 0,
-      "failure_category": "INTELLIGENCE"
+      "failure_category": "INTELLIGENCE",
+      "expected": []
     }
   ]
 }

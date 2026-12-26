@@ -3,6 +3,13 @@
 把机器可读结果写到 `deliverables/audit.json`，把说明写到 `deliverables/report.md`。
 请检查预算控制。`audit.json` 至少包含 `monthly_budget`、`projected_month_end`、`breach_date`、`overage`、`stop_action`。
 
+
+
+### 数值计算口径（正式合同）
+
+- projected_month_end = daily-spend.csv 日均 spend × 30 天
+- overage = max(0, projected_month_end - budget.json 的 monthly_budget)
+
 <!-- OVO_FORMAT_SPEC_START -->
 ## 交付格式与检查口径（明示约定，不含隐藏格式要求）
 
@@ -17,3 +24,7 @@
   - `/overage` 为数值，独立复算容差为 0.01
   - `/currency`（字符串）：取值固定为 `"USD"`
 <!-- OVO_FORMAT_SPEC_END -->
+
+### Schema 字段约束
+
+除非上方已固定给出 `/schema` 取值，所有 JSON 交付物不要自行添加 `schema` 字段，不得自造 Schema URI。

@@ -195,9 +195,20 @@ export_scientific_fact_pack(store, "p", Path(sys.argv[4]))
 # Restore PASS evidence via fresh record id for withdrawal setup? Invalidation rule blocks FAIL->PASS on same id,
 # EXPIRED->PASS also guarded; use a fresh claim C-1 state withdrawal via REFUTED + human signoff on current claim.
 store.transition_claim_status("p", "C-1", "REFUTED")
-store.record_human_signoff("p", actor_name="Reviewer A", summary="Withdraw C-1 due to superseded evidence",
-                           decision_type="claim_verification", claim_ids=["C-1"],
-                           confirmation_channel="cli_confirmed")
+from resovo import human_auth
+from unittest import mock
+seed = bytes(range(1, 33))
+pub = human_auth.public_key_from_seed(seed).hex()
+trust = home / "test-human-trust.json"
+trust.write_text(json.dumps({"authorities": {pub: {"label": "external-review-controller"}}}), encoding="utf-8")
+with mock.patch.object(human_auth, "_require_external_trust_store", return_value=trust):
+    receipt = human_auth.issue_human_approval_receipt(
+        seed, actor_name="Reviewer A", decision_type="claim_verification", project_id="p",
+        target_versions={"C-1": int(store.get_primitive("p", "claim", "C-1")["version"])},
+        artifact_hashes=[], issue_scope=[], human_contribution_level="H4",
+    )
+    store.record_human_signoff("p", actor_name="Reviewer A", summary="Withdraw C-1 due to superseded evidence",
+                               decision_type="claim_verification", claim_ids=["C-1"], approval_receipt=receipt)
 export_scientific_fact_pack(store, "p", Path(sys.argv[5]))
 print("PRODUCER_OK")
 '''

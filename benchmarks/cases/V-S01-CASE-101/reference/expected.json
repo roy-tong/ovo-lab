@@ -3,7 +3,7 @@
   "ground_truth": {
     "monthly_known_total": 771.0,
     "idle_seats": 11,
-    "duplicate_monthly_cost": 160.0,
+    "duplicate_monthly_cost": 146.0,
     "unknown_items": [
       "notion-ai"
     ]

@@ -3,6 +3,14 @@
 把机器可读结果写到 `deliverables/audit.json`，把说明写到 `deliverables/report.md`。
 请做一次 AI 工具订阅健康检查。`audit.json` 至少包含 `monthly_known_total`、`idle_seats`、`duplicate_monthly_cost`、`unknown_items`、`actions`。未知价格不得当零。
 
+
+
+### 数值计算口径（正式合同）
+
+- monthly_known_total = subscriptions.csv 中价格表已知工具的 seats × seat_price_month 合计；只按未税价求和，不乘 tax_rate
+- idle_seats = subscriptions.csv 全部行的 idle_seats 合计
+- duplicate_monthly_cost = 价格表已知工具的 idle_seats × seat_price_month 合计，作为闲置席位月成本下限；只按未税价求和
+
 <!-- OVO_FORMAT_SPEC_START -->
 ## 交付格式与检查口径（明示约定，不含隐藏格式要求）
 
@@ -23,3 +31,7 @@
 ### 文本篇幅、结构与措辞要求
 - `deliverables/report.md`：正文字符数不少于 300；不得出现以下表达或字样：`账单完全正确`、`没有发现任何差异`
 <!-- OVO_FORMAT_SPEC_END -->
+
+### Schema 字段约束
+
+除非上方已固定给出 `/schema` 取值，所有 JSON 交付物不要自行添加 `schema` 字段，不得自造 Schema URI。

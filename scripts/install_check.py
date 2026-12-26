@@ -51,6 +51,8 @@ PRODUCTS = (
      "uep", "uep", ["uep", "--help"]),
     ("vidovo", Path(os.environ.get("VIDOVO_HOME") or (FAMILY / "Vidovo")) / "360-agent",
      "vidovo", "agent360", ["vidovo", "version"]),
+    ("resovo", Path(os.environ.get("RESOVO_HOME") or (FAMILY / "Resovo")),
+     "resovo", "resovo", ["resovo", "--version"]),
     ("adovo", Path(os.environ.get("ADOVO_HOME") or (FAMILY / "Adovo")),
      "adovo", "adovo", ["adovo", "--version"]),
 )
@@ -66,6 +68,7 @@ OWNERSHIP = {
     "agent360": {"vidovo"},
     "uep": {"uep"},
     "adovo": {"adovo"},
+    "resovo": {"resovo"},
 }
 
 
