@@ -103,6 +103,7 @@ fn dispatch(args: &[String]) -> Result<u8, String> {
         "resovo" => native::cmd_resovo(&args[1..]),
         "vidovo" => native::cmd_vidovo(&args[1..]),
         "wal" => native::cmd_wal(&args[1..]),
+        "auth" => native::cmd_auth_verify(&args[1..]),
         "audit-cross-border" => native::cmd_audit_cross_border(&args[1..]),
         "compat" => {
             let cmd = args.get(1).ok_or("usage: ovo compat <LEGACY_CMD> [args...]")?;

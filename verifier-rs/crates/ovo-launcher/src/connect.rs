@@ -13,6 +13,7 @@ struct HostTarget {
     detect_dir: PathBuf,
     config_path: PathBuf,
     format: &'static str, // "json_mcpServers" | "toml_mcp_servers"
+    #[allow(dead_code)]
     skills_dir: PathBuf,
 }
 

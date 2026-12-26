@@ -11,6 +11,7 @@ pub struct ProductSpec {
     pub mcp_args: &'static [&'static str],
     pub mcp_server_name: &'static str,
     pub workspace_env: &'static str,
+    #[allow(dead_code)]
     pub skill_name: &'static str,
 }
 
@@ -190,6 +191,7 @@ pub fn find_product(name: &str) -> Option<&'static ProductSpec> {
     PRODUCTS.iter().find(|p| p.id == lower || p.package == lower || p.cli_bins.contains(&lower.as_str()))
 }
 
+#[allow(dead_code)]
 pub fn path_exists_or_exec(path: &Path) -> bool {
     path.is_file()
 }

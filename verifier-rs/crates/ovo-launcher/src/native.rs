@@ -621,6 +621,54 @@ pub fn cmd_wal(args: &[String]) -> Result<u8, String> {
     Ok(if res["status"] == "PASS" { 0 } else { 1 })
 }
 
+pub fn cmd_auth_verify(args: &[String]) -> Result<u8, String> {
+    if args.first().map(String::as_str) != Some("verify") {
+        return Err("usage: ovo auth verify --request <JSON> --receipt <JSON> [--now ISO] [--revoke ID] [--forbid TARGET:ACTION]".into());
+    }
+    let req_doc = read_json_file(&arg_value(args, "--request").ok_or("requires --request <JSON>")?)?;
+    let rcp_doc = read_json_file(&arg_value(args, "--receipt").ok_or("requires --receipt <JSON>")?)?;
+    let now_iso = arg_value(args, "--now").unwrap_or_else(|| "2026-12-26T00:00:00Z".into());
+
+    let req = ovo_engine::AuthorizationRequest {
+        action: req_doc.get("action").and_then(Value::as_str).unwrap_or("").into(),
+        target: req_doc.get("target").and_then(Value::as_str).unwrap_or("").into(),
+        amount_minor: req_doc.get("amount_minor").and_then(Value::as_i64).unwrap_or(0) as i128,
+        currency: req_doc.get("currency").and_then(Value::as_str).unwrap_or("USD").into(),
+        expires_at: req_doc.get("expires_at").and_then(Value::as_str).unwrap_or("").into(),
+        payload_digest: req_doc.get("payload_digest").and_then(Value::as_str).unwrap_or("").into(),
+        nonce: req_doc.get("nonce").and_then(Value::as_str).unwrap_or("").into(),
+    };
+    let rcp = ovo_engine::AuthorizationReceipt {
+        receipt_id: rcp_doc.get("receipt_id").and_then(Value::as_str).unwrap_or("").into(),
+        intent_digest: rcp_doc.get("intent_digest").and_then(Value::as_str).unwrap_or("").into(),
+        issuer_role: rcp_doc.get("issuer_role").and_then(Value::as_str).unwrap_or("").into(),
+        issuer_verified: rcp_doc.get("issuer_verified").and_then(Value::as_bool).unwrap_or(false),
+        synthetic_test: rcp_doc.get("synthetic_test").and_then(Value::as_bool).unwrap_or(false),
+        self_signed: rcp_doc.get("self_signed").and_then(Value::as_bool).unwrap_or(false),
+        expires_at: rcp_doc.get("expires_at").and_then(Value::as_str).unwrap_or("").into(),
+    };
+    let mut gate = ovo_engine::AuthAndIdempotencyGate::default();
+    for rid in arg_values(args, "--revoke") {
+        gate.revoke(rid);
+    }
+    for pair in arg_values(args, "--forbid") {
+        if let Some((t, a)) = pair.split_once(':') {
+            gate.forbid_subject_action(t, a);
+        }
+    }
+    let live_mode = !args.iter().any(|a| a == "--allow-synthetic");
+    match gate.verify_write(&req, &rcp, &now_iso, live_mode) {
+        Ok(()) => {
+            println!("{}", serde_json::to_string_pretty(&json!({"status":"PASS","expected_intent_digest":req.intent_digest()})).unwrap());
+            Ok(0)
+        }
+        Err(reasons) => {
+            println!("{}", serde_json::to_string_pretty(&json!({"status":"FAIL","reasons":reasons,"expected_intent_digest":req.intent_digest()})).unwrap());
+            Ok(1)
+        }
+    }
+}
+
 /// Cross-product read-only audit DAG (`终版架构与验收.md` §3.6).
 /// Runs Adovo + Verovo in parallel; triggers Askovo + Folovo ONLY if `landing_page_gap == true`.
 pub fn cmd_audit_cross_border(args: &[String]) -> Result<u8, String> {
