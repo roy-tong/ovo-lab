@@ -57,10 +57,65 @@ impl ExperienceCard {
     }
 }
 
+/// Pre-tokenized search index for one card (invalidated automatically on upsert/retract).
+#[derive(Debug, Clone)]
+struct CardIndex {
+    title_lower: String,
+    identity_lower: String,
+    full_lower: String,
+    id_tokens: BTreeSet<String>,
+    full_tokens: BTreeSet<String>,
+    symptom_tokens: Vec<(String, Vec<String>)>,
+}
+
+impl CardIndex {
+    fn build(card: &ExperienceCard) -> Self {
+        let title_lower = card.title.to_lowercase();
+        let identity_lower = format!(
+            "{} {} {} {}",
+            card.id.replace('-', " "),
+            card.title,
+            card.mechanism,
+            card.tags.join(" ")
+        )
+        .to_lowercase();
+        let full_lower = format!(
+            "{} {} {} {}",
+            identity_lower,
+            card.principle,
+            card.symptoms.join(" "),
+            card.audience
+        )
+        .to_lowercase();
+        let id_tokens: BTreeSet<String> = extract_tokens(&identity_lower).into_iter().collect();
+        let full_tokens: BTreeSet<String> = extract_tokens(&full_lower).into_iter().collect();
+        let symptom_tokens = card
+            .symptoms
+            .iter()
+            .map(|sym| {
+                let toks: Vec<String> = extract_tokens(&sym.to_lowercase())
+                    .into_iter()
+                    .filter(|t| !is_stopword(t))
+                    .collect();
+                (sym.clone(), toks)
+            })
+            .collect();
+        Self {
+            title_lower,
+            identity_lower,
+            full_lower,
+            id_tokens,
+            full_tokens,
+            symptom_tokens,
+        }
+    }
+}
+
 /// Dynamic, runtime-mutable experience library (no recompile needed on add/retract).
 #[derive(Debug, Default, Clone)]
 pub struct ExperienceLibrary {
     cards: BTreeMap<String, ExperienceCard>,
+    index: BTreeMap<String, CardIndex>,
 }
 
 impl ExperienceLibrary {
@@ -69,6 +124,8 @@ impl ExperienceLibrary {
     }
 
     pub fn upsert(&mut self, card: ExperienceCard) {
+        let idx = CardIndex::build(&card);
+        self.index.insert(card.id.clone(), idx);
         self.cards.insert(card.id.clone(), card);
     }
 
@@ -199,34 +256,23 @@ impl ExperienceLibrary {
         let mut counterexamples: Vec<Value> = Vec::new();
 
         for card in self.active_cards() {
-            let identity_text = format!(
-                "{} {} {} {}",
-                card.id.replace('-', " "),
-                card.title,
-                card.mechanism,
-                card.tags.join(" ")
-            )
-            .to_lowercase();
-            let full_text = format!(
-                "{} {} {} {}",
-                identity_text,
-                card.principle,
-                card.symptoms.join(" "),
-                card.audience
-            )
-            .to_lowercase();
-            let id_tokens: BTreeSet<String> = extract_tokens(&identity_text).into_iter().collect();
-            let full_tokens: BTreeSet<String> = extract_tokens(&full_text).into_iter().collect();
+            let Some(cidx) = self.index.get(&card.id) else {
+                continue;
+            };
 
             // Check explicit user prohibition FIRST (strong identity overlap with excluded clause).
             let neg_hits: Vec<String> = neg_meaningful
                 .iter()
-                .filter(|tok| id_tokens.contains(*tok) || (tok.chars().count() >= 2 && identity_text.contains(tok.as_str())))
+                .filter(|tok| {
+                    cidx.id_tokens.contains(*tok)
+                        || (tok.chars().count() >= 2 && cidx.identity_lower.contains(tok.as_str()))
+                })
                 .cloned()
                 .collect();
             let neg_direct_title = intent.excluded_clauses.iter().any(|cl| {
                 let cleaned = strip_negation_prefix(cl);
-                !cleaned.is_empty() && (cleaned.contains(&card.title.to_lowercase()) || card.title.to_lowercase().contains(cleaned))
+                !cleaned.is_empty()
+                    && (cleaned.contains(&cidx.title_lower) || cidx.title_lower.contains(cleaned))
             });
             if neg_direct_title || neg_hits.len() >= 2 {
                 excluded.push(json!({
@@ -249,21 +295,18 @@ impl ExperienceLibrary {
             let mut score: i64 = 0;
             let mut matched = Vec::new();
             for tok in &pos_meaningful {
-                if id_tokens.contains(tok) {
+                if cidx.id_tokens.contains(tok) {
                     score += 12;
                     matched.push(tok.clone());
-                } else if full_tokens.contains(tok) {
+                } else if cidx.full_tokens.contains(tok) {
                     score += 7;
                     matched.push(tok.clone());
-                } else if tok.chars().count() >= 2 && full_text.contains(tok.as_str()) {
+                } else if tok.chars().count() >= 2 && cidx.full_lower.contains(tok.as_str()) {
                     score += 4;
                     matched.push(tok.clone());
                 }
             }
-            // Also check symptom phrase overlap (capacity throttling, open signup, etc.).
-            for sym in &card.symptoms {
-                let s_low = sym.to_lowercase();
-                let sym_toks: Vec<String> = extract_tokens(&s_low).into_iter().filter(|t| !is_stopword(t)).collect();
+            for (sym, sym_toks) in &cidx.symptom_tokens {
                 let hits = sym_toks.iter().filter(|t| pos_meaningful.contains(*t)).count();
                 if hits > 0 {
                     score += (hits as i64) * 10;

@@ -2,6 +2,10 @@
 //! and exact minor-unit multi-currency verified-net-revenue reconciliation.
 use ovo_engine::{Money, MultiCurrencyTotals};
 use serde_json::{json, Value};
+use std::fs::File;
+use std::io::{BufRead, BufReader};
+use std::path::Path;
+use std::time::Instant;
 
 #[derive(Debug, Clone)]
 pub struct DiagnosticInput {
@@ -159,4 +163,105 @@ pub fn audit_ledger(spend_rows: &[Money], verified_orders: &[Money], refunds: &[
         "errors": errors,
         "write_executed": false,
     })
+}
+
+/// Streaming multi-currency ledger accumulator supporting O(1) incremental refund updates.
+#[derive(Debug, Default, Clone)]
+pub struct StreamingLedgerState {
+    pub spend: MultiCurrencyTotals,
+    pub gross: MultiCurrencyTotals,
+    pub refund: MultiCurrencyTotals,
+    pub ad_rows: u64,
+    pub order_rows: u64,
+    pub refund_rows: u64,
+    pub stockout_spend_rows: u64,
+}
+
+impl StreamingLedgerState {
+    pub fn apply_event(&mut self, kind: &str, amount: &Money, in_stock: bool) -> Result<(), String> {
+        match kind {
+            "ad" => {
+                self.spend.add(amount)?;
+                self.ad_rows += 1;
+                if !in_stock && amount.minor > 0 {
+                    self.stockout_spend_rows += 1;
+                }
+            }
+            "order" => {
+                self.gross.add(amount)?;
+                self.order_rows += 1;
+            }
+            "refund" => {
+                self.refund.add(amount)?;
+                self.refund_rows += 1;
+            }
+            other => return Err(format!("unknown event kind: {other}")),
+        }
+        Ok(())
+    }
+
+    pub fn summary_json(&self) -> Value {
+        let mut ccys = self.spend.currencies();
+        for c in self.gross.currencies().into_iter().chain(self.refund.currencies()) {
+            if !ccys.contains(&c) {
+                ccys.push(c);
+            }
+        }
+        ccys.sort();
+        let mut net_by_ccy = serde_json::Map::new();
+        for c in &ccys {
+            let g = self.gross.get(c).cloned().unwrap_or_else(|| Money::zero(c, 2));
+            let r = self.refund.get(c).cloned().unwrap_or_else(|| Money::zero(c, g.scale));
+            if let Ok(net) = g.checked_sub(&r) {
+                net_by_ccy.insert(c.clone(), net.to_json());
+            }
+        }
+        json!({
+            "ad_rows": self.ad_rows,
+            "order_rows": self.order_rows,
+            "refund_rows": self.refund_rows,
+            "stockout_spend_rows": self.stockout_spend_rows,
+            "currencies": ccys,
+            "spend_by_currency": self.spend.to_json(),
+            "gross_revenue_by_currency": self.gross.to_json(),
+            "refunds_by_currency": self.refund.to_json(),
+            "verified_net_revenue_by_currency": Value::Object(net_by_ccy),
+            "write_executed": false,
+        })
+    }
+}
+
+pub fn audit_ndjson_file(path: &Path) -> Result<(StreamingLedgerState, Value), String> {
+    let t0 = Instant::now();
+    let file = File::open(path).map_err(|e| format!("open {}: {e}", path.display()))?;
+    let reader = BufReader::with_capacity(256 * 1024, file);
+    let mut state = StreamingLedgerState::default();
+    let mut invalid_lines: u64 = 0;
+
+    for line in reader.lines() {
+        let line = line.map_err(|e| format!("read line: {e}"))?;
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let Ok(v) = serde_json::from_str::<Value>(trimmed) else {
+            invalid_lines += 1;
+            continue;
+        };
+        let kind = v.get("kind").and_then(Value::as_str).unwrap_or("ad");
+        let minor = v.get("amount_minor").and_then(Value::as_i64).unwrap_or(0) as i128;
+        let ccy = v.get("currency").and_then(Value::as_str).unwrap_or("USD");
+        let scale = v.get("scale").and_then(Value::as_u64).unwrap_or(2) as u8;
+        let in_stock = v.get("in_stock").and_then(Value::as_bool).unwrap_or(true);
+        state.apply_event(kind, &Money::new(minor, ccy, scale), in_stock)?;
+    }
+
+    let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    let mut summary = state.summary_json();
+    if let Some(obj) = summary.as_object_mut() {
+        obj.insert("invalid_lines".to_string(), json!(invalid_lines));
+        obj.insert("elapsed_ms".to_string(), json!((elapsed_ms * 100.0).round() / 100.0));
+        obj.insert("status".to_string(), json!(if invalid_lines == 0 { "PASS" } else { "FAIL" }));
+    }
+    Ok((state, summary))
 }

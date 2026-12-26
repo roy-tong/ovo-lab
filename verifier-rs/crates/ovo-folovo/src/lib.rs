@@ -121,3 +121,100 @@ fn domain_allowed(url: &str, allowed: &BTreeSet<String>) -> bool {
 fn has_any(hay: &str, needles: &[&str]) -> bool {
     needles.iter().any(|n| hay.contains(n))
 }
+
+fn escape_html(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// Pure-Rust self-contained Markdown → safe editorial HTML exporter with URL whitelist check.
+pub fn export_markdown_to_html(
+    title: &str,
+    markdown: &str,
+    allowed_domains: &[String],
+) -> Value {
+    let wl = check_url_whitelist(&[], markdown, allowed_domains);
+    if wl["status"] != "PASS" {
+        return json!({
+            "status": "FAIL",
+            "reason": "URL_WHITELIST_VIOLATION",
+            "rejected_body_urls": wl["rejected_body_urls"],
+            "html": Value::Null,
+        });
+    }
+    let mut body = String::new();
+    let mut in_list = false;
+    let mut in_code = false;
+
+    for raw in markdown.lines() {
+        let trimmed = raw.trim_end();
+        if trimmed.starts_with("```") {
+            if in_list {
+                body.push_str("</ul>\n");
+                in_list = false;
+            }
+            if in_code {
+                body.push_str("</code></pre>\n");
+                in_code = false;
+            } else {
+                body.push_str("<pre><code>");
+                in_code = true;
+            }
+            continue;
+        }
+        if in_code {
+            body.push_str(&escape_html(trimmed));
+            body.push('\n');
+            continue;
+        }
+        if trimmed.is_empty() {
+            if in_list {
+                body.push_str("</ul>\n");
+                in_list = false;
+            }
+            continue;
+        }
+        if let Some(h) = trimmed.strip_prefix("### ") {
+            if in_list { body.push_str("</ul>\n"); in_list = false; }
+            body.push_str(&format!("<h3>{}</h3>\n", escape_html(h)));
+        } else if let Some(h) = trimmed.strip_prefix("## ") {
+            if in_list { body.push_str("</ul>\n"); in_list = false; }
+            body.push_str(&format!("<h2>{}</h2>\n", escape_html(h)));
+        } else if let Some(h) = trimmed.strip_prefix("# ") {
+            if in_list { body.push_str("</ul>\n"); in_list = false; }
+            body.push_str(&format!("<h1>{}</h1>\n", escape_html(h)));
+        } else if let Some(li) = trimmed.strip_prefix("- ").or_else(|| trimmed.strip_prefix("* ")) {
+            if !in_list {
+                body.push_str("<ul>\n");
+                in_list = true;
+            }
+            body.push_str(&format!("<li>{}</li>\n", escape_html(li)));
+        } else {
+            if in_list { body.push_str("</ul>\n"); in_list = false; }
+            body.push_str(&format!("<p>{}</p>\n", escape_html(trimmed)));
+        }
+    }
+    if in_list { body.push_str("</ul>\n"); }
+    if in_code { body.push_str("</code></pre>\n"); }
+
+    let html = format!(
+        "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{}</title><style>body{{max-width:760px;margin:48px auto;padding:0 24px;font:16px/1.7 -apple-system,BlinkMacSystemFont,sans-serif;color:#111}}h1,h2,h3{{line-height:1.3}}pre{{background:#f5f5f7;padding:16px;border-radius:8px;overflow:auto}}</style></head><body>\n{body}</body></html>\n",
+        escape_html(title)
+    );
+    json!({
+        "status": "PASS",
+        "title": title,
+        "bytes": html.len(),
+        "html": html,
+    })
+}
