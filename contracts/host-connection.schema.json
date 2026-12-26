@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "ovo.host-connection/1",
+  "title": "OVO host MCP and Skill connection receipt",
+  "description": "Idempotent host configuration update receipt with backup path, registered server entries, and live stdio handshake check results.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "generated_at", "host", "config_path", "profile", "servers", "skills_synced", "status"],
+  "properties": {
+    "schema": {"const": "ovo.host-connection/1"},
+    "generated_at": {"type": "string", "minLength": 1},
+    "host": {"enum": ["claude-code", "cursor", "codex", "kimi-code", "antigravity", "claude-desktop"]},
+    "config_path": {"type": "string", "minLength": 1},
+    "backup_path": {"type": ["string", "null"]},
+    "profile": {"enum": ["task", "full"]},
+    "status": {"enum": ["PASS", "PASS_WITH_GAP", "FAIL", "SKIPPED"]},
+    "skills_synced": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "servers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "command", "handshake", "tool_count", "latency_ms"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "command": {"type": "string", "minLength": 1},
+          "args": {"type": "array", "items": {"type": "string"}},
+          "handshake": {"enum": ["PASS", "FAIL", "UNCHECKED"]},
+          "tool_count": {"type": "integer", "minimum": 0},
+          "latency_ms": {"type": "number", "minimum": 0},
+          "error": {"type": "string"}
+        }
+      }
+    }
+  }
+}

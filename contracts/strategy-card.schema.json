@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "ovo.strategy-card/2",
+  "title": "OVO contextual strategy card v2",
+  "description": "Structured strategy card separating non-overridable hard constraints from whitelisted editorial/tactical defaults, with symptom triggers, exceptions, and tension edges.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "strategy_id", "product", "rule_class", "overridable",
+    "when_to_use", "when_not_to_use", "evidence_refs", "version"
+  ],
+  "properties": {
+    "schema": {"const": "ovo.strategy-card/2"},
+    "strategy_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+    "product": {"enum": ["askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "adovo", "family"]},
+    "version": {"type": "string", "minLength": 1},
+    "name": {"type": "string"},
+    "rule_class": {
+      "enum": [
+        "user_instruction",
+        "authorization_budget",
+        "safety_privacy_dedupe",
+        "quota_limit",
+        "source_permission",
+        "evidence_validity",
+        "delivery_contract",
+        "editorial_default",
+        "tactical_default"
+      ]
+    },
+    "overridable": {"type": "boolean"},
+    "when_to_use": {"type": "string", "minLength": 1},
+    "when_not_to_use": {"type": "string", "minLength": 1},
+    "symptoms": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "exceptions": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "tensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["with_strategy_id", "tradeoff_axis", "guidance"],
+        "properties": {
+          "with_strategy_id": {"type": "string", "minLength": 1},
+          "tradeoff_axis": {"type": "string", "minLength": 1},
+          "guidance": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "prerequisites": {"type": "array", "items": {"type": "string"}},
+    "evidence_refs": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "status": {"enum": ["usable", "proposed", "deprecated"]},
+    "reviewed_at": {"type": "string"},
+    "revalidate_days": {"type": "integer", "minimum": 1}
+  }
+}

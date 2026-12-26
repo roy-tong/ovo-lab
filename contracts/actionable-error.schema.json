@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "ovo.actionable-error/1",
+  "title": "OVO actionable error payload",
+  "description": "Self-healing error details for MCP (-32602 protocol errors or isError=true tool execution errors) and CLI JSON outputs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "error_kind", "error_code", "human_message"],
+  "properties": {
+    "schema": {"const": "ovo.actionable-error/1"},
+    "error_kind": {"enum": ["protocol_invalid_params", "tool_precondition", "domain_blocked", "authorization_required", "internal_error"]},
+    "error_code": {"type": ["integer", "string"]},
+    "human_message": {"type": "string", "minLength": 1},
+    "missing_fields": {"type": "array", "items": {"type": "string"}},
+    "invalid_fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["field", "reason"],
+        "properties": {
+          "field": {"type": "string"},
+          "reason": {"type": "string"},
+          "allowed_values": {"type": "array"}
+        }
+      }
+    },
+    "minimal_example": {"type": ["object", "null"]},
+    "fix_command": {"type": "string"}
+  }
+}

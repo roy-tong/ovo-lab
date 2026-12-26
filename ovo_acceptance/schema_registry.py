@@ -22,7 +22,13 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 REGISTRY_SCHEMA = "ovo.family-schemas/1"
-DEFAULT_PATH = Path(__file__).resolve().parent.parent / "contracts" / "family-schemas.json"
+_PKG_CONTRACTS = Path(__file__).resolve().parent / "contracts"
+_REPO_CONTRACTS = Path(__file__).resolve().parent.parent / "contracts"
+DEFAULT_PATH = (
+    _PKG_CONTRACTS / "family-schemas.json"
+    if (_PKG_CONTRACTS / "family-schemas.json").is_file()
+    else _REPO_CONTRACTS / "family-schemas.json"
+)
 STATUSES = ("schema", "module", "product-local")
 FAMILY_OWNER = "family"
 

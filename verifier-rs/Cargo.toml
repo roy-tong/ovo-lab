@@ -4,6 +4,7 @@ members = [
     "crates/ovo-verify-core",
     "crates/ovo-verify-cli",
     "crates/ovo-verify-wasm",
+    "crates/ovo-launcher",
 ]
 
 [workspace.package]

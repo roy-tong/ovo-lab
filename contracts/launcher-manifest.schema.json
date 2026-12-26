@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "ovo.launcher-manifest/1",
+  "title": "OVO zero-env launcher manifest",
+  "description": "Pinned standalone Python runtime, uv bootstrapper, and SHA-256 verified prebuilt wheelhouse entries for the ovo static launcher.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "manifest_version", "generated_at", "python_version", "products", "uv_assets", "boundary"],
+  "properties": {
+    "schema": {"const": "ovo.launcher-manifest/1"},
+    "manifest_version": {"type": "string", "minLength": 1},
+    "generated_at": {"type": "string", "minLength": 1},
+    "python_version": {"type": "string", "pattern": "^3\\.[0-9]+(\\.[0-9]+)?$"},
+    "uv_assets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "sha256", "size_bytes"],
+        "properties": {
+          "url": {"type": "string", "pattern": "^https://"},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "size_bytes": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "products": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["package", "version", "channel", "source", "cli_bins", "mcp_bin"],
+        "properties": {
+          "package": {"type": "string", "minLength": 1},
+          "version": {"type": "string", "minLength": 1},
+          "channel": {"enum": ["stable", "preview", "shared"]},
+          "source": {"enum": ["pypi", "github_release", "local_wheelhouse"]},
+          "wheel_url": {"type": "string"},
+          "wheel_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "platform_wheels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": ["url", "sha256"],
+              "properties": {
+                "url": {"type": "string", "pattern": "^https://"},
+                "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                "size_bytes": {"type": "integer", "minimum": 0}
+              }
+            }
+          },
+          "cli_bins": {"type": "array", "items": {"type": "string", "minLength": 1}},
+          "mcp_bin": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "boundary": {"type": "string", "minLength": 1}
+  }
+}
