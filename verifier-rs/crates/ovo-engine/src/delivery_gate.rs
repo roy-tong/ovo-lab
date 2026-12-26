@@ -2,14 +2,22 @@
 //!
 //! Validates a deliverable directory against:
 //! 1. Non-empty directory & non-empty required artifacts
-//! 2. Authoritative `family-schemas.json` registry (fail-closed if missing/empty)
-//! 3. Contract JSON Schema `required` / `const` / `enum` / `type` / `minLength`
-//! 4. Rejection of `synthetic_test` watermarks in live mode
-//! 5. Task/action/version/expiry-bound `ovo.default-override/1` verification
+//! 2. Authoritative `family-schemas.json` registry (on-disk OR embedded fallback for single-binary portability)
+//! 3. Full recursive JSON Schema validation (`$ref`, `required`, `properties`, `additionalProperties`,
+//!    `items`, `minItems`, `maxItems`, `type`, `const`, `enum`, `minLength`, `maxLength`, `minimum`,
+//!    `maximum`, `allOf`, `anyOf`, `oneOf`)
+//! 4. Structural payload guard for non-schema registry entries (rejects empty stubs like `{"schema":"..."}`)
+//! 5. Rejection of `synthetic_test` watermarks in live mode
+//! 6. Task/action/version/expiry-bound `ovo.default-override/1` verification
+use crate::auth::utc_now_iso8601;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+
+pub mod embedded {
+    include!(concat!(env!("OUT_DIR"), "/embedded_contracts.rs"));
+}
 
 #[derive(Debug, Clone)]
 pub struct GateOptions {
@@ -19,6 +27,32 @@ pub struct GateOptions {
     pub expected_action_id: String,
     pub live_mode: bool,
     pub now_iso: String,
+}
+
+pub fn load_registry_raw(contracts_dir: &Path) -> Option<(String, &'static str)> {
+    let reg_path = contracts_dir.join("family-schemas.json");
+    if let Ok(raw) = fs::read_to_string(&reg_path) {
+        return Some((raw, "disk"));
+    }
+    if !embedded::EMBEDDED_FAMILY_SCHEMAS.is_empty() && embedded::EMBEDDED_FAMILY_SCHEMAS != "{}" {
+        return Some((embedded::EMBEDDED_FAMILY_SCHEMAS.to_string(), "embedded"));
+    }
+    None
+}
+
+pub fn load_contract_file_raw(contracts_dir: &Path, contract_rel: &str) -> Option<String> {
+    let name = Path::new(contract_rel).file_name()?.to_str()?;
+    let path = contracts_dir.join(name);
+    if let Ok(raw) = fs::read_to_string(&path) {
+        return Some(raw);
+    }
+    if let Some(parent) = contracts_dir.parent() {
+        let alt = parent.join(contract_rel);
+        if let Ok(raw) = fs::read_to_string(&alt) {
+            return Some(raw);
+        }
+    }
+    embedded::embedded_contract_schema(name).map(str::to_string)
 }
 
 fn str_vec(val: Option<&Value>) -> Vec<String> {
@@ -48,67 +82,249 @@ fn matches_type(val: &Value, expected: &Value) -> bool {
     }
 }
 
-fn validate_contract_schema(doc: &Value, entry: &Value, contracts_dir: &Path) -> Vec<String> {
-    if entry.get("status").and_then(Value::as_str) != Some("schema") {
-        return vec![];
+fn resolve_local_ref<'a>(root: &'a Value, ref_str: &str) -> Option<&'a Value> {
+    let pointer = ref_str.strip_prefix('#')?;
+    if pointer.is_empty() {
+        return Some(root);
     }
-    let Some(contract_rel) = entry.get("contract").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
-        return vec![];
-    };
-    let name = Path::new(contract_rel).file_name().unwrap_or_default();
-    let mut path = contracts_dir.join(name);
-    if !path.is_file() {
-        if let Some(parent) = contracts_dir.parent() {
-            let alt = parent.join(contract_rel);
-            if alt.is_file() {
-                path = alt;
+    root.pointer(pointer)
+}
+
+fn join_path(base: &str, seg: &str) -> String {
+    if base.is_empty() {
+        seg.to_string()
+    } else if seg.starts_with('[') {
+        format!("{base}{seg}")
+    } else {
+        format!("{base}.{seg}")
+    }
+}
+
+fn validate_schema_node(
+    val: &Value,
+    schema: &Value,
+    root: &Value,
+    path: &str,
+    errs: &mut Vec<String>,
+    depth: usize,
+) {
+    if depth > 32 {
+        return;
+    }
+    if let Some(ref_str) = schema.get("$ref").and_then(Value::as_str) {
+        if let Some(target) = resolve_local_ref(root, ref_str) {
+            validate_schema_node(val, target, root, path, errs, depth + 1);
+            return;
+        }
+    }
+    if let Some(all_of) = schema.get("allOf").and_then(Value::as_array) {
+        for sub in all_of {
+            validate_schema_node(val, sub, root, path, errs, depth + 1);
+        }
+    }
+    if let Some(any_of) = schema.get("anyOf").and_then(Value::as_array) {
+        let ok = any_of.iter().any(|sub| {
+            let mut probe = Vec::new();
+            validate_schema_node(val, sub, root, path, &mut probe, depth + 1);
+            probe.is_empty()
+        });
+        if !ok {
+            errs.push(format!("any_of_mismatch:{}", if path.is_empty() { "$" } else { path }));
+        }
+    }
+    if let Some(one_of) = schema.get("oneOf").and_then(Value::as_array) {
+        let hits = one_of
+            .iter()
+            .filter(|sub| {
+                let mut probe = Vec::new();
+                validate_schema_node(val, sub, root, path, &mut probe, depth + 1);
+                probe.is_empty()
+            })
+            .count();
+        if hits != 1 {
+            errs.push(format!("one_of_mismatch:{}", if path.is_empty() { "$" } else { path }));
+        }
+    }
+
+    if let Some(tp) = schema.get("type") {
+        if !matches_type(val, tp) {
+            errs.push(format!("type_mismatch:{}", if path.is_empty() { "$" } else { path }));
+            return;
+        }
+    }
+    if let Some(c) = schema.get("const") {
+        if val != c {
+            errs.push(format!("const_mismatch:{}", if path.is_empty() { "$" } else { path }));
+        }
+    }
+    if let Some(en) = schema.get("enum").and_then(Value::as_array) {
+        if !en.iter().any(|item| item == val) {
+            errs.push(format!("enum_mismatch:{}", if path.is_empty() { "$" } else { path }));
+        }
+    }
+    if let Some(s) = val.as_str() {
+        if let Some(min_len) = schema.get("minLength").and_then(Value::as_u64) {
+            if s.trim().chars().count() < min_len as usize {
+                errs.push(format!("min_length:{}", if path.is_empty() { "$" } else { path }));
+            }
+        }
+        if let Some(max_len) = schema.get("maxLength").and_then(Value::as_u64) {
+            if s.chars().count() > max_len as usize {
+                errs.push(format!("max_length:{}", if path.is_empty() { "$" } else { path }));
             }
         }
     }
-    let Ok(raw) = fs::read_to_string(&path) else {
+    if let Some(num) = val.as_f64() {
+        if let Some(min_v) = schema.get("minimum").and_then(Value::as_f64) {
+            if num < min_v {
+                errs.push(format!("minimum:{}", if path.is_empty() { "$" } else { path }));
+            }
+        }
+        if let Some(max_v) = schema.get("maximum").and_then(Value::as_f64) {
+            if num > max_v {
+                errs.push(format!("maximum:{}", if path.is_empty() { "$" } else { path }));
+            }
+        }
+    }
+
+    if let Some(obj) = val.as_object() {
+        if let Some(min_p) = schema.get("minProperties").and_then(Value::as_u64) {
+            if obj.len() < min_p as usize {
+                errs.push(format!("min_properties:{}", if path.is_empty() { "$" } else { path }));
+            }
+        }
+        for req in str_vec(schema.get("required")) {
+            let missing = match obj.get(&req) {
+                None | Some(Value::Null) => true,
+                Some(Value::String(s)) => s.trim().is_empty(),
+                _ => false,
+            };
+            if missing {
+                errs.push(format!("missing_required:{}", join_path(path, &req)));
+            }
+        }
+        let props = schema.get("properties").and_then(Value::as_object);
+        if let Some(pmap) = props {
+            for (key, spec) in pmap {
+                if let Some(child) = obj.get(key) {
+                    let cpath = join_path(path, key);
+                    validate_schema_node(child, spec, root, &cpath, errs, depth + 1);
+                }
+            }
+        }
+        if let Some(add_prop) = schema.get("additionalProperties") {
+            match add_prop {
+                Value::Bool(false) => {
+                    for key in obj.keys() {
+                        let allowed = props.map_or(false, |p| p.contains_key(key));
+                        if !allowed {
+                            errs.push(format!("additional_property_not_allowed:{}", join_path(path, key)));
+                        }
+                    }
+                }
+                Value::Object(_) => {
+                    for (key, child) in obj {
+                        let declared = props.map_or(false, |p| p.contains_key(key));
+                        if !declared {
+                            let cpath = join_path(path, key);
+                            validate_schema_node(child, add_prop, root, &cpath, errs, depth + 1);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    if let Some(arr) = val.as_array() {
+        if let Some(min_i) = schema.get("minItems").and_then(Value::as_u64) {
+            if arr.len() < min_i as usize {
+                errs.push(format!("min_items:{}", if path.is_empty() { "$" } else { path }));
+            }
+        }
+        if let Some(max_i) = schema.get("maxItems").and_then(Value::as_u64) {
+            if arr.len() > max_i as usize {
+                errs.push(format!("max_items:{}", if path.is_empty() { "$" } else { path }));
+            }
+        }
+        if let Some(item_schema) = schema.get("items") {
+            if item_schema.is_object() {
+                for (idx, item) in arr.iter().enumerate() {
+                    let ipath = join_path(path, &format!("[{idx}]"));
+                    validate_schema_node(item, item_schema, root, &ipath, errs, depth + 1);
+                }
+            }
+        }
+    }
+}
+
+fn has_meaningful_value(v: &Value) -> bool {
+    match v {
+        Value::Null => false,
+        Value::String(s) => !s.trim().is_empty(),
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(m) => !m.is_empty(),
+        Value::Bool(_) | Value::Number(_) => true,
+    }
+}
+
+/// Validate a non-JSON-Schema registered document (`module` / `product-local` / `example`):
+/// rejects empty stubs such as `{"schema": "folovo.delivery/1"}` and verifies common structural invariants.
+fn validate_non_schema_entry(doc: &Value, uri: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    let Some(obj) = doc.as_object() else {
+        errs.push(format!("non_object_document:{uri}"));
+        return errs;
+    };
+    let payload_fields: usize = obj
+        .iter()
+        .filter(|(k, v)| k.as_str() != "schema" && has_meaningful_value(v))
+        .count();
+    if payload_fields == 0 {
+        errs.push(format!("empty_schema_stub:{uri}: requires non-empty domain payload fields beyond 'schema'"));
+    }
+    if let Some(verdict) = obj.get("verdict") {
+        if !verdict.as_str().map_or(false, |s| !s.trim().is_empty()) {
+            errs.push(format!("invalid_verdict_field:{uri}"));
+        }
+    }
+    if let Some(findings) = obj.get("findings") {
+        if !findings.is_array() {
+            errs.push(format!("invalid_findings_type:{uri}: expected array"));
+        }
+    }
+    if let Some(refs) = obj.get("evidence_refs") {
+        if !refs.is_array() {
+            errs.push(format!("invalid_evidence_refs_type:{uri}: expected array"));
+        }
+    }
+    errs
+}
+
+fn validate_contract_schema(
+    doc: &Value,
+    uri: &str,
+    entry: &Value,
+    contracts_dir: &Path,
+) -> Vec<String> {
+    if entry.get("status").and_then(Value::as_str) != Some("schema") {
+        return validate_non_schema_entry(doc, uri);
+    }
+    let Some(contract_rel) = entry
+        .get("contract")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+    else {
+        return validate_non_schema_entry(doc, uri);
+    };
+    let Some(raw) = load_contract_file_raw(contracts_dir, contract_rel) else {
         return vec![format!("missing_contract_file:{contract_rel}")];
     };
     let Ok(schema) = serde_json::from_str::<Value>(&raw) else {
         return vec![format!("invalid_contract_json:{contract_rel}")];
     };
     let mut errs = Vec::new();
-    for req in str_vec(schema.get("required")) {
-        let missing = match doc.get(&req) {
-            None | Some(Value::Null) => true,
-            Some(Value::String(s)) => s.trim().is_empty(),
-            _ => false,
-        };
-        if missing {
-            errs.push(format!("missing_required:{req}"));
-        }
-    }
-    if let Some(props) = schema.get("properties").and_then(Value::as_object) {
-        for (key, spec) in props {
-            let Some(val) = doc.get(key) else {
-                continue;
-            };
-            if let Some(c) = spec.get("const") {
-                if val != c {
-                    errs.push(format!("const_mismatch:{key}"));
-                }
-            }
-            if let Some(en) = spec.get("enum").and_then(Value::as_array) {
-                if !en.iter().any(|item| item == val) {
-                    errs.push(format!("enum_mismatch:{key}"));
-                }
-            }
-            if let Some(tp) = spec.get("type") {
-                if !matches_type(val, tp) {
-                    errs.push(format!("type_mismatch:{key}"));
-                }
-            }
-            if let (Some(s), Some(min_len)) = (val.as_str(), spec.get("minLength").and_then(Value::as_u64)) {
-                if s.chars().count() < min_len as usize {
-                    errs.push(format!("min_length:{key}"));
-                }
-            }
-        }
-    }
+    validate_schema_node(doc, &schema, &schema, "", &mut errs, 0);
     errs
 }
 
@@ -137,17 +353,18 @@ pub fn check_delivery(delivery_dir: &Path, opts: &GateOptions) -> Value {
         return json!({"verdict": "FAIL", "checked_files": 0, "registry_count": 0, "findings": findings});
     }
 
-    let reg_path = opts.contracts_dir.join("family-schemas.json");
-    let schemas = match fs::read_to_string(&reg_path)
-        .ok()
-        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
-        .and_then(|v| v.get("schemas").and_then(Value::as_object).cloned())
-    {
-        Some(map) if !map.is_empty() => map,
+    let (schemas, registry_source) = match load_registry_raw(&opts.contracts_dir)
+        .and_then(|(s, src)| {
+            serde_json::from_str::<Value>(&s)
+                .ok()
+                .and_then(|v| v.get("schemas").and_then(Value::as_object).cloned())
+                .map(|m| (m, src))
+        }) {
+        Some((map, src)) if !map.is_empty() => (map, src),
         _ => {
             findings.push(json!({
                 "level": "error", "code": "MISSING_REGISTRY",
-                "path": reg_path.display().to_string(),
+                "path": opts.contracts_dir.join("family-schemas.json").display().to_string(),
                 "message": "family-schemas.json missing or contains 0 schemas"
             }));
             return json!({"verdict": "FAIL", "checked_files": 0, "registry_count": 0, "findings": findings});
@@ -175,6 +392,12 @@ pub fn check_delivery(delivery_dir: &Path, opts: &GateOptions) -> Value {
             "message": "delivery directory contains no files"
         }));
     }
+
+    let effective_now = if opts.now_iso.trim().is_empty() {
+        utc_now_iso8601()
+    } else {
+        opts.now_iso.clone()
+    };
 
     let mut checked = 0usize;
     let non_overridable: BTreeSet<&str> = [
@@ -208,7 +431,7 @@ pub fn check_delivery(delivery_dir: &Path, opts: &GateOptions) -> Value {
         if let Some(uri_val) = doc.get("schema") {
             match uri_val.as_str() {
                 Some(uri) if schemas.contains_key(uri) => {
-                    for serr in validate_contract_schema(&doc, &schemas[uri], &opts.contracts_dir) {
+                    for serr in validate_contract_schema(&doc, uri, &schemas[uri], &opts.contracts_dir) {
                         findings.push(json!({"level":"error","code":"SCHEMA_VIOLATION","path":rel,"message":serr}));
                     }
                     if uri == "ovo.default-override/1" {
@@ -224,7 +447,7 @@ pub fn check_delivery(delivery_dir: &Path, opts: &GateOptions) -> Value {
                             ov_errs.push("action_id_mismatch");
                         }
                         if let Some(exp) = doc.get("expires_at").and_then(Value::as_str) {
-                            if !opts.now_iso.is_empty() && exp <= opts.now_iso.as_str() {
+                            if exp <= effective_now.as_str() {
                                 ov_errs.push("override_expired");
                             }
                         }
@@ -282,6 +505,8 @@ pub fn check_delivery(delivery_dir: &Path, opts: &GateOptions) -> Value {
         "verdict": verdict,
         "checked_files": checked,
         "registry_count": schemas.len(),
+        "registry_source": registry_source,
+        "embedded_schema_files": embedded::EMBEDDED_SCHEMA_FILE_COUNT,
         "findings": findings,
         "engine": "rust-native",
     })

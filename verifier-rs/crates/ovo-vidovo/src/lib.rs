@@ -1,4 +1,14 @@
-//! Rational frame-exact TimeBase and bounded cut-plan builder.
+//! Rational frame-exact TimeBase, bounded cut-plan builder, and spherical
+//! equirectangular <-> rectilinear reprojection math kernel.
+pub mod reproject;
+
+pub use reproject::{
+    decode_ppm_p6, encode_ppm_p6, equirect_uv_to_ray, interpolate_camera_pose,
+    project_pixel_to_uv, project_probe_report, ray_to_equirect_uv, reproject_frame_rgb,
+    sample_bilinear_rgb, seam_discontinuity_score, wrap_angle_deg, CameraKeyframe, CameraPose,
+    Quat, Vec3,
+};
+
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 

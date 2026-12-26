@@ -7,4 +7,5 @@ repository.workspace = true
 description = "Pure-Rust Askovo domain: multi-hypothesis research decomposition, citation closure, and 7-node reasoning."
 
 [dependencies]
+ovo-engine = { path = "../ovo-engine" }
 serde_json = { workspace = true }

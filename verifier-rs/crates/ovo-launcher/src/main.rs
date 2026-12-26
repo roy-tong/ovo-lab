@@ -1,4 +1,5 @@
 //! `ovo` — zero-environment pure-Rust assembly CLI & MCP server for OVO Lab.
+mod capabilities;
 mod compat;
 mod connect;
 mod doctor;
@@ -103,7 +104,9 @@ fn dispatch(args: &[String]) -> Result<u8, String> {
         "resovo" => native::cmd_resovo(&args[1..]),
         "vidovo" => native::cmd_vidovo(&args[1..]),
         "wal" => native::cmd_wal(&args[1..]),
-        "auth" => native::cmd_auth_verify(&args[1..]),
+        "db" => native::cmd_db(&layout, &args[1..]),
+        "auth" => native::cmd_auth_verify(&layout, &args[1..]),
+        "eval" => native::cmd_eval(&args[1..]),
         "audit-cross-border" => native::cmd_audit_cross_border(&args[1..]),
         "compat" => {
             let cmd = args.get(1).ok_or("usage: ovo compat <LEGACY_CMD> [args...]")?;
@@ -137,6 +140,7 @@ fn cmd_install(layout: &OvoLayout, args: &[String]) -> Result<u8, String> {
     let mut wheelhouse: Option<PathBuf> = None;
     let mut manifest: Option<PathBuf> = None;
     let mut offline = false;
+    let mut legacy_python = false;
     let mut json_out = false;
     let mut i = 0;
     while i < args.len() {
@@ -154,11 +158,15 @@ fn cmd_install(layout: &OvoLayout, args: &[String]) -> Result<u8, String> {
                 manifest = Some(PathBuf::from(args.get(i).ok_or("--manifest needs a file")?));
             }
             "--offline" => offline = true,
+            "--legacy-python" => legacy_python = true,
             "--json" => json_out = true,
             v if v.starts_with('-') => return Err(format!("unknown install flag: {v}")),
             v => targets.push(v.to_string()),
         }
         i += 1;
+    }
+    if !legacy_python && from_bundle.is_none() && wheelhouse.is_none() {
+        return runtime::install_native(layout, &targets, json_out);
     }
     runtime::install_products(
         layout,

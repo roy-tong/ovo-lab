@@ -1,0 +1,552 @@
+//! Real SQLite 3 WAL transactional persistence backed by system `libsqlite3`.
+//! Zero external crate dependencies; strictly parameterized SQL queries.
+#[cfg(all(feature = "sqlite", unix))]
+mod imp {
+    use serde_json::{json, Value};
+    use std::ffi::{c_char, c_int, c_void, CStr, CString};
+    use std::path::Path;
+    use std::ptr;
+
+    #[repr(C)]
+    struct Sqlite3 {
+        _private: [u8; 0],
+    }
+
+    #[repr(C)]
+    struct Sqlite3Stmt {
+        _private: [u8; 0],
+    }
+
+    const SQLITE_OK: c_int = 0;
+    const SQLITE_ROW: c_int = 100;
+    const SQLITE_DONE: c_int = 101;
+    const SQLITE_OPEN_READWRITE: c_int = 0x0000_0002;
+    const SQLITE_OPEN_CREATE: c_int = 0x0000_0004;
+    const SQLITE_OPEN_FULLMUTEX: c_int = 0x0001_0000;
+    const SQLITE_TRANSIENT: isize = -1;
+
+    #[link(name = "sqlite3")]
+    extern "C" {
+        fn sqlite3_libversion() -> *const c_char;
+        fn sqlite3_open_v2(
+            filename: *const c_char,
+            pp_db: *mut *mut Sqlite3,
+            flags: c_int,
+            z_vfs: *const c_char,
+        ) -> c_int;
+        fn sqlite3_close(db: *mut Sqlite3) -> c_int;
+        fn sqlite3_errmsg(db: *mut Sqlite3) -> *const c_char;
+        fn sqlite3_free(ptr: *mut c_void);
+        fn sqlite3_busy_timeout(db: *mut Sqlite3, ms: c_int) -> c_int;
+        fn sqlite3_exec(
+            db: *mut Sqlite3,
+            sql: *const c_char,
+            callback: Option<extern "C" fn(*mut c_void, c_int, *mut *mut c_char, *mut *mut c_char) -> c_int>,
+            arg: *mut c_void,
+            errmsg: *mut *mut c_char,
+        ) -> c_int;
+        fn sqlite3_prepare_v2(
+            db: *mut Sqlite3,
+            z_sql: *const c_char,
+            n_byte: c_int,
+            pp_stmt: *mut *mut Sqlite3Stmt,
+            pz_tail: *mut *const c_char,
+        ) -> c_int;
+        fn sqlite3_bind_text(
+            stmt: *mut Sqlite3Stmt,
+            index: c_int,
+            val: *const c_char,
+            n: c_int,
+            destructor: isize,
+        ) -> c_int;
+        fn sqlite3_bind_int64(stmt: *mut Sqlite3Stmt, index: c_int, val: i64) -> c_int;
+        fn sqlite3_step(stmt: *mut Sqlite3Stmt) -> c_int;
+        fn sqlite3_column_text(stmt: *mut Sqlite3Stmt, col: c_int) -> *const u8;
+        fn sqlite3_column_bytes(stmt: *mut Sqlite3Stmt, col: c_int) -> c_int;
+        fn sqlite3_column_int64(stmt: *mut Sqlite3Stmt, col: c_int) -> i64;
+        fn sqlite3_finalize(stmt: *mut Sqlite3Stmt) -> c_int;
+    }
+
+    pub struct SqliteStore {
+        db: *mut Sqlite3,
+        path: String,
+    }
+
+    unsafe impl Send for SqliteStore {}
+
+    impl Drop for SqliteStore {
+        fn drop(&mut self) {
+            if !self.db.is_null() {
+                unsafe {
+                    sqlite3_close(self.db);
+                }
+                self.db = ptr::null_mut();
+            }
+        }
+    }
+
+    struct StmtGuard(*mut Sqlite3Stmt);
+    impl Drop for StmtGuard {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                unsafe {
+                    sqlite3_finalize(self.0);
+                }
+            }
+        }
+    }
+
+    pub fn sqlite_version() -> String {
+        unsafe { CStr::from_ptr(sqlite3_libversion()).to_string_lossy().into_owned() }
+    }
+
+    const SCHEMA_SQL: &str = r#"
+        PRAGMA journal_mode = WAL;
+        PRAGMA synchronous = FULL;
+        PRAGMA foreign_keys = ON;
+
+        CREATE TABLE IF NOT EXISTS schema_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+        INSERT OR IGNORE INTO schema_meta(key, value) VALUES ('schema_version', '1');
+
+        CREATE TABLE IF NOT EXISTS tasks (
+            task_id TEXT PRIMARY KEY,
+            product TEXT NOT NULL,
+            status TEXT NOT NULL,
+            facts_version INTEGER NOT NULL DEFAULT 1,
+            payload_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS decisions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id TEXT NOT NULL,
+            decision_type TEXT NOT NULL,
+            card_id TEXT,
+            outcome TEXT NOT NULL,
+            detail_json TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS revocations (
+            target_id TEXT PRIMARY KEY,
+            kind TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            revoked_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS idempotency_keys (
+            action_key TEXT PRIMARY KEY,
+            nonce TEXT NOT NULL,
+            status TEXT NOT NULL,
+            receipt_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS experience_overlay (
+            card_id TEXT PRIMARY KEY,
+            product TEXT NOT NULL,
+            retracted INTEGER NOT NULL DEFAULT 0,
+            card_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS quota_reservations (
+            reservation_id TEXT PRIMARY KEY,
+            account TEXT NOT NULL,
+            action TEXT NOT NULL,
+            amount INTEGER NOT NULL,
+            status TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+    "#;
+
+    impl SqliteStore {
+        pub fn open(path: &Path) -> Result<Self, String> {
+            if let Some(parent) = path.parent() {
+                if !parent.as_os_str().is_empty() {
+                    std::fs::create_dir_all(parent)
+                        .map_err(|e| format!("mkdir {}: {e}", parent.display()))?;
+                }
+            }
+            let c_path = CString::new(path.to_string_lossy().as_bytes())
+                .map_err(|_| "sqlite path contains NUL byte".to_string())?;
+            let mut db: *mut Sqlite3 = ptr::null_mut();
+            let rc = unsafe {
+                sqlite3_open_v2(
+                    c_path.as_ptr(),
+                    &mut db,
+                    SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX,
+                    ptr::null(),
+                )
+            };
+            if rc != SQLITE_OK || db.is_null() {
+                let msg = if db.is_null() {
+                    format!("sqlite3_open_v2 failed (rc={rc})")
+                } else {
+                    let m = unsafe { CStr::from_ptr(sqlite3_errmsg(db)).to_string_lossy().into_owned() };
+                    unsafe { sqlite3_close(db) };
+                    m
+                };
+                return Err(msg);
+            }
+            unsafe {
+                sqlite3_busy_timeout(db, 5000);
+            }
+            let store = Self {
+                db,
+                path: path.display().to_string(),
+            };
+            store.exec(SCHEMA_SQL)?;
+            Ok(store)
+        }
+
+        pub fn open_memory() -> Result<Self, String> {
+            Self::open(Path::new(":memory:"))
+        }
+
+        fn last_err(&self) -> String {
+            unsafe { CStr::from_ptr(sqlite3_errmsg(self.db)).to_string_lossy().into_owned() }
+        }
+
+        pub fn exec(&self, sql: &str) -> Result<(), String> {
+            let c_sql = CString::new(sql).map_err(|_| "SQL contains NUL byte".to_string())?;
+            let mut errmsg: *mut c_char = ptr::null_mut();
+            let rc = unsafe { sqlite3_exec(self.db, c_sql.as_ptr(), None, ptr::null_mut(), &mut errmsg) };
+            if rc != SQLITE_OK {
+                let msg = if !errmsg.is_null() {
+                    let s = unsafe { CStr::from_ptr(errmsg).to_string_lossy().into_owned() };
+                    unsafe { sqlite3_free(errmsg as *mut c_void) };
+                    s
+                } else {
+                    self.last_err()
+                };
+                return Err(format!("sqlite exec error ({rc}): {msg}"));
+            }
+            Ok(())
+        }
+
+        fn prepare(&self, sql: &str) -> Result<StmtGuard, String> {
+            let c_sql = CString::new(sql).map_err(|_| "SQL contains NUL byte".to_string())?;
+            let mut stmt: *mut Sqlite3Stmt = ptr::null_mut();
+            let rc = unsafe { sqlite3_prepare_v2(self.db, c_sql.as_ptr(), -1, &mut stmt, ptr::null_mut()) };
+            if rc != SQLITE_OK || stmt.is_null() {
+                return Err(format!("sqlite prepare error ({rc}): {}", self.last_err()));
+            }
+            Ok(StmtGuard(stmt))
+        }
+
+        fn bind_text(stmt: &StmtGuard, idx: c_int, val: &str) -> Result<(), String> {
+            let rc = unsafe {
+                sqlite3_bind_text(
+                    stmt.0,
+                    idx,
+                    val.as_ptr() as *const c_char,
+                    val.len() as c_int,
+                    SQLITE_TRANSIENT,
+                )
+            };
+            if rc != SQLITE_OK {
+                return Err(format!("sqlite bind_text({idx}) failed: {rc}"));
+            }
+            Ok(())
+        }
+
+        fn col_text(stmt: &StmtGuard, col: c_int) -> String {
+            unsafe {
+                let ptr = sqlite3_column_text(stmt.0, col);
+                if ptr.is_null() {
+                    return String::new();
+                }
+                let len = sqlite3_column_bytes(stmt.0, col).max(0) as usize;
+                let slice = std::slice::from_raw_parts(ptr, len);
+                String::from_utf8_lossy(slice).into_owned()
+            }
+        }
+
+        pub fn transaction<T, F>(&self, f: F) -> Result<T, String>
+        where
+            F: FnOnce(&Self) -> Result<T, String>,
+        {
+            self.exec("BEGIN IMMEDIATE;")?;
+            match f(self) {
+                Ok(v) => {
+                    self.exec("COMMIT;")?;
+                    Ok(v)
+                }
+                Err(e) => {
+                    let _ = self.exec("ROLLBACK;");
+                    Err(e)
+                }
+            }
+        }
+
+        pub fn upsert_task(
+            &self,
+            task_id: &str,
+            product: &str,
+            status: &str,
+            facts_version: i64,
+            payload: &Value,
+            updated_at: &str,
+        ) -> Result<(), String> {
+            let stmt = self.prepare(
+                "INSERT INTO tasks(task_id, product, status, facts_version, payload_json, updated_at)
+                 VALUES(?1, ?2, ?3, ?4, ?5, ?6)
+                 ON CONFLICT(task_id) DO UPDATE SET
+                   product=excluded.product,
+                   status=excluded.status,
+                   facts_version=excluded.facts_version,
+                   payload_json=excluded.payload_json,
+                   updated_at=excluded.updated_at;",
+            )?;
+            let body = serde_json::to_string(payload).map_err(|e| e.to_string())?;
+            Self::bind_text(&stmt, 1, task_id)?;
+            Self::bind_text(&stmt, 2, product)?;
+            Self::bind_text(&stmt, 3, status)?;
+            unsafe { sqlite3_bind_int64(stmt.0, 4, facts_version) };
+            Self::bind_text(&stmt, 5, &body)?;
+            Self::bind_text(&stmt, 6, updated_at)?;
+            let rc = unsafe { sqlite3_step(stmt.0) };
+            if rc != SQLITE_DONE {
+                return Err(format!("upsert_task failed ({rc}): {}", self.last_err()));
+            }
+            Ok(())
+        }
+
+        pub fn get_task(&self, task_id: &str) -> Result<Option<Value>, String> {
+            let stmt = self.prepare(
+                "SELECT task_id, product, status, facts_version, payload_json, updated_at
+                 FROM tasks WHERE task_id = ?1;",
+            )?;
+            Self::bind_text(&stmt, 1, task_id)?;
+            let rc = unsafe { sqlite3_step(stmt.0) };
+            if rc == SQLITE_ROW {
+                let payload_str = Self::col_text(&stmt, 4);
+                let payload: Value = serde_json::from_str(&payload_str).unwrap_or(Value::Null);
+                return Ok(Some(json!({
+                    "task_id": Self::col_text(&stmt, 0),
+                    "product": Self::col_text(&stmt, 1),
+                    "status": Self::col_text(&stmt, 2),
+                    "facts_version": unsafe { sqlite3_column_int64(stmt.0, 3) },
+                    "payload": payload,
+                    "updated_at": Self::col_text(&stmt, 5),
+                })));
+            }
+            if rc == SQLITE_DONE {
+                return Ok(None);
+            }
+            Err(format!("get_task failed ({rc}): {}", self.last_err()))
+        }
+
+        pub fn list_tasks(&self, limit: i64) -> Result<Vec<Value>, String> {
+            let stmt = self.prepare(
+                "SELECT task_id, product, status, facts_version, payload_json, updated_at
+                 FROM tasks ORDER BY updated_at DESC LIMIT ?1;",
+            )?;
+            unsafe { sqlite3_bind_int64(stmt.0, 1, limit.max(1)) };
+            let mut out = Vec::new();
+            loop {
+                let rc = unsafe { sqlite3_step(stmt.0) };
+                if rc == SQLITE_ROW {
+                    let payload: Value =
+                        serde_json::from_str(&Self::col_text(&stmt, 4)).unwrap_or(Value::Null);
+                    out.push(json!({
+                        "task_id": Self::col_text(&stmt, 0),
+                        "product": Self::col_text(&stmt, 1),
+                        "status": Self::col_text(&stmt, 2),
+                        "facts_version": unsafe { sqlite3_column_int64(stmt.0, 3) },
+                        "payload": payload,
+                        "updated_at": Self::col_text(&stmt, 5),
+                    }));
+                } else if rc == SQLITE_DONE {
+                    break;
+                } else {
+                    return Err(format!("list_tasks failed ({rc}): {}", self.last_err()));
+                }
+            }
+            Ok(out)
+        }
+
+        pub fn record_revocation(
+            &self,
+            target_id: &str,
+            kind: &str,
+            reason: &str,
+            revoked_at: &str,
+        ) -> Result<(), String> {
+            let stmt = self.prepare(
+                "INSERT INTO revocations(target_id, kind, reason, revoked_at)
+                 VALUES(?1, ?2, ?3, ?4)
+                 ON CONFLICT(target_id) DO UPDATE SET
+                   kind=excluded.kind, reason=excluded.reason, revoked_at=excluded.revoked_at;",
+            )?;
+            Self::bind_text(&stmt, 1, target_id)?;
+            Self::bind_text(&stmt, 2, kind)?;
+            Self::bind_text(&stmt, 3, reason)?;
+            Self::bind_text(&stmt, 4, revoked_at)?;
+            let rc = unsafe { sqlite3_step(stmt.0) };
+            if rc != SQLITE_DONE {
+                return Err(format!("record_revocation failed ({rc}): {}", self.last_err()));
+            }
+            Ok(())
+        }
+
+        pub fn is_revoked(&self, target_id: &str) -> Result<bool, String> {
+            let stmt = self.prepare("SELECT 1 FROM revocations WHERE target_id = ?1 LIMIT 1;")?;
+            Self::bind_text(&stmt, 1, target_id)?;
+            let rc = unsafe { sqlite3_step(stmt.0) };
+            Ok(rc == SQLITE_ROW)
+        }
+
+        pub fn record_idempotency(
+            &self,
+            action_key: &str,
+            nonce: &str,
+            status: &str,
+            receipt: &Value,
+            updated_at: &str,
+        ) -> Result<(), String> {
+            let stmt = self.prepare(
+                "INSERT INTO idempotency_keys(action_key, nonce, status, receipt_json, updated_at)
+                 VALUES(?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT(action_key) DO UPDATE SET
+                   nonce=excluded.nonce,
+                   status=excluded.status,
+                   receipt_json=excluded.receipt_json,
+                   updated_at=excluded.updated_at;",
+            )?;
+            let body = serde_json::to_string(receipt).map_err(|e| e.to_string())?;
+            Self::bind_text(&stmt, 1, action_key)?;
+            Self::bind_text(&stmt, 2, nonce)?;
+            Self::bind_text(&stmt, 3, status)?;
+            Self::bind_text(&stmt, 4, &body)?;
+            Self::bind_text(&stmt, 5, updated_at)?;
+            let rc = unsafe { sqlite3_step(stmt.0) };
+            if rc != SQLITE_DONE {
+                return Err(format!("record_idempotency failed ({rc}): {}", self.last_err()));
+            }
+            Ok(())
+        }
+
+        pub fn get_idempotency_status(&self, action_key: &str) -> Result<Option<String>, String> {
+            let stmt = self.prepare("SELECT status FROM idempotency_keys WHERE action_key = ?1;")?;
+            Self::bind_text(&stmt, 1, action_key)?;
+            let rc = unsafe { sqlite3_step(stmt.0) };
+            if rc == SQLITE_ROW {
+                return Ok(Some(Self::col_text(&stmt, 0)));
+            }
+            if rc == SQLITE_DONE {
+                return Ok(None);
+            }
+            Err(format!("get_idempotency_status failed ({rc}): {}", self.last_err()))
+        }
+
+        pub fn upsert_experience_overlay(
+            &self,
+            card_id: &str,
+            product: &str,
+            retracted: bool,
+            card_json: &Value,
+            updated_at: &str,
+        ) -> Result<(), String> {
+            let stmt = self.prepare(
+                "INSERT INTO experience_overlay(card_id, product, retracted, card_json, updated_at)
+                 VALUES(?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT(card_id) DO UPDATE SET
+                   product=excluded.product,
+                   retracted=excluded.retracted,
+                   card_json=excluded.card_json,
+                   updated_at=excluded.updated_at;",
+            )?;
+            let body = serde_json::to_string(card_json).map_err(|e| e.to_string())?;
+            Self::bind_text(&stmt, 1, card_id)?;
+            Self::bind_text(&stmt, 2, product)?;
+            unsafe { sqlite3_bind_int64(stmt.0, 3, if retracted { 1 } else { 0 }) };
+            Self::bind_text(&stmt, 4, &body)?;
+            Self::bind_text(&stmt, 5, updated_at)?;
+            let rc = unsafe { sqlite3_step(stmt.0) };
+            if rc != SQLITE_DONE {
+                return Err(format!("upsert_experience_overlay failed ({rc}): {}", self.last_err()));
+            }
+            Ok(())
+        }
+
+        fn count_table(&self, table: &str) -> Result<i64, String> {
+            let sql = format!("SELECT COUNT(*) FROM {table};");
+            let stmt = self.prepare(&sql)?;
+            let rc = unsafe { sqlite3_step(stmt.0) };
+            if rc == SQLITE_ROW {
+                Ok(unsafe { sqlite3_column_int64(stmt.0, 0) })
+            } else {
+                Err(format!("count {table} failed ({rc}): {}", self.last_err()))
+            }
+        }
+
+        pub fn stats(&self) -> Result<Value, String> {
+            let mode_stmt = self.prepare("PRAGMA journal_mode;")?;
+            let journal_mode = if unsafe { sqlite3_step(mode_stmt.0) } == SQLITE_ROW {
+                Self::col_text(&mode_stmt, 0)
+            } else {
+                "unknown".into()
+            };
+            Ok(json!({
+                "engine": "system-libsqlite3",
+                "sqlite_version": sqlite_version(),
+                "path": self.path,
+                "journal_mode": journal_mode,
+                "tables": {
+                    "tasks": self.count_table("tasks")?,
+                    "decisions": self.count_table("decisions")?,
+                    "revocations": self.count_table("revocations")?,
+                    "idempotency_keys": self.count_table("idempotency_keys")?,
+                    "experience_overlay": self.count_table("experience_overlay")?,
+                    "quota_reservations": self.count_table("quota_reservations")?,
+                }
+            }))
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn sqlite_wal_transaction_commit_and_rollback() {
+            let dir = std::env::temp_dir().join(format!("ovo_sqlite_test_{}", std::process::id()));
+            let db_path = dir.join("state.db");
+            let _ = std::fs::remove_dir_all(&dir);
+            let db = SqliteStore::open(&db_path).unwrap();
+
+            db.transaction(|tx| {
+                tx.upsert_task("t1", "adovo", "open", 1, &json!({"k":"v1"}), "2026-12-26T00:00:00Z")?;
+                tx.record_revocation("rcp-99", "receipt", "owner_revoked", "2026-12-26T00:01:00Z")?;
+                tx.record_idempotency("act-1", "n-1", "Committed", &json!({"ok":true}), "2026-12-26T00:01:00Z")?;
+                Ok(())
+            })
+            .unwrap();
+
+            // Rolled-back transaction must leave zero trace.
+            let rb: Result<(), String> = db.transaction(|tx| {
+                tx.upsert_task("t-rb", "verovo", "open", 1, &json!({}), "2026-12-26T00:02:00Z")?;
+                Err("simulated crash".into())
+            });
+            assert!(rb.is_err());
+            assert!(db.get_task("t-rb").unwrap().is_none());
+            assert!(db.get_task("t1").unwrap().is_some());
+            assert!(db.is_revoked("rcp-99").unwrap());
+            assert_eq!(db.get_idempotency_status("act-1").unwrap().as_deref(), Some("Committed"));
+
+            let st = db.stats().unwrap();
+            assert_eq!(st["journal_mode"], "wal");
+            assert_eq!(st["tables"]["tasks"], 1);
+            drop(db);
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+    }
+}
+
+#[cfg(all(feature = "sqlite", unix))]
+pub use imp::{sqlite_version, SqliteStore};

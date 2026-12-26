@@ -1,13 +1,17 @@
 //! Full structural & namespace auditor for `contracts/family-schemas.json` (`RS-04`).
+//! Portable: uses on-disk `contracts_dir` when available, otherwise falls back to
+//! compile-time embedded contracts so single-binary verification works in any empty directory.
+use crate::delivery_gate::{load_contract_file_raw, load_registry_raw};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::Path;
 
 pub fn audit_registry(contracts_dir: &Path) -> Value {
-    let reg_path = contracts_dir.join("family-schemas.json");
-    let Ok(raw) = fs::read_to_string(&reg_path) else {
-        return json!({"status": "FAIL", "error": format!("missing {}", reg_path.display())});
+    let Some((raw, source)) = load_registry_raw(contracts_dir) else {
+        return json!({
+            "status": "FAIL",
+            "error": format!("missing {}", contracts_dir.join("family-schemas.json").display())
+        });
     };
     let Ok(doc) = serde_json::from_str::<Value>(&raw) else {
         return json!({"status": "FAIL", "error": "family-schemas.json is not valid JSON"});
@@ -32,9 +36,9 @@ pub fn audit_registry(contracts_dir: &Path) -> Value {
         }
         if status == "schema" {
             let contract_name = entry.get("contract").and_then(Value::as_str).unwrap_or("");
-            let file_name = Path::new(contract_name).file_name().unwrap_or_default();
-            let cpath = contracts_dir.join(file_name);
-            match fs::read_to_string(&cpath).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()) {
+            match load_contract_file_raw(contracts_dir, contract_name)
+                .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+            {
                 None => errors.push(format!("{uri}: missing or invalid contract file {contract_name}")),
                 Some(cdoc) => {
                     if cdoc.get("$id").and_then(Value::as_str) != Some(uri.as_str()) {
@@ -62,6 +66,7 @@ pub fn audit_registry(contracts_dir: &Path) -> Value {
         "status": if errors.is_empty() { "PASS" } else { "FAIL" },
         "total": schemas.len(),
         "counts": actual_counts,
+        "registry_source": source,
         "errors": errors,
         "engine": "rust-native",
     })

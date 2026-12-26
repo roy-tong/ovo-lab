@@ -90,6 +90,7 @@ fn tradeoff_notes_do_not_create_false_conflicts_while_real_capacity_overflow_blo
         producer_id: "host".into(),
         fact_digest: session.fact_digest.clone(),
         choices: vec!["open-registration".into(), "cohort-onboarding".into()],
+        novel_proposals: vec![],
         nodes: vec![
             ActionNode {
                 id: "n1".into(),
@@ -285,6 +286,16 @@ fn resovo_vidovo_and_auth_invariants_hold() {
     );
     assert_eq!(cut["kept"][0]["hfov_deg"], 120.0);
 
+    let (key_id, sk_hex, pk_hex) = ovo_engine::ed25519_keygen().unwrap();
+    let mut ts = ovo_engine::TrustStore::new();
+    ts.add_issuer(ovo_engine::TrustedIssuer {
+        key_id: key_id.clone(),
+        public_key_hex: pk_hex,
+        role: "owner".into(),
+        label: "test-owner".into(),
+        revoked: false,
+    })
+    .unwrap();
     let mut gate = AuthAndIdempotencyGate::default();
     let req = AuthorizationRequest {
         action: "budget_shift".into(),
@@ -295,18 +306,25 @@ fn resovo_vidovo_and_auth_invariants_hold() {
         payload_digest: "sha256:abc".into(),
         nonce: "n1".into(),
     };
-    let good = AuthorizationReceipt {
+    let mut good = AuthorizationReceipt {
         receipt_id: "r1".into(),
         intent_digest: req.intent_digest(),
         issuer_role: "owner".into(),
-        issuer_verified: true,
+        issuer_verified: false,
         synthetic_test: false,
         self_signed: false,
         expires_at: "2099-01-01T00:00:00Z".into(),
+        issuer_key_id: key_id,
+        signature_hex: String::new(),
     };
-    assert!(gate.verify_write(&req, &good, "2026-12-26T00:00:00Z", true).is_ok());
+    ovo_engine::sign_receipt_ed25519(&mut good, &sk_hex).unwrap();
+    assert!(gate
+        .verify_write_with_trust_store(&req, &good, &ts, &ovo_engine::utc_now_iso8601(), true)
+        .is_ok());
     gate.record_outcome("act:1", "n1", ExecutionStatus::UnknownNeedsReconcile);
     assert_eq!(gate.check_dispatch_key("act:1").unwrap_err(), "UNKNOWN_RECEIPT_RECONCILE_FIRST");
     gate.revoke("r1");
-    assert!(gate.verify_write(&req, &good, "2026-12-26T00:00:00Z", true).is_err());
+    assert!(gate
+        .verify_write_with_trust_store(&req, &good, &ts, &ovo_engine::utc_now_iso8601(), true)
+        .is_err());
 }

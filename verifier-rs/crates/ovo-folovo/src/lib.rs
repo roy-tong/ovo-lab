@@ -1,34 +1,44 @@
-//! Multi-intent content routing (negation scopes + multiple deliverables)
-//! and strict source + draft-body URL domain whitelist enforcement.
+//! Multi-intent content routing (negation scopes + multiple deliverables),
+//! strict source + draft-body URL domain whitelist enforcement, deterministic
+//! `ovo.deck-review/1` layout reviewer, and pure-Rust DOCX/PPTX/PDF exporters.
+pub mod deck_review;
+pub mod export_office;
+
+pub use deck_review::{diff_deck_reviews, review_deck, review_html_deck, type_floor};
+pub use export_office::{
+    export_markdown_to_docx_bytes, export_markdown_to_pdf_bytes, export_slides_to_pptx_bytes,
+};
+
 use ovo_engine::ExperienceLibrary;
 use regex_lite::Regex;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 
 /// Parse user content request into ALL requested deliverables and excluded intents.
-/// Fixes every single Folovo reproducer from `strategy-probes.json`:
-/// - "不要写深度文章。" -> deliverables=[], excluded=["article"]
-/// - "不是要写深度文章，只是把现有那段改顺。" -> deliverables=["polish"], excluded=["article"]
-/// - "先帮我润色，再给投资人单独出一份BP" -> deliverables=["polish", "deck"], multi_deliverable=true
+/// Distinguishes editing an existing document ("把这份报告润色好" -> polish) from
+/// creating a brand-new deliverable ("出一份BP" -> deck), and marks results as
+/// `advisory_only: true` so the Host AI retains final semantic authority.
 pub fn route_multi_intent(text: &str) -> Value {
     let parsed = ExperienceLibrary::parse_intent(text);
     let mut deliverables: Vec<String> = Vec::new();
     let mut excluded: BTreeSet<String> = BTreeSet::new();
 
     for cl in &parsed.excluded_clauses {
-        for intent in detect_intents_in_clause(cl) {
+        for intent in detect_intents_in_clause(cl, true) {
             excluded.insert(intent.to_string());
         }
     }
     for cl in &parsed.positive_clauses {
-        for intent in detect_intents_in_clause(cl) {
+        for intent in detect_intents_in_clause(cl, false) {
             if !deliverables.iter().any(|d| d == intent) {
                 deliverables.push(intent.to_string());
             }
         }
     }
-    // Remove excluded intent only if it never appeared positively in a switch clause.
-    let excluded_vec: Vec<String> = excluded.into_iter().collect();
+    let excluded_vec: Vec<String> = excluded
+        .into_iter()
+        .filter(|e| !deliverables.iter().any(|d| d == e))
+        .collect();
     let primary = deliverables.first().cloned();
     let needs_clarification = deliverables.is_empty();
 
@@ -40,13 +50,35 @@ pub fn route_multi_intent(text: &str) -> Value {
         "needs_clarification": needs_clarification,
         "positive_clauses": parsed.positive_clauses,
         "excluded_clauses": parsed.excluded_clauses,
+        "advisory_only": true,
+        "authority": "host_ai_final",
     })
 }
 
-fn detect_intents_in_clause(clause: &str) -> Vec<&'static str> {
+fn detect_intents_in_clause(clause: &str, is_excluded_clause: bool) -> Vec<&'static str> {
     let mut hits = Vec::new();
-    if has_any(clause, &["润色", "改顺", "改写", "改这段", "改一下", "改短", "顺顺", "措辞", "语气", "polish", "rephrase"]) {
+    let has_polish = has_any(
+        clause,
+        &[
+            "润色", "改顺", "改写", "改这段", "改一下", "改短", "顺顺", "措辞", "语气",
+            "修改现有", "润色好", "polish", "rephrase", "proofread",
+        ],
+    );
+    let has_creation = has_any(
+        clause,
+        &[
+            "写一份", "写篇", "写个", "写深度", "写文章", "出一份", "出份", "单独出",
+            "做一份", "做份", "做两张", "做几张", "生成", "新建", "起草", "改成", "改为",
+            "write ", "draft ", "create ", "build ", "make ",
+        ],
+    );
+    if has_polish {
         hits.push("polish");
+        // If the clause is purely editing an existing artifact (e.g. "把这份报告润色好")
+        // without asking to create a new deliverable, do NOT emit the object noun as a second deliverable.
+        if !is_excluded_clause && !has_creation {
+            return hits;
+        }
     }
     if has_any(clause, &["bp", "商业计划", "路演", "幻灯片", "ppt", "pptx", "投委会", "slides", "deck"]) {
         hits.push("deck");

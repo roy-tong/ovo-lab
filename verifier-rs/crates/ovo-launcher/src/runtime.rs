@@ -96,6 +96,51 @@ fn ensure_venv(layout: &OvoLayout, python_version: &str, offline: bool) -> Resul
     Err("No uv or Python >=3.10 runtime available to bootstrap ~/.ovo/runtime/venv. Install uv or pass a local runtime bundle.".to_string())
 }
 
+/// Pure-Rust zero-Python installation (default for v4 `ovo install`):
+/// installs the native `ovo` binary + all 20 legacy command aliases into `$OVO_HOME/bin`,
+/// initializes the native state directory & SQLite WAL DB (on Unix), and never invokes Python/uv/pip.
+pub fn install_native(layout: &OvoLayout, targets: &[String], json_out: bool) -> Result<u8, String> {
+    let start = std::time::Instant::now();
+    layout.ensure_dirs()?;
+
+    let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
+    let bin_name = if cfg!(windows) { "ovo.exe" } else { "ovo" };
+    let dest_exe = layout.bin_dir.join(bin_name);
+    if dest_exe != exe {
+        let _ = fs::copy(&exe, &dest_exe);
+    }
+
+    let aliases = crate::compat::install_legacy_symlinks(&layout.bin_dir)?;
+    #[cfg(unix)]
+    let db_initialized = ovo_engine::SqliteStore::open(&layout.home.join("ovo-state.db")).is_ok();
+    #[cfg(not(unix))]
+    let db_initialized = false;
+
+    let elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
+    let payload = json!({
+        "ok": true,
+        "runtime": "rust-native",
+        "python_used": false,
+        "ovo_home": layout.home.display().to_string(),
+        "bin_dir": layout.bin_dir.display().to_string(),
+        "targets": if targets.is_empty() { vec!["all".to_string()] } else { targets.to_vec() },
+        "aliases_created": aliases.len(),
+        "sqlite_initialized": db_initialized,
+        "duration_ms": (elapsed_ms * 100.0).round() / 100.0,
+    });
+    if json_out {
+        println!("{}", serde_json::to_string_pretty(&payload).unwrap());
+    } else {
+        println!(
+            "ovo install complete ({:.1} ms, pure-Rust zero-Python): {} aliases -> {}",
+            elapsed_ms,
+            aliases.len(),
+            layout.bin_dir.display()
+        );
+    }
+    Ok(0)
+}
+
 pub fn install_products(
     layout: &OvoLayout,
     targets: &[String],

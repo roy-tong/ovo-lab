@@ -43,7 +43,7 @@ pub fn default_experience_library() -> ExperienceLibrary {
                 "注册全部开放但人工有限".into(),
                 "高接触引导排队".into(),
             ],
-            tags: vec!["分批".into(), "引导".into(), "预约".into(), "开放注册".into()],
+            tags: vec!["分批".into(), "引导".into(), "预约".into(), "排期".into(), "开放注册".into()],
             audience: "新用户有序接入 / 普通自助与高接触并存".into(),
             failure_modes: vec!["把预约排期变成隐形拒绝注册".into()],
             counterexamples: vec!["零成本自助产品不需要排期".into()],
@@ -126,6 +126,17 @@ pub fn default_experience_library() -> ExperienceLibrary {
 
 pub fn search_experiences(lib: &ExperienceLibrary, query: &str, limit: usize) -> RetrievalResult {
     lib.retrieve(query, limit)
+}
+
+pub fn search_experiences_with_context(
+    lib: &ExperienceLibrary,
+    query: &str,
+    expanded_queries: &[String],
+    exclusions: &[String],
+    product_filter: Option<&str>,
+    limit: usize,
+) -> RetrievalResult {
+    lib.retrieve_with_context(query, expanded_queries, exclusions, product_filter, limit)
 }
 
 #[derive(Debug, Clone)]

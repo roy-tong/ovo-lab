@@ -14,9 +14,7 @@ fn scale_10x_corpus_preserves_negation_and_reports_latency() {
     let doc: serde_json::Value = serde_json::from_str(CORPUS).unwrap();
     let mut lib = ExperienceLibrary::from_json_value(&doc).unwrap();
     for c in ovo_growovo::default_experience_library().active_cards() {
-        if lib.get(&c.id).is_none() {
-            lib.upsert(c.clone());
-        }
+        lib.merge_seed_dedup(c.clone());
     }
     let base_count = lib.active_count();
     assert!(base_count >= 240);
@@ -50,8 +48,16 @@ fn scale_10x_corpus_preserves_negation_and_reports_latency() {
         let t0 = Instant::now();
         let res = lib.retrieve("不要做邀请制稀缺，注册全部开放", 6);
         samples_ms.push(t0.elapsed().as_secs_f64() * 1000.0);
-        assert!(res.excluded_by_user_constraint.iter().any(|c| c["id"] == "invite-scarcity"));
-        assert!(!res.positive_candidates.iter().any(|c| c["id"] == "invite-scarcity"));
+        let excl_matches = res
+            .excluded_by_user_constraint
+            .iter()
+            .filter(|c| c["id"].as_str().unwrap_or("").ends_with("invite-scarcity"))
+            .count();
+        assert_eq!(excl_matches, 1, "invite-scarcity should be deduplicated and excluded once");
+        assert!(!res
+            .positive_candidates
+            .iter()
+            .any(|c| c["id"].as_str().unwrap_or("").ends_with("invite-scarcity")));
     }
     samples_ms.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let p50 = samples_ms[25];
