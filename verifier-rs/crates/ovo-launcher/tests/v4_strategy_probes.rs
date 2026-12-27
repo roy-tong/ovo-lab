@@ -1,14 +1,17 @@
 //! End-to-end Rust tests proving EVERY SINGLE defect recorded in
 //! `OVO-20261226-全量Rust重写/strategy-probes.json` is fixed in the pure-Rust v4 core.
-use ovo_adovo::{audit_ledger, diagnose_parallel, DiagnosticInput};
-use ovo_askovo::{decompose_question, verify_study_citations};
+use ovo_adovo::{
+    audit_ledger, default_experience_library, diagnose_parallel, search_experiences,
+    DiagnosticInput,
+};
 use ovo_engine::{
     ActionNode, AuthAndIdempotencyGate, AuthorizationReceipt, AuthorizationRequest,
     DecisionSession, ExperienceCard, ExecutionStatus, Money, PlanProposal, TradeoffNote,
 };
-use ovo_folovo::{check_url_whitelist, route_multi_intent};
-use ovo_growovo::{default_experience_library, search_experiences};
-use ovo_resovo::{ClaimNode, ResearchGraph};
+use ovo_resovo::{
+    check_url_whitelist, decompose_question, route_multi_intent, verify_study_citations, ClaimNode,
+    ResearchGraph,
+};
 use ovo_verovo::{reconcile_charges, ChargeRow};
 use ovo_vidovo::{build_cut_plan, CutSegment, TimeBase};
 use serde_json::json;
@@ -102,6 +105,9 @@ fn tradeoff_notes_do_not_create_false_conflicts_while_real_capacity_overflow_blo
                 rationale: "unblock reach".into(),
                 observe: "signup_count".into(),
                 stop_if: "error_rate>5%".into(),
+                strategy_ids: vec![],
+                depends_on: vec![],
+                scope: BTreeMap::new(),
             },
             ActionNode {
                 id: "n2".into(),
@@ -113,6 +119,9 @@ fn tradeoff_notes_do_not_create_false_conflicts_while_real_capacity_overflow_blo
                 rationale: "cap only coaching".into(),
                 observe: "queue_wait".into(),
                 stop_if: "wait>7d".into(),
+                strategy_ids: vec![],
+                depends_on: vec![],
+                scope: BTreeMap::new(),
             },
         ],
         tradeoffs: vec![TradeoffNote {
@@ -121,6 +130,9 @@ fn tradeoff_notes_do_not_create_false_conflicts_while_real_capacity_overflow_blo
         }],
         alternative: "invite-only waitlist".into(),
         revisit_when: "coaching capacity expands".into(),
+        mode: None,
+        remove_nodes: vec![],
+        base_plan_version: None,
     };
     assert!(session.commit(&ok_plan).is_ok());
 
@@ -136,6 +148,9 @@ fn tradeoff_notes_do_not_create_false_conflicts_while_real_capacity_overflow_blo
         rationale: "extra load".into(),
         observe: "load".into(),
         stop_if: "overload".into(),
+        strategy_ids: vec![],
+        depends_on: vec![],
+        scope: BTreeMap::new(),
     });
     let errs = session.check_proposal(&bad_plan).unwrap_err();
     assert!(errs.iter().any(|e| e.code == "RESOURCE_CAPACITY_EXCEEDED"));

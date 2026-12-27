@@ -4,8 +4,9 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Pure-Rust Verovo domain: exact i128 multi-currency ledger close, unknown-amount quarantine, and retry audit."
+description = "Pure-Rust Verovo AI economic verification & zero-pay-to-play catalog: exact i128 multi-currency ledger close, CPAO, route-bench, content-audit, and unified Proof Bundle verifier."
 
 [dependencies]
 ovo-engine = { path = "../ovo-engine" }
+ovo-verify-core = { workspace = true }
 serde_json = { workspace = true }

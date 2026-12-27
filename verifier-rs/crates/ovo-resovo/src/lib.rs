@@ -1,4 +1,44 @@
-//! Claim/evidence dependency DAG with selective invalidation propagation.
+//! Empirical research & knowledge workbench (`Resovo`):
+//! - Deterministic Research Kernel: 7 primitives, claim/evidence DAG with selective `STALE_UPSTREAM` invalidation,
+//!   signoff clearing, atomic episode budgets, SHA-256 checkpoints, and L1-L4 Ed25519 release gates
+//! - Buyer & commercial pain research (absorbed from `Askovo`): question decomposition, citation closure,
+//!   canonical 7-node spine (`04-findings/product-reasoning.json`), orthogonal E5 commercial qualification,
+//!   E1+ `evidence-gap.md` halt, PSM pricing, MVP say-do gap, churn cohorts, and intel delta
+//! - Research publication & Deck compiler (absorbed from `Folovo`): editorial state machine (`host-context/2`
+//!   stale-approval invalidation, direct-polish numeric parity), `ovo.deck-review/1` layout reviewer,
+//!   and native HTML / PDF / DOCX / PPTX exporters.
+pub mod capabilities;
+pub mod deck_review;
+pub mod export_office;
+pub mod market;
+pub mod publish;
+pub mod workspace;
+pub use capabilities::{
+    build_session_handoff, compute_checkpoint_progress, compute_research_economics,
+    deliver_research_pack, evaluate_release_gate, export_science_fact_pack,
+    register_failure_boundary,
+};
+pub use deck_review::{diff_deck_reviews, review_deck, review_html_deck, type_floor};
+pub use export_office::{
+    export_markdown_to_docx_bytes, export_markdown_to_pdf_bytes, export_slides_to_pptx_bytes,
+};
+pub use market::{
+    add_study_evidence, add_study_signal, analyze_churn_cohorts, analyze_pricing_validation,
+    build_intel_delta, build_seven_node_chain, decompose_question, deliver_study_pack,
+    deliver_workspace_formal, evaluate_mvp_behavior, init_study_workspace, save_workspace_chain,
+    study_workspace_status, verify_study_citations,
+};
+pub use publish::{
+    adapt_multi_platform, add_project_evidence, approve_editorial_project,
+    build_content_asset_manifest, check_draft_hygiene, check_polish_numeric_parity,
+    check_url_whitelist, compile_pack, compile_visual_deck_spec, editorial_project_status,
+    export_deck_html, export_markdown_to_html, mutate_project_context, plan_content_retainer_cycle,
+    route_multi_intent, start_editorial_project,
+};
+pub use workspace::{
+    enforce_episode_budget, init_research_workspace, save_research_checkpoint,
+    upsert_research_claim,
+};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 

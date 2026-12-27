@@ -107,10 +107,16 @@ pub fn install_native(layout: &OvoLayout, targets: &[String], json_out: bool) ->
     let bin_name = if cfg!(windows) { "ovo.exe" } else { "ovo" };
     let dest_exe = layout.bin_dir.join(bin_name);
     if dest_exe != exe {
-        let _ = fs::copy(&exe, &dest_exe);
+        fs::copy(&exe, &dest_exe)
+            .map_err(|e| format!("copy {} -> {}: {e}", exe.display(), dest_exe.display()))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&dest_exe, fs::Permissions::from_mode(0o755));
+        }
     }
 
-    let aliases = crate::compat::install_legacy_symlinks(&layout.bin_dir)?;
+    let aliases = crate::compat::install_legacy_symlinks_to(&layout.bin_dir, &dest_exe)?;
     #[cfg(unix)]
     let db_initialized = ovo_engine::SqliteStore::open(&layout.home.join("ovo-state.db")).is_ok();
     #[cfg(not(unix))]

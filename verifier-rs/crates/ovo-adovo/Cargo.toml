@@ -4,8 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Pure-Rust Adovo domain: multi-factor parallel risk diagnostics (zero short-circuit, pure read-only planning) and exact multi-currency audit."
+description = "Pure-Rust Adovo omnichannel growth engine: paid-media PACE kernel, organic social/outreach/quotas/DNC, and marketing/landing-page compliance."
 
 [dependencies]
 ovo-engine = { path = "../ovo-engine" }
+ovo-verify-core = { workspace = true }
+regex-lite = { workspace = true }
 serde_json = { workspace = true }

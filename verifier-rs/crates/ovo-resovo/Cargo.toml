@@ -4,7 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Pure-Rust Resovo domain: typed claim/evidence DAG with automatic assumption-change invalidation propagation."
+description = "Pure-Rust Resovo empirical research & knowledge workbench: Research Kernel DAG, 7-node buyer research spine, multi-source evidence, and HTML/PDF/DOCX/PPTX/Deck compiler."
 
 [dependencies]
+ovo-engine = { path = "../ovo-engine" }
+ovo-verify-core = { workspace = true }
+regex-lite = { workspace = true }
 serde_json = { workspace = true }

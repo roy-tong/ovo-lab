@@ -7,4 +7,5 @@ repository.workspace = true
 description = "Pure-Rust Vidovo/UEP domain: rational frame-exact time base, reject-list & HFOV-bounded cut planner."
 
 [dependencies]
+ovo-verify-core = { path = "../ovo-verify-core" }
 serde_json = { workspace = true }

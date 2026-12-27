@@ -5,6 +5,31 @@
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
+/// Canonical ISO-4217 minor-unit scale shared by Verovo, Adovo, and all family crates.
+pub fn currency_scale(ccy: &str) -> u8 {
+    let c = ccy.trim();
+    if c.eq_ignore_ascii_case("JPY")
+        || c.eq_ignore_ascii_case("KRW")
+        || c.eq_ignore_ascii_case("VND")
+        || c.eq_ignore_ascii_case("CLP")
+        || c.eq_ignore_ascii_case("ISK")
+        || c.eq_ignore_ascii_case("UGX")
+        || c.eq_ignore_ascii_case("RWF")
+    {
+        return 0;
+    }
+    if c.eq_ignore_ascii_case("BHD")
+        || c.eq_ignore_ascii_case("JOD")
+        || c.eq_ignore_ascii_case("KWD")
+        || c.eq_ignore_ascii_case("OMR")
+        || c.eq_ignore_ascii_case("TND")
+        || c.eq_ignore_ascii_case("LYD")
+    {
+        return 3;
+    }
+    2
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Money {
     pub minor: i128,
@@ -127,5 +152,8 @@ mod tests {
         assert_eq!(Money::new(12345, "USD", 2).format_decimal(), "123.45");
         assert_eq!(Money::new(-5, "USD", 2).format_decimal(), "-0.05");
         assert_eq!(Money::new(1000, "JPY", 0).format_decimal(), "1000");
+        assert_eq!(Money::new(1400, "JPY", currency_scale("JPY")).format_decimal(), "1400");
+        assert_eq!(Money::new(1400, "KWD", currency_scale("KWD")).format_decimal(), "1.400");
+        assert_eq!(Money::new(1400, "USD", currency_scale("USD")).format_decimal(), "14.00");
     }
 }

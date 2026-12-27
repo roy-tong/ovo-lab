@@ -1,7 +1,7 @@
 //! Real high-scale performance & correctness benchmarks for v4 pure-Rust engines.
-use ovo_adovo::audit_ndjson_file;
+use ovo_adovo::{audit_ndjson_file, default_experience_library};
 use ovo_engine::{ExperienceCard, ExperienceLibrary, Money};
-use ovo_folovo::export_markdown_to_html;
+use ovo_resovo::export_markdown_to_html;
 use ovo_verovo::reconcile_ndjson_file;
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
@@ -13,7 +13,7 @@ const CORPUS: &str = include_str!("../../../../knowledge/experiences/family-expe
 fn scale_10x_corpus_preserves_negation_and_reports_latency() {
     let doc: serde_json::Value = serde_json::from_str(CORPUS).unwrap();
     let mut lib = ExperienceLibrary::from_json_value(&doc).unwrap();
-    for c in ovo_growovo::default_experience_library().active_cards() {
+    for c in default_experience_library().active_cards() {
         lib.merge_seed_dedup(c.clone());
     }
     let base_count = lib.active_count();

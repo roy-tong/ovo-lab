@@ -209,14 +209,8 @@ name = "ovo-adovo"
 version = "1.10.1"
 dependencies = [
  "ovo-engine",
- "serde_json",
-]
-
-[[package]]
-name = "ovo-askovo"
-version = "1.10.1"
-dependencies = [
- "ovo-engine",
+ "ovo-verify-core",
+ "regex-lite",
  "serde_json",
 ]
 
@@ -234,31 +228,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "ovo-folovo"
-version = "1.10.1"
-dependencies = [
- "ovo-engine",
- "regex-lite",
- "serde_json",
-]
-
-[[package]]
-name = "ovo-growovo"
-version = "1.10.1"
-dependencies = [
- "ovo-engine",
- "serde_json",
-]
-
-[[package]]
 name = "ovo-launcher"
 version = "1.10.1"
 dependencies = [
  "ovo-adovo",
- "ovo-askovo",
  "ovo-engine",
- "ovo-folovo",
- "ovo-growovo",
  "ovo-resovo",
  "ovo-verify-core",
  "ovo-verovo",
@@ -271,6 +245,9 @@ dependencies = [
 name = "ovo-resovo"
 version = "1.10.1"
 dependencies = [
+ "ovo-engine",
+ "ovo-verify-core",
+ "regex-lite",
  "serde_json",
 ]
 
@@ -305,6 +282,7 @@ name = "ovo-verovo"
 version = "1.10.1"
 dependencies = [
  "ovo-engine",
+ "ovo-verify-core",
  "serde_json",
 ]
 
@@ -312,6 +290,7 @@ dependencies = [
 name = "ovo-vidovo"
 version = "1.10.1"
 dependencies = [
+ "ovo-verify-core",
  "serde_json",
 ]
 

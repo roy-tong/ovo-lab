@@ -173,6 +173,13 @@ fn validate_schema_node(
                 errs.push(format!("max_length:{}", if path.is_empty() { "$" } else { path }));
             }
         }
+        if let Some(pat) = schema.get("pattern").and_then(Value::as_str) {
+            if let Ok(re) = regex_lite::Regex::new(pat) {
+                if !re.is_match(s) {
+                    errs.push(format!("pattern_mismatch:{}", if path.is_empty() { "$" } else { path }));
+                }
+            }
+        }
     }
     if let Some(num) = val.as_f64() {
         if let Some(min_v) = schema.get("minimum").and_then(Value::as_f64) {
@@ -408,15 +415,27 @@ pub fn check_delivery(delivery_dir: &Path, opts: &GateOptions) -> Value {
     .collect();
 
     for path in &all_files {
-        if path.extension().and_then(|s| s.to_str()) != Some("json") {
-            continue;
-        }
-        checked += 1;
         let rel = path
             .strip_prefix(delivery_dir)
             .unwrap_or(path)
             .display()
             .to_string();
+        let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("");
+        if ext != "json" {
+            // Check text/markdown deliverables for placeholder-only content in live mode.
+            if opts.live_mode && matches!(ext, "md" | "txt" | "html" | "htm") {
+                if let Ok(raw_txt) = fs::read_to_string(path) {
+                    if is_placeholder_only_text(&raw_txt) {
+                        findings.push(json!({
+                            "level": "error", "code": "PLACEHOLDER_CONTENT",
+                            "path": rel, "message": "deliverable contains only placeholder text"
+                        }));
+                    }
+                }
+            }
+            continue;
+        }
+        checked += 1;
         let Ok(raw) = fs::read_to_string(path) else {
             findings.push(json!({"level":"error","code":"UNREADABLE_FILE","path":rel,"message":"failed to read file"}));
             continue;
@@ -433,6 +452,46 @@ pub fn check_delivery(delivery_dir: &Path, opts: &GateOptions) -> Value {
                 Some(uri) if schemas.contains_key(uri) => {
                     for serr in validate_contract_schema(&doc, uri, &schemas[uri], &opts.contracts_dir) {
                         findings.push(json!({"level":"error","code":"SCHEMA_VIOLATION","path":rel,"message":serr}));
+                    }
+                    if uri == "ovo.proof/1" {
+                        if let Some(arts) = doc.get("artifacts").and_then(Value::as_array) {
+                            for (idx, a) in arts.iter().enumerate() {
+                                let apath = a.get("path").and_then(Value::as_str).unwrap_or("");
+                                let expected_sha = a.get("sha256").and_then(Value::as_str).unwrap_or("");
+                                if apath.is_empty() || apath.contains("..") || Path::new(apath).is_absolute() {
+                                    findings.push(json!({
+                                        "level": "error", "code": "INVALID_ARTIFACT_PATH",
+                                        "path": rel, "message": format!("artifacts[{idx}].path invalid: {apath}")
+                                    }));
+                                    continue;
+                                }
+                                let full_art = delivery_dir.join(apath);
+                                match fs::read(&full_art) {
+                                    Ok(bytes) if !bytes.is_empty() => {
+                                        let actual = ovo_verify_core::sha256_prefixed(&bytes);
+                                        if !expected_sha.is_empty() && actual != expected_sha {
+                                            findings.push(json!({
+                                                "level": "error", "code": "ARTIFACT_DIGEST_MISMATCH",
+                                                "path": rel,
+                                                "message": format!("artifacts[{idx}] ({apath}) sha256 mismatch: expected {expected_sha}, got {actual}")
+                                            }));
+                                        }
+                                    }
+                                    Ok(_) => {
+                                        findings.push(json!({
+                                            "level": "error", "code": "EMPTY_REFERENCED_ARTIFACT",
+                                            "path": rel, "message": format!("artifacts[{idx}] ({apath}) is empty")
+                                        }));
+                                    }
+                                    Err(_) => {
+                                        findings.push(json!({
+                                            "level": "error", "code": "MISSING_REFERENCED_ARTIFACT",
+                                            "path": rel, "message": format!("artifacts[{idx}] references missing file: {apath}")
+                                        }));
+                                    }
+                                }
+                            }
+                        }
                     }
                     if uri == "ovo.default-override/1" {
                         let mut ov_errs = Vec::new();
@@ -484,10 +543,18 @@ pub fn check_delivery(delivery_dir: &Path, opts: &GateOptions) -> Value {
                 "message":"synthetic_test artifact cannot pass live delivery gate"
             }));
         }
-        if doc.get("placeholder").and_then(Value::as_bool) == Some(true) {
+        let is_placeholder_doc = doc.get("placeholder").and_then(Value::as_bool) == Some(true)
+            || doc
+                .get("status")
+                .and_then(Value::as_str)
+                .map_or(false, |s| s.eq_ignore_ascii_case("placeholder") || s.eq_ignore_ascii_case("tbd"))
+            || is_placeholder_only_json(&doc);
+        if is_placeholder_doc {
             findings.push(json!({
-                "level":"warning","code":"PLACEHOLDER_FLAG","path":rel,
-                "message":"artifact marked as placeholder"
+                "level": if opts.live_mode { "error" } else { "warning" },
+                "code": "PLACEHOLDER_FLAG",
+                "path": rel,
+                "message": "artifact marked as or contains only placeholder content"
             }));
         }
     }
@@ -510,4 +577,41 @@ pub fn check_delivery(delivery_dir: &Path, opts: &GateOptions) -> Value {
         "findings": findings,
         "engine": "rust-native",
     })
+}
+
+fn is_placeholder_only_text(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return true;
+    }
+    let low = trimmed.to_lowercase();
+    let stripped = low
+        .replace('#', "")
+        .replace('-', "")
+        .replace('*', "")
+        .replace(':', "")
+        .trim()
+        .to_string();
+    matches!(
+        stripped.as_str(),
+        "todo" | "tbd" | "fixme" | "placeholder" | "coming soon" | "wip" | "【待补充】" | "待补充" | "占位符" | "占位"
+    )
+}
+
+fn is_placeholder_only_json(doc: &Value) -> bool {
+    let Some(obj) = doc.as_object() else {
+        return false;
+    };
+    let mut substantive_strings: Vec<&str> = Vec::new();
+    for (k, v) in obj {
+        if matches!(k.as_str(), "schema" | "id" | "version" | "created_at" | "generated_at") {
+            continue;
+        }
+        if let Some(s) = v.as_str() {
+            substantive_strings.push(s);
+        } else if !v.is_null() {
+            return false;
+        }
+    }
+    !substantive_strings.is_empty() && substantive_strings.iter().all(|s| is_placeholder_only_text(s))
 }

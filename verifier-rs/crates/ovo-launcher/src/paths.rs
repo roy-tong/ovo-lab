@@ -1,4 +1,4 @@
-//! Directory layout and authoritative product registry for the `ovo` launcher.
+//! Directory layout and authoritative 3+1 product registry (`Adovo`, `Verovo`, `Resovo`, `Vidovo`) for `ovo`.
 use std::env;
 use std::path::{Path, PathBuf};
 
@@ -15,26 +15,17 @@ pub struct ProductSpec {
     pub skill_name: &'static str,
 }
 
+/// Authoritative 3 Core Mainlines (`adovo`, `verovo`, `resovo`) + 1 Creator Track (`vidovo`).
 pub const PRODUCTS: &[ProductSpec] = &[
     ProductSpec {
-        id: "askovo",
-        package: "askovo",
-        cli_bins: &["askovo"],
-        mcp_bin: "askovo-mcp",
+        id: "adovo",
+        package: "adovo",
+        cli_bins: &["adovo", "mkt"],
+        mcp_bin: "adovo-mcp",
         mcp_args: &[],
-        mcp_server_name: "ovo-askovo",
-        workspace_env: "ASKOVO_HOME",
-        skill_name: "askovo",
-    },
-    ProductSpec {
-        id: "growovo",
-        package: "growovo",
-        cli_bins: &["mkt"],
-        mcp_bin: "growovo-mcp",
-        mcp_args: &[],
-        mcp_server_name: "ovo-growovo",
-        workspace_env: "GROWOVO_WORKSPACE",
-        skill_name: "growovo-gtm",
+        mcp_server_name: "ovo-adovo",
+        workspace_env: "ADOVO_HOME",
+        skill_name: "adovo",
     },
     ProductSpec {
         id: "verovo",
@@ -47,29 +38,9 @@ pub const PRODUCTS: &[ProductSpec] = &[
         skill_name: "verovo",
     },
     ProductSpec {
-        id: "folovo",
-        package: "folovo",
-        cli_bins: &["folovo"],
-        mcp_bin: "folovo-mcp",
-        mcp_args: &[],
-        mcp_server_name: "ovo-folovo",
-        workspace_env: "FOLOVO_HOME",
-        skill_name: "folovo",
-    },
-    ProductSpec {
-        id: "vidovo",
-        package: "vidovo",
-        cli_bins: &["vidovo", "uep"],
-        mcp_bin: "vidovo",
-        mcp_args: &["mcp"],
-        mcp_server_name: "ovo-vidovo",
-        workspace_env: "VIDOVO_HOME",
-        skill_name: "vidovo",
-    },
-    ProductSpec {
         id: "resovo",
         package: "resovo",
-        cli_bins: &["resovo"],
+        cli_bins: &["resovo", "askovo", "folovo"],
         mcp_bin: "resovo-mcp",
         mcp_args: &[],
         mcp_server_name: "ovo-resovo",
@@ -77,16 +48,26 @@ pub const PRODUCTS: &[ProductSpec] = &[
         skill_name: "resovo",
     },
     ProductSpec {
-        id: "adovo",
-        package: "adovo",
-        cli_bins: &["adovo"],
-        mcp_bin: "adovo-mcp",
-        mcp_args: &[],
-        mcp_server_name: "ovo-adovo",
-        workspace_env: "ADOVO_HOME",
-        skill_name: "adovo",
+        id: "vidovo",
+        package: "vidovo",
+        cli_bins: &["vidovo", "uep", "360agent"],
+        mcp_bin: "vidovo",
+        mcp_args: &["mcp"],
+        mcp_server_name: "ovo-vidovo",
+        workspace_env: "VIDOVO_HOME",
+        skill_name: "vidovo",
     },
 ];
+
+pub fn canonical_product_id(raw: &str) -> Option<&'static str> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "adovo" | "growovo" | "mkt" => Some("adovo"),
+        "verovo" | "verovo-ledger" => Some("verovo"),
+        "resovo" | "askovo" | "folovo" => Some("resovo"),
+        "vidovo" | "uep" | "360agent" => Some("vidovo"),
+        _ => None,
+    }
+}
 
 pub fn user_home() -> PathBuf {
     if let Ok(h) = env::var("HOME") {
@@ -162,7 +143,8 @@ impl OvoLayout {
     }
 
     pub fn workspace_for(&self, product_id: &str) -> PathBuf {
-        self.workspaces_dir.join(product_id)
+        let canonical = canonical_product_id(product_id).unwrap_or(product_id);
+        self.workspaces_dir.join(canonical)
     }
 
     pub fn ensure_dirs(&self) -> Result<(), String> {
@@ -187,8 +169,13 @@ impl OvoLayout {
 }
 
 pub fn find_product(name: &str) -> Option<&'static ProductSpec> {
+    if let Some(cid) = canonical_product_id(name) {
+        return PRODUCTS.iter().find(|p| p.id == cid);
+    }
     let lower = name.trim().to_ascii_lowercase();
-    PRODUCTS.iter().find(|p| p.id == lower || p.package == lower || p.cli_bins.contains(&lower.as_str()))
+    PRODUCTS
+        .iter()
+        .find(|p| p.id == lower || p.package == lower || p.cli_bins.contains(&lower.as_str()))
 }
 
 #[allow(dead_code)]

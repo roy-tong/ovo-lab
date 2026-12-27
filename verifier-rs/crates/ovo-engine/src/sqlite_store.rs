@@ -65,6 +65,7 @@ mod imp {
         fn sqlite3_column_bytes(stmt: *mut Sqlite3Stmt, col: c_int) -> c_int;
         fn sqlite3_column_int64(stmt: *mut Sqlite3Stmt, col: c_int) -> i64;
         fn sqlite3_finalize(stmt: *mut Sqlite3Stmt) -> c_int;
+        fn sqlite3_changes(db: *mut Sqlite3) -> c_int;
     }
 
     pub struct SqliteStore {
@@ -161,6 +162,14 @@ mod imp {
             status TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS sessions (
+            session_id TEXT PRIMARY KEY,
+            plan_version INTEGER NOT NULL DEFAULT 0,
+            fact_version INTEGER NOT NULL DEFAULT 1,
+            state_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
     "#;
 
     impl SqliteStore {
@@ -193,7 +202,7 @@ mod imp {
                 return Err(msg);
             }
             unsafe {
-                sqlite3_busy_timeout(db, 5000);
+                sqlite3_busy_timeout(db, 10000);
             }
             let store = Self {
                 db,
@@ -370,6 +379,33 @@ mod imp {
             Ok(out)
         }
 
+        pub fn insert_decision(
+            &self,
+            session_id: &str,
+            decision_type: &str,
+            card_id: Option<&str>,
+            outcome: &str,
+            detail: &Value,
+            created_at: &str,
+        ) -> Result<(), String> {
+            let stmt = self.prepare(
+                "INSERT INTO decisions(session_id, decision_type, card_id, outcome, detail_json, created_at)
+                 VALUES(?1, ?2, ?3, ?4, ?5, ?6);",
+            )?;
+            let body = serde_json::to_string(detail).map_err(|e| e.to_string())?;
+            Self::bind_text(&stmt, 1, session_id)?;
+            Self::bind_text(&stmt, 2, decision_type)?;
+            Self::bind_text(&stmt, 3, card_id.unwrap_or(""))?;
+            Self::bind_text(&stmt, 4, outcome)?;
+            Self::bind_text(&stmt, 5, &body)?;
+            Self::bind_text(&stmt, 6, created_at)?;
+            let rc = unsafe { sqlite3_step(stmt.0) };
+            if rc != SQLITE_DONE {
+                return Err(format!("insert_decision failed ({rc}): {}", self.last_err()));
+            }
+            Ok(())
+        }
+
         pub fn record_revocation(
             &self,
             target_id: &str,
@@ -431,6 +467,34 @@ mod imp {
             Ok(())
         }
 
+        /// Atomically reserve an idempotency key under `BEGIN IMMEDIATE` + `INSERT OR IGNORE`.
+        /// Returns `Ok(true)` to the single winning writer and `Ok(false)` to all concurrent duplicates.
+        pub fn try_reserve_idempotency(
+            &self,
+            action_key: &str,
+            nonce: &str,
+            receipt: &Value,
+            updated_at: &str,
+        ) -> Result<bool, String> {
+            self.transaction(|tx| {
+                let stmt = tx.prepare(
+                    "INSERT OR IGNORE INTO idempotency_keys(action_key, nonce, status, receipt_json, updated_at)
+                     VALUES(?1, ?2, 'reserved', ?3, ?4);",
+                )?;
+                let body = serde_json::to_string(receipt).map_err(|e| e.to_string())?;
+                Self::bind_text(&stmt, 1, action_key)?;
+                Self::bind_text(&stmt, 2, nonce)?;
+                Self::bind_text(&stmt, 3, &body)?;
+                Self::bind_text(&stmt, 4, updated_at)?;
+                let rc = unsafe { sqlite3_step(stmt.0) };
+                if rc != SQLITE_DONE {
+                    return Err(format!("try_reserve_idempotency failed ({rc}): {}", tx.last_err()));
+                }
+                let changed = unsafe { sqlite3_changes(tx.db) };
+                Ok(changed > 0)
+            })
+        }
+
         pub fn get_idempotency_status(&self, action_key: &str) -> Result<Option<String>, String> {
             let stmt = self.prepare("SELECT status FROM idempotency_keys WHERE action_key = ?1;")?;
             Self::bind_text(&stmt, 1, action_key)?;
@@ -474,6 +538,54 @@ mod imp {
             Ok(())
         }
 
+        pub fn get_session_json(&self, session_id: &str) -> Result<Option<Value>, String> {
+            let stmt = self.prepare("SELECT state_json FROM sessions WHERE session_id = ?1;")?;
+            Self::bind_text(&stmt, 1, session_id)?;
+            let rc = unsafe { sqlite3_step(stmt.0) };
+            if rc == SQLITE_ROW {
+                let raw = Self::col_text(&stmt, 0);
+                let val: Value = serde_json::from_str(&raw)
+                    .map_err(|e| format!("corrupt session json for {session_id}: {e}"))?;
+                return Ok(Some(val));
+            }
+            if rc == SQLITE_DONE {
+                return Ok(None);
+            }
+            Err(format!("get_session_json failed ({rc}): {}", self.last_err()))
+        }
+
+        pub fn put_session_json(
+            &self,
+            session_id: &str,
+            plan_version: u64,
+            fact_version: u64,
+            state: &Value,
+            updated_at: &str,
+        ) -> Result<(), String> {
+            let stmt = self.prepare(
+                "INSERT INTO sessions(session_id, plan_version, fact_version, state_json, updated_at)
+                 VALUES(?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT(session_id) DO UPDATE SET
+                   plan_version=excluded.plan_version,
+                   fact_version=excluded.fact_version,
+                   state_json=excluded.state_json,
+                   updated_at=excluded.updated_at;",
+            )?;
+            let body = serde_json::to_string(state).map_err(|e| e.to_string())?;
+            Self::bind_text(&stmt, 1, session_id)?;
+            unsafe {
+                sqlite3_bind_int64(stmt.0, 2, plan_version as i64);
+                sqlite3_bind_int64(stmt.0, 3, fact_version as i64);
+            }
+            Self::bind_text(&stmt, 4, &body)?;
+            Self::bind_text(&stmt, 5, updated_at)?;
+            let rc = unsafe { sqlite3_step(stmt.0) };
+            if rc != SQLITE_DONE {
+                return Err(format!("put_session_json failed ({rc}): {}", self.last_err()));
+            }
+            Ok(())
+        }
+
         fn count_table(&self, table: &str) -> Result<i64, String> {
             let sql = format!("SELECT COUNT(*) FROM {table};");
             let stmt = self.prepare(&sql)?;
@@ -499,6 +611,7 @@ mod imp {
                 "journal_mode": journal_mode,
                 "tables": {
                     "tasks": self.count_table("tasks")?,
+                    "sessions": self.count_table("sessions")?,
                     "decisions": self.count_table("decisions")?,
                     "revocations": self.count_table("revocations")?,
                     "idempotency_keys": self.count_table("idempotency_keys")?,

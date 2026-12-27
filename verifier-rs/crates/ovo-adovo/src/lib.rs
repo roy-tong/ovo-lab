@@ -1,5 +1,29 @@
-//! Multi-factor parallel ad diagnostics (NEVER short-circuits, NEVER writes on read-only plan)
-//! and exact minor-unit multi-currency verified-net-revenue reconciliation.
+//! Omnichannel commercial growth engine (`Adovo`):
+//! - Paid media PACE kernel: multi-factor parallel risk diagnostics (NEVER short-circuits, NEVER writes on read-only plan),
+//!   exact minor-unit multi-currency verified-net-revenue reconciliation, PDP/DNA/Geo-Holdout/FX/Rebalance/Console
+//! - Organic growth & B2B outreach (absorbed from `Growovo`): persisted `account-quotas.json` policy, wave preflight,
+//!   2-pass DNC-safe winback, funnel/activation/agent-dist, and large-cycle feasibility/postmortem
+//! - Multi-platform marketing copy & landing-page compliance (absorbed from `Folovo` marketing side)
+pub mod capabilities;
+pub mod console;
+pub mod marketing_copy;
+pub mod organic;
+pub use capabilities::{
+    check_creative_dna_diversity, check_pdp_gate, evaluate_geo_holdout, export_proof_bundle_dir,
+    export_proof_pack, project_askovo_angles,
+};
+pub use console::{consolidate_fx_explicit, execute_controlled_rebalance, serve_local_console};
+pub use marketing_copy::{
+    adapt_multi_platform, check_landing_page_compliance, check_marketing_copy_hygiene,
+    check_marketing_url_whitelist, plan_content_retainer_cycle,
+};
+pub use organic::{
+    audit_agent_distribution, build_cycle_postmortem, check_content_and_quota,
+    check_managed_growth_cycle, default_experience_library, diagnose_funnel_conversion,
+    evaluate_account_quota_policy, evaluate_activation_onboarding, evaluate_cycle_feasibility,
+    plan_retention_winback, preflight_wave, search_experiences, search_experiences_with_context,
+    OutboundCandidate,
+};
 use ovo_engine::{Money, MultiCurrencyTotals};
 use serde_json::{json, Value};
 use std::fs::File;
@@ -264,4 +288,202 @@ pub fn audit_ndjson_file(path: &Path) -> Result<(StreamingLedgerState, Value), S
         obj.insert("status".to_string(), json!(if invalid_lines == 0 { "PASS" } else { "FAIL" }));
     }
     Ok((state, summary))
+}
+
+/// Complete read-only `adovo run-audit` campaign & storefront conversion audit:
+/// detects `TRACKING_GAP` (clicks > 0 with zero landing page views), `OUT_OF_STOCK_SPEND`,
+/// and `PLATFORM_ROAS_INFLATION` against verified storefront orders, using exact ISO-4217
+/// minor-unit precision (`ovo_engine::currency_scale`) and performing 0 external writes.
+pub fn run_readonly_audit(doc: &Value) -> Value {
+    let rows_opt = doc
+        .as_array()
+        .or_else(|| doc.get("campaigns").and_then(Value::as_array))
+        .or_else(|| doc.get("rows").and_then(Value::as_array));
+
+    let Some(rows) = rows_opt else {
+        // Fallback to single-campaign parallel risk diagnostic when given DiagnosticInput JSON.
+        let ccy = doc.get("currency").and_then(Value::as_str).unwrap_or("").trim();
+        if ccy.is_empty() {
+            return json!({
+                "status": "FAIL",
+                "error": "MISSING_CURRENCY",
+                "write_executed": false,
+            });
+        }
+        let scale = doc
+            .get("scale")
+            .and_then(Value::as_u64)
+            .map(|s| s as u8)
+            .unwrap_or_else(|| ovo_engine::currency_scale(ccy));
+        let inp = DiagnosticInput {
+            currency: ccy.to_string(),
+            scale,
+            spend_minor: doc.get("spend_minor").and_then(Value::as_i64).unwrap_or(0) as i128,
+            budget_cap_minor: doc.get("budget_cap_minor").and_then(Value::as_i64).unwrap_or(50000) as i128,
+            stop_loss_minor: doc.get("stop_loss_minor").and_then(Value::as_i64).unwrap_or(15000) as i128,
+            verified_conversions: doc.get("verified_conversions").and_then(Value::as_u64).unwrap_or(0),
+            platform_conversions: doc.get("platform_conversions").and_then(Value::as_u64).unwrap_or(0),
+            creative_fatigued: doc.get("creative_fatigued").and_then(Value::as_bool).unwrap_or(false),
+            refund_rate: doc.get("refund_rate").and_then(Value::as_f64).unwrap_or(0.0),
+            out_of_stock: doc.get("out_of_stock").and_then(Value::as_bool).unwrap_or(false),
+            persist: false,
+        };
+        let mut res = diagnose_parallel(&inp);
+        if let Some(obj) = res.as_object_mut() {
+            let has_veto = !obj
+                .get("veto_flags")
+                .and_then(Value::as_array)
+                .map_or(true, Vec::is_empty);
+            obj.insert(
+                "status".to_string(),
+                json!(if has_veto { "PASS_WITH_GAP" } else { "PASS" }),
+            );
+        }
+        return res;
+    };
+
+    let default_ccy = doc.get("currency").and_then(Value::as_str).unwrap_or("").trim();
+    let mut spend_totals = MultiCurrencyTotals::default();
+    let mut plat_rev_totals = MultiCurrencyTotals::default();
+    let mut ver_rev_totals = MultiCurrencyTotals::default();
+    let mut findings: Vec<Value> = Vec::new();
+    let mut errors: Vec<String> = Vec::new();
+
+    for (idx, row) in rows.iter().enumerate() {
+        let cid = row
+            .get("campaign_id")
+            .or_else(|| row.get("id"))
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .unwrap_or_else(|| format!("c{idx}"));
+        let ccy = row
+            .get("currency")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(default_ccy);
+        if ccy.is_empty() {
+            errors.push(format!("{cid}: MISSING_CURRENCY"));
+            continue;
+        }
+        let scale = ovo_engine::currency_scale(ccy);
+        let factor = 10_i128.pow(scale as u32);
+        let read_minor = |obj: &Value, minor_k: &str, major_k: &str| -> i128 {
+            if let Some(m) = obj.get(minor_k).and_then(Value::as_i64) {
+                m as i128
+            } else if let Some(f) = obj.get(major_k).and_then(Value::as_f64) {
+                (f * (factor as f64)).round() as i128
+            } else {
+                0
+            }
+        };
+        let spend_m = read_minor(row, "spend_minor", "spend");
+        let plat_m = read_minor(row, "platform_revenue_minor", "platform_revenue");
+        let ver_m = read_minor(row, "verified_revenue_minor", "verified_revenue");
+        if let Err(e) = spend_totals.add(&Money::new(spend_m, ccy, scale)) {
+            errors.push(format!("{cid}: {e}"));
+        }
+        let _ = plat_rev_totals.add(&Money::new(plat_m, ccy, scale));
+        let _ = ver_rev_totals.add(&Money::new(ver_m, ccy, scale));
+
+        let clicks = row.get("clicks").and_then(Value::as_u64).unwrap_or(0);
+        let lpv = row
+            .get("landing_page_views")
+            .or_else(|| row.get("lpv"))
+            .and_then(Value::as_u64)
+            .unwrap_or(clicks);
+        if clicks > 0 && lpv == 0 {
+            findings.push(json!({
+                "code": "TRACKING_GAP",
+                "campaign_id": cid,
+                "clicks": clicks,
+                "landing_page_views": lpv,
+            }));
+        }
+        let in_stock = row.get("in_stock").and_then(Value::as_bool).unwrap_or(true)
+            && !row.get("out_of_stock").and_then(Value::as_bool).unwrap_or(false);
+        if !in_stock && spend_m > 0 {
+            findings.push(json!({
+                "code": "OUT_OF_STOCK_SPEND",
+                "campaign_id": cid,
+                "spend": Money::new(spend_m, ccy, scale).to_json(),
+            }));
+        }
+    }
+
+    if let Some(orders) = doc.get("verified_orders").and_then(Value::as_array) {
+        for (idx, ord) in orders.iter().enumerate() {
+            let ccy = ord
+                .get("currency")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or(default_ccy);
+            if ccy.is_empty() {
+                errors.push(format!("order[{idx}]: MISSING_CURRENCY"));
+                continue;
+            }
+            let scale = ovo_engine::currency_scale(ccy);
+            let factor = 10_i128.pow(scale as u32);
+            let amt = ord
+                .get("net_revenue_minor")
+                .or_else(|| ord.get("amount_minor"))
+                .and_then(Value::as_i64)
+                .map(|m| m as i128)
+                .unwrap_or_else(|| {
+                    ord.get("net_revenue")
+                        .or_else(|| ord.get("amount"))
+                        .and_then(Value::as_f64)
+                        .map(|f| (f * (factor as f64)).round() as i128)
+                        .unwrap_or(0)
+                });
+            let _ = ver_rev_totals.add(&Money::new(amt, ccy, scale));
+        }
+    }
+
+    let ccys = spend_totals.currencies();
+    if !errors.is_empty() || ccys.len() > 1 {
+        if ccys.len() > 1 {
+            errors.push(format!("MIXED_CURRENCIES: {:?}", ccys));
+        }
+        return json!({
+            "status": "FAIL",
+            "errors": errors,
+            "currencies": ccys,
+            "spend_by_currency": spend_totals.to_json(),
+            "findings": findings,
+            "write_executed": false,
+        });
+    }
+
+    let ccy = ccys.first().map(String::as_str).unwrap_or(default_ccy);
+    let sp = spend_totals.get(ccy).map(|m| m.minor).unwrap_or(0);
+    let pr = plat_rev_totals.get(ccy).map(|m| m.minor).unwrap_or(0);
+    let vr = ver_rev_totals.get(ccy).map(|m| m.minor).unwrap_or(0);
+    let platform_roas = if sp > 0 { ((pr as f64 / sp as f64) * 10000.0).round() / 10000.0 } else { 0.0 };
+    let verified_roas = if sp > 0 { ((vr as f64 / sp as f64) * 10000.0).round() / 10000.0 } else { 0.0 };
+    let inflation_ratio = if vr > 0 { Some(((pr as f64 / vr as f64) * 10000.0).round() / 10000.0) } else { None };
+    if let Some(ir) = inflation_ratio {
+        if ir >= 1.3 {
+            findings.push(json!({
+                "code": "PLATFORM_ROAS_INFLATION",
+                "inflation_ratio": ir,
+            }));
+        }
+    }
+
+    json!({
+        "status": if findings.is_empty() { "PASS" } else { "PASS_WITH_GAP" },
+        "mode": "read_only_audit",
+        "currency": ccy,
+        "campaigns_audited": rows.len(),
+        "spend_by_currency": spend_totals.to_json(),
+        "platform_revenue_by_currency": plat_rev_totals.to_json(),
+        "verified_revenue_by_currency": ver_rev_totals.to_json(),
+        "platform_roas": platform_roas,
+        "verified_roas": verified_roas,
+        "platform_inflation_ratio": inflation_ratio,
+        "findings": findings,
+        "write_executed": false,
+    })
 }

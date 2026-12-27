@@ -1,7 +1,13 @@
-//! Rational frame-exact TimeBase, bounded cut-plan builder, and spherical
-//! equirectangular <-> rectilinear reprojection math kernel.
+//! Rational frame-exact TimeBase, bounded cut-plan builder, spherical
+//! equirectangular <-> rectilinear reprojection math kernel, native hardware
+//! `AVFoundation`/`VideoToolbox` MP4 transcode pipeline, and multi-host NLE exporters.
+pub mod nle;
 pub mod reproject;
 
+pub use nle::{
+    export_nle_project, generate_synthetic_equirect_mp4, probe_mp4_file,
+    render_segmented_with_resume, transcode_reproject_mp4, verify_nle_readback,
+};
 pub use reproject::{
     decode_ppm_p6, encode_ppm_p6, equirect_uv_to_ray, interpolate_camera_pose,
     project_pixel_to_uv, project_probe_report, ray_to_equirect_uv, reproject_frame_rgb,

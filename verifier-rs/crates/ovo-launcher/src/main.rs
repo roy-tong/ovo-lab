@@ -1,8 +1,10 @@
 //! `ovo` — zero-environment pure-Rust assembly CLI & MCP server for OVO Lab.
+#![recursion_limit = "512"]
 mod capabilities;
 mod compat;
 mod connect;
 mod doctor;
+mod executor;
 mod mcp;
 mod native;
 mod paths;
@@ -16,22 +18,21 @@ use std::process::ExitCode;
 
 fn usage() -> String {
     format!(
-        "ovo {VERSION} — OVO Lab native Rust CLI & MCP server\n\
+        "ovo {VERSION} — OVO Lab native Rust CLI & MCP server (3 Core Mainlines + 1 Creator Track)\n\
          \n\
          usage:\n  \
-         ovo mcp\n  \
-         ovo growovo search <QUERY> [--limit N]\n  \
-         ovo folovo route <TEXT>\n  \
-         ovo askovo decompose <QUESTION>\n  \
-         ovo adovo diagnose --input <JSON>\n  \
-         ovo verovo close --input <JSON>\n  \
-         ovo install [all|<product>...] [--from-bundle PATH] [--wheelhouse DIR] [--manifest FILE] [--offline] [--json]\n  \
-         ovo bundle export --wheelhouse DIR --out FILE\n  \
+         ovo mcp [--product adovo|verovo|resovo|vidovo]\n  \
+         ovo adovo <diagnose|run-audit|search|preflight|quota-check|winback|adapt|pdp-gate|rebalance|serve|...> ...\n  \
+         ovo verovo <close|run-close|close-join|cpao|pool-settle|route-bench|content-audit|verify-proof|verify-delivery|...> ...\n  \
+         ovo resovo <init|decompose|save-chain|deliver-formal|route|compile-pack|export-pdf|export-docx|export-pptx|review-deck|release-gate|...> ...\n  \
+         ovo vidovo <mcp|plan-cut|project|probe-mp4|render-mp4|render-segmented|export-nle|verify-nle|...> ...\n  \
+         ovo experience <stats|search|catalog|add|ingest|retract|embed-info>\n  \
+         ovo session <open|check|commit|observe|execute|lineage>\n  \
+         ovo install [all|adovo|verovo|resovo|vidovo] [--json]\n  \
          ovo connect [--host NAME]... [--profile task|full] [--auto] [--disconnect] [--verify-only] [--skip-handshake] [--json]\n  \
          ovo doctor [--fix] [--json]\n  \
-         ovo verify <validate|bundle|proof|ledger|usage> <PATH> [--kind KIND] [--json]\n  \
-         ovo run <bin> [args...]\n  \
-         ovo shims\n"
+         ovo verify <validate|bundle|proof|ledger|usage|delivery|registry> <PATH> [--kind KIND] [--json]\n  \
+         ovo compat <LEGACY_CMD> [args...]\n"
     )
 }
 
@@ -93,16 +94,25 @@ fn dispatch(args: &[String]) -> Result<u8, String> {
         "bundle" => cmd_bundle(&layout, &args[1..]),
         "connect" => cmd_connect(&layout, &args[1..]),
         "verify" => cmd_verify(&args[1..]),
-        "mcp" => mcp::run_mcp_stdio(),
+        "mcp" => {
+            let prod = args
+                .windows(2)
+                .find(|w| w[0] == "--product")
+                .map(|w| w[1].as_str());
+            mcp::run_mcp_stdio_for_product(prod)
+        }
         "experience" => native::cmd_experience(&layout, &args[1..]),
         "session" => native::cmd_session(&layout, &args[1..]),
-        "growovo" => native::cmd_growovo(&layout, &args[1..]),
-        "folovo" => native::cmd_folovo(&args[1..]),
-        "askovo" => native::cmd_askovo(&args[1..]),
-        "adovo" => native::cmd_adovo(&args[1..]),
+        "adovo" => native::cmd_adovo(&layout, &args[1..]),
         "verovo" => native::cmd_verovo(&args[1..]),
         "resovo" => native::cmd_resovo(&args[1..]),
         "vidovo" => native::cmd_vidovo(&args[1..]),
+        "growovo" | "mkt" => Err(format!(
+            "top-level '{cmd}' was consolidated into 'ovo adovo' (3+1 architecture); use 'ovo adovo ...' or legacy alias 'mkt' / 'ovo compat {cmd}'"
+        )),
+        "askovo" | "folovo" => Err(format!(
+            "top-level '{cmd}' was consolidated into 'ovo resovo' (3+1 architecture); use 'ovo resovo ...' or legacy alias '{cmd}' / 'ovo compat {cmd}'"
+        )),
         "wal" => native::cmd_wal(&args[1..]),
         "db" => native::cmd_db(&layout, &args[1..]),
         "auth" => native::cmd_auth_verify(&layout, &args[1..]),

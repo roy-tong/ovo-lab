@@ -2,13 +2,12 @@
 //! `RS-v4-首轮复核-20261226/复核.md`, PLUS anti-overfitting generalization probes
 //! (unseen paraphrases, opposite scenarios, key-fact flips, irrelevant-fact invariance,
 //! portable empty-directory execution, and a full 3-round MCP stdio closed loop).
-use ovo_askovo::decompose_question;
+use ovo_adovo::default_experience_library;
 use ovo_engine::{
     audit_registry, build_lineage_report, check_delivery, windows_overlap, ActionNode,
     DecisionSession, GateOptions, PlanProposal, TradeoffNote,
 };
-use ovo_folovo::route_multi_intent;
-use ovo_growovo::default_experience_library;
+use ovo_resovo::{decompose_question, route_multi_intent};
 use ovo_verovo::reconcile_csv_file;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -146,10 +145,16 @@ fn p0_session_enforces_excluded_strategies_unknown_ids_overlapping_windows_and_a
             rationale: "try anyway".into(),
             observe: "signups".into(),
             stop_if: "never".into(),
+            strategy_ids: vec![],
+            depends_on: vec![],
+            scope: BTreeMap::new(),
         }],
         tradeoffs: vec![],
         alternative: "".into(),
         revisit_when: "".into(),
+        mode: None,
+        remove_nodes: vec![],
+        base_plan_version: None,
     };
     let errs = session.commit_with_library(&bad_excluded, Some(&lib)).unwrap_err();
     assert!(errs.iter().any(|e| e.code == "EXCLUDED_STRATEGY_CHOSEN"), "{errs:?}");
@@ -164,6 +169,9 @@ fn p0_session_enforces_excluded_strategies_unknown_ids_overlapping_windows_and_a
         tradeoffs: vec![],
         alternative: "".into(),
         revisit_when: "".into(),
+        mode: None,
+        remove_nodes: vec![],
+        base_plan_version: None,
     };
     let errs2 = session.commit_with_library(&ghost_choice, Some(&lib)).unwrap_err();
     assert!(errs2.iter().any(|e| e.code == "UNKNOWN_OR_RETRACTED_STRATEGY"), "{errs2:?}");
@@ -187,6 +195,9 @@ fn p0_session_enforces_excluded_strategies_unknown_ids_overlapping_windows_and_a
                 rationale: "morning".into(),
                 observe: "wait".into(),
                 stop_if: "overflow".into(),
+                strategy_ids: vec![],
+                depends_on: vec![],
+                scope: BTreeMap::new(),
             },
             ActionNode {
                 id: "slot-b".into(),
@@ -198,6 +209,9 @@ fn p0_session_enforces_excluded_strategies_unknown_ids_overlapping_windows_and_a
                 rationale: "late morning".into(),
                 observe: "wait".into(),
                 stop_if: "overflow".into(),
+                strategy_ids: vec![],
+                depends_on: vec![],
+                scope: BTreeMap::new(),
             },
         ],
         tradeoffs: vec![TradeoffNote {
@@ -206,6 +220,9 @@ fn p0_session_enforces_excluded_strategies_unknown_ids_overlapping_windows_and_a
         }],
         alternative: "".into(),
         revisit_when: "".into(),
+        mode: None,
+        remove_nodes: vec![],
+        base_plan_version: None,
     };
     let errs3 = session.check_proposal_with_library(&overlap_plan, Some(&lib)).unwrap_err();
     assert!(errs3.iter().any(|e| e.code == "RESOURCE_CAPACITY_EXCEEDED"), "{errs3:?}");

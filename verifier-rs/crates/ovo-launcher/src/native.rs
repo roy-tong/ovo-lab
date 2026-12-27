@@ -1,18 +1,16 @@
-//! Native pure-Rust handlers for the embedded 240-card family corpus, runtime
+//! Native pure-Rust handlers for the embedded 360-card 4-domain corpus, runtime
 //! user experience overlay, persisted decision sessions, pure-Rust delivery gate,
-//! and all 7 product CLI commands.
+//! and the 3+1 consolidated product CLI commands (`adovo`, `verovo`, `resovo`, `vidovo`).
 use crate::paths::OvoLayout;
-use ovo_adovo::{diagnose_parallel, DiagnosticInput};
-use ovo_askovo::{decompose_question, verify_study_citations};
+use ovo_adovo::{diagnose_parallel, preflight_wave, DiagnosticInput, OutboundCandidate};
 use ovo_engine::{
     atomic_write, build_lineage_report, check_delivery, run_dag, ActionNode, DagNode,
     DecisionSession, ExperienceLibrary, GateOptions, Money, PlanProposal, TradeoffNote, WalLog,
 };
-use std::sync::atomic::AtomicBool;
-use std::sync::Arc;
-use ovo_folovo::{check_url_whitelist, route_multi_intent};
-use ovo_growovo::{preflight_wave, OutboundCandidate};
-use ovo_resovo::{ClaimNode, ResearchGraph};
+use ovo_resovo::{
+    check_url_whitelist, decompose_question, route_multi_intent, verify_study_citations, ClaimNode,
+    ResearchGraph,
+};
 use ovo_verovo::{reconcile_charges, ChargeRow};
 use ovo_vidovo::{build_cut_plan, CutSegment};
 use serde_json::{json, Value};
@@ -20,6 +18,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex, OnceLock};
 
 const EMBEDDED_CORPUS: &str = include_str!("../../../../knowledge/experiences/family-experiences.json");
 
@@ -28,11 +28,49 @@ pub fn user_overlay_path(layout: &OvoLayout) -> PathBuf {
 }
 
 pub fn session_path(layout: &OvoLayout, session_id: &str) -> PathBuf {
+    let mut prefix: String = session_id
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+        .take(24)
+        .collect();
+    if prefix.is_empty() {
+        prefix = "sess".to_string();
+    }
+    let digest = ovo_verify_core::sha256_prefixed(session_id.as_bytes());
+    let hex16 = digest
+        .strip_prefix("sha256:")
+        .map(|h| &h[..16])
+        .unwrap_or("0000000000000000");
+    layout
+        .home
+        .join("state")
+        .join("sessions")
+        .join(format!("{prefix}-{hex16}.json"))
+}
+
+fn legacy_session_path(layout: &OvoLayout, session_id: &str) -> PathBuf {
     let safe: String = session_id
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
         .collect();
     layout.home.join("state").join("sessions").join(format!("{safe}.json"))
+}
+
+fn read_verified_session_file(layout: &OvoLayout, session_id: &str) -> Option<Value> {
+    for candidate in [session_path(layout, session_id), legacy_session_path(layout, session_id)] {
+        if let Ok(raw) = fs::read_to_string(&candidate) {
+            if let Ok(val) = serde_json::from_str::<Value>(&raw) {
+                let file_sid = val
+                    .get("session")
+                    .and_then(|s| s.get("session_id"))
+                    .and_then(Value::as_str);
+                if file_sid == Some(session_id) {
+                    return Some(val);
+                }
+            }
+        }
+    }
+    None
 }
 
 pub fn lineage_log_path(layout: &OvoLayout) -> PathBuf {
@@ -57,23 +95,86 @@ pub fn save_auth_gate(layout: &OvoLayout, gate: &ovo_engine::AuthAndIdempotencyG
     atomic_write(&p, serde_json::to_string_pretty(&gate.to_json()).unwrap().as_bytes())
 }
 
-pub fn load_library(layout: &OvoLayout, corpus_override: Option<&Path>) -> Result<ExperienceLibrary, String> {
+struct CachedLibrary {
+    corpus_key: String,
+    corpus_stamp: (u64, u128),
+    overlay_key: String,
+    overlay_stamp: (u64, u128),
+    lib: Arc<ExperienceLibrary>,
+}
+
+static LIBRARY_CACHE: OnceLock<Mutex<Option<CachedLibrary>>> = OnceLock::new();
+
+fn file_stamp(path: &Path) -> (u64, u128) {
+    match fs::metadata(path) {
+        Ok(m) => {
+            let nanos = m
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_nanos())
+                .unwrap_or(0);
+            (m.len(), nanos)
+        }
+        Err(_) => (0, 0),
+    }
+}
+
+pub fn invalidate_library_cache() {
+    if let Some(lock) = LIBRARY_CACHE.get() {
+        if let Ok(mut guard) = lock.lock() {
+            *guard = None;
+        }
+    }
+}
+
+pub fn load_library(layout: &OvoLayout, corpus_override: Option<&Path>) -> Result<Arc<ExperienceLibrary>, String> {
+    let corpus_key = corpus_override
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|| "<embedded>".to_string());
+    let corpus_stamp = corpus_override.map(file_stamp).unwrap_or((0, 0));
+    let overlay = user_overlay_path(layout);
+    let overlay_key = overlay.display().to_string();
+    let overlay_stamp = file_stamp(&overlay);
+
+    let cache = LIBRARY_CACHE.get_or_init(|| Mutex::new(None));
+    if let Ok(guard) = cache.lock() {
+        if let Some(cached) = guard.as_ref() {
+            if cached.corpus_key == corpus_key
+                && cached.corpus_stamp == corpus_stamp
+                && cached.overlay_key == overlay_key
+                && cached.overlay_stamp == overlay_stamp
+            {
+                return Ok(Arc::clone(&cached.lib));
+            }
+        }
+    }
+
     let mut lib = if let Some(p) = corpus_override {
         ExperienceLibrary::load_json_file(p)?
     } else {
         let doc: Value = serde_json::from_str(EMBEDDED_CORPUS)
             .map_err(|e| format!("parse embedded corpus: {e}"))?;
         let mut l = ExperienceLibrary::from_json_value(&doc)?;
-        // Merge curated symptom-rich Growovo seeds WITHOUT creating duplicate slug entries
-        // (e.g., enriches existing `growovo:invite-scarcity` in place).
-        for c in ovo_growovo::default_experience_library().active_cards() {
+        // Merge curated symptom-rich Adovo organic growth seeds WITHOUT creating duplicate slug entries
+        // (enriches existing `growovo:invite-scarcity` in place under canonical `adovo` domain).
+        for c in ovo_adovo::default_experience_library().active_cards() {
             l.merge_seed_dedup(c.clone());
         }
         l
     };
-    let overlay = user_overlay_path(layout);
     let _ = lib.apply_jsonl_overlay(&overlay)?;
-    Ok(lib)
+    let arc_lib = Arc::new(lib);
+    if let Ok(mut guard) = cache.lock() {
+        *guard = Some(CachedLibrary {
+            corpus_key,
+            corpus_stamp,
+            overlay_key,
+            overlay_stamp,
+            lib: Arc::clone(&arc_lib),
+        });
+    }
+    Ok(arc_lib)
 }
 
 pub fn append_jsonl(path: &Path, record: &Value) -> Result<(), String> {
@@ -170,7 +271,54 @@ pub fn cmd_experience(layout: &OvoLayout, args: &[String]) -> Result<u8, String>
                 return Err("experience JSON requires nonempty 'id'".into());
             }
             append_jsonl(&user_overlay_path(layout), &doc)?;
+            invalidate_library_cache();
             println!("{}", serde_json::to_string_pretty(&json!({"status":"ADDED","id":doc["id"]})).unwrap());
+            Ok(0)
+        }
+        "ingest" => {
+            let raw_note = if let Some(n) = arg_value(args, "--note") {
+                n
+            } else if let Some(fp) = arg_value(args, "--file") {
+                fs::read_to_string(&fp).map_err(|e| format!("read {fp}: {e}"))?
+            } else {
+                args.get(1)
+                    .filter(|s| !s.starts_with('-'))
+                    .cloned()
+                    .ok_or("usage: ovo experience ingest <RAW_NOTE_TEXT> | --note <TEXT> | --file <PATH> [--product P] [--source REF]")?
+            };
+            let prod = arg_value(args, "--product");
+            let src = arg_value(args, "--source");
+            let (card, persisted) = ovo_engine::ingest_natural_language_experience(
+                &raw_note,
+                prod.as_deref(),
+                src.as_deref(),
+            )?;
+            append_jsonl(&user_overlay_path(layout), &persisted)?;
+            #[cfg(unix)]
+            {
+                if let Ok(store) = ovo_engine::SqliteStore::open(&layout.home.join("ovo-state.db")) {
+                    let now = ovo_engine::utc_now_iso8601();
+                    let _ = store.upsert_experience_overlay(&card.id, &card.product, false, &persisted, &now);
+                }
+            }
+            invalidate_library_cache();
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&json!({
+                    "status": "INGESTED",
+                    "id": card.id,
+                    "product": card.product,
+                    "card": persisted,
+                }))
+                .unwrap()
+            );
+            Ok(0)
+        }
+        "embed-info" => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&ovo_engine::embedding_diagnostics()).unwrap()
+            );
             Ok(0)
         }
         "retract" => {
@@ -265,6 +413,9 @@ pub fn parse_proposal(doc: &Value) -> PlanProposal {
         tradeoffs,
         alternative: doc.get("alternative").and_then(Value::as_str).unwrap_or("").into(),
         revisit_when: doc.get("revisit_when").and_then(Value::as_str).unwrap_or("").into(),
+        mode: doc.get("mode").and_then(Value::as_str).map(str::to_string),
+        remove_nodes: str_vec(doc.get("remove_nodes")),
+        base_plan_version: doc.get("base_plan_version").and_then(Value::as_u64),
     }
 }
 
@@ -273,21 +424,88 @@ pub fn session_open_impl(
     id: &str,
     query: &str,
     expanded_queries: &[String],
-    facts: &Value,
+    facts: Option<&Value>,
     caps: BTreeMap<String, u64>,
     forbid: BTreeSet<String>,
+    scoped_exclusions: Vec<(BTreeMap<String, String>, String)>,
     explicit_exclusions: &[String],
+    exclusions_authoritative: bool,
+    reset: bool,
     corpus: Option<&Path>,
 ) -> Result<Value, String> {
     let lib = load_library(layout, corpus)?;
-    let retrieved = lib.retrieve_with_context(query, expanded_queries, explicit_exclusions, None, 6);
-    let session = DecisionSession::open(id, facts, caps, forbid, &retrieved);
-    let stored = session.to_persisted_json(Some(&retrieved.to_json()));
+    let retrieved = lib.retrieve_with_authoritative_context_and_facts(
+        query,
+        expanded_queries,
+        explicit_exclusions,
+        exclusions_authoritative,
+        None,
+        facts,
+        6,
+    );
     let path = session_path(layout, id);
-    atomic_write(&path, serde_json::to_string_pretty(&stored).unwrap().as_bytes())?;
+    let now = ovo_engine::utc_now_iso8601();
+
+    #[cfg(unix)]
+    let (event_kind, lineage, stored) = {
+        let store = ovo_engine::SqliteStore::open(&layout.home.join("ovo-state.db"))?;
+        store.transaction(|tx| {
+            let existing = if reset {
+                None
+            } else {
+                match tx.get_session_json(id)? {
+                    Some(v) => Some(v),
+                    None => read_verified_session_file(layout, id),
+                }
+            };
+            let (ev, session, stored_doc) = if let Some(saved) = existing {
+                let mut session = DecisionSession::from_persisted_json(&saved)?;
+                session.resume_merge(
+                    facts,
+                    caps,
+                    forbid,
+                    scoped_exclusions,
+                    &retrieved,
+                    Some(&lib),
+                );
+                let doc = session.to_persisted_json(Some(&retrieved.to_json()));
+                ("reopen", session, doc)
+            } else {
+                let eff_facts = facts.cloned().unwrap_or_else(|| json!({"query": query}));
+                let mut session = DecisionSession::open(id, &eff_facts, caps, forbid, &retrieved);
+                session.add_scoped_exclusions(scoped_exclusions);
+                let doc = session.to_persisted_json(Some(&retrieved.to_json()));
+                ("open", session, doc)
+            };
+            tx.put_session_json(id, session.plan_version, session.fact_version, &stored_doc, &now)?;
+            atomic_write(&path, serde_json::to_string_pretty(&stored_doc).unwrap().as_bytes())?;
+            Ok((ev, session.lineage_json(), stored_doc))
+        })?
+    };
+
+    #[cfg(not(unix))]
+    let (event_kind, lineage, stored) = {
+        let existing = if reset { None } else { read_verified_session_file(layout, id) };
+        let (ev, session, stored_doc) = if let Some(saved) = existing {
+            let mut session = DecisionSession::from_persisted_json(&saved)?;
+            session.resume_merge(facts, caps, forbid, scoped_exclusions, &retrieved, Some(&lib));
+            let doc = session.to_persisted_json(Some(&retrieved.to_json()));
+            ("reopen", session, doc)
+        } else {
+            let eff_facts = facts.cloned().unwrap_or_else(|| json!({"query": query}));
+            let mut session = DecisionSession::open(id, &eff_facts, caps, forbid, &retrieved);
+            session.add_scoped_exclusions(scoped_exclusions);
+            let doc = session.to_persisted_json(Some(&retrieved.to_json()));
+            ("open", session, doc)
+        };
+        let _ = now;
+        atomic_write(&path, serde_json::to_string_pretty(&stored_doc).unwrap().as_bytes())?;
+        (ev, session.lineage_json(), stored_doc)
+    };
+
     append_jsonl(
         &lineage_log_path(layout),
-        &json!({"event": "open", "session": session.lineage_json()}),
+        &json!({"event": event_kind, "session": lineage}),
     )?;
     Ok(stored)
 }
@@ -299,25 +517,61 @@ pub fn session_check_or_commit_impl(
     commit: bool,
     corpus: Option<&Path>,
 ) -> Result<(bool, Value), String> {
-    let path = session_path(layout, id);
-    let saved = read_json_file(&path.display().to_string())?;
-    let mut session = DecisionSession::from_persisted_json(&saved)?;
     let lib = load_library(layout, corpus)?;
     let proposal = parse_proposal(prop_doc);
-    let res = if commit {
-        session.commit_with_library(&proposal, Some(&lib)).map(|_| ())
-    } else {
-        session.check_proposal_with_library(&proposal, Some(&lib))
+    let path = session_path(layout, id);
+    let now = ovo_engine::utc_now_iso8601();
+
+    #[cfg(unix)]
+    let (ok, lineage) = {
+        let store = ovo_engine::SqliteStore::open(&layout.home.join("ovo-state.db"))?;
+        store.transaction(|tx| {
+            let saved = match tx.get_session_json(id)? {
+                Some(v) => v,
+                None => read_verified_session_file(layout, id)
+                    .ok_or_else(|| format!("session not found: {id}"))?,
+            };
+            let mut session = DecisionSession::from_persisted_json(&saved)?;
+            let res = if commit {
+                session.commit_with_library(&proposal, Some(&lib)).map(|_| ())
+            } else {
+                session.check_proposal_with_library(&proposal, Some(&lib))
+            };
+            let lin = session.lineage_json();
+            if (commit && res.is_ok()) || !commit {
+                let next_saved = session.to_persisted_json(saved.get("retrieved"));
+                tx.put_session_json(id, session.plan_version, session.fact_version, &next_saved, &now)?;
+                atomic_write(&path, serde_json::to_string_pretty(&next_saved).unwrap().as_bytes())?;
+            }
+            Ok((res.is_ok(), lin))
+        })?
     };
-    let lineage = session.lineage_json();
-    let next_saved = session.to_persisted_json(saved.get("retrieved"));
-    atomic_write(&path, serde_json::to_string_pretty(&next_saved).unwrap().as_bytes())?;
+
+    #[cfg(not(unix))]
+    let (ok, lineage) = {
+        let saved = read_verified_session_file(layout, id)
+            .ok_or_else(|| format!("session not found: {id}"))?;
+        let mut session = DecisionSession::from_persisted_json(&saved)?;
+        let res = if commit {
+            session.commit_with_library(&proposal, Some(&lib)).map(|_| ())
+        } else {
+            session.check_proposal_with_library(&proposal, Some(&lib))
+        };
+        let lin = session.lineage_json();
+        let _ = now;
+        if (commit && res.is_ok()) || !commit {
+            let next_saved = session.to_persisted_json(saved.get("retrieved"));
+            atomic_write(&path, serde_json::to_string_pretty(&next_saved).unwrap().as_bytes())?;
+        }
+        (res.is_ok(), lin)
+    };
+
     let kind = if commit { "commit" } else { "check" };
     append_jsonl(
         &lineage_log_path(layout),
-        &json!({"event": kind, "session": lineage}),
+        &json!({"event": kind, "ok": ok, "session": lineage}),
     )?;
-    Ok((res.is_ok(), lineage))
+    Ok((ok, lineage))
 }
 
 pub fn session_observe_impl(
@@ -327,23 +581,69 @@ pub fn session_observe_impl(
     updated_caps: BTreeMap<String, u64>,
     added_forbids: BTreeSet<String>,
     removed_forbids: BTreeSet<String>,
+    scoped_exclusions: Vec<(BTreeMap<String, String>, String)>,
     manual_invalidated: Vec<String>,
+    pause_scopes: Vec<BTreeMap<String, String>>,
+    resume_scopes: Vec<BTreeMap<String, String>>,
+    clear_invalidated_nodes: Vec<String>,
     note: &str,
 ) -> Result<Value, String> {
+    let lib = load_library(layout, None)?;
     let path = session_path(layout, id);
-    let saved = read_json_file(&path.display().to_string())?;
-    let mut session = DecisionSession::from_persisted_json(&saved)?;
-    session.observe_with_updates(
-        new_facts,
-        updated_caps,
-        added_forbids,
-        removed_forbids,
-        manual_invalidated,
-        note,
-    );
-    let lineage = session.lineage_json();
-    let next_saved = session.to_persisted_json(saved.get("retrieved"));
-    atomic_write(&path, serde_json::to_string_pretty(&next_saved).unwrap().as_bytes())?;
+    let now = ovo_engine::utc_now_iso8601();
+
+    #[cfg(unix)]
+    let lineage = {
+        let store = ovo_engine::SqliteStore::open(&layout.home.join("ovo-state.db"))?;
+        store.transaction(|tx| {
+            let saved = match tx.get_session_json(id)? {
+                Some(v) => v,
+                None => read_verified_session_file(layout, id)
+                    .ok_or_else(|| format!("session not found: {id}"))?,
+            };
+            let mut session = DecisionSession::from_persisted_json(&saved)?;
+            session.add_scoped_exclusions(scoped_exclusions);
+            session.apply_scope_controls(pause_scopes, resume_scopes, clear_invalidated_nodes);
+            session.observe_with_updates_and_library(
+                new_facts,
+                updated_caps,
+                added_forbids,
+                removed_forbids,
+                manual_invalidated,
+                note,
+                Some(&lib),
+            );
+            let lin = session.lineage_json();
+            let next_saved = session.to_persisted_json(saved.get("retrieved"));
+            tx.put_session_json(id, session.plan_version, session.fact_version, &next_saved, &now)?;
+            atomic_write(&path, serde_json::to_string_pretty(&next_saved).unwrap().as_bytes())?;
+            Ok(lin)
+        })?
+    };
+
+    #[cfg(not(unix))]
+    let lineage = {
+        let saved = read_verified_session_file(layout, id)
+            .ok_or_else(|| format!("session not found: {id}"))?;
+        let mut session = DecisionSession::from_persisted_json(&saved)?;
+        session.add_scoped_exclusions(scoped_exclusions);
+        session.apply_scope_controls(pause_scopes, resume_scopes, clear_invalidated_nodes);
+        session.observe_with_updates_and_library(
+            new_facts,
+            updated_caps,
+            added_forbids,
+            removed_forbids,
+            manual_invalidated,
+            note,
+            Some(&lib),
+        );
+        let lin = session.lineage_json();
+        let next_saved = session.to_persisted_json(saved.get("retrieved"));
+        let _ = now;
+        atomic_write(&path, serde_json::to_string_pretty(&next_saved).unwrap().as_bytes())?;
+        lin
+    };
+
     append_jsonl(
         &lineage_log_path(layout),
         &json!({"event": "observe", "session": lineage}),
@@ -354,15 +654,14 @@ pub fn session_observe_impl(
 pub fn cmd_session(layout: &OvoLayout, args: &[String]) -> Result<u8, String> {
     let sub = args.first().map(String::as_str).unwrap_or("");
     let id = arg_value(args, "--id").ok_or("session commands require --id <SESSION_ID>")?;
-    let path = session_path(layout, &id);
-
+    let _ = &session_path;
     match sub {
         "open" => {
             let query = arg_value(args, "--query").ok_or("session open requires --query <TEXT>")?;
             let expanded = arg_values(args, "--expand");
-            let facts = match arg_value(args, "--facts") {
-                Some(p) => read_json_file(&p)?,
-                None => json!({"query": query}),
+            let facts_opt = match arg_value(args, "--facts") {
+                Some(p) => Some(read_json_file(&p)?),
+                None => None,
             };
             let mut caps = BTreeMap::new();
             for spec in arg_values(args, "--cap") {
@@ -374,16 +673,20 @@ pub fn cmd_session(layout: &OvoLayout, args: &[String]) -> Result<u8, String> {
             }
             let forbid: BTreeSet<String> = arg_values(args, "--forbid").into_iter().collect();
             let exclusions = arg_values(args, "--exclude");
+            let reset = args.iter().any(|a| a == "--reset");
             let corpus = arg_value(args, "--corpus").map(PathBuf::from);
             let stored = session_open_impl(
                 layout,
                 &id,
                 &query,
                 &expanded,
-                &facts,
+                facts_opt.as_ref(),
                 caps,
                 forbid,
+                vec![],
                 &exclusions,
+                false,
+                reset,
                 corpus.as_deref(),
             )?;
             println!("{}", serde_json::to_string_pretty(&stored).unwrap());
@@ -427,16 +730,48 @@ pub fn cmd_session(layout: &OvoLayout, args: &[String]) -> Result<u8, String> {
                 updated_caps,
                 added_forbids,
                 removed_forbids,
+                vec![],
                 invalidated,
+                vec![],
+                vec![],
+                vec![],
                 &note,
             )?;
             println!("{}", serde_json::to_string_pretty(&lineage).unwrap());
             Ok(0)
         }
         "lineage" => {
-            let saved = read_json_file(&path.display().to_string())?;
+            #[cfg(unix)]
+            let saved = {
+                let store = ovo_engine::SqliteStore::open(&layout.home.join("ovo-state.db"))?;
+                match store.get_session_json(&id)? {
+                    Some(v) => v,
+                    None => read_verified_session_file(layout, &id)
+                        .ok_or_else(|| format!("session not found: {id}"))?,
+                }
+            };
+            #[cfg(not(unix))]
+            let saved = read_verified_session_file(layout, &id)
+                .ok_or_else(|| format!("session not found: {id}"))?;
             println!("{}", serde_json::to_string_pretty(&saved.get("session").cloned().unwrap_or(saved)).unwrap());
             Ok(0)
+        }
+        "execute" => {
+            let inputs = match arg_value(args, "--inputs") {
+                Some(p) => read_json_file(&p)?,
+                None => json!({}),
+            };
+            let auth = match arg_value(args, "--auth") {
+                Some(p) => read_json_file(&p)?,
+                None => json!({}),
+            };
+            let metrics = match arg_value(args, "--metrics") {
+                Some(p) => read_json_file(&p)?,
+                None => json!({}),
+            };
+            let res = crate::executor::execute_committed_session(layout, &id, &inputs, &auth, &metrics)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(if res["ok"] == true { 0 } else { 1 })
         }
         other => Err(format!("unknown session subcommand: {other}")),
     }
@@ -470,16 +805,281 @@ pub fn cmd_verify_delivery(args: &[String]) -> Result<u8, String> {
     Ok(if res["verdict"] == "PASS" { 0 } else { 1 })
 }
 
-pub fn cmd_adovo(args: &[String]) -> Result<u8, String> {
+pub fn cmd_adovo(layout: &OvoLayout, args: &[String]) -> Result<u8, String> {
     let sub = args.first().map(String::as_str).unwrap_or("");
+    if matches!(sub, "--help" | "-h") {
+        println!("usage: ovo adovo <diagnose|run-audit|audit-stream|project-angles|pdp-gate|check-dna|geo-holdout|fx-consolidate|rebalance|serve|search|strategy-search|quota-check|cycle-feasibility|cycle-postmortem|preflight|check-content|agent-dist|funnel|activation|winback|cycle-check|adapt|landing-gate|check-copy|check-urls|retainer-plan|export-proof> ...");
+        return Ok(0);
+    }
+    if sub == "search" || sub == "strategy-search" {
+        if args.iter().skip(1).any(|a| a == "--help" || a == "-h") {
+            println!("usage: ovo adovo search <QUERY> [--expand <Q>]... [--exclude <ID>]... [--product <P>] [--limit N]");
+            return Ok(0);
+        }
+        let query = arg_value(args, "--query")
+            .or_else(|| args.get(1).filter(|s| !s.starts_with('-')).cloned())
+            .ok_or("adovo search requires <QUERY> or --query <QUERY>")?;
+        let limit = arg_value(args, "--limit")
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(6);
+        let expanded = arg_values(args, "--expand");
+        let exclusions = arg_values(args, "--exclude");
+        let product = arg_value(args, "--product");
+        let corpus = arg_value(args, "--corpus").map(PathBuf::from);
+        let lib = load_library(layout, corpus.as_deref())?;
+        let res = lib.retrieve_with_context(&query, &expanded, &exclusions, product.as_deref(), limit);
+        println!("{}", serde_json::to_string_pretty(&res.to_json()).unwrap());
+        return Ok(0);
+    }
+    if sub == "check-content" {
+        let path = arg_value(args, "--input").ok_or("usage: ovo adovo check-content --input <JSON>")?;
+        let d = read_json_file(&path)?;
+        let res = ovo_adovo::check_content_and_quota(
+            d.get("channel").and_then(Value::as_str).unwrap_or("x"),
+            d.get("action").and_then(Value::as_str).unwrap_or("publish"),
+            d.get("text").and_then(Value::as_str).unwrap_or(""),
+            d.get("their_text").and_then(Value::as_str).unwrap_or(""),
+            d.get("used_today").and_then(Value::as_u64).unwrap_or(0),
+            d.get("daily_limit").and_then(Value::as_u64),
+        );
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["allowed"] == true { 0 } else { 1 });
+    }
+    if sub == "preflight" {
+        let path = arg_value(args, "--input").ok_or("requires --input <JSON>")?;
+        let d = read_json_file(&path)?;
+        let ch = d.get("channel").and_then(Value::as_str).unwrap_or("x");
+        let cands: Vec<OutboundCandidate> = d
+            .get("candidates")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .map(|c| OutboundCandidate {
+                        id: c.get("id").and_then(Value::as_str).unwrap_or("").into(),
+                        text: c.get("text").and_then(Value::as_str).unwrap_or("").into(),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let bs = |k: &str| -> BTreeSet<String> {
+            d.get(k)
+                .and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                .unwrap_or_default()
+        };
+        let target = d.get("wave_target").and_then(Value::as_u64).unwrap_or(0) as usize;
+        let paused = d.get("channel_paused").and_then(Value::as_bool).unwrap_or(false);
+        println!("{}", serde_json::to_string_pretty(&preflight_wave(ch, &cands, &bs("already_done"), &bs("suppressed"), target, paused)).unwrap());
+        return Ok(0);
+    }
+    if sub == "agent-dist" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+        println!("{}", serde_json::to_string_pretty(&ovo_adovo::audit_agent_distribution(&d)).unwrap());
+        return Ok(0);
+    }
+    if sub == "funnel" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+        let steps = d.get("steps").and_then(Value::as_array).cloned().unwrap_or_default();
+        let res = ovo_adovo::diagnose_funnel_conversion(&steps);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "FAIL" { 1 } else { 0 });
+    }
+    if sub == "activation" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+        let events = d.get("events").and_then(Value::as_array).cloned().unwrap_or_default();
+        println!("{}", serde_json::to_string_pretty(&ovo_adovo::evaluate_activation_onboarding(&events)).unwrap());
+        return Ok(0);
+    }
+    if sub == "winback" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+        let contacts = d.get("contacts").and_then(Value::as_array).cloned().unwrap_or_default();
+        let sup: Vec<String> = d
+            .get("suppressed")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .unwrap_or_default();
+        println!("{}", serde_json::to_string_pretty(&ovo_adovo::plan_retention_winback(&contacts, &sup)).unwrap());
+        return Ok(0);
+    }
+    if sub == "cycle-check" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+        let waves = d.get("waves").and_then(Value::as_u64).unwrap_or(1) as usize;
+        let acts = d.get("planned_actions").and_then(Value::as_u64).unwrap_or(0) as usize;
+        let feas = d.get("feasibility_status").and_then(Value::as_str).unwrap_or("UNKNOWN");
+        let appr = d.get("owner_approved").and_then(Value::as_bool).unwrap_or(false);
+        let res = ovo_adovo::check_managed_growth_cycle(waves, acts, feas, appr);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "PASS" { 0 } else { 1 });
+    }
+    if sub == "quota-check" {
+        let policy = read_json_file(&arg_value(args, "--policy").ok_or("usage: ovo adovo quota-check --policy <account-quotas.json> --platform <P> --account <A> --action <publish|collect> [--used N] [--requested N]")?)?;
+        let plat = arg_value(args, "--platform").unwrap_or_else(|| "x".into());
+        let acct = arg_value(args, "--account").unwrap_or_default();
+        let act = arg_value(args, "--action").unwrap_or_else(|| "publish".into());
+        let used = arg_value(args, "--used").and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+        let req = arg_value(args, "--requested").and_then(|s| s.parse::<u64>().ok()).unwrap_or(1);
+        let res = ovo_adovo::evaluate_account_quota_policy(&policy, &plat, &acct, &act, used, req);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["allowed"] == true { 0 } else { 1 });
+    }
+    if sub == "cycle-feasibility" {
+        let policy = read_json_file(&arg_value(args, "--policy").ok_or("usage: ovo adovo cycle-feasibility --policy <account-quotas.json> --input <CYCLE_JSON>")?)?;
+        let cyc = read_json_file(&arg_value(args, "--input").ok_or("requires --input <CYCLE_JSON>")?)?;
+        let res = ovo_adovo::evaluate_cycle_feasibility(&policy, &cyc);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["approve_allowed"] == true { 0 } else { 1 });
+    }
+    if sub == "cycle-postmortem" {
+        let cyc = read_json_file(&arg_value(args, "--input").ok_or("usage: ovo adovo cycle-postmortem --input <CYCLE_JSON>")?)?;
+        let res = ovo_adovo::build_cycle_postmortem(&cyc);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(0);
+    }
+    if sub == "adapt" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+        let draft = d.get("draft").and_then(Value::as_str).unwrap_or("");
+        let plats: Vec<String> = d
+            .get("platforms")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .unwrap_or_default();
+        println!("{}", serde_json::to_string_pretty(&ovo_adovo::adapt_multi_platform(draft, &plats)).unwrap());
+        return Ok(0);
+    }
+    if sub == "landing-gate" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+        let bps = d.get("max_price_drift_bps").and_then(Value::as_i64).unwrap_or(500) as i128;
+        let copy = d.get("copy_text").and_then(Value::as_str).unwrap_or("");
+        let allowed: Vec<String> = d
+            .get("allowed_domains")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .unwrap_or_default();
+        let res = ovo_adovo::check_landing_page_compliance(&d["pdp"], &d["ad_claims"], copy, &allowed, bps);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "PASS" { 0 } else { 1 });
+    }
+    if sub == "check-copy" {
+        let input = arg_value(args, "--input").ok_or("usage: ovo adovo check-copy --input <FILE>")?;
+        let text = fs::read_to_string(&input).map_err(|e| format!("read {input}: {e}"))?;
+        let res = ovo_adovo::check_marketing_copy_hygiene(&text);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "PASS" { 0 } else { 1 });
+    }
+    if sub == "check-urls" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+        let sv = |k: &str| -> Vec<String> {
+            d.get(k)
+                .and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                .unwrap_or_default()
+        };
+        let draft = d.get("draft_text").or_else(|| d.get("copy_text")).and_then(Value::as_str).unwrap_or("");
+        let res = ovo_adovo::check_marketing_url_whitelist(&sv("source_urls"), draft, &sv("allowed_domains"));
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "PASS" { 0 } else { 1 });
+    }
+    if sub == "retainer-plan" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+        let backlog = d.get("backlog").and_then(Value::as_array).cloned().unwrap_or_default();
+        let slots = d.get("slots_per_week").and_then(Value::as_u64).unwrap_or(2) as usize;
+        let pubd: Vec<String> = d
+            .get("already_published")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .unwrap_or_default();
+        println!("{}", serde_json::to_string_pretty(&ovo_adovo::plan_content_retainer_cycle(&backlog, slots, &pubd)).unwrap());
+        return Ok(0);
+    }
     if sub == "audit-stream" {
         let path = arg_value(args, "--input").ok_or("usage: ovo adovo audit-stream --input <NDJSON>")?;
         let (_state, summary) = ovo_adovo::audit_ndjson_file(Path::new(&path))?;
         println!("{}", serde_json::to_string_pretty(&summary).unwrap());
         return Ok(if summary["status"] == "PASS" { 0 } else { 1 });
     }
+    if sub == "project-angles" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+        let res = ovo_adovo::project_askovo_angles(&d);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "FAIL" { 1 } else { 0 });
+    }
+    if sub == "pdp-gate" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+        let bps = d.get("max_price_drift_bps").and_then(Value::as_i64).unwrap_or(500) as i128;
+        let res = ovo_adovo::check_pdp_gate(&d["pdp"], &d["ad_claims"], bps);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "PASS" { 0 } else { 1 });
+    }
+    if sub == "check-dna" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+        let arr = d.get("creatives").and_then(Value::as_array).cloned().unwrap_or_default();
+        let thr = d.get("max_similarity").and_then(Value::as_f64).unwrap_or(0.65);
+        let res = ovo_adovo::check_creative_dna_diversity(&arr, thr);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "PASS" { 0 } else { 1 });
+    }
+    if sub == "geo-holdout" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+        let cells = d.get("cells").and_then(Value::as_array).cloned().unwrap_or_default();
+        let ccy = d.get("currency").and_then(Value::as_str).unwrap_or("");
+        let res = ovo_adovo::evaluate_geo_holdout(&cells, ccy);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["verdict"] == "FAIL" { 1 } else { 0 });
+    }
+    if sub == "export-proof" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+        let tid_owned = arg_value(args, "--task-id")
+            .or_else(|| d.get("task_id").and_then(Value::as_str).map(str::to_string))
+            .unwrap_or_else(|| "adovo-task".into());
+        let checks = d.get("checks").and_then(Value::as_array).cloned().unwrap_or_default();
+        let audit_payload = d.get("audit").unwrap_or(&d);
+        let res = if let Some(out_dir) = arg_value(args, "--out-dir") {
+            ovo_adovo::export_proof_bundle_dir(Path::new(&out_dir), &tid_owned, audit_payload, &checks)?
+        } else {
+            ovo_adovo::export_proof_pack(&tid_owned, audit_payload, &checks)
+        };
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(0);
+    }
+    if sub == "run-audit" {
+        if args.iter().skip(1).any(|a| a == "--help" || a == "-h") {
+            println!("usage: ovo adovo run-audit --input <CAMPAIGNS_OR_DIAGNOSTIC_JSON>");
+            return Ok(0);
+        }
+        let d = read_json_file(&arg_value(args, "--input").ok_or("usage: ovo adovo run-audit --input <JSON>")?)?;
+        let res = ovo_adovo::run_readonly_audit(&d);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "FAIL" { 1 } else { 0 });
+    }
+    if sub == "fx-consolidate" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("usage: ovo adovo fx-consolidate --input <JSON>")?)?;
+        let res = ovo_adovo::consolidate_fx_explicit(&d);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "PASS" { 0 } else { 1 });
+    }
+    if sub == "rebalance" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("usage: ovo adovo rebalance --input <PLAN_JSON> [--trust-store <TS_JSON>]")?)?;
+        let default_ts = crate::paths::OvoLayout::resolve().home.join("trust-store.json");
+        let ts_opt = arg_value(args, "--trust-store")
+            .or_else(|| default_ts.is_file().then(|| default_ts.display().to_string()))
+            .and_then(|p| read_json_file(&p).ok())
+            .and_then(|v| ovo_engine::TrustStore::from_json(&v).ok());
+        let res = ovo_adovo::execute_controlled_rebalance(&d, ts_opt.as_ref(), &ovo_engine::utc_now_iso8601());
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "AUTHORIZED_READY" { 0 } else { 1 });
+    }
+    if sub == "serve" {
+        let port = arg_value(args, "--port").and_then(|s| s.parse::<u16>().ok()).unwrap_or(8787);
+        let ws = arg_value(args, "--workspace")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
+        let once = args.iter().any(|a| a == "--once");
+        let res = ovo_adovo::serve_local_console(port, &ws, once)?;
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(0);
+    }
     if sub != "diagnose" {
-        return Err("usage: ovo adovo <diagnose|audit-stream> --input <FILE>".into());
+        return Err("usage: ovo adovo <diagnose|run-audit|audit-stream|project-angles|pdp-gate|check-dna|geo-holdout|fx-consolidate|rebalance|serve|search|strategy-search|quota-check|cycle-feasibility|cycle-postmortem|preflight|check-content|agent-dist|funnel|activation|winback|cycle-check|adapt|landing-gate|check-copy|check-urls|retainer-plan|export-proof> ...".into());
     }
     let path = arg_value(args, "--input").ok_or("requires --input <JSON>")?;
     let d = read_json_file(&path)?;
@@ -523,8 +1123,98 @@ pub fn cmd_verovo(args: &[String]) -> Result<u8, String> {
         println!("{}", serde_json::to_string_pretty(&res).unwrap());
         return Ok(if res["status"] == "FAIL" { 1 } else { 0 });
     }
+    if sub == "close-join" {
+        let usage = arg_value(args, "--usage")
+            .ok_or("usage: ovo verovo close-join --usage <NDJSON> --billing <NDJSON> [--refunds <NDJSON>] [--out <JSON>]")?;
+        let billing = arg_value(args, "--billing")
+            .ok_or("usage: ovo verovo close-join --usage <NDJSON> --billing <NDJSON> [--refunds <NDJSON>] [--out <JSON>]")?;
+        let refunds = arg_value(args, "--refunds");
+        let res = ovo_verovo::reconcile_join_ndjson_files(
+            Path::new(&usage),
+            Path::new(&billing),
+            refunds.as_deref().map(Path::new),
+        )?;
+        let serialized = serde_json::to_string_pretty(&res).unwrap();
+        if let Some(out_path) = arg_value(args, "--out") {
+            atomic_write(Path::new(&out_path), serialized.as_bytes())?;
+        }
+        println!("{serialized}");
+        return Ok(if res["status"] == "FAIL" { 1 } else { 0 });
+    }
+    if sub == "run-close" {
+        if args.iter().skip(1).any(|a| a == "--help" || a == "-h") {
+            println!("usage: ovo verovo run-close --input <LEDGER_JSON>");
+            return Ok(0);
+        }
+        let path = arg_value(args, "--input").ok_or("usage: ovo verovo run-close --input <JSON>")?;
+        let d = read_json_file(&path)?;
+        let res = ovo_verovo::run_close_summary(&d);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "FAIL" { 1 } else { 0 });
+    }
+    if sub == "cpao" {
+        let ms = read_json_file(&arg_value(args, "--media-spend").ok_or("usage: ovo verovo cpao --media-spend <JSON> --execution-usage <JSON> --outcomes <JSON>")?)?;
+        let eu = read_json_file(&arg_value(args, "--execution-usage").ok_or("requires --execution-usage <JSON>")?)?;
+        let oc = read_json_file(&arg_value(args, "--outcomes").ok_or("requires --outcomes <JSON>")?)?;
+        let res = ovo_verovo::compute_full_cost_cpao(&ms, &eu, &oc);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "FAIL" { 1 } else { 0 });
+    }
+    if sub == "pool-settle" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("usage: ovo verovo pool-settle --input <JSON>")?)?;
+        let settled = ovo_verify_core::pool_settle::settle(&d)?;
+        println!("{}", serde_json::to_string_pretty(&settled).unwrap());
+        return Ok(0);
+    }
+    if sub == "route-bench" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("usage: ovo verovo route-bench --input <ROUTES_JSON>")?)?;
+        let routes = if let Some(arr) = d.as_array() {
+            arr.clone()
+        } else {
+            d.get("routes").and_then(Value::as_array).cloned().unwrap_or_default()
+        };
+        let ccy = d.get("currency").and_then(Value::as_str).unwrap_or("");
+        let res = ovo_verovo::evaluate_route_bench(&routes, ccy);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "FAIL" { 1 } else { 0 });
+    }
+    if sub == "content-audit" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("usage: ovo verovo content-audit --input <EVENTS_JSON>")?)?;
+        let events = if let Some(arr) = d.as_array() {
+            arr.clone()
+        } else {
+            d.get("events").and_then(Value::as_array).cloned().unwrap_or_default()
+        };
+        let res = ovo_verovo::audit_content_value(&events);
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "FAIL" { 1 } else { 0 });
+    }
+    if sub == "verify-proof" {
+        let path = arg_value(args, "--path")
+            .or_else(|| arg_value(args, "--input"))
+            .or_else(|| args.get(1).filter(|s| !s.starts_with('-')).cloned())
+            .ok_or("usage: ovo verovo verify-proof <PROOF_DIR_OR_JSON>")?;
+        let res = ovo_verovo::verify_proof_bundle_path(Path::new(&path));
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(if res["status"] == "PASS" { 0 } else { 1 });
+    }
+    if sub == "verify-delivery" {
+        return cmd_verify_delivery(&args[1..]);
+    }
+    if sub == "export-proof" {
+        let d = read_json_file(&arg_value(args, "--input").ok_or("usage: ovo verovo export-proof --input <JSON> --out-dir <DIR>")?)?;
+        let tid = arg_value(args, "--task-id").unwrap_or_else(|| "verovo-close".into());
+        let out_dir = arg_value(args, "--out-dir").ok_or("requires --out-dir <DIR>")?;
+        let res = ovo_engine::export_product_proof_bundle_dir(Path::new(&out_dir), "verovo", &tid, &d, &[])?;
+        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        return Ok(0);
+    }
+    if matches!(sub, "--help" | "-h") {
+        println!("usage: ovo verovo <close|run-close|close-stream|close-csv|close-join|cpao|pool-settle|route-bench|content-audit|verify-proof|verify-delivery|export-proof> ...");
+        return Ok(0);
+    }
     if sub != "close" {
-        return Err("usage: ovo verovo <close|close-stream|close-csv> --input <FILE>".into());
+        return Err("usage: ovo verovo <close|run-close|close-stream|close-csv|close-join|cpao|pool-settle|route-bench|content-audit|verify-proof|verify-delivery|export-proof> ...".into());
     }
     let path = arg_value(args, "--input").ok_or("requires --input <JSON>")?;
     let d = read_json_file(&path)?;
@@ -570,6 +1260,47 @@ pub fn cmd_verovo(args: &[String]) -> Result<u8, String> {
 }
 
 pub fn cmd_resovo(args: &[String]) -> Result<u8, String> {
+    cmd_resovo_with_hint(args, None)
+}
+
+pub fn cmd_resovo_with_hint(args: &[String], legacy_hint: Option<&str>) -> Result<u8, String> {
+    match args.first().map(String::as_str) {
+        Some("init")
+            if legacy_hint == Some("askovo")
+                || args.iter().any(|a| a == "--study-id" || a == "--question" || a == "--mode") =>
+        {
+            return cmd_resovo_market(args);
+        }
+        Some("study-init") => {
+            let mut fwd = vec!["init".to_string()];
+            fwd.extend_from_slice(&args[1..]);
+            return cmd_resovo_market(&fwd);
+        }
+        Some("status") => {
+            let dir_s = arg_value(args, "--dir").ok_or("usage: ovo resovo status --dir <DIR>")?;
+            let dir = Path::new(&dir_s);
+            if dir.join("project.json").is_file() || legacy_hint == Some("folovo") && !dir.join("00-meta/study.json").is_file() {
+                println!("{}", serde_json::to_string_pretty(&ovo_resovo::editorial_project_status(dir)?).unwrap());
+                return Ok(0);
+            }
+            if dir.join("00-meta/study.json").is_file() || legacy_hint == Some("askovo") {
+                println!("{}", serde_json::to_string_pretty(&ovo_resovo::study_workspace_status(dir)).unwrap());
+                return Ok(0);
+            }
+            let raw = fs::read_to_string(dir.join("kernel-state.json"))
+                .map_err(|e| format!("read kernel-state.json: {e}"))?;
+            let doc: Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+            println!("{}", serde_json::to_string_pretty(&doc).unwrap());
+            return Ok(0);
+        }
+        Some("decompose" | "verify-study" | "chain" | "pricing" | "mvp-behavior" | "churn" | "intel-delta" | "deliver-study" | "add-signal" | "add-source" | "save-chain" | "deliver-formal") => {
+            return cmd_resovo_market(args);
+        }
+        Some("route" | "check-urls" | "export-html" | "export-deck" | "export-pdf" | "export-docx" | "export-pptx" | "review-deck" | "check-hygiene" | "adapt" | "visual-spec" | "asset-manifest" | "retainer-plan" | "compile-pack" | "start" | "add-evidence" | "context" | "approve" | "polish-parity") => {
+            return cmd_resovo_publish(args);
+        }
+        _ => {}
+    }
     match args.first().map(String::as_str) {
         Some("propagate") => {
             let path = arg_value(args, "--input").ok_or("requires --input <JSON>")?;
@@ -611,16 +1342,169 @@ pub fn cmd_resovo(args: &[String]) -> Result<u8, String> {
             println!("{}", serde_json::to_string_pretty(&res).unwrap());
             Ok(0)
         }
-        Some("--help") | Some("-h") => {
-            println!("usage: ovo resovo <propagate|diff-checkpoints> --input <JSON>");
+        Some("checkpoint-progress") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let cps = d.get("checkpoints").and_then(Value::as_array).cloned().unwrap_or_default();
+            println!("{}", serde_json::to_string_pretty(&ovo_resovo::compute_checkpoint_progress(&cps)).unwrap());
             Ok(0)
         }
-        _ => Err("usage: ovo resovo <propagate|diff-checkpoints> --input <JSON>".into()),
+        Some("release-gate") => {
+            if args.iter().skip(1).any(|a| a == "--help" || a == "-h") {
+                println!("usage: ovo resovo release-gate --input <JSON> [--trust-store <TRUST_STORE_JSON>]");
+                return Ok(0);
+            }
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let lvl = d.get("target_level").and_then(Value::as_str).unwrap_or("L1");
+            let mut evidence = d.get("evidence").cloned().unwrap_or(Value::Null);
+            if evidence.get("trust_store").is_none() {
+                let default_ts = crate::paths::OvoLayout::resolve().home.join("trust-store.json");
+                let ts_path = arg_value(args, "--trust-store").or_else(|| {
+                    if default_ts.is_file() {
+                        Some(default_ts.display().to_string())
+                    } else {
+                        None
+                    }
+                });
+                if let Some(tsp) = ts_path {
+                    let ts_doc = read_json_file(&tsp)?;
+                    if let Some(obj) = evidence.as_object_mut() {
+                        obj.insert("trust_store".to_string(), ts_doc);
+                    }
+                }
+            }
+            let res = ovo_resovo::evaluate_release_gate(&evidence, lvl);
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(if res["verdict"] == "PASS" { 0 } else { 1 })
+        }
+        Some("deliver-pack") => {
+            if args.iter().skip(1).any(|a| a == "--help" || a == "-h") {
+                println!("usage: ovo resovo deliver-pack [--pack-id <ID>] [--title <TITLE>] [--input <CLAIMS_JSON>] [--schema-version 1|2|both] [--out-dir <DIR>]");
+                return Ok(0);
+            }
+            let d = match arg_value(args, "--input") {
+                Some(p) => read_json_file(&p)?,
+                None => json!({}),
+            };
+            let pack_id = arg_value(args, "--pack-id")
+                .or_else(|| d.get("pack_id").and_then(Value::as_str).map(str::to_string))
+                .unwrap_or_else(|| "pack-default".into());
+            let title = arg_value(args, "--title")
+                .or_else(|| d.get("title").and_then(Value::as_str).map(str::to_string))
+                .unwrap_or_else(|| "Research Pack".into());
+            let schema_ver = arg_value(args, "--schema-version")
+                .or_else(|| d.get("schema_version").and_then(Value::as_str).map(str::to_string))
+                .unwrap_or_else(|| "2".into());
+            let out_dir = arg_value(args, "--out-dir");
+            let claims = if let Some(arr) = d.as_array() {
+                arr.clone()
+            } else {
+                d.get("claims").and_then(Value::as_array).cloned().unwrap_or_default()
+            };
+            let res = ovo_resovo::deliver_research_pack(
+                &pack_id,
+                &title,
+                &claims,
+                &schema_ver,
+                out_dir.as_deref().map(Path::new),
+            )?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("fact-pack") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let claims = d.get("claims").and_then(Value::as_array).cloned().unwrap_or_default();
+            let refs: Vec<String> = d.get("receipt_digests").and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                .unwrap_or_default();
+            println!("{}", serde_json::to_string_pretty(&ovo_resovo::export_science_fact_pack(&claims, &refs)).unwrap());
+            Ok(0)
+        }
+        Some("handoff") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let sv = |k: &str| -> Vec<String> {
+                d.get(k).and_then(Value::as_array)
+                    .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                    .unwrap_or_default()
+            };
+            let sid = d.get("session_id").and_then(Value::as_str).unwrap_or("s0");
+            println!("{}", serde_json::to_string_pretty(&ovo_resovo::build_session_handoff(sid, &sv("open_hypotheses"), &sv("invalidated_nodes"), &sv("blockers"))).unwrap());
+            Ok(0)
+        }
+        Some("economics") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let runs = d.get("runs").and_then(Value::as_array).cloned().unwrap_or_default();
+            let res = ovo_resovo::compute_research_economics(&runs);
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(if res["status"] == "PASS" { 0 } else { 1 })
+        }
+        Some("register-failure") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let existing = d.get("existing").and_then(Value::as_array).cloned().unwrap_or_default();
+            println!("{}", serde_json::to_string_pretty(&ovo_resovo::register_failure_boundary(&existing, &d["entry"])).unwrap());
+            Ok(0)
+        }
+        Some("init") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo init --dir <DIR> [--project-id <ID>] [--title <T>]")?;
+            let pid = arg_value(args, "--project-id").unwrap_or_else(|| "resovo-proj".into());
+            let title = arg_value(args, "--title").unwrap_or_else(|| "Research Project".into());
+            let res = ovo_resovo::init_research_workspace(Path::new(&dir), &pid, &title)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("upsert-claim") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo upsert-claim --dir <DIR> --id <ID> --statement <S> [--kind <K>] [--depends-on <A,B>] [--sign]")?;
+            let cid = arg_value(args, "--id").ok_or("requires --id <CLAIM_ID>")?;
+            let stmt = arg_value(args, "--statement").ok_or("requires --statement <TEXT>")?;
+            let kind = arg_value(args, "--kind").unwrap_or_else(|| "Theorem".into());
+            let deps: Vec<String> = arg_value(args, "--depends-on")
+                .map(|s| s.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect())
+                .unwrap_or_default();
+            let sign = args.iter().any(|a| a == "--sign");
+            let res = ovo_resovo::upsert_research_claim(Path::new(&dir), &cid, &kind, &stmt, &deps, sign)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("episode-budget") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo episode-budget --dir <DIR> --episode-id <ID> --max-tokens <N> --max-ms <N> --used-tokens <N> --used-ms <N>")?;
+            let eid = arg_value(args, "--episode-id").unwrap_or_else(|| "ep-1".into());
+            let u64_arg = |f: &str, def: u64| arg_value(args, f).and_then(|s| s.parse::<u64>().ok()).unwrap_or(def);
+            let res = ovo_resovo::enforce_episode_budget(
+                Path::new(&dir),
+                &eid,
+                u64_arg("--max-tokens", 100_000),
+                u64_arg("--max-ms", 60_000),
+                u64_arg("--used-tokens", 0),
+                u64_arg("--used-ms", 0),
+            )?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(if res["status"] == "WITHIN_BUDGET" { 0 } else { 1 })
+        }
+        Some("save-checkpoint") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo save-checkpoint --dir <DIR> --tag <TAG>")?;
+            let tag = arg_value(args, "--tag").unwrap_or_else(|| "cp-latest".into());
+            let res = ovo_resovo::save_research_checkpoint(Path::new(&dir), &tag)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("export-proof") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("usage: ovo resovo export-proof --input <JSON> --out-dir <DIR>")?)?;
+            let tid = arg_value(args, "--task-id").unwrap_or_else(|| "resovo-pack".into());
+            let out_dir = arg_value(args, "--out-dir").ok_or("requires --out-dir <DIR>")?;
+            let res = ovo_engine::export_product_proof_bundle_dir(Path::new(&out_dir), "resovo", &tid, &d, &[])?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("--help") | Some("-h") => {
+            println!("usage: ovo resovo <init|study-init|upsert-claim|episode-budget|save-checkpoint|propagate|diff-checkpoints|checkpoint-progress|release-gate|fact-pack|deliver-pack|handoff|economics|register-failure|decompose|verify-study|deliver-study|chain|pricing|mvp-behavior|churn|intel-delta|add-signal|add-source|save-chain|deliver-formal|start|add-evidence|context|approve|status|polish-parity|route|compile-pack|check-urls|check-hygiene|export-html|export-deck|export-pdf|export-docx|export-pptx|review-deck|visual-spec|asset-manifest|export-proof> ...");
+            Ok(0)
+        }
+        _ => Err("usage: ovo resovo <init|study-init|upsert-claim|episode-budget|save-checkpoint|propagate|diff-checkpoints|checkpoint-progress|release-gate|fact-pack|deliver-pack|handoff|economics|register-failure|decompose|verify-study|deliver-study|chain|pricing|mvp-behavior|churn|intel-delta|add-signal|add-source|save-chain|deliver-formal|start|add-evidence|context|approve|status|polish-parity|route|compile-pack|check-urls|check-hygiene|export-html|export-deck|export-pdf|export-docx|export-pptx|review-deck|visual-spec|asset-manifest|export-proof> ...".into()),
     }
 }
 
 pub fn cmd_vidovo(args: &[String]) -> Result<u8, String> {
     match args.first().map(String::as_str) {
+        Some("mcp") => crate::mcp::run_mcp_stdio_for_product(Some("vidovo")),
         Some("plan-cut") => {
             let path = arg_value(args, "--input").ok_or("requires --input <JSON>")?;
             let d = read_json_file(&path)?;
@@ -704,11 +1588,162 @@ pub fn cmd_vidovo(args: &[String]) -> Result<u8, String> {
             })).unwrap());
             Ok(0)
         }
-        _ => Err("usage: ovo vidovo <plan-cut|project|reproject-frame|seam-score> ...".into()),
+        Some("probe-mp4") => {
+            let inp = arg_value(args, "--input").ok_or("usage: ovo vidovo probe-mp4 --input <MP4>")?;
+            let res = ovo_vidovo::probe_mp4_file(Path::new(&inp))?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("generate-test-mp4") => {
+            let out = arg_value(args, "--out").ok_or("usage: ovo vidovo generate-test-mp4 --out <MP4> [--width W] [--height H] [--fps F] [--duration SEC]")?;
+            let w = arg_value(args, "--width").and_then(|s| s.parse::<usize>().ok()).unwrap_or(1920);
+            let h = arg_value(args, "--height").and_then(|s| s.parse::<usize>().ok()).unwrap_or(960);
+            let fps = arg_value(args, "--fps").and_then(|s| s.parse::<usize>().ok()).unwrap_or(30);
+            let dur = arg_value(args, "--duration").and_then(|s| s.parse::<f64>().ok()).unwrap_or(2.0);
+            let res = ovo_vidovo::generate_synthetic_equirect_mp4(Path::new(&out), w, h, fps, dur)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("render-mp4") => {
+            let inp = arg_value(args, "--input").ok_or("usage: ovo vidovo render-mp4 --input <SRC_360_MP4> --out <OUT_1080P_MP4> [--keyframes <JSON>] [--width 1920] [--height 1080]")?;
+            let out = arg_value(args, "--out").ok_or("render-mp4 requires --out <MP4>")?;
+            let out_w = arg_value(args, "--width").and_then(|s| s.parse::<usize>().ok()).unwrap_or(1920);
+            let out_h = arg_value(args, "--height").and_then(|s| s.parse::<usize>().ok()).unwrap_or(1080);
+            let kfs: Vec<ovo_vidovo::CameraKeyframe> = if let Some(kf_path) = arg_value(args, "--keyframes") {
+                let d = read_json_file(&kf_path)?;
+                d.get("keyframes")
+                    .or(Some(&d))
+                    .and_then(Value::as_array)
+                    .map(|arr| {
+                        arr.iter()
+                            .map(|k| ovo_vidovo::CameraKeyframe {
+                                time_ms: k.get("time_ms").and_then(Value::as_u64).unwrap_or(0),
+                                pose: ovo_vidovo::CameraPose {
+                                    yaw_deg: k.get("yaw_deg").and_then(Value::as_f64).unwrap_or(0.0),
+                                    pitch_deg: k.get("pitch_deg").and_then(Value::as_f64).unwrap_or(0.0),
+                                    roll_deg: k.get("roll_deg").and_then(Value::as_f64).unwrap_or(0.0),
+                                    hfov_deg: k.get("hfov_deg").and_then(Value::as_f64).unwrap_or(90.0),
+                                },
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            } else {
+                let f_arg = |flag: &str, def: f64| -> f64 {
+                    arg_value(args, flag).and_then(|s| s.parse::<f64>().ok()).unwrap_or(def)
+                };
+                vec![ovo_vidovo::CameraKeyframe {
+                    time_ms: 0,
+                    pose: ovo_vidovo::CameraPose {
+                        yaw_deg: f_arg("--yaw", 0.0),
+                        pitch_deg: f_arg("--pitch", 0.0),
+                        roll_deg: f_arg("--roll", 0.0),
+                        hfov_deg: f_arg("--hfov", 90.0),
+                    },
+                }]
+            };
+            let res = ovo_vidovo::transcode_reproject_mp4(Path::new(&inp), Path::new(&out), out_w, out_h, &kfs)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(if res["status"] == "PASS" { 0 } else { 1 })
+        }
+        Some("export-nle") => {
+            let inp = arg_value(args, "--input").ok_or("usage: ovo vidovo export-nle --input <PLAN_JSON> --format <fcpxml|premiere|capcut> [--out <FILE>]")?;
+            let fmt = arg_value(args, "--format").unwrap_or_else(|| "fcpxml".into());
+            let d = read_json_file(&inp)?;
+            let proj_name = d.get("project_name").and_then(Value::as_str).unwrap_or("VidovoTimeline");
+            let media_src = d.get("media_src").and_then(Value::as_str).unwrap_or("/media/source360.mp4");
+            let fps = d.get("fps").and_then(Value::as_u64).unwrap_or(30) as u32;
+            let out_w = d.get("width").and_then(Value::as_u64).unwrap_or(1920) as usize;
+            let out_h = d.get("height").and_then(Value::as_u64).unwrap_or(1080) as usize;
+            let segs: Vec<CutSegment> = d
+                .get("segments")
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .enumerate()
+                        .map(|(i, s)| CutSegment {
+                            id: s.get("id").and_then(Value::as_str).unwrap_or(&format!("s{i}")).into(),
+                            start_ms: s.get("start_ms").and_then(Value::as_u64).unwrap_or(0),
+                            end_ms: s.get("end_ms").and_then(Value::as_u64).unwrap_or(1000),
+                            hfov_deg: s.get("hfov_deg").and_then(Value::as_f64).unwrap_or(90.0),
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            let rejects: BTreeSet<String> = d
+                .get("reject_ids")
+                .and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                .unwrap_or_default();
+            let (content, meta) = ovo_vidovo::export_nle_project(&fmt, proj_name, media_src, fps, out_w, out_h, &segs, &rejects)?;
+            let readback = ovo_vidovo::verify_nle_readback(&content, &rejects);
+            if let Some(out_p) = arg_value(args, "--out") {
+                atomic_write(Path::new(&out_p), content.as_bytes())?;
+            }
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&json!({
+                    "meta": meta,
+                    "readback": readback,
+                    "project_bytes": content.len(),
+                }))
+                .unwrap()
+            );
+            Ok(if readback["status"] == "PASS" { 0 } else { 1 })
+        }
+        Some("verify-nle") => {
+            let inp = arg_value(args, "--input").ok_or("usage: ovo vidovo verify-nle --input <PROJECT_FILE> [--reject <ID>]...")?;
+            let content = fs::read_to_string(&inp).map_err(|e| format!("read {inp}: {e}"))?;
+            let rejects: BTreeSet<String> = arg_values(args, "--reject").into_iter().collect();
+            let res = ovo_vidovo::verify_nle_readback(&content, &rejects);
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(if res["status"] == "PASS" { 0 } else { 1 })
+        }
+        Some("render-segmented") => {
+            let inp = arg_value(args, "--input").ok_or("usage: ovo vidovo render-segmented --input <MP4> --out-dir <DIR> [--plan <JSON>] [--resume]")?;
+            let out_dir = arg_value(args, "--out-dir").ok_or("requires --out-dir <DIR>")?;
+            let out_w = arg_value(args, "--width").and_then(|s| s.parse::<usize>().ok()).unwrap_or(1920);
+            let out_h = arg_value(args, "--height").and_then(|s| s.parse::<usize>().ok()).unwrap_or(1080);
+            let resume = args.iter().any(|a| a == "--resume");
+            let segs: Vec<CutSegment> = if let Some(p) = arg_value(args, "--plan") {
+                let d = read_json_file(&p)?;
+                d.get("segments")
+                    .and_then(Value::as_array)
+                    .map(|arr| {
+                        arr.iter()
+                            .enumerate()
+                            .map(|(i, s)| CutSegment {
+                                id: s.get("id").and_then(Value::as_str).unwrap_or(&format!("s{i}")).into(),
+                                start_ms: s.get("start_ms").and_then(Value::as_u64).unwrap_or(0),
+                                end_ms: s.get("end_ms").and_then(Value::as_u64).unwrap_or(1000),
+                                hfov_deg: s.get("hfov_deg").and_then(Value::as_f64).unwrap_or(90.0),
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            } else {
+                vec![
+                    CutSegment { id: "s0".into(), start_ms: 0, end_ms: 500, hfov_deg: 85.0 },
+                    CutSegment { id: "s1".into(), start_ms: 500, end_ms: 1000, hfov_deg: 90.0 },
+                ]
+            };
+            let res = ovo_vidovo::render_segmented_with_resume(Path::new(&inp), Path::new(&out_dir), out_w, out_h, &segs, &[], resume)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("export-proof") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("usage: ovo vidovo export-proof --input <JSON> --out-dir <DIR>")?)?;
+            let tid = arg_value(args, "--task-id").unwrap_or_else(|| "vidovo-render".into());
+            let out_dir = arg_value(args, "--out-dir").ok_or("requires --out-dir <DIR>")?;
+            let res = ovo_engine::export_product_proof_bundle_dir(Path::new(&out_dir), "vidovo", &tid, &d, &[])?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        _ => Err("usage: ovo vidovo <mcp|plan-cut|project|reproject-frame|seam-score|probe-mp4|generate-test-mp4|render-mp4|render-segmented|export-nle|verify-nle|export-proof> ...".into()),
     }
 }
 
-pub fn cmd_askovo(args: &[String]) -> Result<u8, String> {
+fn cmd_resovo_market(args: &[String]) -> Result<u8, String> {
     match args.first().map(String::as_str) {
         Some("decompose") => {
             let q = args.get(1).ok_or("askovo decompose requires <QUESTION>")?;
@@ -771,84 +1806,155 @@ pub fn cmd_askovo(args: &[String]) -> Result<u8, String> {
                         .collect()
                 })
                 .unwrap_or_default();
-            let res = ovo_askovo::build_seven_node_chain(&nodes, &known);
+            let res = ovo_resovo::build_seven_node_chain(&nodes, &known);
             println!("{}", serde_json::to_string_pretty(&res).unwrap());
             Ok(if res["status"] == "PASS" { 0 } else { 1 })
         }
-        Some("--help") | Some("-h") => {
-            println!("usage: ovo askovo <decompose|verify-study|chain> ...");
-            Ok(0)
-        }
-        _ => Err("usage: ovo askovo <decompose|verify-study|chain> ...".into()),
-    }
-}
-
-pub fn cmd_growovo(layout: &OvoLayout, args: &[String]) -> Result<u8, String> {
-    match args.first().map(String::as_str) {
-        Some("search") => {
-            let query = args.get(1).ok_or("growovo search requires <QUERY>")?;
-            let limit = arg_value(args, "--limit")
-                .and_then(|s| s.parse::<usize>().ok())
-                .unwrap_or(6);
-            let expanded = arg_values(args, "--expand");
-            let exclusions = arg_values(args, "--exclude");
-            let product = arg_value(args, "--product");
-            let corpus = arg_value(args, "--corpus").map(PathBuf::from);
-            let lib = load_library(layout, corpus.as_deref())?;
-            let res = lib.retrieve_with_context(query, &expanded, &exclusions, product.as_deref(), limit);
-            println!("{}", serde_json::to_string_pretty(&res.to_json()).unwrap());
-            Ok(0)
-        }
-        Some("check-content") => {
-            let path = arg_value(args, "--input").ok_or("usage: ovo growovo check-content --input <JSON>")?;
-            let d = read_json_file(&path)?;
-            let res = ovo_growovo::check_content_and_quota(
-                d.get("channel").and_then(Value::as_str).unwrap_or("x"),
-                d.get("action").and_then(Value::as_str).unwrap_or("publish"),
-                d.get("text").and_then(Value::as_str).unwrap_or(""),
-                d.get("their_text").and_then(Value::as_str).unwrap_or(""),
-                d.get("used_today").and_then(Value::as_u64).unwrap_or(0),
-                d.get("daily_limit").and_then(Value::as_u64),
-            );
+        Some("pricing") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let rows = d.get("responses").and_then(Value::as_array).cloned().unwrap_or_default();
+            let res = ovo_resovo::analyze_pricing_validation(&rows);
             println!("{}", serde_json::to_string_pretty(&res).unwrap());
-            Ok(if res["allowed"] == true { 0 } else { 1 })
+            Ok(if res["status"] == "FAIL" { 1 } else { 0 })
         }
-        Some("--help") | Some("-h") => {
-            println!("usage: ovo growovo <search|preflight|check-content> ...");
+        Some("mvp-behavior") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let parts = d.get("participants").and_then(Value::as_array).cloned().unwrap_or_default();
+            let min_s = d.get("min_sample").and_then(Value::as_u64).unwrap_or(5) as usize;
+            println!("{}", serde_json::to_string_pretty(&ovo_resovo::evaluate_mvp_behavior(&parts, min_s)).unwrap());
             Ok(0)
         }
-        Some("preflight") => {
-            let path = arg_value(args, "--input").ok_or("requires --input <JSON>")?;
+        Some("churn") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let cohorts = d.get("cohorts").and_then(Value::as_array).cloned().unwrap_or_default();
+            let ccy = d.get("currency").and_then(Value::as_str).unwrap_or("USD");
+            println!("{}", serde_json::to_string_pretty(&ovo_resovo::analyze_churn_cohorts(&cohorts, ccy)).unwrap());
+            Ok(0)
+        }
+        Some("intel-delta") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let prev = d.get("prev").and_then(Value::as_array).cloned().unwrap_or_default();
+            let curr = d.get("curr").and_then(Value::as_array).cloned().unwrap_or_default();
+            println!("{}", serde_json::to_string_pretty(&ovo_resovo::build_intel_delta(&prev, &curr)).unwrap());
+            Ok(0)
+        }
+        Some("deliver-study") => {
+            if args.iter().skip(1).any(|a| a == "--help" || a == "-h") {
+                println!("usage: ovo askovo deliver-study --input <STUDY_JSON> [--study-id <ID>] [--title <TITLE>] [--out-dir <DIR>]");
+                return Ok(0);
+            }
+            let path = arg_value(args, "--input").ok_or("usage: ovo askovo deliver-study --input <STUDY_JSON> [--out-dir <DIR>]")?;
             let d = read_json_file(&path)?;
-            let ch = d.get("channel").and_then(Value::as_str).unwrap_or("x");
-            let cands: Vec<OutboundCandidate> = d
-                .get("candidates")
+            let study_id = arg_value(args, "--study-id")
+                .or_else(|| d.get("study_id").and_then(Value::as_str).map(str::to_string))
+                .unwrap_or_else(|| "study-default".into());
+            let title = arg_value(args, "--title")
+                .or_else(|| d.get("title").and_then(Value::as_str).map(str::to_string))
+                .unwrap_or_else(|| "Askovo Study Brief".into());
+            let out_dir = arg_value(args, "--out-dir");
+            let signals = d
+                .get("signals")
                 .and_then(Value::as_array)
-                .map(|arr| {
-                    arr.iter()
-                        .map(|c| OutboundCandidate {
-                            id: c.get("id").and_then(Value::as_str).unwrap_or("").into(),
-                            text: c.get("text").and_then(Value::as_str).unwrap_or("").into(),
+                .cloned()
+                .unwrap_or_else(|| {
+                    d.get("signal_ids")
+                        .and_then(Value::as_array)
+                        .map(|a| a.iter().filter_map(Value::as_str).map(|s| json!({"id": s})).collect())
+                        .unwrap_or_default()
+                });
+            let citations: Vec<String> = d
+                .get("source_ids")
+                .or_else(|| d.get("citations"))
+                .or_else(|| d.get("sources"))
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| {
+                            v.as_str()
+                                .or_else(|| v.get("id").and_then(Value::as_str))
+                                .map(str::to_string)
                         })
                         .collect()
                 })
                 .unwrap_or_default();
-            let bs = |k: &str| -> BTreeSet<String> {
-                d.get(k)
-                    .and_then(Value::as_array)
-                    .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
-                    .unwrap_or_default()
-            };
-            let target = d.get("wave_target").and_then(Value::as_u64).unwrap_or(0) as usize;
-            let paused = d.get("channel_paused").and_then(Value::as_bool).unwrap_or(false);
-            println!("{}", serde_json::to_string_pretty(&preflight_wave(ch, &cands, &bs("already_done"), &bs("suppressed"), target, paused)).unwrap());
+            let findings = d.get("findings").and_then(Value::as_array).cloned().unwrap_or_default();
+            let res = ovo_resovo::deliver_study_pack(
+                &study_id,
+                &title,
+                &signals,
+                &citations,
+                &findings,
+                out_dir.as_deref().map(Path::new),
+            )?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(if res["status"] == "PASS" { 0 } else { 1 })
+        }
+        Some("init") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo study-init --dir <DIR> [--study-id <ID>] [--question <Q>] [--mode <M>]")?;
+            let sid = arg_value(args, "--study-id").unwrap_or_else(|| "study-01".into());
+            let q = arg_value(args, "--question").unwrap_or_default();
+            let mode = arg_value(args, "--mode").unwrap_or_else(|| "discover".into());
+            let res = ovo_resovo::init_study_workspace(Path::new(&dir), &sid, &q, &mode)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
             Ok(0)
         }
-        _ => Err("usage: ovo growovo <search|preflight> ...".into()),
+        Some("add-signal") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo add-signal --dir <DIR> --id <ID> --text <T> [--source-family <F>] [--role <R>]")?;
+            let id = arg_value(args, "--id").ok_or("requires --id")?;
+            let text = arg_value(args, "--text").ok_or("requires --text")?;
+            let fam = arg_value(args, "--source-family").unwrap_or_else(|| "reddit".into());
+            let role = arg_value(args, "--role").unwrap_or_else(|| "open_scene".into());
+            let res = ovo_resovo::add_study_signal(Path::new(&dir), &id, &fam, &role, &text)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("add-source") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo add-source --dir <DIR> --id <ID> --level <E0..E5> --quote <Q> [--behavior-kind <K>] [--integrity <I>]")?;
+            let id = arg_value(args, "--id").ok_or("requires --id")?;
+            let lvl = arg_value(args, "--level").unwrap_or_else(|| "E2".into());
+            let quote = arg_value(args, "--quote").ok_or("requires --quote")?;
+            let bk = arg_value(args, "--behavior-kind").unwrap_or_else(|| "observed_behavior".into());
+            let integ = arg_value(args, "--integrity").unwrap_or_else(|| "confirmed_source".into());
+            let res = ovo_resovo::add_study_evidence(Path::new(&dir), &id, &lvl, &bk, &integ, &quote)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("save-chain") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo save-chain --dir <DIR> --input <NODES_JSON>")?;
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let res = ovo_resovo::save_workspace_chain(Path::new(&dir), &d)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(if res["status"] == "PASS" { 0 } else { 1 })
+        }
+        Some("deliver-formal") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo deliver-formal --dir <DIR> [--kind <prd|mrd|brd|report>]")?;
+            let kind = arg_value(args, "--kind").unwrap_or_else(|| "report".into());
+            let res = ovo_resovo::deliver_workspace_formal(Path::new(&dir), &kind)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(if res["status"] == "PASS" { 0 } else { 1 })
+        }
+        Some("status") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo status --dir <DIR>")?;
+            println!("{}", serde_json::to_string_pretty(&ovo_resovo::study_workspace_status(Path::new(&dir))).unwrap());
+            Ok(0)
+        }
+        Some("export-proof") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("usage: ovo resovo export-proof --input <JSON> --out-dir <DIR>")?)?;
+            let tid = arg_value(args, "--task-id").unwrap_or_else(|| "resovo-study".into());
+            let out_dir = arg_value(args, "--out-dir").ok_or("requires --out-dir <DIR>")?;
+            let res = ovo_engine::export_product_proof_bundle_dir(Path::new(&out_dir), "resovo", &tid, &d, &[])?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("--help") | Some("-h") => {
+            println!("usage: ovo resovo <study-init|add-signal|add-source|save-chain|deliver-formal|status|decompose|verify-study|deliver-study|chain|pricing|mvp-behavior|churn|intel-delta|export-proof> ...");
+            Ok(0)
+        }
+        _ => Err("usage: ovo resovo <study-init|add-signal|add-source|save-chain|deliver-formal|status|decompose|verify-study|deliver-study|chain|pricing|mvp-behavior|churn|intel-delta|export-proof> ...".into()),
     }
 }
 
-pub fn cmd_folovo(args: &[String]) -> Result<u8, String> {
+fn cmd_resovo_publish(args: &[String]) -> Result<u8, String> {
     match args.first().map(String::as_str) {
         Some("route") => {
             let text = args.get(1).ok_or("folovo route requires <TEXT>")?;
@@ -875,7 +1981,7 @@ pub fn cmd_folovo(args: &[String]) -> Result<u8, String> {
             let title = arg_value(args, "--title").unwrap_or_else(|| "OVO Export".into());
             let allowed = arg_values(args, "--allow-domain");
             let md = fs::read_to_string(&input).map_err(|e| format!("read {input}: {e}"))?;
-            let res = ovo_folovo::export_markdown_to_html(&title, &md, &allowed);
+            let res = ovo_resovo::export_markdown_to_html(&title, &md, &allowed);
             if res["status"] != "PASS" {
                 println!("{}", serde_json::to_string_pretty(&res).unwrap());
                 return Ok(1);
@@ -909,7 +2015,7 @@ pub fn cmd_folovo(args: &[String]) -> Result<u8, String> {
                         .collect()
                 })
                 .unwrap_or_default();
-            let res = ovo_folovo::export_deck_html(title, &slides, &allowed);
+            let res = ovo_resovo::export_deck_html(title, &slides, &allowed);
             if res["status"] != "PASS" {
                 println!("{}", serde_json::to_string_pretty(&res).unwrap());
                 return Ok(1);
@@ -925,7 +2031,7 @@ pub fn cmd_folovo(args: &[String]) -> Result<u8, String> {
             let title = arg_value(args, "--title").unwrap_or_else(|| "OVO Report".into());
             let allowed = arg_values(args, "--allow-domain");
             let md = fs::read_to_string(&input).map_err(|e| format!("read {input}: {e}"))?;
-            match ovo_folovo::export_markdown_to_pdf_bytes(&title, &md, &allowed) {
+            match ovo_resovo::export_markdown_to_pdf_bytes(&title, &md, &allowed) {
                 Ok((bytes, meta)) => {
                     atomic_write(Path::new(&out), &bytes)?;
                     println!("{}", serde_json::to_string_pretty(&json!({"meta": meta, "out": out})).unwrap());
@@ -943,7 +2049,7 @@ pub fn cmd_folovo(args: &[String]) -> Result<u8, String> {
             let title = arg_value(args, "--title").unwrap_or_else(|| "OVO Document".into());
             let allowed = arg_values(args, "--allow-domain");
             let md = fs::read_to_string(&input).map_err(|e| format!("read {input}: {e}"))?;
-            match ovo_folovo::export_markdown_to_docx_bytes(&title, &md, &allowed) {
+            match ovo_resovo::export_markdown_to_docx_bytes(&title, &md, &allowed) {
                 Ok((bytes, meta)) => {
                     atomic_write(Path::new(&out), &bytes)?;
                     println!("{}", serde_json::to_string_pretty(&json!({"meta": meta, "out": out})).unwrap());
@@ -976,7 +2082,7 @@ pub fn cmd_folovo(args: &[String]) -> Result<u8, String> {
                         .collect()
                 })
                 .unwrap_or_default();
-            match ovo_folovo::export_slides_to_pptx_bytes(title, &slides, &allowed) {
+            match ovo_resovo::export_slides_to_pptx_bytes(title, &slides, &allowed) {
                 Ok((bytes, meta)) => {
                     atomic_write(Path::new(&out), &bytes)?;
                     println!("{}", serde_json::to_string_pretty(&json!({"meta": meta, "out": out})).unwrap());
@@ -992,14 +2098,14 @@ pub fn cmd_folovo(args: &[String]) -> Result<u8, String> {
             let input = arg_value(args, "--input").ok_or("usage: ovo folovo review-deck --input <JSON|HTML> [--diff-old <REVIEW_JSON>]")?;
             let raw = fs::read_to_string(&input).map_err(|e| format!("read {input}: {e}"))?;
             let res = if input.ends_with(".html") || input.ends_with(".htm") || raw.trim_start().starts_with('<') {
-                ovo_folovo::review_html_deck(&raw)
+                ovo_resovo::review_html_deck(&raw)
             } else {
                 let doc: Value = serde_json::from_str(&raw).map_err(|e| format!("invalid JSON: {e}"))?;
-                ovo_folovo::review_deck(&doc)
+                ovo_resovo::review_deck(&doc)
             };
             if let Some(old_path) = arg_value(args, "--diff-old") {
                 let old = read_json_file(&old_path)?;
-                let diff = ovo_folovo::diff_deck_reviews(&old, &res);
+                let diff = ovo_resovo::diff_deck_reviews(&old, &res);
                 println!("{}", serde_json::to_string_pretty(&json!({"review": res, "diff": diff})).unwrap());
                 let fail = res["verdict"] == "FAIL" || diff["regression"] == true;
                 return Ok(if fail { 1 } else { 0 });
@@ -1010,15 +2116,169 @@ pub fn cmd_folovo(args: &[String]) -> Result<u8, String> {
         Some("check-hygiene") => {
             let input = arg_value(args, "--input").ok_or("usage: ovo folovo check-hygiene --input <FILE>")?;
             let text = fs::read_to_string(&input).map_err(|e| format!("read {input}: {e}"))?;
-            let res = ovo_folovo::check_draft_hygiene(&text);
+            let res = ovo_resovo::check_draft_hygiene(&text);
             println!("{}", serde_json::to_string_pretty(&res).unwrap());
             Ok(if res["status"] == "PASS" { 0 } else { 1 })
         }
-        Some("--help") | Some("-h") => {
-            println!("usage: ovo folovo <route|check-urls|check-hygiene|export-html|export-deck|export-pdf|export-docx|export-pptx|review-deck> ...");
+        Some("adapt") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let draft = d.get("draft").and_then(Value::as_str).unwrap_or("");
+            let plats: Vec<String> = d.get("platforms").and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                .unwrap_or_default();
+            println!("{}", serde_json::to_string_pretty(&ovo_resovo::adapt_multi_platform(draft, &plats)).unwrap());
             Ok(0)
         }
-        _ => Err("usage: ovo folovo <route|check-urls|check-hygiene|export-html|export-deck|export-pdf|export-docx|export-pptx|review-deck> ...".into()),
+        Some("visual-spec") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let title = d.get("title").and_then(Value::as_str).unwrap_or("OVO Deck");
+            let theme = d.get("theme").and_then(Value::as_str).unwrap_or("dark");
+            let slides = d.get("slides").and_then(Value::as_array).cloned().unwrap_or_default();
+            println!("{}", serde_json::to_string_pretty(&ovo_resovo::compile_visual_deck_spec(title, &slides, theme)).unwrap());
+            Ok(0)
+        }
+        Some("asset-manifest") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let assets = d.get("assets").and_then(Value::as_array).cloned().unwrap_or_default();
+            let allowed: Vec<String> = d.get("allowed_domains").and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                .unwrap_or_default();
+            let res = ovo_resovo::build_content_asset_manifest(&assets, &allowed);
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(if res["status"] == "PASS" { 0 } else { 1 })
+        }
+        Some("retainer-plan") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("requires --input <JSON>")?)?;
+            let backlog = d.get("backlog").and_then(Value::as_array).cloned().unwrap_or_default();
+            let slots = d.get("slots_per_week").and_then(Value::as_u64).unwrap_or(2) as usize;
+            let pubd: Vec<String> = d.get("already_published").and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                .unwrap_or_default();
+            println!("{}", serde_json::to_string_pretty(&ovo_resovo::plan_content_retainer_cycle(&backlog, slots, &pubd)).unwrap());
+            Ok(0)
+        }
+        Some("compile-pack") => {
+            if args.iter().skip(1).any(|a| a == "--help" || a == "-h") {
+                println!("usage: ovo folovo compile-pack [--prompt <TEXT>] [--draft-file <MD>] [--sources-file <JSON>] [--allow-domain <DOMAIN>]... [--input <PACK_JSON>] [--json]");
+                return Ok(0);
+            }
+            let d = match arg_value(args, "--input") {
+                Some(p) => read_json_file(&p)?,
+                None => json!({}),
+            };
+            let prompt = arg_value(args, "--prompt")
+                .or_else(|| d.get("prompt").and_then(Value::as_str).map(str::to_string))
+                .unwrap_or_default();
+            let draft_text = if let Some(df) = arg_value(args, "--draft-file") {
+                fs::read_to_string(&df).map_err(|e| format!("read {df}: {e}"))?
+            } else {
+                d.get("draft_text")
+                    .or_else(|| d.get("draft"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string()
+            };
+            let mut source_urls: Vec<String> = arg_values(args, "--source-url");
+            if let Some(sf) = arg_value(args, "--sources-file") {
+                let sdoc = read_json_file(&sf)?;
+                if let Some(arr) = sdoc.as_array().or_else(|| sdoc.get("sources").and_then(Value::as_array)).or_else(|| sdoc.get("source_urls").and_then(Value::as_array)) {
+                    for item in arr {
+                        if let Some(u) = item.as_str().or_else(|| item.get("url").and_then(Value::as_str)) {
+                            source_urls.push(u.to_string());
+                        }
+                    }
+                }
+            }
+            if let Some(arr) = d.get("source_urls").or_else(|| d.get("sources")).and_then(Value::as_array) {
+                for item in arr {
+                    if let Some(u) = item.as_str().or_else(|| item.get("url").and_then(Value::as_str)) {
+                        source_urls.push(u.to_string());
+                    }
+                }
+            }
+            let mut allowed_domains = arg_values(args, "--allow-domain");
+            if let Some(arr) = d.get("allowed_domains").or_else(|| d.get("allow_domains")).and_then(Value::as_array) {
+                for item in arr.iter().filter_map(Value::as_str) {
+                    if !allowed_domains.iter().any(|x| x == item) {
+                        allowed_domains.push(item.to_string());
+                    }
+                }
+            }
+            if prompt.is_empty() && draft_text.is_empty() && source_urls.is_empty() {
+                return Err("compile-pack requires --prompt / --draft-file or --input <PACK_JSON>".into());
+            }
+            let res = ovo_resovo::compile_pack(&prompt, &draft_text, &source_urls, &allowed_domains);
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(if res["status"] == "PASS" { 0 } else { 1 })
+        }
+        Some("start") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo start --dir <DIR> --intent <polish|article|report|deck|news> [--title <T>] [--seed-file <MD>]")?;
+            let pid = arg_value(args, "--project-id").unwrap_or_else(|| "resovo-editorial".into());
+            let intent = arg_value(args, "--intent").unwrap_or_else(|| "article".into());
+            let title = arg_value(args, "--title").unwrap_or_else(|| "Resovo Draft".into());
+            let seed = match arg_value(args, "--seed-file") {
+                Some(p) => fs::read_to_string(&p).map_err(|e| format!("read {p}: {e}"))?,
+                None => arg_value(args, "--seed").unwrap_or_default(),
+            };
+            let res = ovo_resovo::start_editorial_project(Path::new(&dir), &pid, &intent, &title, &seed)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("add-evidence") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo add-evidence --dir <DIR> --id <ID> --url <URL> [--origin <CLUSTER>] [--official] [--summary <S>]")?;
+            let id = arg_value(args, "--id").unwrap_or_else(|| "ev-1".into());
+            let url = arg_value(args, "--url").ok_or("requires --url")?;
+            let origin = arg_value(args, "--origin").unwrap_or_default();
+            let official = args.iter().any(|a| a == "--official");
+            let summary = arg_value(args, "--summary").unwrap_or_default();
+            let res = ovo_resovo::add_project_evidence(Path::new(&dir), &id, &url, &origin, official, &summary)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("context") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo context --dir <DIR> --op <patch|replace|remove> --section <draft|outline|...> [--content <TEXT>] [--content-file <FILE>]")?;
+            let op = arg_value(args, "--op").unwrap_or_else(|| "replace".into());
+            let sec = arg_value(args, "--section").unwrap_or_else(|| "draft".into());
+            let content = match arg_value(args, "--content-file") {
+                Some(p) => fs::read_to_string(&p).map_err(|e| format!("read {p}: {e}"))?,
+                None => arg_value(args, "--content").unwrap_or_default(),
+            };
+            let res = ovo_resovo::mutate_project_context(Path::new(&dir), &op, &sec, &content)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("approve") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo approve --dir <DIR> --reviewer <NAME>")?;
+            let rev = arg_value(args, "--reviewer").ok_or("requires --reviewer <NAME>")?;
+            let res = ovo_resovo::approve_editorial_project(Path::new(&dir), &rev)?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(if res["status"] == "APPROVED" { 0 } else { 1 })
+        }
+        Some("status") => {
+            let dir = arg_value(args, "--dir").ok_or("usage: ovo resovo status --dir <DIR>")?;
+            println!("{}", serde_json::to_string_pretty(&ovo_resovo::editorial_project_status(Path::new(&dir))?).unwrap());
+            Ok(0)
+        }
+        Some("polish-parity") => {
+            let src = fs::read_to_string(&arg_value(args, "--source").ok_or("usage: ovo resovo polish-parity --source <FILE> --polished <FILE>")?).map_err(|e| e.to_string())?;
+            let pol = fs::read_to_string(&arg_value(args, "--polished").ok_or("requires --polished <FILE>")?).map_err(|e| e.to_string())?;
+            let res = ovo_resovo::check_polish_numeric_parity(&src, &pol);
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(if res["status"] == "PASS" { 0 } else { 1 })
+        }
+        Some("export-proof") => {
+            let d = read_json_file(&arg_value(args, "--input").ok_or("usage: ovo resovo export-proof --input <JSON> --out-dir <DIR>")?)?;
+            let tid = arg_value(args, "--task-id").unwrap_or_else(|| "resovo-delivery".into());
+            let out_dir = arg_value(args, "--out-dir").ok_or("requires --out-dir <DIR>")?;
+            let res = ovo_engine::export_product_proof_bundle_dir(Path::new(&out_dir), "resovo", &tid, &d, &[])?;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            Ok(0)
+        }
+        Some("--help") | Some("-h") => {
+            println!("usage: ovo folovo <start|add-evidence|context|approve|status|polish-parity|route|compile-pack|check-urls|check-hygiene|export-html|export-deck|export-pdf|export-docx|export-pptx|review-deck|adapt|visual-spec|asset-manifest|retainer-plan|export-proof> ...");
+            Ok(0)
+        }
+        _ => Err("usage: ovo folovo <start|add-evidence|context|approve|status|polish-parity|route|compile-pack|check-urls|check-hygiene|export-html|export-deck|export-pdf|export-docx|export-pptx|review-deck|adapt|visual-spec|asset-manifest|retainer-plan|export-proof> ...".into()),
     }
 }
 
@@ -1257,6 +2517,12 @@ pub fn cmd_db(layout: &OvoLayout, args: &[String]) -> Result<u8, String> {
                 store.record_revocation(target, "receipt", &reason, &now)?;
                 println!("{}", serde_json::to_string_pretty(&json!({"status":"REVOKED","target_id":target,"revoked_at":now})).unwrap());
                 Ok(0)
+            }
+            "migrate" => {
+                let src = arg_value(args, "--from").ok_or("usage: ovo db migrate --from <LEGACY_DIR> --db <NEW_DB>")?;
+                let res = ovo_engine::migrate_workspace_to_sqlite(Path::new(&src), &db_path)?;
+                println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                Ok(if res["status"] == "PASS" { 0 } else { 1 })
             }
             other => Err(format!("unknown db subcommand: {other}")),
         }

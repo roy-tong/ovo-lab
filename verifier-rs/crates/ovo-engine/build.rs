@@ -57,4 +57,42 @@ fn main() {
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
     fs::write(out_dir.join("embedded_contracts.rs"), code).expect("write embedded_contracts.rs");
+
+    // On macOS, compile the native NaturalLanguage.framework neural word-embedding & morphological
+    // word-segmentation C-ABI bridge directly via system clang + ar (zero extra Cargo crates).
+    let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    if target_os == "macos" {
+        let objc_src = manifest_dir.join("csrc/nl_bridge.m");
+        println!("cargo:rerun-if-changed={}", objc_src.display());
+        let obj_path = out_dir.join("nl_bridge.o");
+        let lib_path = out_dir.join("libnl_bridge.a");
+        let status = std::process::Command::new("clang")
+            .args([
+                "-O3",
+                "-fobjc-arc",
+                "-c",
+                objc_src.to_str().unwrap(),
+                "-o",
+                obj_path.to_str().unwrap(),
+            ])
+            .status()
+            .expect("invoke clang for nl_bridge.m");
+        assert!(status.success(), "clang failed compiling nl_bridge.m");
+
+        let _ = fs::remove_file(&lib_path);
+        let ar_status = std::process::Command::new("ar")
+            .args([
+                "crs",
+                lib_path.to_str().unwrap(),
+                obj_path.to_str().unwrap(),
+            ])
+            .status()
+            .expect("invoke ar for libnl_bridge.a");
+        assert!(ar_status.success(), "ar failed creating libnl_bridge.a");
+
+        println!("cargo:rustc-link-search=native={}", out_dir.display());
+        println!("cargo:rustc-link-lib=static=nl_bridge");
+        println!("cargo:rustc-link-lib=framework=Foundation");
+        println!("cargo:rustc-link-lib=framework=NaturalLanguage");
+    }
 }

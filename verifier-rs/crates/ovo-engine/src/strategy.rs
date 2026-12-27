@@ -1,12 +1,20 @@
 //! AI-Native experience library, general clause negation & host-expanded retrieval,
 //! real time-interval overlap conflict checking, and the unified
 //! `open/inspect/propose/check/commit/observe` decision session protocol.
+use crate::neural_embed::{
+    active_backend_name, segment_morphological_words, MultiAspectNeuralIndex,
+};
 use ovo_verify_core::{canonical_json, sha256_prefixed};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, RwLock};
 
-/// Non-negating Chinese conjunctions that start with "不" and must NOT trigger negation.
-const NON_NEGATION_GUARDS: &[&str] = &["不仅", "不只", "不但", "不止", "不如", "不然", "不管", "不论"];
+/// Non-negating Chinese compound words containing "不" or "别" that must NOT trigger negation.
+const NON_NEGATION_GUARDS: &[&str] = &[
+    "不仅", "不只", "不但", "不止", "不如", "不然", "不管", "不论",
+    "分别", "特别", "区别", "类别", "识别", "级别", "个别", "差别",
+    "告别", "性别", "别人", "别的", "判别", "鉴别", "辨别",
+];
 
 /// General negation phrases recognized anywhere inside a clause (prefix, mid-clause, or suffix).
 const NEGATION_MARKERS: &[&str] = &[
@@ -32,6 +40,68 @@ pub fn canonical_card_slug(id: &str) -> String {
         rest.to_string()
     } else {
         low
+    }
+}
+
+/// Map any current or historical product label into the 4 canonical 3+1 domains:
+/// `adovo` (omnichannel paid + organic growth + marketing copy),
+/// `verovo` (economic verification + route-bench/content-audit + Proof Bundle),
+/// `resovo` (Research Kernel + buyer research spine + editorial/Deck publication),
+/// `vidovo` (spatial cinematography & intelligent editing).
+pub fn canonical_product_domain(raw_product: &str, card_id: &str) -> &'static str {
+    let p = raw_product.trim().to_ascii_lowercase();
+    let cid = card_id.trim().to_ascii_lowercase();
+    match p.as_str() {
+        "adovo" | "growovo" | "mkt" => "adovo",
+        "verovo" | "ovo-lab" | "verovo-ledger" => "verovo",
+        "vidovo" | "uep" | "360agent" => "vidovo",
+        "resovo" | "askovo" => "resovo",
+        "folovo" => {
+            if cid.starts_with("content:")
+                || cid.contains("xiaohongshu")
+                || cid.contains(".x.")
+                || cid.contains("wechat")
+                || cid.contains("lander")
+                || cid.contains("retainer")
+            {
+                "adovo"
+            } else {
+                "resovo"
+            }
+        }
+        _ => {
+            if cid.starts_with("adovo:") || cid.starts_with("growovo:") || cid.starts_with("content:") {
+                "adovo"
+            } else if cid.starts_with("vidovo:") || cid.starts_with("uep:") {
+                "vidovo"
+            } else if cid.starts_with("verovo:") {
+                "verovo"
+            } else {
+                "resovo"
+            }
+        }
+    }
+}
+
+/// Match a card against a requested product filter, supporting both the 4 canonical
+/// domains (`adovo`, `verovo`, `resovo`, `vidovo`) and historical aliases (`growovo`, `mkt`,
+/// `askovo`, `folovo`, `uep`, `360agent`) seamlessly.
+pub fn matches_product_filter(card: &ExperienceCard, filter: &str) -> bool {
+    let f = filter.trim().to_ascii_lowercase();
+    if f.is_empty() || f == "all" || f == "family" {
+        return true;
+    }
+    match f.as_str() {
+        "adovo" | "growovo" | "mkt" => card.product.eq_ignore_ascii_case("adovo"),
+        "verovo" | "verovo-ledger" => card.product.eq_ignore_ascii_case("verovo"),
+        "vidovo" | "uep" | "360agent" => card.product.eq_ignore_ascii_case("vidovo"),
+        "resovo" | "askovo" => card.product.eq_ignore_ascii_case("resovo"),
+        "folovo" => {
+            card.product.eq_ignore_ascii_case("resovo")
+                || (card.product.eq_ignore_ascii_case("adovo")
+                    && (card.id.starts_with("folovo:") || card.id.starts_with("content:folovo.")))
+        }
+        other => card.product.eq_ignore_ascii_case(other),
     }
 }
 
@@ -82,8 +152,13 @@ impl ExperienceCard {
             "product": self.product,
             "title": self.title,
             "mechanism": self.mechanism,
+            "principle": self.principle,
             "tags": self.tags,
             "symptoms": self.symptoms,
+            "failure_modes": self.failure_modes,
+            "counterexamples": self.counterexamples,
+            "observable_metric": self.observable_metric,
+            "stop_condition": self.stop_condition,
             "historical_runs": self.historical_runs,
         })
     }
@@ -97,30 +172,47 @@ struct CardIndex {
     full_lower: String,
     id_tokens: BTreeSet<String>,
     full_tokens: BTreeSet<String>,
+    /// Content-only mechanism/principle/symptom tokens used for ID-agnostic family clustering.
+    core_tokens: BTreeSet<String>,
     symptom_tokens: Vec<(String, Vec<String>)>,
+    prereq_clause_tokens: Vec<BTreeSet<String>>,
+    prereq_aud_tokens: BTreeSet<String>,
 }
 
 impl CardIndex {
     fn build(card: &ExperienceCard) -> Self {
         let title_lower = card.title.to_lowercase();
+        // Strip product namespace prefix from identity tokens so `growovo:...` cards never
+        // share false-negative token hits on `"growovo"`!
+        let bare_slug = canonical_card_slug(&card.id);
         let identity_lower = format!(
             "{} {} {} {}",
-            card.id.replace('-', " ").replace(':', " "),
+            bare_slug.replace('-', " ").replace(':', " "),
             card.title,
             card.mechanism,
             card.tags.join(" ")
         )
         .to_lowercase();
-        let full_lower = format!(
-            "{} {} {} {}",
-            identity_lower,
+        let core_text = format!(
+            "{} {} {}",
             card.principle,
             card.symptoms.join(" "),
+            card.tags.join(" ")
+        )
+        .to_lowercase();
+        let full_lower = format!(
+            "{} {} {}",
+            identity_lower,
+            core_text,
             card.audience
         )
         .to_lowercase();
         let id_tokens: BTreeSet<String> = extract_tokens(&identity_lower).into_iter().collect();
         let full_tokens: BTreeSet<String> = extract_tokens(&full_lower).into_iter().collect();
+        let core_tokens: BTreeSet<String> = extract_tokens(&core_text)
+            .into_iter()
+            .filter(|t| !is_stopword(t))
+            .collect();
         let symptom_tokens = card
             .symptoms
             .iter()
@@ -132,15 +224,77 @@ impl CardIndex {
                 (sym.clone(), toks)
             })
             .collect();
+        let prereq_clause_tokens: Vec<BTreeSet<String>> = card
+            .prerequisites
+            .iter()
+            .map(|p| {
+                extract_tokens(&p.to_lowercase())
+                    .into_iter()
+                    .filter(|t| !is_stopword(t) && t.chars().count() >= 2)
+                    .collect()
+            })
+            .filter(|s: &BTreeSet<String>| !s.is_empty())
+            .collect();
+        let mut prereq_aud_tokens: BTreeSet<String> = extract_tokens(&card.audience.to_lowercase())
+            .into_iter()
+            .filter(|t| !is_stopword(t) && t.chars().count() >= 2)
+            .collect();
+        for ps in &prereq_clause_tokens {
+            for t in ps {
+                prereq_aud_tokens.insert(t.clone());
+            }
+        }
         Self {
             title_lower,
             identity_lower,
             full_lower,
             id_tokens,
             full_tokens,
+            core_tokens,
             symptom_tokens,
+            prereq_clause_tokens,
+            prereq_aud_tokens,
         }
     }
+}
+
+/// Content-derived near-duplicate / strategy-family predicate (100% invariant to card IDs,
+/// document provenance `source_ref`, store/region prefixes, and insertion order).
+/// Document provenance (`source_ref`) is NEVER equated with functional substitutability:
+/// one playbook/handbook can legitimately define many distinct strategies.
+fn cards_in_same_strategy_family(
+    a: &ExperienceCard,
+    idx_a: &CardIndex,
+    b: &ExperienceCard,
+    idx_b: &CardIndex,
+) -> bool {
+    if !a.product.eq_ignore_ascii_case(&b.product) {
+        return false;
+    }
+    let min_len = idx_a.core_tokens.len().min(idx_b.core_tokens.len());
+    if min_len == 0 {
+        return false;
+    }
+    let inter = idx_a
+        .core_tokens
+        .iter()
+        .filter(|t| idx_b.core_tokens.contains(*t))
+        .count();
+    let overlap_coeff = inter as f64 / min_len as f64;
+    let union = idx_a.core_tokens.len() + idx_b.core_tokens.len() - inter;
+    let jaccard = if union > 0 { inter as f64 / union as f64 } else { 0.0 };
+    let same_mech = !a.mechanism.trim().is_empty()
+        && a.mechanism.eq_ignore_ascii_case(&b.mechanism);
+    (same_mech && (jaccard >= 0.45 || overlap_coeff >= 0.60)) || overlap_coeff >= 0.72
+}
+
+/// First-class AI-Native structured intent input (zero surface-text keyword heuristics!).
+#[derive(Debug, Clone, Default)]
+pub struct StructuredQuery {
+    pub goals: Vec<String>,
+    pub symptoms: Vec<String>,
+    pub context_facts: Value,
+    pub hard_exclusions: Vec<String>,
 }
 
 /// Dynamic, runtime-mutable experience library (no recompile needed on add/retract).
@@ -148,6 +302,8 @@ impl CardIndex {
 pub struct ExperienceLibrary {
     cards: BTreeMap<String, ExperienceCard>,
     index: BTreeMap<String, CardIndex>,
+    doc_freq: BTreeMap<String, usize>,
+    neural_cache: Arc<RwLock<Option<Arc<MultiAspectNeuralIndex>>>>,
 }
 
 impl ExperienceLibrary {
@@ -155,10 +311,62 @@ impl ExperienceLibrary {
         Self::default()
     }
 
+    fn invalidate_neural_cache(&mut self) {
+        self.neural_cache = Arc::new(RwLock::new(None));
+    }
+
+    pub fn neural_index(&self) -> Arc<MultiAspectNeuralIndex> {
+        if let Ok(guard) = self.neural_cache.read() {
+            if let Some(hit) = guard.as_ref() {
+                return Arc::clone(hit);
+            }
+        }
+        let prepared: Vec<(String, Vec<String>, Vec<String>)> = self
+            .active_cards()
+            .map(|c| {
+                let when_w = segment_morphological_words(&format!(
+                    "{} {} {}",
+                    c.title,
+                    c.symptoms.join(" "),
+                    c.audience
+                ));
+                let how_w = segment_morphological_words(&format!(
+                    "{} {} {}",
+                    c.mechanism.replace('_', " "),
+                    c.principle,
+                    c.tags.join(" ")
+                ));
+                (c.id.clone(), when_w, how_w)
+            })
+            .collect();
+        let built = Arc::new(MultiAspectNeuralIndex::build(
+            prepared.iter().map(|(id, w, h)| (id, w, h)),
+        ));
+        if let Ok(mut guard) = self.neural_cache.write() {
+            *guard = Some(Arc::clone(&built));
+        }
+        built
+    }
+
     pub fn upsert(&mut self, card: ExperienceCard) {
+        if let Some(old_idx) = self.index.remove(&card.id) {
+            for tok in old_idx.full_tokens {
+                if let Some(cnt) = self.doc_freq.get_mut(&tok) {
+                    if *cnt <= 1 {
+                        self.doc_freq.remove(&tok);
+                    } else {
+                        *cnt -= 1;
+                    }
+                }
+            }
+        }
         let idx = CardIndex::build(&card);
+        for tok in &idx.full_tokens {
+            *self.doc_freq.entry(tok.clone()).or_insert(0) += 1;
+        }
         self.index.insert(card.id.clone(), idx);
         self.cards.insert(card.id.clone(), card);
+        self.invalidate_neural_cache();
     }
 
     /// Merge a curated seed card without creating duplicate slug entries
@@ -221,6 +429,7 @@ impl ExperienceLibrary {
     pub fn retract(&mut self, id: &str) -> bool {
         if let Some(c) = self.cards.get_mut(id) {
             c.retracted = true;
+            self.invalidate_neural_cache();
             return true;
         }
         let slug = canonical_card_slug(id);
@@ -230,6 +439,9 @@ impl ExperienceLibrary {
                 c.retracted = true;
                 matched = true;
             }
+        }
+        if matched {
+            self.invalidate_neural_cache();
         }
         matched
     }
@@ -258,7 +470,7 @@ impl ExperienceLibrary {
 
     pub fn list_catalog_summary(&self, product_filter: Option<&str>) -> Vec<Value> {
         self.active_cards()
-            .filter(|c| product_filter.map_or(true, |p| c.product.eq_ignore_ascii_case(p)))
+            .filter(|c| product_filter.map_or(true, |p| matches_product_filter(c, p)))
             .map(|c| c.to_catalog_summary())
             .collect()
     }
@@ -315,8 +527,10 @@ impl ExperienceLibrary {
         Ok(count)
     }
 
-    /// Parse natural language into positive goal clauses vs negated/excluded clauses.
-    /// Detects negation at prefix, mid-clause, or suffix positions without brittle fixed-prefix matching.
+    /// Parse natural language into positive goal clauses vs bounded negated target spans.
+    /// Crucially bounds negated targets to the immediate post-negation (or pre-suffix) object window
+    /// while keeping preceding descriptive context positive — preventing descriptive subordinate clauses
+    /// (like "...把历史数据全部锁死不交钱不让看") from collateral-excluding dozens of unrelated cards!
     pub fn parse_intent(query: &str) -> ParsedIntent {
         let lower = query.to_lowercase();
         let mut positive_clauses = Vec::new();
@@ -333,7 +547,13 @@ impl ExperienceLibrary {
                     continue;
                 }
                 if is_negated_clause(s) {
-                    excluded_clauses.push(s.to_string());
+                    let (pre_pos, neg_span) = extract_bounded_negation_span(s);
+                    if let Some(p) = pre_pos {
+                        positive_clauses.push(p);
+                    }
+                    if !neg_span.is_empty() {
+                        excluded_clauses.push(neg_span);
+                    }
                 } else {
                     positive_clauses.push(s.to_string());
                 }
@@ -354,6 +574,37 @@ impl ExperienceLibrary {
         }
     }
 
+    /// Pure AI-Native structured retrieval: ZERO surface-text negation heuristics run!
+    /// Uses Host AI's structured `goals` + `symptoms` + `context_facts` + `hard_exclusions`.
+    pub fn retrieve_structured(
+        &self,
+        sq: &StructuredQuery,
+        product_filter: Option<&str>,
+        limit: usize,
+    ) -> RetrievalResult {
+        let primary_q = if !sq.goals.is_empty() {
+            sq.goals.join(" ")
+        } else {
+            sq.symptoms.join(" ")
+        };
+        let mut expanded = sq.goals.clone();
+        expanded.extend(sq.symptoms.iter().cloned());
+        let facts_opt = if sq.context_facts.is_null() {
+            None
+        } else {
+            Some(&sq.context_facts)
+        };
+        self.retrieve_with_authoritative_context_and_facts(
+            &primary_q,
+            &expanded,
+            &sq.hard_exclusions,
+            true,
+            product_filter,
+            facts_opt,
+            limit,
+        )
+    }
+
     /// Default single-query retrieval (delegates to `retrieve_with_context`).
     pub fn retrieve(&self, query: &str, limit: usize) -> RetrievalResult {
         self.retrieve_with_context(query, &[], &[], None, limit)
@@ -370,16 +621,106 @@ impl ExperienceLibrary {
         product_filter: Option<&str>,
         limit: usize,
     ) -> RetrievalResult {
+        // Query expansion NEVER cancels user prohibitions from `query`.
+        // Surface negation fallback is ONLY disabled when the caller explicitly passes
+        // `host_exclusions_authoritative = true` via `retrieve_with_authoritative_context`.
+        self.retrieve_with_authoritative_context(
+            query,
+            expanded_queries,
+            explicit_exclusions,
+            false,
+            product_filter,
+            limit,
+        )
+    }
+
+    /// Retrieval separating Host-AI authoritative semantic reformulations (`host_exclusions_authoritative = true`)
+    /// from raw surface-text fallback heuristics (`host_exclusions_authoritative = false`).
+    pub fn retrieve_with_authoritative_context(
+        &self,
+        query: &str,
+        expanded_queries: &[String],
+        explicit_exclusions: &[String],
+        host_exclusions_authoritative: bool,
+        product_filter: Option<&str>,
+        limit: usize,
+    ) -> RetrievalResult {
+        self.retrieve_with_authoritative_context_and_facts(
+            query,
+            expanded_queries,
+            explicit_exclusions,
+            host_exclusions_authoritative,
+            product_filter,
+            None,
+            limit,
+        )
+    }
+
+    /// Context-aware multi-signal retrieval with orthogonal channels:
+    /// 1. Exact strategy ID exclusions (`product:slug` or known card ID) ONLY exclude that exact slug
+    ///    and NEVER tokenize into fuzzy keyword bans across sibling strategies.
+    /// 2. Concept/phrase exclusions match semantic fields without namespace/number collisions.
+    /// 3. Scoped contrast in surface text (e.g. "上海暂停邀请制，深圳的邀请制继续") is NOT treated as
+    ///    a global ban when the same concept is simultaneously affirmed in a positive clause.
+    /// 4. Context facts guide representative selection inside near-duplicate variant clusters
+    ///    (preferring general base cards when no store/region prerequisite is specified, and
+    ///    preferring matching regional/store variants when context facts specify them).
+    pub fn retrieve_with_authoritative_context_and_facts(
+        &self,
+        query: &str,
+        expanded_queries: &[String],
+        explicit_exclusions: &[String],
+        host_exclusions_authoritative: bool,
+        product_filter: Option<&str>,
+        context_facts: Option<&Value>,
+        limit: usize,
+    ) -> RetrievalResult {
         let intent = Self::parse_intent(query);
-        let mut pos_set: BTreeSet<String> = intent.positive_terms.iter().cloned().collect();
+        let mut pos_set: BTreeSet<String> = if host_exclusions_authoritative {
+            extract_tokens(&query.to_lowercase()).into_iter().collect()
+        } else {
+            intent.positive_terms.iter().cloned().collect()
+        };
         for exp in expanded_queries {
-            let exp_intent = Self::parse_intent(exp);
-            for tok in exp_intent.positive_terms {
+            for tok in extract_tokens(&exp.to_lowercase()) {
                 pos_set.insert(tok);
             }
         }
 
-        let mut neg_set: BTreeSet<String> = intent.excluded_terms.iter().cloned().collect();
+        // Extract structured context value tokens from `context_facts` (ignoring `"query"` echo and
+        // generic schema keys like `"region"`/`"stage"`) for context-specificity reranking on query hits.
+        let mut fact_context_tokens: BTreeSet<String> = BTreeSet::new();
+        if let Some(facts) = context_facts {
+            if let Some(obj) = facts.as_object() {
+                for (k, v) in obj {
+                    if k == "query" {
+                        continue;
+                    }
+                    for tok in extract_tokens(&canonical_json(v).to_lowercase()) {
+                        if !is_stopword(&tok) && tok.chars().count() >= 2 {
+                            fact_context_tokens.insert(tok);
+                        }
+                    }
+                }
+            }
+        }
+
+        let pos_clause_joined = intent.positive_clauses.join(" ");
+        let pos_clause_tokens: BTreeSet<String> = intent.positive_terms.iter().cloned().collect();
+
+        // Surface negation terms: ONLY include terms from excluded clauses that are NOT simultaneously
+        // affirmed in a positive clause (prevents regional contrast like "上海暂停邀请制，深圳邀请制继续"
+        // from globally banning invite-scarcity across all scopes!).
+        let mut neg_set: BTreeSet<String> = if host_exclusions_authoritative {
+            BTreeSet::new()
+        } else {
+            intent
+                .excluded_terms
+                .iter()
+                .filter(|t| !pos_clause_tokens.contains(*t))
+                .cloned()
+                .collect()
+        };
         let mut explicit_excl_slugs: BTreeSet<String> = BTreeSet::new();
         let mut explicit_excl_phrases: Vec<String> = Vec::new();
         for ex in explicit_exclusions {
@@ -387,6 +728,16 @@ impl ExperienceLibrary {
             if low.is_empty() {
                 continue;
             }
+            // Orthogonal Channel A: if `ex` resolves to a known card in the library OR is a
+            // structured `namespace:slug` identifier without spaces, treat it STRICTLY as an
+            // exact card ID ban — NEVER split it into fuzzy tokens that collateral-ban other cards!
+            let is_exact_card_id = self.get(&low).is_some()
+                || (low.contains(':') && !low.contains(char::is_whitespace));
+            if is_exact_card_id {
+                explicit_excl_slugs.insert(canonical_card_slug(&low));
+                continue;
+            }
+            // Orthogonal Channel B: natural-language concept / tactic exclusion phrase.
             explicit_excl_slugs.insert(canonical_card_slug(&low));
             explicit_excl_phrases.push(low.clone());
             for tok in extract_tokens(&low) {
@@ -394,22 +745,87 @@ impl ExperienceLibrary {
             }
         }
 
+        let is_noise_neg_token = |t: &str| -> bool {
+            is_stopword(t)
+                || t.chars().all(|c| c.is_ascii_digit())
+                || (t.is_ascii() && t.len() <= 2)
+                || matches!(
+                    t,
+                    "growovo"
+                        | "askovo"
+                        | "verovo"
+                        | "folovo"
+                        | "vidovo"
+                        | "resovo"
+                        | "adovo"
+                        | "family"
+                        | "ovo"
+                        | "自动"
+                        | "手动"
+                        | "人工"
+                        | "实时"
+                        | "动态"
+                        | "静态"
+                        | "全局"
+                        | "局部"
+                        | "默认"
+                        | "强制"
+                        | "直接"
+                        | "独立"
+                        | "统一"
+                        | "批量"
+                        | "单次"
+                )
+        };
         let neg_meaningful: BTreeSet<String> = neg_set
             .into_iter()
-            .filter(|t| !is_stopword(t))
+            .filter(|t| !is_noise_neg_token(t))
             .collect();
         let pos_meaningful: BTreeSet<String> = pos_set
             .into_iter()
             .filter(|t| !is_stopword(t))
             .collect();
 
-        let mut positive_scored: Vec<(i64, String, Value, Vec<String>)> = Vec::new();
+        let mut lex_candidates: Vec<(i64, i64, String, Vec<String>)> = Vec::new();
+        let mut sem_candidates: Vec<(f32, String)> = Vec::new();
         let mut excluded: Vec<Value> = Vec::new();
         let mut counterexamples: Vec<Value> = Vec::new();
 
+        // Build / fetch cached whitened multi-aspect neural semantic index (`v_when` + `v_how`).
+        let neural_idx = self.neural_index();
+        let mut neural_query_texts: Vec<String> = if host_exclusions_authoritative || intent.positive_clauses.is_empty() {
+            vec![query.to_string()]
+        } else {
+            intent.positive_clauses.clone()
+        };
+        for exp in expanded_queries {
+            if !exp.trim().is_empty() {
+                neural_query_texts.push(exp.clone());
+            }
+        }
+        let q_neural_vec = neural_idx.embed_query(&neural_query_texts);
+
+        // Precompute IDF weights for query tokens across the active corpus so common store/boilerplate
+        // terms automatically down-weight at 10x+ corpus scale while discriminative symptoms stand out.
+        let n_docs = self.cards.len().max(1) as f64;
+        let avg_doc_tokens: f64 = {
+            let sum_toks: usize = self.index.values().map(|ci| ci.full_tokens.len().max(1)).sum();
+            (sum_toks as f64 / (self.index.len().max(1) as f64)).max(12.0)
+        };
+        let idf_weights: BTreeMap<&str, i64> = pos_meaningful
+            .iter()
+            .map(|tok| {
+                let df = self.doc_freq.get(tok).copied().unwrap_or(0) as f64;
+                let idf = (1.0 + ((n_docs - df + 0.5).max(0.5) / (df + 0.5))).ln();
+                // Fixed-point 10x scale clamped to [4, 45] (0.4x .. 4.5x).
+                let scaled = (idf * 10.0).round().clamp(4.0, 45.0) as i64;
+                (tok.as_str(), scaled)
+            })
+            .collect();
+
         for card in self.active_cards() {
             if let Some(pf) = product_filter {
-                if !card.product.eq_ignore_ascii_case(pf) {
+                if !matches_product_filter(card, pf) {
                     continue;
                 }
             }
@@ -418,16 +834,44 @@ impl ExperienceLibrary {
             };
             let card_slug = canonical_card_slug(&card.id);
 
-            // 1. Check explicit Host/User ID or phrase exclusions FIRST.
+            // 1. Check explicit Host/User ID, slug-segment, or phrase exclusions FIRST.
+            let slug_segments: Vec<&str> = card_slug.split('-').collect();
             let explicit_id_match = explicit_excl_slugs.contains(&card_slug)
                 || explicit_excl_phrases.iter().any(|p| {
-                    p.chars().count() >= 2
-                        && (cidx.title_lower.contains(p.as_str())
-                            || p.contains(&cidx.title_lower)
-                            || card.tags.iter().any(|t| t.to_lowercase() == *p))
+                    let norm_p = p.replace('_', "-");
+                    let p_words: Vec<&str> = norm_p
+                        .split(|c: char| c == '-' || c.is_whitespace())
+                        .filter(|w| !w.is_empty() && !is_stopword(w))
+                        .collect();
+                    let slug_seg_hit = if p_words.len() == 1 {
+                        let w = p_words[0];
+                        let long_enough = if w.is_ascii() {
+                            w.len() >= 4
+                        } else {
+                            w.chars().count() >= 2
+                        };
+                        long_enough
+                            && (slug_segments.iter().any(|seg| *seg == w)
+                                || card.tags.iter().any(|t| {
+                                    let tl = t.to_lowercase();
+                                    tl == w || tl.contains(w)
+                                }))
+                    } else if p_words.len() >= 2 {
+                        p_words.iter().all(|w| {
+                            slug_segments.iter().any(|seg| *seg == *w)
+                                || cidx.id_tokens.contains(*w)
+                        })
+                    } else {
+                        false
+                    };
+                    slug_seg_hit
+                        || (p.chars().count() >= 2
+                            && (cidx.title_lower.contains(p.as_str())
+                                || p.contains(&cidx.title_lower)
+                                || card.tags.iter().any(|t| t.to_lowercase() == *p)))
                 });
 
-            // 2. Check natural-language negated clauses against card identity.
+            // 2. Check negated tokens / surface-text heuristic ONLY when not overridden by Host AI.
             let neg_hits: Vec<String> = neg_meaningful
                 .iter()
                 .filter(|tok| {
@@ -436,23 +880,47 @@ impl ExperienceLibrary {
                 })
                 .cloned()
                 .collect();
-            let neg_direct_title = intent.excluded_clauses.iter().any(|cl| {
-                let cleaned = strip_negation_markers(cl);
-                let cleaned_trimmed = cleaned.trim();
-                !cleaned_trimmed.is_empty()
-                    && (cleaned_trimmed.contains(&cidx.title_lower)
-                        || cidx.title_lower.contains(cleaned_trimmed)
-                        || card.tags.iter().any(|t| {
-                            let tl = t.to_lowercase();
-                            tl.chars().count() >= 2 && cleaned_trimmed.contains(&tl)
-                        }))
-            });
+            let neg_direct_title = if host_exclusions_authoritative {
+                false
+            } else {
+                intent.excluded_clauses.iter().any(|cl| {
+                    let cleaned = strip_negation_markers(cl);
+                    let cleaned_trimmed = cleaned.trim();
+                    let also_affirmed = !pos_clause_joined.is_empty()
+                        && (pos_clause_joined.contains(&cidx.title_lower)
+                            || card.tags.iter().any(|t| {
+                                let tl = t.to_lowercase();
+                                tl.chars().count() >= 2 && pos_clause_joined.contains(&tl)
+                            }));
+                    !also_affirmed
+                        && !cleaned_trimmed.is_empty()
+                        && (cleaned_trimmed.contains(&cidx.title_lower)
+                            || (cleaned_trimmed.chars().count() >= 2 && cidx.title_lower.contains(cleaned_trimmed))
+                            || card.tags.iter().any(|t| {
+                                let tl = t.to_lowercase();
+                                tl.chars().count() >= 2
+                                    && !is_noise_neg_token(&tl)
+                                    && cleaned_trimmed.contains(&tl)
+                            }))
+                })
+            };
 
-            if explicit_id_match || neg_direct_title || neg_hits.len() >= 2 {
+            let should_exclude = if host_exclusions_authoritative {
+                explicit_id_match
+                    || (!explicit_excl_phrases.is_empty() && neg_hits.len() >= 2)
+            } else {
+                explicit_id_match || neg_direct_title || neg_hits.len() >= 2
+            };
+
+            if should_exclude {
                 excluded.push(json!({
                     "id": card.id,
                     "title": card.title,
-                    "reason": if explicit_id_match { "excluded_by_explicit_constraint" } else { "excluded_by_user_negation" },
+                    "reason": if explicit_id_match || host_exclusions_authoritative {
+                        "excluded_by_explicit_constraint"
+                    } else {
+                        "excluded_by_user_negation"
+                    },
                     "matched_excluded_terms": neg_hits,
                 }));
                 if !card.counterexamples.is_empty() || !card.failure_modes.is_empty() {
@@ -466,58 +934,216 @@ impl ExperienceLibrary {
                 continue;
             }
 
-            let mut score: i64 = 0;
+            let mut id_title_score: i64 = 0;
+            let mut body_score: i64 = 0;
             let mut matched = Vec::new();
             for tok in &pos_meaningful {
+                let w = *idf_weights.get(tok.as_str()).unwrap_or(&10);
                 if cidx.id_tokens.contains(tok) {
-                    score += 12;
+                    id_title_score += (12 * w) / 10;
                     matched.push(tok.clone());
                 } else if cidx.full_tokens.contains(tok) {
-                    score += 7;
+                    body_score += (7 * w) / 10;
                     matched.push(tok.clone());
                 } else if tok.chars().count() >= 2 && cidx.full_lower.contains(tok.as_str()) {
-                    score += 4;
+                    body_score += (4 * w) / 10;
                     matched.push(tok.clone());
                 }
             }
+            // Deduplicate matched symptom tokens across the card so verbose cards with 7 long
+            // symptom sentences never receive 7x credit for repeating a single shared bigram!
+            let mut seen_sym_toks: BTreeSet<&str> = BTreeSet::new();
+            let mut sym_total: i64 = 0;
             for (sym, sym_toks) in &cidx.symptom_tokens {
-                let hits = sym_toks.iter().filter(|t| pos_meaningful.contains(*t)).count();
-                if hits > 0 {
-                    score += (hits as i64) * 10;
-                    if !matched.iter().any(|m| m == sym) {
-                        matched.push(format!("symptom:{sym}"));
+                let mut hit_this_sym = false;
+                for t in sym_toks {
+                    if pos_meaningful.contains(t) {
+                        hit_this_sym = true;
+                        if seen_sym_toks.insert(t.as_str()) {
+                            let w = *idf_weights.get(t.as_str()).unwrap_or(&10);
+                            sym_total += (10 * w) / 10;
+                        }
+                    }
+                }
+                if hit_this_sym && !matched.iter().any(|m| m == sym) {
+                    matched.push(format!("symptom:{sym}"));
+                }
+            }
+            // Okapi BM25 document-length normalization (b = 0.45) on body + symptom lexical scores
+            // so concise 750-char cards and rich 2,100-char cards compete on an equal footing.
+            let doc_len_ratio = (cidx.full_tokens.len().max(1) as f64) / avg_doc_tokens;
+            let bm25_norm = (0.55 + 0.45 * doc_len_ratio).clamp(0.65, 2.20);
+            let lex_score: i64 = id_title_score + (((body_score + sym_total) as f64) / bm25_norm).round() as i64;
+
+            // Context-specificity delta (`ctx_delta`) applied to both lexical and neural-fused scores:
+            let mut ctx_delta: i64 = 0;
+            if !cidx.prereq_clause_tokens.is_empty() || !fact_context_tokens.is_empty() {
+                let ctx_hits = cidx
+                    .prereq_aud_tokens
+                    .iter()
+                    .filter(|t| fact_context_tokens.contains(*t))
+                    .count();
+                if ctx_hits > 0 {
+                    ctx_delta += (ctx_hits as i64) * 28;
+                    matched.push("context_facts_match".to_string());
+                }
+                for clause_toks in &cidx.prereq_clause_tokens {
+                    let has_ctx = clause_toks.iter().any(|t| fact_context_tokens.contains(t));
+                    if !has_ctx {
+                        let q_hits = clause_toks.iter().filter(|t| pos_meaningful.contains(*t)).count();
+                        if q_hits * 2 < clause_toks.len() {
+                            ctx_delta -= 14;
+                        }
                     }
                 }
             }
-            // Novelty floor: brand-new zero-history cards are NOT penalized below proven ones.
-            if score > 0 && card.historical_runs == 0 {
-                score += 2;
+
+            let sem_sim = neural_idx.score_card(&q_neural_vec, &card.id);
+            if sem_sim >= 0.12 {
+                sem_candidates.push((sem_sim + (ctx_delta as f32) * 0.002, card.id.clone()));
             }
-            if score > 0 {
-                positive_scored.push((score, card.id.clone(), card.to_compact_json(), matched));
+            if lex_score > 0 {
+                lex_candidates.push(((lex_score + ctx_delta).max(1), ctx_delta, card.id.clone(), matched));
+            } else if sem_sim >= 0.16 {
+                // Zero-word-overlap neural semantic rescue!
+                lex_candidates.push((0, ctx_delta, card.id.clone(), vec![format!("neural_semantic:{:.3}", sem_sim)]));
+            }
+        }
+
+        // Fuse IDF-Lexical ranking and Multi-Aspect Neural Semantic ranking via weighted RRF!
+        let mut lex_only: Vec<(i64, String)> = lex_candidates
+            .iter()
+            .filter(|(ls, _, _, _)| *ls > 0)
+            .map(|(ls, _, id, _)| (*ls, id.clone()))
+            .collect();
+        lex_only.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        let mut lex_rank_of: BTreeMap<String, usize> = BTreeMap::new();
+        for (rk, (_, cid)) in lex_only.iter().enumerate() {
+            lex_rank_of.insert(cid.clone(), rk + 1);
+        }
+
+        sem_candidates.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        let sem_cap = (limit.max(1) * 20).max(80);
+        let mut sem_rank_of: BTreeMap<String, (usize, f32)> = BTreeMap::new();
+        for (rk, (sim, cid)) in sem_candidates.iter().take(sem_cap).enumerate() {
+            sem_rank_of.insert(cid.clone(), (rk + 1, *sim));
+        }
+
+        let mut positive_scored: Vec<(i64, String, Vec<String>)> = Vec::new();
+        for (lex_s, ctx_delta, cid, mut matched) in lex_candidates {
+            let mut rrf = 0.0f64;
+            if let Some(&lr) = lex_rank_of.get(&cid) {
+                rrf += 1.0 / (16.0 + lr as f64);
+            }
+            if let Some(&(sr, sim)) = sem_rank_of.get(&cid) {
+                rrf += 0.85 / (16.0 + sr as f64);
+                if !matched.iter().any(|m| m.starts_with("neural_semantic:")) {
+                    matched.push(format!("neural_semantic:{:.3}", sim));
+                }
+            }
+            if rrf > 0.0 || lex_s > 0 {
+                // Combine smooth RRF rank score (0..1050) + dampened lexical tie-breaker + exact ctx_delta
+                let fused = (rrf * 1000.0).round() as i64 + (lex_s / 3) + ctx_delta;
+                positive_scored.push((fused.max(1), cid, matched));
             }
         }
 
         positive_scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
         let cap = limit.max(1);
-        let positive_candidates: Vec<Value> = positive_scored
-            .into_iter()
-            .take(cap)
-            .map(|(score, _id, mut card_json, matched)| {
-                if let Some(obj) = card_json.as_object_mut() {
-                    obj.insert("score".to_string(), json!(score));
-                    obj.insert("matched_signals".to_string(), json!(matched));
-                }
-                card_json
-            })
-            .collect();
 
+        // Stage 2: ID-agnostic Strategy-Family Clustering & Diversity Reranking.
+        // Prevents near-duplicate store/regional variants from monopolizing all Top-K slots
+        // while preserving sibling variant IDs so the Host AI can drill into specific variants.
+        struct FamilyCluster {
+            rep_score: i64,
+            rep_id: String,
+            rep_matched: Vec<String>,
+            cluster_size: usize,
+            sibling_variant_ids: Vec<String>,
+            runner_ups: Vec<(i64, String, Vec<String>)>,
+        }
+        let mut clusters: Vec<FamilyCluster> = Vec::new();
+        let scan_budget = (cap * 60).max(300).min(positive_scored.len());
+        for (score, cid, matched) in positive_scored.into_iter().take(scan_budget) {
+            let Some(card) = self.cards.get(&cid) else { continue };
+            let Some(cidx) = self.index.get(&cid) else { continue };
+            let mut matched_cluster = None;
+            for (ci, cl) in clusters.iter().enumerate() {
+                if let (Some(rep_card), Some(rep_idx)) = (self.cards.get(&cl.rep_id), self.index.get(&cl.rep_id)) {
+                    if cards_in_same_strategy_family(card, cidx, rep_card, rep_idx) {
+                        matched_cluster = Some(ci);
+                        break;
+                    }
+                }
+            }
+            if let Some(ci) = matched_cluster {
+                let cl = &mut clusters[ci];
+                cl.cluster_size += 1;
+                if cl.sibling_variant_ids.len() < 5 {
+                    cl.sibling_variant_ids.push(cid.clone());
+                }
+                if cl.runner_ups.len() < 2 {
+                    cl.runner_ups.push((score, cid, matched));
+                }
+            } else {
+                clusters.push(FamilyCluster {
+                    rep_score: score,
+                    rep_id: cid,
+                    rep_matched: matched,
+                    cluster_size: 1,
+                    sibling_variant_ids: Vec::new(),
+                    runner_ups: Vec::new(),
+                });
+            }
+        }
+
+        let mut positive_candidates: Vec<Value> = Vec::with_capacity(cap);
+        for cl in clusters.iter().take(cap) {
+            if let Some(card) = self.cards.get(&cl.rep_id) {
+                let mut card_json = card.to_compact_json();
+                if let Some(obj) = card_json.as_object_mut() {
+                    obj.insert("score".to_string(), json!(cl.rep_score));
+                    obj.insert("matched_signals".to_string(), json!(cl.rep_matched));
+                    obj.insert("cluster_size".to_string(), json!(cl.cluster_size));
+                    obj.insert("sibling_variant_ids".to_string(), json!(cl.sibling_variant_ids));
+                    obj.insert("diversity_grouped".to_string(), json!(true));
+                }
+                positive_candidates.push(card_json);
+            }
+        }
+        // Backfill ONLY if fewer than `cap` distinct strategy families matched.
+        if positive_candidates.len() < cap {
+            'backfill: for cl in &clusters {
+                for (score, cid, matched) in &cl.runner_ups {
+                    if positive_candidates.len() >= cap {
+                        break 'backfill;
+                    }
+                    if let Some(card) = self.cards.get(cid) {
+                        let mut card_json = card.to_compact_json();
+                        if let Some(obj) = card_json.as_object_mut() {
+                            obj.insert("score".to_string(), json!(score));
+                            obj.insert("matched_signals".to_string(), json!(matched));
+                            obj.insert("cluster_size".to_string(), json!(cl.cluster_size));
+                            obj.insert("diversity_grouped".to_string(), json!(true));
+                        }
+                        positive_candidates.push(card_json);
+                    }
+                }
+            }
+        }
+
+        let retrieval_mode = if !expanded_queries.is_empty() || !explicit_exclusions.is_empty() {
+            "host_expanded"
+        } else {
+            "raw_lexical_only"
+        };
         RetrievalResult {
             intent,
             positive_candidates,
             excluded_by_user_constraint: excluded,
             counterexamples,
             full_catalog_available: true,
+            retrieval_mode: retrieval_mode.to_string(),
         }
     }
 }
@@ -548,17 +1174,28 @@ pub struct RetrievalResult {
     pub excluded_by_user_constraint: Vec<Value>,
     pub counterexamples: Vec<Value>,
     pub full_catalog_available: bool,
+    pub retrieval_mode: String,
 }
 
 impl RetrievalResult {
     pub fn to_json(&self) -> Value {
-        json!({
+        let mut obj = json!({
             "intent": self.intent.to_json(),
+            "retrieval_mode": self.retrieval_mode,
+            "semantic_backend": active_backend_name(),
+            "negation_heuristic_only": true,
             "positive_candidates": self.positive_candidates,
             "excluded_by_user_constraint": self.excluded_by_user_constraint,
             "counterexamples": self.counterexamples,
             "full_catalog_available": self.full_catalog_available,
-        })
+        });
+        if self.retrieval_mode == "raw_lexical_only" {
+            obj.as_object_mut().unwrap().insert(
+                "host_guidance".to_string(),
+                json!("Surface lexical match only. Host AI owns semantic understanding: reformulate the user's symptoms/goals into 3-6 `expanded_queries` and pass authoritative `exclusions` (or inspect `ovo_experience_catalog`)."),
+            );
+        }
+        obj
     }
 }
 
@@ -573,6 +1210,14 @@ pub struct ActionNode {
     pub rationale: String,
     pub observe: String,
     pub stop_if: String,
+    /// Strategy card ID(s) that justify/originate this action node.
+    /// Revoking or forbidding any linked strategy automatically invalidates this node.
+    pub strategy_ids: Vec<String>,
+    /// Upstream ActionNode ID(s) this node depends on for transitive invalidation.
+    pub depends_on: Vec<String>,
+    /// Dynamic context scope bindings (e.g. `{"region": "shanghai", "segment": "enterprise"}`)
+    /// so the same strategy can operate independently across multiple scopes.
+    pub scope: BTreeMap<String, String>,
 }
 
 impl ActionNode {
@@ -587,10 +1232,45 @@ impl ActionNode {
             "rationale": self.rationale,
             "observe": self.observe,
             "stop_if": self.stop_if,
+            "strategy_ids": self.strategy_ids,
+            "depends_on": self.depends_on,
+            "scope": self.scope,
         })
     }
 
     pub fn from_json(n: &Value, idx: usize) -> Self {
+        let mut strategy_ids: Vec<String> = n
+            .get("strategy_ids")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .unwrap_or_default();
+        if let Some(single) = n.get("strategy_id").and_then(Value::as_str) {
+            if !single.trim().is_empty() && !strategy_ids.iter().any(|s| s == single) {
+                strategy_ids.push(single.to_string());
+            }
+        }
+        let depends_on: Vec<String> = n
+            .get("depends_on")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .unwrap_or_default();
+        let scope: BTreeMap<String, String> = n
+            .get("scope")
+            .and_then(Value::as_object)
+            .map(|m| {
+                m.iter()
+                    .filter_map(|(k, v)| {
+                        v.as_str().map(|s| {
+                            (
+                                k.trim().to_ascii_lowercase(),
+                                s.trim().to_ascii_lowercase(),
+                            )
+                        })
+                    })
+                    .filter(|(k, v)| !k.is_empty() && !v.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default();
         Self {
             id: n.get("id").and_then(Value::as_str).unwrap_or(&format!("n{idx}")).into(),
             action: n.get("action").and_then(Value::as_str).unwrap_or("").into(),
@@ -601,6 +1281,9 @@ impl ActionNode {
             rationale: n.get("rationale").and_then(Value::as_str).unwrap_or("").into(),
             observe: n.get("observe").and_then(Value::as_str).unwrap_or("").into(),
             stop_if: n.get("stop_if").and_then(Value::as_str).unwrap_or("").into(),
+            strategy_ids,
+            depends_on,
+            scope,
         }
     }
 }
@@ -622,6 +1305,13 @@ pub struct PlanProposal {
     pub tradeoffs: Vec<TradeoffNote>,
     pub alternative: String,
     pub revisit_when: String,
+    /// Optional revision mode: `"patch"` (merge into unaffected committed nodes) or `"replace"`.
+    /// When `None` and the session currently has invalidated nodes, defaults to incremental patch.
+    pub mode: Option<String>,
+    /// Optional explicit node IDs to retire during a patch revision.
+    pub remove_nodes: Vec<String>,
+    /// Optional optimistic-concurrency guard matching `DecisionSession.plan_version`.
+    pub base_plan_version: Option<u64>,
 }
 
 #[derive(Debug, Clone)]
@@ -658,6 +1348,11 @@ pub struct DecisionSession {
     pub state: SessionState,
     pub fact_version: u64,
     pub fact_digest: String,
+    /// Monotonically increasing committed plan version (prevents stale plans overwriting newer commits).
+    pub plan_version: u64,
+    /// The `fact_version` at which the most recent commit occurred (requires explicit `base_plan_version`
+    /// when revising an already-committed plan on the same fact snapshot).
+    pub committed_fact_version: u64,
     pub resource_capacities: BTreeMap<String, u64>,
     pub forbidden_actions: BTreeSet<String>,
     /// Canonical slugs of strategies explicitly excluded by user query or constraints.
@@ -667,10 +1362,22 @@ pub struct DecisionSession {
     pub novel_proposals: Vec<String>,
     pub tradeoff_notes: Vec<TradeoffNote>,
     pub conflicts: Vec<ConflictFinding>,
+    /// Isolated dry-run draft check result (never mutates committed `chosen_ids` / `tradeoff_notes`).
+    pub last_check: Option<Value>,
     pub invalidated_nodes: Vec<String>,
     pub committed_nodes: Vec<String>,
     /// Full committed ActionNodes preserved across checks & observations for automatic re-evaluation.
     pub committed_plan_nodes: Vec<ActionNode>,
+    /// Committed ActionNodes parked while their scope is paused; automatically restored on `resume_scopes`.
+    pub suspended_plan_nodes: Vec<ActionNode>,
+    /// Persisted paused scopes (e.g. `{"region": "shanghai"}`) that invalidate ONLY matching nodes
+    /// and survive unrelated fact updates until explicitly resumed.
+    pub paused_scopes: Vec<BTreeMap<String, String>>,
+    /// Scoped strategy/action prohibitions (`(scope_filter, canonical_slug)`), allowing the same
+    /// strategy to be banned in one scope (e.g. `region=shanghai`) while active in another (`region=shenzhen`).
+    pub scoped_exclusions: Vec<(BTreeMap<String, String>, String)>,
+    /// Persisted manual node invalidations that survive unrelated fact updates until cleared or re-committed.
+    pub manual_invalidated_nodes: BTreeSet<String>,
     pub observations: Vec<Value>,
 }
 
@@ -771,13 +1478,143 @@ pub fn windows_overlap(a: &str, b: &str) -> bool {
     }
 }
 
-/// Evaluate a list of ActionNodes against capacities & forbidden actions/strategies,
+/// Check whether a dynamic scope filter (e.g. `{"region": "us"}`) matches an `ActionNode`.
+/// When the node declares an explicit value for scope key `k`, that exact value is authoritative
+/// and NEVER falls through to substring matching (so `region="au"` on `australia-coach` never matches `region="us"`).
+fn scope_matches_node(filter: &BTreeMap<String, String>, node: &ActionNode) -> bool {
+    if filter.is_empty() {
+        return false;
+    }
+    let subj_low = node.subject.trim().to_ascii_lowercase();
+    let id_low = node.id.trim().to_ascii_lowercase();
+    let act_low = node.action.trim().to_ascii_lowercase();
+    let has_whole_token = |text: &str, needle: &str| -> bool {
+        if needle.is_empty() {
+            return false;
+        }
+        text == needle
+            || text
+                .split(|c: char| matches!(c, '-' | '_' | ':' | '/' | ' ' | '.'))
+                .any(|tok| tok == needle)
+    };
+
+    filter.iter().all(|(k, v)| {
+        if let Some(nv) = node.scope.get(k) {
+            return nv == v;
+        }
+        match k.as_str() {
+            "subject" => subj_low == *v,
+            "action" => act_low == *v || canonical_card_slug(&act_low) == canonical_card_slug(v),
+            "strategy" | "strategy_id" => node
+                .strategy_ids
+                .iter()
+                .any(|s| canonical_card_slug(s) == canonical_card_slug(v)),
+            "node" | "node_id" | "id" => id_low == *v,
+            "region" | "city" | "market" | "segment" | "channel" => {
+                // Only when node.scope does NOT declare key `k`: match exact whole-token boundaries only!
+                has_whole_token(&subj_low, v) || has_whole_token(&id_low, v)
+            }
+            _ => false,
+        }
+    })
+}
+
+fn normalize_scope_map(obj: &serde_json::Map<String, Value>) -> BTreeMap<String, String> {
+    obj.iter()
+        .filter_map(|(k, v)| {
+            v.as_str().map(|s| {
+                (
+                    k.trim().to_ascii_lowercase(),
+                    s.trim().to_ascii_lowercase(),
+                )
+            })
+        })
+        .filter(|(k, v)| !k.is_empty() && !v.is_empty())
+        .collect()
+}
+
+/// Extract paused & resumed scope filters from structured `facts` JSON:
+/// supports `paused_scopes`, `paused_regions`/`suspended_regions`, and `regions`/`scopes`
+/// maps like `{"shanghai": {"paused": true}}` or `{"shanghai": {"status": "paused"}}`.
+fn extract_scope_updates_from_facts(facts: &Value) -> (Vec<BTreeMap<String, String>>, Vec<BTreeMap<String, String>>) {
+    let mut paused = Vec::new();
+    let mut resumed = Vec::new();
+
+    for key in ["paused_scopes", "suspended_scopes"] {
+        if let Some(arr) = facts.get(key).and_then(Value::as_array) {
+            for item in arr {
+                if let Some(obj) = item.as_object() {
+                    let m = normalize_scope_map(obj);
+                    if !m.is_empty() {
+                        paused.push(m);
+                    }
+                }
+            }
+        }
+    }
+    for key in ["paused_regions", "suspended_regions"] {
+        if let Some(arr) = facts.get(key).and_then(Value::as_array) {
+            for item in arr.iter().filter_map(Value::as_str) {
+                let v = item.trim().to_ascii_lowercase();
+                if !v.is_empty() {
+                    let mut m = BTreeMap::new();
+                    m.insert("region".to_string(), v);
+                    paused.push(m);
+                }
+            }
+        }
+    }
+    for (container_key, scope_key) in [("regions", "region"), ("cities", "region"), ("markets", "market"), ("segments", "segment")] {
+        if let Some(map) = facts.get(container_key).and_then(Value::as_object) {
+            for (name, val) in map {
+                let norm_name = name.trim().to_ascii_lowercase();
+                if norm_name.is_empty() {
+                    continue;
+                }
+                let mut m = BTreeMap::new();
+                m.insert(scope_key.to_string(), norm_name);
+                if let Some(b) = val.as_bool() {
+                    if b { paused.push(m); } else { resumed.push(m); }
+                } else if let Some(s) = val.as_str() {
+                    let sl = s.trim().to_ascii_lowercase();
+                    if matches!(sl.as_str(), "paused" | "suspended" | "stopped" | "disabled" | "暂停" | "停用") {
+                        paused.push(m);
+                    } else if matches!(sl.as_str(), "active" | "running" | "resumed" | "正常" | "恢复") {
+                        resumed.push(m);
+                    }
+                } else if let Some(o) = val.as_object() {
+                    let is_paused = o.get("paused").and_then(Value::as_bool) == Some(true)
+                        || o.get("suspended").and_then(Value::as_bool) == Some(true)
+                        || o.get("status").and_then(Value::as_str).map_or(false, |s| {
+                            let sl = s.trim().to_ascii_lowercase();
+                            matches!(sl.as_str(), "paused" | "suspended" | "stopped" | "disabled" | "暂停" | "停用")
+                        });
+                    let is_resumed = o.get("paused").and_then(Value::as_bool) == Some(false)
+                        || o.get("status").and_then(Value::as_str).map_or(false, |s| {
+                            let sl = s.trim().to_ascii_lowercase();
+                            matches!(sl.as_str(), "active" | "running" | "resumed" | "正常" | "恢复")
+                        });
+                    if is_paused {
+                        paused.push(m);
+                    } else if is_resumed {
+                        resumed.push(m);
+                    }
+                }
+            }
+        }
+    }
+    (paused, resumed)
+}
+
+/// Evaluate a list of ActionNodes against capacities, paused scopes, and forbidden actions/strategies,
 /// computing real overlapping time-window peak concurrency.
 fn evaluate_nodes_constraints(
     nodes: &[ActionNode],
     resource_capacities: &BTreeMap<String, u64>,
     forbidden_actions: &BTreeSet<String>,
     excluded_strategy_ids: &BTreeSet<String>,
+    paused_scopes: &[BTreeMap<String, String>],
+    scoped_exclusions: &[(BTreeMap<String, String>, String)],
 ) -> Vec<ConflictFinding> {
     let mut findings = Vec::new();
 
@@ -785,17 +1622,60 @@ fn evaluate_nodes_constraints(
         let act_low = node.action.trim().to_ascii_lowercase();
         let act_slug = canonical_card_slug(&act_low);
         let id_slug = canonical_card_slug(&node.id);
+        let strategy_violated = node.strategy_ids.iter().find(|sid| {
+            let low = sid.trim().to_ascii_lowercase();
+            let slug = canonical_card_slug(sid);
+            forbidden_actions.contains(&low)
+                || forbidden_actions.contains(&slug)
+                || excluded_strategy_ids.contains(&slug)
+        });
         if forbidden_actions.contains(&act_low)
             || forbidden_actions.contains(&act_slug)
             || excluded_strategy_ids.contains(&act_slug)
             || excluded_strategy_ids.contains(&id_slug)
+            || strategy_violated.is_some()
         {
+            let via = strategy_violated
+                .map(|s| format!(" via strategy '{s}'"))
+                .unwrap_or_default();
             findings.push(ConflictFinding {
                 code: "FORBIDDEN_ACTION".to_string(),
                 nodes: vec![node.id.clone()],
                 message: format!(
-                    "action '{}' (node '{}') violates explicit user prohibition or excluded strategy",
-                    node.action, node.id
+                    "action '{}' (node '{}'{}) violates explicit user prohibition or excluded strategy",
+                    node.action, node.id, via
+                ),
+            });
+        }
+        for (sc_filter, banned_raw) in scoped_exclusions {
+            if scope_matches_node(sc_filter, node) {
+                let banned_low = banned_raw.trim().to_ascii_lowercase();
+                let banned_slug = canonical_card_slug(banned_raw);
+                let hits = act_low == banned_low
+                    || act_slug == banned_slug
+                    || node.strategy_ids.iter().any(|sid| {
+                        sid.trim().eq_ignore_ascii_case(&banned_low)
+                            || canonical_card_slug(sid) == banned_slug
+                    });
+                if hits {
+                    findings.push(ConflictFinding {
+                        code: "SCOPED_STRATEGY_FORBIDDEN".to_string(),
+                        nodes: vec![node.id.clone()],
+                        message: format!(
+                            "node '{}' uses '{}' which is forbidden in scope {:?}",
+                            node.id, banned_raw, sc_filter
+                        ),
+                    });
+                }
+            }
+        }
+        if let Some(ps) = paused_scopes.iter().find(|p| scope_matches_node(p, node)) {
+            findings.push(ConflictFinding {
+                code: "PAUSED_SCOPE".to_string(),
+                nodes: vec![node.id.clone()],
+                message: format!(
+                    "node '{}' matches paused/suspended scope {:?}",
+                    node.id, ps
                 ),
             });
         }
@@ -978,12 +1858,15 @@ impl DecisionSession {
             norm_forbid.insert(ex.clone());
         }
 
+        let (paused_scopes, _) = extract_scope_updates_from_facts(facts);
         let fact_digest = sha256_prefixed(canonical_json(facts).as_bytes());
         Self {
             session_id: session_id.into(),
             state: SessionState::Opened,
             fact_version: 1,
             fact_digest,
+            plan_version: 0,
+            committed_fact_version: 0,
             resource_capacities,
             forbidden_actions: norm_forbid,
             excluded_strategy_ids,
@@ -992,11 +1875,78 @@ impl DecisionSession {
             novel_proposals: Vec::new(),
             tradeoff_notes: Vec::new(),
             conflicts: Vec::new(),
+            last_check: None,
             invalidated_nodes: Vec::new(),
             committed_nodes: Vec::new(),
             committed_plan_nodes: Vec::new(),
+            suspended_plan_nodes: Vec::new(),
+            paused_scopes,
+            scoped_exclusions: Vec::new(),
+            manual_invalidated_nodes: BTreeSet::new(),
             observations: Vec::new(),
         }
+    }
+
+    fn is_patch_mode(&self, proposal: &PlanProposal) -> bool {
+        match proposal.mode.as_deref() {
+            Some(m) if m.eq_ignore_ascii_case("replace") => false,
+            Some(m) if m.eq_ignore_ascii_case("patch") => true,
+            _ => !self.committed_plan_nodes.is_empty() && !self.invalidated_nodes.is_empty(),
+        }
+    }
+
+    /// Identify nodes invalidated solely because they match `paused_scopes` (or depend on one).
+    fn compute_paused_node_ids(&self) -> BTreeSet<String> {
+        let mut paused: BTreeSet<String> = BTreeSet::new();
+        for n in &self.committed_plan_nodes {
+            if self.paused_scopes.iter().any(|p| scope_matches_node(p, n)) {
+                paused.insert(n.id.clone());
+            }
+        }
+        let mut queue: std::collections::VecDeque<String> = paused.iter().cloned().collect();
+        while let Some(pid) = queue.pop_front() {
+            for n in &self.committed_plan_nodes {
+                if n.depends_on.iter().any(|d| d == &pid) && paused.insert(n.id.clone()) {
+                    queue.push_back(n.id.clone());
+                }
+            }
+        }
+        paused
+    }
+
+    /// Compute the effective node list for checking/committing a proposal.
+    /// Supports explicit `mode: "patch"` / `"replace"` and automatically preserves
+    /// unaffected committed nodes when revising a session that has invalidated nodes!
+    fn resolve_effective_nodes(&self, proposal: &PlanProposal) -> Vec<ActionNode> {
+        let is_patch = self.is_patch_mode(proposal);
+        let bind_incoming = |n: &ActionNode| -> ActionNode {
+            let mut c = n.clone();
+            if c.strategy_ids.is_empty() && !proposal.choices.is_empty() {
+                c.strategy_ids = proposal.choices.clone();
+            }
+            c
+        };
+        if !is_patch {
+            return proposal.nodes.iter().map(bind_incoming).collect();
+        }
+        let inv_set: BTreeSet<&str> = self.invalidated_nodes.iter().map(String::as_str).collect();
+        let rem_set: BTreeSet<&str> = proposal.remove_nodes.iter().map(String::as_str).collect();
+        let incoming_ids: BTreeSet<&str> = proposal.nodes.iter().map(|n| n.id.as_str()).collect();
+
+        let mut merged: Vec<ActionNode> = Vec::new();
+        for existing in &self.committed_plan_nodes {
+            if inv_set.contains(existing.id.as_str())
+                || rem_set.contains(existing.id.as_str())
+                || incoming_ids.contains(existing.id.as_str())
+            {
+                continue;
+            }
+            merged.push(existing.clone());
+        }
+        for incoming in &proposal.nodes {
+            merged.push(bind_incoming(incoming));
+        }
+        merged
     }
 
     pub fn check_proposal(&mut self, proposal: &PlanProposal) -> Result<(), Vec<ConflictFinding>> {
@@ -1004,8 +1954,9 @@ impl DecisionSession {
     }
 
     /// Check a proposed plan against fact freshness, user exclusions, catalog integrity,
-    /// tradeoff rationale, real overlapping time-window capacities, and explicit prohibitions.
-    /// NEVER wipes previously `committed_nodes`!
+    /// node structural & DAG invariants (non-empty action, unique IDs, valid dependencies,
+    /// acyclicity, valid node strategies), tradeoff rationale, paused scopes, and real
+    /// overlapping time-window capacities. NEVER wipes previously `committed_nodes`!
     pub fn check_proposal_with_library(
         &mut self,
         proposal: &PlanProposal,
@@ -1019,10 +1970,28 @@ impl DecisionSession {
                 message: "proposal references an outdated fact snapshot".to_string(),
             });
         }
+        if let Some(base_ver) = proposal.base_plan_version {
+            if base_ver != self.plan_version {
+                findings.push(ConflictFinding {
+                    code: "STALE_PLAN_VERSION".to_string(),
+                    nodes: vec![],
+                    message: format!(
+                        "proposal base_plan_version={} does not match current committed plan_version={}",
+                        base_ver, self.plan_version
+                    ),
+                });
+            }
+        } else if self.plan_version >= 1 && self.committed_fact_version == self.fact_version {
+            findings.push(ConflictFinding {
+                code: "MISSING_BASE_PLAN_VERSION".to_string(),
+                nodes: vec![],
+                message: format!(
+                    "revising committed plan_version={} on unchanged fact_version={} requires explicit base_plan_version={}",
+                    self.plan_version, self.fact_version, self.plan_version
+                ),
+            });
+        }
         // Validate chosen catalog strategies:
-        // 1. Cannot choose an explicitly excluded/negated strategy.
-        // 2. When a library is supplied, catalog `choices` must exist and be active (non-retracted);
-        //    novel out-of-catalog strategies must be placed in `novel_proposals`.
         for choice in &proposal.choices {
             let slug = canonical_card_slug(choice);
             if self.excluded_strategy_ids.contains(&slug)
@@ -1062,18 +2031,144 @@ impl DecisionSession {
                 });
             }
         }
+
+        // Structural validation on incoming proposal nodes: non-empty action & unique IDs.
+        let mut seen_incoming_ids: BTreeSet<String> = BTreeSet::new();
+        for n in &proposal.nodes {
+            if n.id.trim().is_empty() {
+                findings.push(ConflictFinding {
+                    code: "EMPTY_NODE_ID".to_string(),
+                    nodes: vec![],
+                    message: "action node requires a non-empty 'id'".to_string(),
+                });
+            } else if !seen_incoming_ids.insert(n.id.clone()) {
+                findings.push(ConflictFinding {
+                    code: "DUPLICATE_NODE_ID".to_string(),
+                    nodes: vec![n.id.clone()],
+                    message: format!("duplicate node id '{}' in proposal", n.id),
+                });
+            }
+            if n.action.trim().is_empty() {
+                findings.push(ConflictFinding {
+                    code: "EMPTY_ACTION_NODE".to_string(),
+                    nodes: vec![n.id.clone()],
+                    message: format!("node '{}' has empty 'action' field", n.id),
+                });
+            }
+        }
+
+        let effective_nodes = self.resolve_effective_nodes(proposal);
+
+        // Validate node-level `strategy_ids` against catalog + novel proposals (both current & preserved).
+        let mut novel_slugs: BTreeSet<String> = BTreeSet::new();
+        for np in self.novel_proposals.iter().chain(proposal.novel_proposals.iter()) {
+            let trimmed = np.trim();
+            if !trimmed.is_empty() {
+                novel_slugs.insert(trimmed.to_ascii_lowercase());
+                novel_slugs.insert(canonical_card_slug(trimmed));
+                if let Some((prefix, _)) = trimmed.split_once(':') {
+                    novel_slugs.insert(prefix.trim().to_ascii_lowercase());
+                    novel_slugs.insert(canonical_card_slug(prefix));
+                }
+            }
+        }
+        // Validate ALL effective_nodes (both incoming AND preserved committed nodes!) against the
+        // current active library so retracted strategies can NEVER survive a partial patch or merge!
+        if let Some(library) = lib {
+            for n in &effective_nodes {
+                for sid in &n.strategy_ids {
+                    let low = sid.trim().to_ascii_lowercase();
+                    let slug = canonical_card_slug(sid);
+                    if !library.is_active(sid)
+                        && !novel_slugs.contains(&low)
+                        && !novel_slugs.contains(&slug)
+                    {
+                        findings.push(ConflictFinding {
+                            code: "UNKNOWN_OR_RETRACTED_STRATEGY".to_string(),
+                            nodes: vec![n.id.clone()],
+                            message: format!(
+                                "node '{}' references unknown or retracted strategy '{}'; remove/replace this node or register novel strategies in 'novel_proposals'",
+                                n.id, sid
+                            ),
+                        });
+                    }
+                }
+            }
+        }
+
+        // Reject silently re-submitting an unchanged manually-invalidated node without resolving it.
+        if !self.manual_invalidated_nodes.is_empty() {
+            for inc in &proposal.nodes {
+                if self.manual_invalidated_nodes.contains(&inc.id) {
+                    if let Some(prev) = self.committed_plan_nodes.iter().find(|c| c.id == inc.id) {
+                        let unchanged = prev.action == inc.action
+                            && prev.subject == inc.subject
+                            && prev.resource == inc.resource
+                            && prev.time_window == inc.time_window
+                            && prev.units == inc.units
+                            && prev.scope == inc.scope
+                            && prev.strategy_ids == inc.strategy_ids;
+                        if unchanged {
+                            findings.push(ConflictFinding {
+                                code: "MANUAL_INVALIDATION_UNRESOLVED".to_string(),
+                                nodes: vec![inc.id.clone()],
+                                message: format!(
+                                    "node '{}' was manually invalidated and cannot be re-committed unchanged without modifying it or clearing via clear_invalidated_nodes",
+                                    inc.id
+                                ),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        // Validate DAG dependencies: every `depends_on` must exist in effective_nodes & graph must be acyclic.
+        let effective_id_set: BTreeSet<&str> = effective_nodes.iter().map(|n| n.id.as_str()).collect();
+        for n in &effective_nodes {
+            for dep in &n.depends_on {
+                if !effective_id_set.contains(dep.as_str()) {
+                    findings.push(ConflictFinding {
+                        code: "MISSING_DEPENDENCY_NODE".to_string(),
+                        nodes: vec![n.id.clone()],
+                        message: format!("node '{}' depends on nonexistent node '{}'", n.id, dep),
+                    });
+                }
+            }
+        }
+        if let Some(cycle_nodes) = detect_dependency_cycle(&effective_nodes) {
+            findings.push(ConflictFinding {
+                code: "CYCLIC_NODE_DEPENDENCY".to_string(),
+                nodes: cycle_nodes.clone(),
+                message: format!("cyclic dependency detected among nodes: {}", cycle_nodes.join(" -> ")),
+            });
+        }
+
         findings.extend(evaluate_nodes_constraints(
-            &proposal.nodes,
+            &effective_nodes,
             &self.resource_capacities,
             &self.forbidden_actions,
             &self.excluded_strategy_ids,
+            &self.paused_scopes,
+            &self.scoped_exclusions,
         ));
 
-        self.chosen_ids = proposal.choices.clone();
-        self.novel_proposals = proposal.novel_proposals.clone();
-        self.tradeoff_notes = proposal.tradeoffs.clone();
+        // CRITICAL ISOLATION: `check_proposal` is a dry-run draft check and MUST NEVER mutate
+        // committed `chosen_ids`, `novel_proposals`, `tradeoff_notes`, or committed `state`!
         self.conflicts = findings.clone();
-        self.state = SessionState::Checked;
+        self.last_check = Some(json!({
+            "ok": findings.is_empty(),
+            "fact_version": self.fact_version,
+            "plan_version": self.plan_version,
+            "draft_choices": proposal.choices,
+            "draft_node_ids": proposal.nodes.iter().map(|n| &n.id).collect::<Vec<_>>(),
+            "conflicts": findings.iter().map(|c| json!({
+                "code": c.code, "nodes": c.nodes, "message": c.message
+            })).collect::<Vec<_>>(),
+        }));
+        if self.state == SessionState::Opened {
+            self.state = SessionState::Checked;
+        }
 
         if findings.is_empty() {
             Ok(())
@@ -1092,11 +2187,123 @@ impl DecisionSession {
         lib: Option<&ExperienceLibrary>,
     ) -> Result<Vec<String>, Vec<ConflictFinding>> {
         self.check_proposal_with_library(proposal, lib)?;
-        self.committed_nodes = proposal.nodes.iter().map(|n| n.id.clone()).collect();
-        self.committed_plan_nodes = proposal.nodes.clone();
+        let is_patch = self.is_patch_mode(proposal);
+        let paused_ids = if is_patch {
+            self.compute_paused_node_ids()
+        } else {
+            BTreeSet::new()
+        };
+        let rem_set: BTreeSet<&str> = proposal.remove_nodes.iter().map(String::as_str).collect();
+        let incoming_ids: BTreeSet<&str> = proposal.nodes.iter().map(|n| n.id.as_str()).collect();
+        let effective_nodes = self.resolve_effective_nodes(proposal);
+
+        if is_patch {
+            // Park paused-scope committed nodes in `suspended_plan_nodes` so a later
+            // `resume_scopes` can restore them cleanly instead of silently losing them.
+            for existing in &self.committed_plan_nodes {
+                if paused_ids.contains(&existing.id)
+                    && !rem_set.contains(existing.id.as_str())
+                    && !incoming_ids.contains(existing.id.as_str())
+                    && !self.suspended_plan_nodes.iter().any(|s| s.id == existing.id)
+                {
+                    self.suspended_plan_nodes.push(existing.clone());
+                }
+            }
+            self.suspended_plan_nodes
+                .retain(|s| !rem_set.contains(s.id.as_str()) && !incoming_ids.contains(s.id.as_str()));
+            if !proposal.novel_proposals.is_empty() {
+                for np in &proposal.novel_proposals {
+                    if !self.novel_proposals.contains(np) {
+                        self.novel_proposals.push(np.clone());
+                    }
+                }
+            }
+            if !proposal.tradeoffs.is_empty() {
+                self.tradeoff_notes = proposal.tradeoffs.clone();
+            }
+        } else {
+            self.suspended_plan_nodes.clear();
+            self.novel_proposals = proposal.novel_proposals.clone();
+            self.tradeoff_notes = proposal.tradeoffs.clone();
+        }
+
+        self.committed_nodes = effective_nodes.iter().map(|n| n.id.clone()).collect();
+        self.committed_plan_nodes = effective_nodes;
+        // Recompute merged active chosen_ids across all committed nodes + proposal choices.
+        let mut merged_choices: BTreeSet<String> = proposal.choices.iter().cloned().collect();
+        for n in &self.committed_plan_nodes {
+            for sid in &n.strategy_ids {
+                if !self.excluded_strategy_ids.contains(&canonical_card_slug(sid)) {
+                    merged_choices.insert(sid.clone());
+                }
+            }
+        }
+        self.chosen_ids = merged_choices.into_iter().collect();
         self.invalidated_nodes.clear();
+        self.manual_invalidated_nodes.clear();
+        self.plan_version += 1;
+        self.committed_fact_version = self.fact_version;
         self.state = SessionState::Committed;
         Ok(self.committed_nodes.clone())
+    }
+
+    /// Non-destructive session resume when `ovo_session_open` is called on an existing `session_id`
+    /// without `reset: true`: preserves `plan_version`, committed/suspended nodes, `paused_scopes`,
+    /// `tradeoff_notes`, capacities, and prohibitions while merging any new constraints/facts!
+    pub fn resume_merge(
+        &mut self,
+        facts: Option<&Value>,
+        caps: BTreeMap<String, u64>,
+        forbid: BTreeSet<String>,
+        scoped_excl: Vec<(BTreeMap<String, String>, String)>,
+        retrieved: &RetrievalResult,
+        lib: Option<&ExperienceLibrary>,
+    ) {
+        self.retrieved_ids = retrieved
+            .positive_candidates
+            .iter()
+            .filter_map(|c| c.get("id").and_then(Value::as_str).map(str::to_string))
+            .collect();
+        let mut added_forbids = forbid;
+        for ex_id in retrieved
+            .excluded_by_user_constraint
+            .iter()
+            .filter_map(|c| c.get("id").and_then(Value::as_str))
+        {
+            added_forbids.insert(ex_id.to_string());
+        }
+        let mut scoped_added = false;
+        for se in scoped_excl {
+            if !se.0.is_empty() && !se.1.trim().is_empty() && !self.scoped_exclusions.contains(&se) {
+                self.scoped_exclusions.push(se);
+                scoped_added = true;
+            }
+        }
+        if let Some(f) = facts {
+            let new_digest = sha256_prefixed(canonical_json(f).as_bytes());
+            if new_digest != self.fact_digest || !caps.is_empty() || !added_forbids.is_empty() || scoped_added {
+                self.observe_with_updates_and_library(
+                    f,
+                    caps,
+                    added_forbids,
+                    BTreeSet::new(),
+                    vec![],
+                    "session reopened (resumed existing state)",
+                    lib,
+                );
+            }
+        } else if !caps.is_empty() || !added_forbids.is_empty() || scoped_added {
+            for (k, v) in caps {
+                self.resource_capacities.insert(k.trim().to_ascii_lowercase(), v);
+            }
+            for f in added_forbids {
+                let low = f.trim().to_ascii_lowercase();
+                if !low.is_empty() {
+                    self.excluded_strategy_ids.insert(canonical_card_slug(&low));
+                    self.forbidden_actions.insert(low);
+                }
+            }
+        }
     }
 
     /// Observe new facts; keep compatibility with legacy call signature while automatically
@@ -1129,6 +2336,30 @@ impl DecisionSession {
         manual_invalidated: Vec<String>,
         note: impl Into<String>,
     ) -> Vec<String> {
+        self.observe_with_updates_and_library(
+            new_facts,
+            updated_capacities,
+            added_forbids,
+            removed_forbids,
+            manual_invalidated,
+            note,
+            None,
+        )
+    }
+
+    /// Observe new facts, capacity changes, prohibition changes, AND verify all committed
+    /// (plus resumed) nodes against the current active `ExperienceLibrary` so retracted
+    /// strategies automatically invalidate dependent nodes & transitive descendants.
+    pub fn observe_with_updates_and_library(
+        &mut self,
+        new_facts: &Value,
+        updated_capacities: BTreeMap<String, u64>,
+        added_forbids: BTreeSet<String>,
+        removed_forbids: BTreeSet<String>,
+        manual_invalidated: Vec<String>,
+        note: impl Into<String>,
+        lib: Option<&ExperienceLibrary>,
+    ) -> Vec<String> {
         self.fact_version += 1;
         self.fact_digest = sha256_prefixed(canonical_json(new_facts).as_bytes());
 
@@ -1151,24 +2382,128 @@ impl DecisionSession {
             }
         }
 
-        // Automatically re-check committed plan nodes against the updated state!
-        let mut auto_invalid: BTreeSet<String> = BTreeSet::new();
+        // Update persisted paused scopes from `new_facts`.
+        let (fact_paused, fact_resumed) = extract_scope_updates_from_facts(new_facts);
+        for rs in fact_resumed {
+            self.paused_scopes.retain(|p| p != &rs);
+        }
+        for ps in fact_paused {
+            if !self.paused_scopes.contains(&ps) {
+                self.paused_scopes.push(ps);
+            }
+        }
+
+        // Persist manual invalidations so unrelated subsequent observations NEVER erase them.
+        for nid in manual_invalidated {
+            let trimmed = nid.trim();
+            if !trimmed.is_empty() {
+                self.manual_invalidated_nodes.insert(trimmed.to_string());
+            }
+        }
+
+        // Automatically restore any previously suspended nodes whose scope is no longer paused.
+        if !self.suspended_plan_nodes.is_empty() {
+            let mut still_paused = Vec::new();
+            let mut restored = Vec::new();
+            for node in std::mem::take(&mut self.suspended_plan_nodes) {
+                if self.paused_scopes.iter().any(|p| scope_matches_node(p, &node)) {
+                    still_paused.push(node);
+                } else {
+                    restored.push(node);
+                }
+            }
+            // Keep nodes that transitively depend on still-paused nodes in `suspended_plan_nodes`.
+            loop {
+                let paused_ids: BTreeSet<String> = still_paused.iter().map(|n| n.id.clone()).collect();
+                let mut moved = false;
+                let mut next_restored = Vec::new();
+                for node in restored {
+                    if node.depends_on.iter().any(|d| paused_ids.contains(d)) {
+                        still_paused.push(node);
+                        moved = true;
+                    } else {
+                        next_restored.push(node);
+                    }
+                }
+                restored = next_restored;
+                if !moved {
+                    break;
+                }
+            }
+            self.suspended_plan_nodes = still_paused;
+            for node in restored {
+                if !self.committed_plan_nodes.iter().any(|c| c.id == node.id) {
+                    self.committed_nodes.push(node.id.clone());
+                    self.committed_plan_nodes.push(node);
+                }
+            }
+        }
+
+        // Automatically re-check committed plan nodes against capacities, forbids, AND paused scopes!
+        let mut auto_invalid: BTreeSet<String> = self.manual_invalidated_nodes.clone();
         if !self.committed_plan_nodes.is_empty() {
             let recheck = evaluate_nodes_constraints(
                 &self.committed_plan_nodes,
                 &self.resource_capacities,
                 &self.forbidden_actions,
                 &self.excluded_strategy_ids,
+                &self.paused_scopes,
+                &self.scoped_exclusions,
             );
             for finding in recheck {
                 for nid in finding.nodes {
                     auto_invalid.insert(nid);
                 }
             }
+            let any_chosen_revoked = self.chosen_ids.iter().any(|c| {
+                let low = c.trim().to_ascii_lowercase();
+                let slug = canonical_card_slug(c);
+                self.forbidden_actions.contains(&low)
+                    || self.forbidden_actions.contains(&slug)
+                    || self.excluded_strategy_ids.contains(&slug)
+            });
+            if any_chosen_revoked {
+                for n in &self.committed_plan_nodes {
+                    if n.strategy_ids.is_empty() {
+                        auto_invalid.insert(n.id.clone());
+                    }
+                }
+            }
+            // Re-validate committed nodes against the current library (catches retracted cards!).
+            if let Some(library) = lib {
+                let mut novel_slugs: BTreeSet<String> = BTreeSet::new();
+                for np in &self.novel_proposals {
+                    let trimmed = np.trim();
+                    if !trimmed.is_empty() {
+                        novel_slugs.insert(trimmed.to_ascii_lowercase());
+                        novel_slugs.insert(canonical_card_slug(trimmed));
+                        if let Some((prefix, _)) = trimmed.split_once(':') {
+                            novel_slugs.insert(prefix.trim().to_ascii_lowercase());
+                            novel_slugs.insert(canonical_card_slug(prefix));
+                        }
+                    }
+                }
+                for n in &self.committed_plan_nodes {
+                    let has_retracted = n.strategy_ids.iter().any(|sid| {
+                        let low = sid.trim().to_ascii_lowercase();
+                        let slug = canonical_card_slug(sid);
+                        !library.is_active(sid)
+                            && !novel_slugs.contains(&low)
+                            && !novel_slugs.contains(&slug)
+                    });
+                    if has_retracted {
+                        auto_invalid.insert(n.id.clone());
+                    }
+                }
+            }
         }
-        for nid in manual_invalidated {
-            if !nid.trim().is_empty() {
-                auto_invalid.insert(nid);
+        // Transitive DAG propagation across `depends_on` edges!
+        let mut queue: std::collections::VecDeque<String> = auto_invalid.iter().cloned().collect();
+        while let Some(bad_id) = queue.pop_front() {
+            for n in &self.committed_plan_nodes {
+                if n.depends_on.iter().any(|d| d == &bad_id) && auto_invalid.insert(n.id.clone()) {
+                    queue.push_back(n.id.clone());
+                }
             }
         }
         let invalid_vec: Vec<String> = auto_invalid.into_iter().collect();
@@ -1177,10 +2512,42 @@ impl DecisionSession {
             "fact_version": self.fact_version,
             "affected_nodes": invalid_vec,
             "resource_capacities": self.resource_capacities,
+            "paused_scopes": self.paused_scopes,
             "note": note.into(),
         }));
         self.state = SessionState::Observed;
         self.invalidated_nodes.clone()
+    }
+
+    pub fn apply_scope_controls(
+        &mut self,
+        pause_scopes: Vec<BTreeMap<String, String>>,
+        resume_scopes: Vec<BTreeMap<String, String>>,
+        clear_invalidated_nodes: Vec<String>,
+    ) {
+        for rs in resume_scopes {
+            self.paused_scopes.retain(|p| p != &rs);
+        }
+        for ps in pause_scopes {
+            if !ps.is_empty() && !self.paused_scopes.contains(&ps) {
+                self.paused_scopes.push(ps);
+            }
+        }
+        for cid in clear_invalidated_nodes {
+            self.manual_invalidated_nodes.remove(cid.trim());
+        }
+    }
+
+    pub fn add_scoped_exclusions(&mut self, items: Vec<(BTreeMap<String, String>, String)>) {
+        for (sc, sid) in items {
+            let trimmed = sid.trim().to_string();
+            if !sc.is_empty() && !trimmed.is_empty() {
+                let entry = (sc, trimmed);
+                if !self.scoped_exclusions.contains(&entry) {
+                    self.scoped_exclusions.push(entry);
+                }
+            }
+        }
     }
 
     pub fn lineage_json(&self) -> Value {
@@ -1189,9 +2556,16 @@ impl DecisionSession {
             "state": format!("{:?}", self.state),
             "fact_version": self.fact_version,
             "fact_digest": self.fact_digest,
+            "plan_version": self.plan_version,
+            "committed_fact_version": self.committed_fact_version,
             "resource_capacities": self.resource_capacities,
             "forbidden_actions": self.forbidden_actions.iter().collect::<Vec<_>>(),
             "excluded_strategy_ids": self.excluded_strategy_ids.iter().collect::<Vec<_>>(),
+            "paused_scopes": self.paused_scopes,
+            "scoped_exclusions": self.scoped_exclusions.iter().map(|(sc, sid)| json!({
+                "scope": sc,
+                "strategy_id": sid,
+            })).collect::<Vec<_>>(),
             "retrieved_ids": self.retrieved_ids,
             "chosen_ids": self.chosen_ids,
             "novel_proposals": self.novel_proposals,
@@ -1199,8 +2573,11 @@ impl DecisionSession {
             "conflicts": self.conflicts.iter().map(|c| json!({
                 "code": c.code, "nodes": c.nodes, "message": c.message
             })).collect::<Vec<_>>(),
+            "last_check": self.last_check,
             "committed_nodes": self.committed_nodes,
+            "suspended_nodes": self.suspended_plan_nodes.iter().map(|n| &n.id).collect::<Vec<_>>(),
             "invalidated_nodes": self.invalidated_nodes,
+            "manual_invalidated_nodes": self.manual_invalidated_nodes.iter().collect::<Vec<_>>(),
             "observations_count": self.observations.len(),
         })
     }
@@ -1211,7 +2588,18 @@ impl DecisionSession {
             "resource_capacities": self.resource_capacities,
             "forbidden_actions": self.forbidden_actions.iter().collect::<Vec<_>>(),
             "excluded_strategy_ids": self.excluded_strategy_ids.iter().collect::<Vec<_>>(),
+            "paused_scopes": self.paused_scopes,
+            "scoped_exclusions": self.scoped_exclusions.iter().map(|(sc, sid)| json!({
+                "scope": sc,
+                "strategy_id": sid,
+            })).collect::<Vec<_>>(),
+            "manual_invalidated_nodes": self.manual_invalidated_nodes.iter().collect::<Vec<_>>(),
+            "tradeoff_notes": self.tradeoff_notes.iter().map(|t| json!({
+                "choices": t.choices,
+                "rationale": t.rationale,
+            })).collect::<Vec<_>>(),
             "committed_plan_nodes": self.committed_plan_nodes.iter().map(ActionNode::to_json).collect::<Vec<_>>(),
+            "suspended_plan_nodes": self.suspended_plan_nodes.iter().map(ActionNode::to_json).collect::<Vec<_>>(),
             "observations": self.observations,
             "retrieved": retrieved.cloned().unwrap_or(Value::Null),
         })
@@ -1247,6 +2635,48 @@ impl DecisionSession {
             .and_then(Value::as_array)
             .map(|a| a.iter().filter_map(Value::as_str).map(canonical_card_slug).collect())
             .unwrap_or_default();
+        let paused_scopes: Vec<BTreeMap<String, String>> = saved
+            .get("paused_scopes")
+            .or_else(|| s_obj.get("paused_scopes"))
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(Value::as_object)
+                    .map(normalize_scope_map)
+                    .filter(|m| !m.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let scoped_exclusions: Vec<(BTreeMap<String, String>, String)> = saved
+            .get("scoped_exclusions")
+            .or_else(|| s_obj.get("scoped_exclusions"))
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|item| {
+                        let sc = item.get("scope").and_then(Value::as_object).map(normalize_scope_map)?;
+                        let sid = item
+                            .get("strategy_id")
+                            .or_else(|| item.get("id"))
+                            .or_else(|| item.get("action"))
+                            .and_then(Value::as_str)?
+                            .trim()
+                            .to_string();
+                        if sc.is_empty() || sid.is_empty() {
+                            None
+                        } else {
+                            Some((sc, sid))
+                        }
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let manual_invalidated_nodes: BTreeSet<String> = saved
+            .get("manual_invalidated_nodes")
+            .or_else(|| s_obj.get("manual_invalidated_nodes"))
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .unwrap_or_default();
         let committed_plan_nodes: Vec<ActionNode> = saved
             .get("committed_plan_nodes")
             .and_then(Value::as_array)
@@ -1254,6 +2684,28 @@ impl DecisionSession {
                 arr.iter()
                     .enumerate()
                     .map(|(i, n)| ActionNode::from_json(n, i))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let suspended_plan_nodes: Vec<ActionNode> = saved
+            .get("suspended_plan_nodes")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .enumerate()
+                    .map(|(i, n)| ActionNode::from_json(n, i))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let tradeoff_notes: Vec<TradeoffNote> = saved
+            .get("tradeoff_notes")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .map(|t| TradeoffNote {
+                        choices: str_vec(t, "choices"),
+                        rationale: t.get("rationale").and_then(Value::as_str).unwrap_or("").into(),
+                    })
                     .collect()
             })
             .unwrap_or_default();
@@ -1267,20 +2719,80 @@ impl DecisionSession {
             state: SessionState::from_str(s_obj.get("state").and_then(Value::as_str).unwrap_or("Opened")),
             fact_version: s_obj.get("fact_version").and_then(Value::as_u64).unwrap_or(1),
             fact_digest: s_obj.get("fact_digest").and_then(Value::as_str).unwrap_or("").into(),
+            plan_version: s_obj.get("plan_version").and_then(Value::as_u64).unwrap_or(0),
+            committed_fact_version: s_obj.get("committed_fact_version").and_then(Value::as_u64).unwrap_or(0),
             resource_capacities: caps,
             forbidden_actions: forbid,
             excluded_strategy_ids: excluded,
             retrieved_ids: str_vec(s_obj, "retrieved_ids"),
             chosen_ids: str_vec(s_obj, "chosen_ids"),
             novel_proposals: str_vec(s_obj, "novel_proposals"),
-            tradeoff_notes: Vec::new(),
+            tradeoff_notes,
             conflicts: Vec::new(),
+            last_check: s_obj.get("last_check").filter(|v| !v.is_null()).cloned(),
             invalidated_nodes: str_vec(s_obj, "invalidated_nodes"),
             committed_nodes: str_vec(s_obj, "committed_nodes"),
             committed_plan_nodes,
+            suspended_plan_nodes,
+            paused_scopes,
+            scoped_exclusions,
+            manual_invalidated_nodes,
             observations,
         })
     }
+}
+
+/// Detect cycles in `ActionNode.depends_on` via 3-color DFS (0=unvisited, 1=visiting, 2=done).
+fn detect_dependency_cycle(nodes: &[ActionNode]) -> Option<Vec<String>> {
+    let mut adj: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for n in nodes {
+        adj.insert(
+            n.id.as_str(),
+            n.depends_on.iter().map(String::as_str).collect(),
+        );
+    }
+    let mut state: BTreeMap<&str, u8> = BTreeMap::new();
+    let mut stack: Vec<&str> = Vec::new();
+
+    fn dfs<'a>(
+        u: &'a str,
+        adj: &BTreeMap<&'a str, Vec<&'a str>>,
+        state: &mut BTreeMap<&'a str, u8>,
+        stack: &mut Vec<&'a str>,
+    ) -> Option<Vec<String>> {
+        state.insert(u, 1);
+        stack.push(u);
+        if let Some(deps) = adj.get(u) {
+            for &v in deps {
+                match state.get(v).copied().unwrap_or(0) {
+                    1 => {
+                        let start = stack.iter().position(|&x| x == v).unwrap_or(0);
+                        let mut cyc: Vec<String> = stack[start..].iter().map(|s| (*s).to_string()).collect();
+                        cyc.push(v.to_string());
+                        return Some(cyc);
+                    }
+                    0 if adj.contains_key(v) => {
+                        if let Some(c) = dfs(v, adj, state, stack) {
+                            return Some(c);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        stack.pop();
+        state.insert(u, 2);
+        None
+    }
+
+    for n in nodes {
+        if state.get(n.id.as_str()).copied().unwrap_or(0) == 0 {
+            if let Some(c) = dfs(n.id.as_str(), &adj, &mut state, &mut stack) {
+                return Some(c);
+            }
+        }
+    }
+    None
 }
 
 fn split_on_switches(text: &str) -> Vec<String> {
@@ -1306,9 +2818,216 @@ fn split_on_switches(text: &str) -> Vec<String> {
     out
 }
 
+/// Bound a negated clause into `(optional_preceding_positive_context, immediate_negated_target_span)`
+/// so long descriptive sentences ending in a subordinate negation (e.g. "...把历史业务数据全部锁死不交钱不让看")
+/// never dump 30+ preceding descriptive words into `excluded_terms`!
+fn extract_bounded_negation_span(clause: &str) -> (Option<String>, String) {
+    let total_chars = clause.trim().chars().count();
+    // Short single-thought negated clauses (e.g. "邀请制稀缺不适合我们", "商业计划书暂时不用做")
+    // are kept whole so predicate negations ("<Subject> 不适合/不用做") cleanly exclude <Subject>.
+    if total_chars <= 20 {
+        return (None, clause.trim().to_string());
+    }
+    let mut scrubbed = clause.trim().to_string();
+    for guard in NON_NEGATION_GUARDS {
+        if scrubbed.contains(guard) {
+            scrubbed = scrubbed.replace(guard, " ");
+        }
+    }
+    const SUFFIX_NEGS: &[&str] = &["就算了", "免了", "算了", "not needed", "off the table"];
+    for sm in SUFFIX_NEGS {
+        if let Some(pos) = scrubbed.find(sm) {
+            let before = scrubbed[..pos].trim();
+            let b_chars: Vec<char> = before.chars().collect();
+            let keep_start = b_chars.len().saturating_sub(10);
+            let pre = if keep_start >= 5 {
+                Some(b_chars[..keep_start].iter().collect::<String>())
+            } else {
+                None
+            };
+            let target: String = b_chars[keep_start..].iter().collect();
+            return (pre, format!("{target} {sm}"));
+        }
+    }
+    let mut earliest: Option<(usize, &str)> = None;
+    for m in NEGATION_MARKERS {
+        if SUFFIX_NEGS.contains(m) {
+            continue;
+        }
+        let found = if m.ends_with(' ') {
+            if scrubbed.starts_with(m) {
+                Some(0)
+            } else {
+                scrubbed.find(&format!(" {m}")).map(|p| p + 1)
+            }
+        } else {
+            scrubbed.find(m)
+        };
+        if let Some(pos) = found {
+            if earliest.map_or(true, |(best, _)| pos < best) {
+                earliest = Some((pos, m));
+            }
+        }
+    }
+    if let Some((pos, marker)) = earliest {
+        let before = clause.get(..pos).unwrap_or("").trim();
+        let after = scrubbed.get(pos + marker.len()..).unwrap_or("").trim();
+        let after_clean = strip_negation_markers(after);
+        // If there is a concrete object AFTER the negation verb in a long clause (>20 chars),
+        // everything BEFORE the negation verb is descriptive symptom context (kept positive),
+        // and ONLY the immediate post-negation object window is excluded!
+        if after_clean.chars().count() >= 2 {
+            let pre = if before.chars().count() >= 5 {
+                Some(before.to_string())
+            } else {
+                None
+            };
+            let target_window: String = if after.is_ascii() {
+                after.split_whitespace().take(6).collect::<Vec<_>>().join(" ")
+            } else {
+                after.chars().take(12).collect()
+            };
+            return (pre, format!("{marker} {target_window}"));
+        }
+        // Predicate negation at the end of a long clause: take only the 8 chars right before the marker.
+        let b_chars: Vec<char> = before.chars().collect();
+        let keep_start = b_chars.len().saturating_sub(8);
+        let pre = if keep_start >= 5 {
+            Some(b_chars[..keep_start].iter().collect::<String>())
+        } else {
+            None
+        };
+        let target: String = b_chars[keep_start..].iter().collect();
+        return (pre, format!("{target} {marker} {after}"));
+    }
+    (None, clause.to_string())
+}
+
+/// Zero-friction natural-language experience ingestion (`终版架构与验收.md` §3.2):
+/// converts a raw conversational note, postmortem, or user correction into a versioned
+/// `ExperienceCard` preserving verbatim provenance without requiring manual IDs or keyword tables.
+pub fn ingest_natural_language_experience(
+    raw_note: &str,
+    product_hint: Option<&str>,
+    source_ref: Option<&str>,
+) -> Result<(ExperienceCard, Value), String> {
+    let trimmed = raw_note.trim();
+    if trimmed.is_empty() {
+        return Err("raw experience note cannot be empty".into());
+    }
+    let prod = match product_hint.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(h) => canonical_product_domain(h, "").to_string(),
+        None => {
+            let low = trimmed.to_lowercase();
+            if low.contains("账单") || low.contains("对账") || low.contains("cpao") || low.contains("verovo") {
+                "verovo".to_string()
+            } else if low.contains("全景") || low.contains("360") || low.contains("剪辑") || low.contains("vidovo") {
+                "vidovo".to_string()
+            } else if low.contains("投流") || low.contains("广告") || low.contains("roas") || low.contains("外联") || low.contains("注册") || low.contains("adovo") {
+                "adovo".to_string()
+            } else {
+                "resovo".to_string()
+            }
+        }
+    };
+    let digest = sha256_prefixed(format!("{prod}:{trimmed}").as_bytes());
+    let hex10 = digest
+        .strip_prefix("sha256:")
+        .map(|h| &h[..10])
+        .unwrap_or("0000000000");
+    let id = format!("{prod}:note-{hex10}");
+
+    let clauses: Vec<&str> = trimmed
+        .split(|c: char| matches!(c, '。' | '；' | ';' | '\n' | '！' | '!'))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    let mut symptoms = Vec::new();
+    let mut prerequisites = Vec::new();
+    let mut failure_modes = Vec::new();
+    let mut principles = Vec::new();
+
+    for cl in &clauses {
+        let low = cl.to_lowercase();
+        if low.contains("前提") || low.contains("条件") || low.contains("必须先") || low.contains("prerequisite") {
+            prerequisites.push((*cl).to_string());
+        } else if low.contains("千万别")
+            || low.contains("切忌")
+            || low.contains("否则")
+            || low.contains("翻车")
+            || low.contains("严禁")
+            || low.contains("避免")
+            || low.contains("failure")
+        {
+            failure_modes.push((*cl).to_string());
+        } else if low.contains("痛点")
+            || low.contains("遇到")
+            || low.contains("卡在")
+            || low.contains("担心")
+            || low.contains("流失")
+            || low.contains("当客户")
+        {
+            symptoms.push((*cl).to_string());
+        } else {
+            principles.push((*cl).to_string());
+        }
+    }
+    if principles.is_empty() {
+        principles.push(trimmed.to_string());
+    }
+    if symptoms.is_empty() {
+        symptoms.push(clauses.first().copied().unwrap_or(trimmed).to_string());
+    }
+    let first_clause = clauses.first().copied().unwrap_or(trimmed);
+    let title: String = first_clause.chars().take(24).collect();
+    let morph_tags: Vec<String> = segment_morphological_words(trimmed)
+        .into_iter()
+        .filter(|w| w.chars().count() >= 2 && !is_stopword(w))
+        .take(8)
+        .collect();
+
+    let card = ExperienceCard {
+        id: id.clone(),
+        product: prod.clone(),
+        title,
+        mechanism: format!("ingested_note_{hex10}"),
+        principle: principles.join("；"),
+        symptoms,
+        tags: morph_tags,
+        audience: String::new(),
+        failure_modes: failure_modes.clone(),
+        counterexamples: failure_modes,
+        prerequisites,
+        observable_metric: format!("note_{hex10}_adoption_outcome"),
+        stop_condition: format!("note_{hex10}_negative_signal"),
+        historical_runs: 0,
+        retracted: false,
+        source_ref: source_ref.unwrap_or("user:natural-language-note").to_string(),
+        version: 1,
+    };
+    let mut persisted = card.to_compact_json();
+    if let Some(obj) = persisted.as_object_mut() {
+        obj.insert("raw_note".to_string(), json!(trimmed));
+        obj.insert("inferred_structure_advisory".to_string(), json!(true));
+        obj.insert("enforced_as_global_hard_rule".to_string(), json!(false));
+    }
+    Ok((card, persisted))
+}
+
 fn is_negated_clause(clause: &str) -> bool {
     let trimmed = clause.trim();
     if trimmed.is_empty() {
+        return false;
+    }
+    // Structural double-negation guard: "无需取消X" / "不用取消X" / "不要取消X" / "don't cancel X"
+    // affirms retaining X rather than banning X!
+    const DOUBLE_NEG_AFFIRM: &[&str] = &[
+        "无需取消", "不用取消", "不必取消", "不要取消", "不取消", "别取消",
+        "无需撤掉", "不用撤掉", "不撤掉", "无需停用", "不用停用", "并非禁止",
+        "不是不要", "don't cancel", "do not cancel", "no need to cancel", "no need to remove",
+    ];
+    if DOUBLE_NEG_AFFIRM.iter().any(|p| trimmed.contains(p)) {
         return false;
     }
     // Remove non-negating conjunctions like "不仅"/"不只" before checking negation markers.
@@ -1395,9 +3114,11 @@ fn card_from_json(v: &Value) -> Option<ExperienceCard> {
             .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
             .unwrap_or_default()
     };
+    let raw_product = v.get("product").and_then(Value::as_str).unwrap_or("resovo");
+    let canonical_prod = canonical_product_domain(raw_product, id);
     Some(ExperienceCard {
         id: id.to_string(),
-        product: v.get("product").and_then(Value::as_str).unwrap_or("family").into(),
+        product: canonical_prod.to_string(),
         title: v.get("title").and_then(Value::as_str).unwrap_or(id).into(),
         mechanism: v.get("mechanism").and_then(Value::as_str).unwrap_or("experience").into(),
         principle: v.get("principle").and_then(Value::as_str).unwrap_or("").into(),

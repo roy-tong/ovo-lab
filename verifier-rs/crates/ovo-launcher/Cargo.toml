@@ -13,10 +13,7 @@ path = "src/main.rs"
 [dependencies]
 ovo-verify-core = { workspace = true }
 ovo-engine = { path = "../ovo-engine" }
-ovo-askovo = { path = "../ovo-askovo" }
-ovo-growovo = { path = "../ovo-growovo" }
 ovo-verovo = { path = "../ovo-verovo" }
-ovo-folovo = { path = "../ovo-folovo" }
 ovo-vidovo = { path = "../ovo-vidovo" }
 ovo-resovo = { path = "../ovo-resovo" }
 ovo-adovo = { path = "../ovo-adovo" }

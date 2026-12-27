@@ -359,7 +359,7 @@ mod tests {
         let docs = vec![
             (
                 "c1".into(),
-                "growovo".into(),
+                "adovo".into(),
                 "分批预约引导".into(),
                 "人工每天只能服务十人时，注册保持开放，辅导分批预约".into(),
             ),
