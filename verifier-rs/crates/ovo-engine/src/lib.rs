@@ -32,7 +32,7 @@ pub use neural_embed::{
 pub use proof_export::{export_product_proof_bundle_dir, export_product_proof_pack};
 pub use scheduler::{run_dag, DagNode, NodeOutcome};
 #[cfg(all(feature = "sqlite", unix))]
-pub use sqlite_store::{sqlite_version, SqliteStore};
+pub use sqlite_store::{sqlite_version, IdempotencyClaim, SqliteStore};
 pub use store::{atomic_write, ArtifactStore, WalLog};
 pub use strategy::{
     canonical_card_slug, canonical_product_domain, ingest_natural_language_experience,

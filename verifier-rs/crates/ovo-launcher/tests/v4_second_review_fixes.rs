@@ -44,6 +44,7 @@ fn defect1_strategy_revocation_propagates_to_nodes_and_dag_dependents() {
                 strategy_ids: vec![], // intentionally empty -> must inherit "invite-scarcity"!
                 depends_on: vec![],
                 scope: BTreeMap::new(),
+                ..Default::default()
             },
             ActionNode {
                 id: "A_followup".into(),
@@ -58,6 +59,7 @@ fn defect1_strategy_revocation_propagates_to_nodes_and_dag_dependents() {
                 strategy_ids: vec!["open-registration".into()], // different strategy, BUT depends_on A!
                 depends_on: vec!["A".into()],
                 scope: BTreeMap::new(),
+                ..Default::default()
             },
             ActionNode {
                 id: "B_independent".into(),
@@ -72,6 +74,7 @@ fn defect1_strategy_revocation_propagates_to_nodes_and_dag_dependents() {
                 strategy_ids: vec!["open-registration".into()],
                 depends_on: vec![],
                 scope: BTreeMap::new(),
+                ..Default::default()
             },
         ],
         tradeoffs: vec![],
@@ -203,7 +206,11 @@ fn defect3_installed_aliases_survive_download_deletion_and_vidovo_mcp_handshakes
         .map(|l| serde_json::from_str(l).unwrap())
         .collect();
     assert_eq!(lines.len(), 2);
-    assert!(lines[1]["result"]["tools"].as_array().unwrap().len() >= 20);
+    let task_tools = lines[1]["result"]["tools"].as_array().unwrap().len();
+    assert!(
+        (8..=12).contains(&task_tools),
+        "vidovo mcp default task profile must expose 8..=12 tools, got {task_tools}"
+    );
     let _ = fs::remove_dir_all(&tmp);
 }
 

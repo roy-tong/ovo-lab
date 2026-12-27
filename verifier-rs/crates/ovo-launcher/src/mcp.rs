@@ -52,7 +52,11 @@ fn proposal_schema() -> Value {
                         "scope": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Dynamic context scope bindings, e.g. {\"region\":\"shanghai\",\"segment\":\"enterprise\"}."},
                         "rationale": {"type": "string"},
                         "observe": {"type": "string"},
-                        "stop_if": {"type": "string"}
+                        "stop_if": {"type": "string"},
+                        "tool": {"type": "string", "description": "Exact registered executable tool ID from TOOL_REGISTRY (e.g. 'resovo.export_html', 'adovo.run_audit', 'verovo.run_close', 'vidovo.export_nle')."},
+                        "execution_kind": {"type": "string", "enum": ["rust_tool", "host_step", "human_step", "unsupported"], "description": "Explicit node execution classification. Only 'rust_tool' bound to TOOL_REGISTRY can return PASS directly; 'host_step'/'human_step' return PENDING_* and block downstream nodes until verified."},
+                        "inputs": {"type": "object", "description": "Optional node-bound input payload merged with runtime node_inputs[node.id]."},
+                        "expected_outputs": {"type": "array", "items": {"type": "string"}, "description": "Optional list of disk deliverable paths that must exist and be non-empty after execution."}
                     }
                 }
             },
@@ -112,6 +116,24 @@ fn tool_defs() -> Value {
                 "properties": {
                     "product": {"type": "string"},
                     "card_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional specific strategy IDs to inspect in full detail."}
+                }
+            }
+        },
+        {
+            "name": "ovo_experience_manage",
+            "description": "Manage runtime experiences & inspect executable tools: op='add' (structured card), 'ingest' (free-form note -> structured card), 'retract' (disable card ID), or 'list_executable_tools' (return exact TOOL_REGISTRY IDs and required inputs).",
+            "inputSchema": {
+                "type": "object",
+                "required": ["op"],
+                "properties": {
+                    "op": {"type": "string", "enum": ["add", "ingest", "retract", "list_executable_tools"]},
+                    "id": {"type": "string"},
+                    "product": {"type": "string"},
+                    "title": {"type": "string"},
+                    "principle": {"type": "string"},
+                    "symptoms": {"type": "array", "items": {"type": "string"}},
+                    "raw_note": {"type": "string"},
+                    "source_ref": {"type": "string"}
                 }
             }
         },
@@ -205,12 +227,13 @@ fn tool_defs() -> Value {
         },
         {
             "name": "ovo_session_execute",
-            "description": "Step 5 of the AI-Native decision loop: execute a committed session's ActionNode DAG across the 7 pure-Rust product engines with Ed25519 write authorization, SQLite idempotency protection (no duplicate execution), and automatic closed-loop failure/stop_if feedback into ovo_session_observe.",
+            "description": "Step 5 of the AI-Native decision loop: execute a committed session's ActionNode DAG through the strict typed TOOL_REGISTRY (zero keyword guessing, zero fake-PASS fallbacks) with live pre-execution policy/retraction verification, atomic cross-process idempotency locking, Ed25519 write authorization, disk deliverable SHA-256 verification, and automatic closed-loop failure/stop_if feedback into ovo_session_observe. Pass list_tools=true to inspect all registered executable tools.",
             "inputSchema": {
                 "type": "object",
-                "required": ["session_id"],
                 "properties": {
                     "session_id": {"type": "string"},
+                    "list_tools": {"type": "boolean", "description": "When true, returns the authoritative TOOL_REGISTRY without executing a session."},
+                    "product": {"type": "string", "description": "Optional domain filter when list_tools=true."},
                     "node_inputs": {"type": "object", "description": "Optional per-node input JSON payloads keyed by node.id."},
                     "auth_bundles": {"type": "object", "description": "Required Ed25519 {request, receipt} bundles keyed by node.id for any external/write-class action."},
                     "observed_metrics": {"type": "object", "description": "Optional post-execution telemetry triggers evaluated against node.stop_if."}
@@ -640,16 +663,58 @@ fn tool_defs() -> Value {
     ])
 }
 
-fn tool_belongs_to_product(tool_name: &str, product: &str) -> bool {
+fn tool_belongs_to_product(tool_name: &str, product: &str, full_profile: bool) -> bool {
     let canonical = crate::paths::canonical_product_id(product)
         .map(str::to_string)
         .unwrap_or_else(|| product.trim().to_ascii_lowercase());
-    // Shared AI-Native strategy loop, delivery verification, and Ed25519 auth belong to EVERY product MCP!
+
+    // Compact default `task` profile (<= 12 tools per product per the 3+1 consolidation spec):
+    // 8 shared AI-Native decision loop tools + 2..4 canonical domain tools.
+    // All legacy/extra tool names remain 100% callable via `tools/call` and visible in `--profile full`.
+    if !full_profile {
+        if matches!(
+            tool_name,
+            "ovo_strategy_search"
+                | "ovo_experience_catalog"
+                | "ovo_experience_manage"
+                | "ovo_session_open"
+                | "ovo_session_check"
+                | "ovo_session_commit"
+                | "ovo_session_observe"
+                | "ovo_session_execute"
+        ) {
+            return true;
+        }
+        return match canonical.as_str() {
+            "adovo" => matches!(
+                tool_name,
+                "ovo_adovo_ops" | "ovo_adovo_diagnose" | "ovo_verify_delivery"
+            ),
+            "verovo" => matches!(
+                tool_name,
+                "ovo_verovo_reconcile"
+                    | "ovo_verovo_cpao"
+                    | "ovo_verovo_verify_proof"
+                    | "ovo_verovo_route_bench"
+            ),
+            "resovo" => matches!(
+                tool_name,
+                "ovo_resovo_workspace_op"
+                    | "ovo_askovo_decompose"
+                    | "ovo_folovo_route"
+                    | "ovo_folovo_check_urls"
+            ),
+            "vidovo" => matches!(tool_name, "ovo_vidovo_plan_cut" | "ovo_vidovo_media_op"),
+            other => tool_name.starts_with(&format!("ovo_{other}_")),
+        };
+    }
+
     if matches!(
         tool_name,
         "ovo_strategy_search"
             | "ovo_growovo_search"
             | "ovo_experience_catalog"
+            | "ovo_experience_manage"
             | "ovo_experience_add"
             | "ovo_experience_ingest"
             | "ovo_experience_retract"
@@ -677,7 +742,7 @@ fn tool_belongs_to_product(tool_name: &str, product: &str) -> bool {
     }
 }
 
-fn tool_defs_for_product(product: Option<&str>) -> Value {
+fn tool_defs_for_product(product: Option<&str>, full_profile: bool) -> Value {
     let all = tool_defs();
     let Some(prod) = product.filter(|s| !s.trim().is_empty()) else {
         return all;
@@ -690,7 +755,7 @@ fn tool_defs_for_product(product: Option<&str>) -> Value {
         .filter(|t| {
             t.get("name")
                 .and_then(Value::as_str)
-                .map_or(false, |n| tool_belongs_to_product(n, prod))
+                .map_or(false, |n| tool_belongs_to_product(n, prod, full_profile))
         })
         .collect();
     Value::Array(filtered)
@@ -785,6 +850,10 @@ fn validate_proposal_node_fields(proposal: &Value) -> Result<(), (i32, String)> 
         "rationale",
         "observe",
         "stop_if",
+        "tool",
+        "execution_kind",
+        "inputs",
+        "expected_outputs",
     ];
     if let Some(nodes) = proposal.get("nodes").and_then(Value::as_array) {
         for (i, n) in nodes.iter().enumerate() {
@@ -815,6 +884,32 @@ fn validate_proposal_node_fields(proposal: &Value) -> Result<(), (i32, String)> 
                     };
                     if !sm.values().all(Value::is_string) {
                         return Err((-32602, format!("proposal.nodes[{i}].scope values must all be strings")));
+                    }
+                }
+                if k == "tool" && !v.is_string() {
+                    return Err((-32602, format!("proposal.nodes[{i}].tool must be a string")));
+                }
+                if k == "execution_kind" {
+                    let valid = v.as_str().map_or(false, |s| {
+                        matches!(
+                            s.trim().to_ascii_lowercase().as_str(),
+                            "rust_tool" | "host_step" | "human_step" | "unsupported"
+                        )
+                    });
+                    if !valid {
+                        return Err((
+                            -32602,
+                            format!("proposal.nodes[{i}].execution_kind must be one of rust_tool|host_step|human_step|unsupported, got {v}"),
+                        ));
+                    }
+                }
+                if k == "inputs" && !v.is_object() {
+                    return Err((-32602, format!("proposal.nodes[{i}].inputs must be a JSON object")));
+                }
+                if k == "expected_outputs" {
+                    let ok = v.as_array().map_or(false, |a| a.iter().all(Value::is_string));
+                    if !ok {
+                        return Err((-32602, format!("proposal.nodes[{i}].expected_outputs must be an array of strings")));
                     }
                 }
             }
@@ -1010,6 +1105,10 @@ fn call_tool(name: &str, args: &Value) -> Result<Value, (i32, String)> {
             Ok(json!({"ok": true, "session": lineage}))
         }
         "ovo_session_execute" => {
+            if args.get("list_tools").and_then(Value::as_bool) == Some(true) {
+                let prod = args.get("product").and_then(Value::as_str);
+                return Ok(crate::executor::list_executable_tools(prod));
+            }
             let sid = args
                 .get("session_id")
                 .and_then(Value::as_str)
@@ -1020,6 +1119,22 @@ fn call_tool(name: &str, args: &Value) -> Result<Value, (i32, String)> {
             let observed_metrics = args.get("observed_metrics").cloned().unwrap_or_else(|| json!({}));
             crate::executor::execute_committed_session(&layout, sid, &node_inputs, &auth_bundles, &observed_metrics)
                 .map_err(|e| (-32603, e))
+        }
+        "ovo_experience_manage" => {
+            let op = args
+                .get("op")
+                .and_then(Value::as_str)
+                .ok_or((-32602, "missing required string parameter: op".to_string()))?;
+            match op {
+                "add" => call_tool("ovo_experience_add", args),
+                "ingest" => call_tool("ovo_experience_ingest", args),
+                "retract" => call_tool("ovo_experience_retract", args),
+                "list_executable_tools" => {
+                    let prod = args.get("product").and_then(Value::as_str);
+                    Ok(crate::executor::list_executable_tools(prod))
+                }
+                other => Err((-32602, format!("unknown ovo_experience_manage op: {other}"))),
+            }
         }
         "ovo_folovo_route" => {
             let text = args
@@ -1707,6 +1822,13 @@ pub fn run_mcp_stdio() -> Result<u8, String> {
 }
 
 pub fn run_mcp_stdio_for_product(product: Option<&str>) -> Result<u8, String> {
+    run_mcp_stdio_for_product_with_profile(product, false)
+}
+
+pub fn run_mcp_stdio_for_product_with_profile(
+    product: Option<&str>,
+    full_profile: bool,
+) -> Result<u8, String> {
     let canonical_scope = product
         .filter(|s| !s.trim().is_empty())
         .map(|p| {
@@ -1745,13 +1867,18 @@ pub fn run_mcp_stdio_for_product(product: Option<&str>) -> Result<u8, String> {
                 "result": {
                     "protocolVersion": "2025-11-25",
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": server_name, "version": VERSION, "product_scope": canonical_scope}
+                    "serverInfo": {
+                        "name": server_name,
+                        "version": VERSION,
+                        "product_scope": canonical_scope,
+                        "profile": if full_profile || canonical_scope.is_none() { "full" } else { "task" }
+                    }
                 }
             }),
             "tools/list" => json!({
                 "jsonrpc": "2.0",
                 "id": id,
-                "result": {"tools": tool_defs_for_product(canonical_scope.as_deref())}
+                "result": {"tools": tool_defs_for_product(canonical_scope.as_deref(), full_profile)}
             }),
             "tools/call" => {
                 let name = params.get("name").and_then(Value::as_str).unwrap_or("");

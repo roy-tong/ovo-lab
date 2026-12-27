@@ -10,10 +10,20 @@ use std::path::Path;
 
 pub const CANONICAL_PRODUCTS: &[&str] = &["adovo", "verovo", "resovo", "vidovo"];
 
+const EMBEDDED_INVENTORY: &str = include_str!("../../../../contracts/capability-inventory.json");
+
+pub fn build_parity_report_default() -> Result<Value, String> {
+    build_parity_report_from_str(EMBEDDED_INVENTORY)
+}
+
 pub fn build_parity_report(inventory_path: &Path) -> Result<Value, String> {
     let raw = std::fs::read_to_string(inventory_path)
         .map_err(|e| format!("read {}: {e}", inventory_path.display()))?;
-    let inv: Value = serde_json::from_str(&raw).map_err(|e| format!("parse inventory: {e}"))?;
+    build_parity_report_from_str(&raw)
+}
+
+pub fn build_parity_report_from_str(raw: &str) -> Result<Value, String> {
+    let inv: Value = serde_json::from_str(raw).map_err(|e| format!("parse inventory: {e}"))?;
     let caps = inv
         .get("capabilities")
         .and_then(Value::as_array)

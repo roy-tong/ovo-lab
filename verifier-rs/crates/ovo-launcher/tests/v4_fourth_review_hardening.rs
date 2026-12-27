@@ -186,6 +186,7 @@ fn blind_finding3_suspended_scope_nodes_and_tradeoffs_survive_patch_and_auto_res
                 strategy_ids: vec!["cohort-onboarding".into()],
                 depends_on: vec![],
                 scope: sh_scope.clone(),
+                ..Default::default()
             },
             ActionNode {
                 id: "sh_follow".into(),
@@ -200,6 +201,7 @@ fn blind_finding3_suspended_scope_nodes_and_tradeoffs_survive_patch_and_auto_res
                 strategy_ids: vec!["cohort-onboarding".into()],
                 depends_on: vec!["sh_coach".into()],
                 scope: sh_scope.clone(),
+                ..Default::default()
             },
             ActionNode {
                 id: "sz_coach".into(),
@@ -214,6 +216,7 @@ fn blind_finding3_suspended_scope_nodes_and_tradeoffs_survive_patch_and_auto_res
                 strategy_ids: vec!["cohort-onboarding".into()],
                 depends_on: vec![],
                 scope: sz_scope.clone(),
+                ..Default::default()
             },
             ActionNode {
                 id: "pub_signup".into(),
@@ -228,6 +231,7 @@ fn blind_finding3_suspended_scope_nodes_and_tradeoffs_survive_patch_and_auto_res
                 strategy_ids: vec!["open-registration".into()],
                 depends_on: vec![],
                 scope: pub_scope,
+                ..Default::default()
             },
         ],
         tradeoffs: vec![TradeoffNote {
@@ -283,6 +287,7 @@ fn blind_finding3_suspended_scope_nodes_and_tradeoffs_survive_patch_and_auto_res
             strategy_ids: vec!["cohort-onboarding".into()],
             depends_on: vec![],
             scope: sz_scope,
+            ..Default::default()
         }],
         tradeoffs: vec![],
         alternative: "".into(),

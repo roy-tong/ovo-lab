@@ -125,13 +125,26 @@ pub fn run_dag(nodes: Vec<DagNode>, max_workers: usize, cancel: Arc<AtomicBool>)
                             value: val,
                             error: None,
                         },
-                        Err(e) => NodeOutcome {
-                            id: nid,
-                            status: "FAIL".into(),
-                            duration_ms: ms,
-                            value: Value::Null,
-                            error: Some(e),
-                        },
+                        Err(e) => {
+                            let status = if e.starts_with("PENDING_HOST_ACTION:") {
+                                "PENDING_HOST_ACTION"
+                            } else if e.starts_with("PENDING_HUMAN_ACTION:") {
+                                "PENDING_HUMAN_ACTION"
+                            } else if e.starts_with("UNSUPPORTED_ACTION:") {
+                                "UNSUPPORTED_ACTION"
+                            } else if e.starts_with("BLOCKED_RECONCILE_REQUIRED:") {
+                                "BLOCKED_RECONCILE_REQUIRED"
+                            } else {
+                                "FAIL"
+                            };
+                            NodeOutcome {
+                                id: nid,
+                                status: status.into(),
+                                duration_ms: ms,
+                                value: Value::Null,
+                                error: Some(e),
+                            }
+                        }
                     };
                     let _ = tx_clone.send(outcome);
                 });

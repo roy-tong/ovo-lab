@@ -14,6 +14,7 @@ const NON_NEGATION_GUARDS: &[&str] = &[
     "不仅", "不只", "不但", "不止", "不如", "不然", "不管", "不论",
     "分别", "特别", "区别", "类别", "识别", "级别", "个别", "差别",
     "告别", "性别", "别人", "别的", "判别", "鉴别", "辨别",
+    "点取消", "点击取消", "取消订阅", "取消订单", "取消续费",
 ];
 
 /// General negation phrases recognized anywhere inside a clause (prefix, mid-clause, or suffix).
@@ -1199,7 +1200,7 @@ impl RetrievalResult {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct ActionNode {
     pub id: String,
     pub action: String,
@@ -1218,11 +1219,19 @@ pub struct ActionNode {
     /// Dynamic context scope bindings (e.g. `{"region": "shanghai", "segment": "enterprise"}`)
     /// so the same strategy can operate independently across multiple scopes.
     pub scope: BTreeMap<String, String>,
+    /// Explicit canonical executable tool ID from the typed Tool Registry (e.g. `"resovo.export_html"`).
+    pub tool: Option<String>,
+    /// Explicit execution classification: `"rust_tool"` | `"host_step"` | `"human_step"` | `"unsupported"`.
+    pub execution_kind: Option<String>,
+    /// Optional node-bound structured input payload (merged with runtime `node_inputs[node.id]`).
+    pub inputs: Option<Value>,
+    /// Optional list of verifiable output file paths expected to exist and be non-empty after execution.
+    pub expected_outputs: Vec<String>,
 }
 
 impl ActionNode {
     pub fn to_json(&self) -> Value {
-        json!({
+        let mut obj = json!({
             "id": self.id,
             "action": self.action,
             "subject": self.subject,
@@ -1235,7 +1244,22 @@ impl ActionNode {
             "strategy_ids": self.strategy_ids,
             "depends_on": self.depends_on,
             "scope": self.scope,
-        })
+        });
+        if let Some(m) = obj.as_object_mut() {
+            if let Some(t) = &self.tool {
+                m.insert("tool".to_string(), json!(t));
+            }
+            if let Some(k) = &self.execution_kind {
+                m.insert("execution_kind".to_string(), json!(k));
+            }
+            if let Some(inp) = &self.inputs {
+                m.insert("inputs".to_string(), inp.clone());
+            }
+            if !self.expected_outputs.is_empty() {
+                m.insert("expected_outputs".to_string(), json!(self.expected_outputs));
+            }
+        }
+        obj
     }
 
     pub fn from_json(n: &Value, idx: usize) -> Self {
@@ -1271,6 +1295,30 @@ impl ActionNode {
                     .collect()
             })
             .unwrap_or_default();
+        let tool = n
+            .get("tool")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
+        let execution_kind = n
+            .get("execution_kind")
+            .and_then(Value::as_str)
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| !s.is_empty());
+        let inputs = n.get("inputs").filter(|v| !v.is_null()).cloned();
+        let expected_outputs: Vec<String> = n
+            .get("expected_outputs")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
         Self {
             id: n.get("id").and_then(Value::as_str).unwrap_or(&format!("n{idx}")).into(),
             action: n.get("action").and_then(Value::as_str).unwrap_or("").into(),
@@ -1284,6 +1332,10 @@ impl ActionNode {
             strategy_ids,
             depends_on,
             scope,
+            tool,
+            execution_kind,
+            inputs,
+            expected_outputs,
         }
     }
 }
@@ -2107,7 +2159,11 @@ impl DecisionSession {
                             && prev.time_window == inc.time_window
                             && prev.units == inc.units
                             && prev.scope == inc.scope
-                            && prev.strategy_ids == inc.strategy_ids;
+                            && prev.strategy_ids == inc.strategy_ids
+                            && prev.tool == inc.tool
+                            && prev.execution_kind == inc.execution_kind
+                            && prev.inputs == inc.inputs
+                            && prev.expected_outputs == inc.expected_outputs;
                         if unchanged {
                             findings.push(ConflictFinding {
                                 code: "MANUAL_INVALIDATION_UNRESOLVED".to_string(),
@@ -2548,6 +2604,102 @@ impl DecisionSession {
                 }
             }
         }
+    }
+
+    /// Live pre-execution policy & strategy integrity verification.
+    /// Re-checks ALL committed nodes against the latest `ExperienceLibrary` (catching cards
+    /// retracted between commit and execute), unresolved invalidations, capacities,
+    /// prohibitions, paused scopes, and scoped exclusions BEFORE any node runs.
+    pub fn validate_committed_for_execution(
+        &self,
+        lib: &ExperienceLibrary,
+    ) -> Vec<ConflictFinding> {
+        let mut findings = Vec::new();
+        if !self.invalidated_nodes.is_empty() || !self.manual_invalidated_nodes.is_empty() {
+            let mut inv: BTreeSet<String> = self.invalidated_nodes.iter().cloned().collect();
+            for m in &self.manual_invalidated_nodes {
+                inv.insert(m.clone());
+            }
+            findings.push(ConflictFinding {
+                code: "UNRESOLVED_INVALIDATED_NODES".to_string(),
+                nodes: inv.into_iter().collect(),
+                message: "committed plan still contains unresolved invalidated nodes; replan before executing".to_string(),
+            });
+        }
+
+        let mut novel_slugs: BTreeSet<String> = BTreeSet::new();
+        for np in &self.novel_proposals {
+            let trimmed = np.trim();
+            if !trimmed.is_empty() {
+                novel_slugs.insert(trimmed.to_ascii_lowercase());
+                novel_slugs.insert(canonical_card_slug(trimmed));
+                if let Some((prefix, _)) = trimmed.split_once(':') {
+                    novel_slugs.insert(prefix.trim().to_ascii_lowercase());
+                    novel_slugs.insert(canonical_card_slug(prefix));
+                }
+            }
+        }
+
+        let mut retracted_node_ids: BTreeSet<String> = BTreeSet::new();
+        for node in &self.committed_plan_nodes {
+            for sid in &node.strategy_ids {
+                let low = sid.trim().to_ascii_lowercase();
+                let slug = canonical_card_slug(sid);
+                if !lib.is_active(sid)
+                    && !novel_slugs.contains(&low)
+                    && !novel_slugs.contains(&slug)
+                {
+                    retracted_node_ids.insert(node.id.clone());
+                    findings.push(ConflictFinding {
+                        code: "RETRACTED_STRATEGY_AT_EXECUTION".to_string(),
+                        nodes: vec![node.id.clone()],
+                        message: format!(
+                            "node '{}' references strategy '{}' which was retracted or removed after commit; replan before executing",
+                            node.id, sid
+                        ),
+                    });
+                }
+            }
+        }
+        // Also check session-level `chosen_ids` for nodes that omitted per-node `strategy_ids`.
+        for cid in &self.chosen_ids {
+            let low = cid.trim().to_ascii_lowercase();
+            let slug = canonical_card_slug(cid);
+            if !lib.is_active(cid)
+                && !novel_slugs.contains(&low)
+                && !novel_slugs.contains(&slug)
+            {
+                let fallback_nodes: Vec<String> = self
+                    .committed_plan_nodes
+                    .iter()
+                    .filter(|n| n.strategy_ids.is_empty())
+                    .map(|n| n.id.clone())
+                    .collect();
+                if !fallback_nodes.is_empty() {
+                    for nid in &fallback_nodes {
+                        retracted_node_ids.insert(nid.clone());
+                    }
+                    findings.push(ConflictFinding {
+                        code: "RETRACTED_STRATEGY_AT_EXECUTION".to_string(),
+                        nodes: fallback_nodes,
+                        message: format!(
+                            "session strategy '{}' was retracted after commit; replan before executing",
+                            cid
+                        ),
+                    });
+                }
+            }
+        }
+
+        findings.extend(evaluate_nodes_constraints(
+            &self.committed_plan_nodes,
+            &self.resource_capacities,
+            &self.forbidden_actions,
+            &self.excluded_strategy_ids,
+            &self.paused_scopes,
+            &self.scoped_exclusions,
+        ));
+        findings
     }
 
     pub fn lineage_json(&self) -> Value {

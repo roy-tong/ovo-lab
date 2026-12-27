@@ -2542,10 +2542,16 @@ pub fn default_inventory_path() -> PathBuf {
 pub fn cmd_eval(args: &[String]) -> Result<u8, String> {
     match args.first().map(String::as_str).unwrap_or("parity") {
         "parity" | "capabilities" => {
-            let inv_path = arg_value(args, "--inventory")
-                .map(PathBuf::from)
-                .unwrap_or_else(default_inventory_path);
-            let report = crate::capabilities::build_parity_report(&inv_path)?;
+            let report = if let Some(inv) = arg_value(args, "--inventory") {
+                crate::capabilities::build_parity_report(Path::new(&inv))?
+            } else {
+                let fallback = default_inventory_path();
+                if fallback.is_file() {
+                    crate::capabilities::build_parity_report(&fallback)?
+                } else {
+                    crate::capabilities::build_parity_report_default()?
+                }
+            };
             println!("{}", serde_json::to_string_pretty(&report).unwrap());
             Ok(0)
         }

@@ -108,6 +108,7 @@ fn tradeoff_notes_do_not_create_false_conflicts_while_real_capacity_overflow_blo
                 strategy_ids: vec![],
                 depends_on: vec![],
                 scope: BTreeMap::new(),
+                ..Default::default()
             },
             ActionNode {
                 id: "n2".into(),
@@ -122,6 +123,7 @@ fn tradeoff_notes_do_not_create_false_conflicts_while_real_capacity_overflow_blo
                 strategy_ids: vec![],
                 depends_on: vec![],
                 scope: BTreeMap::new(),
+                ..Default::default()
             },
         ],
         tradeoffs: vec![TradeoffNote {
@@ -151,6 +153,7 @@ fn tradeoff_notes_do_not_create_false_conflicts_while_real_capacity_overflow_blo
         strategy_ids: vec![],
         depends_on: vec![],
         scope: BTreeMap::new(),
+        ..Default::default()
     });
     let errs = session.check_proposal(&bad_plan).unwrap_err();
     assert!(errs.iter().any(|e| e.code == "RESOURCE_CAPACITY_EXCEEDED"));

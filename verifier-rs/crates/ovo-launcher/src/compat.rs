@@ -22,16 +22,25 @@ pub const LEGACY_COMMANDS: &[&str] = &[
     "ovo-lab", "ovo-content", "ovo-eval", "ovo-telemetry",
 ];
 
+/// Additional canonical 3+1 MCP command alias installed alongside the 20 legacy aliases.
+pub const CANONICAL_EXTRA_COMMANDS: &[&str] = &["vidovo-mcp"];
+
 pub fn dispatch_legacy(layout: &OvoLayout, name: &str, args: &[String]) -> Option<Result<u8, String>> {
+    let full_profile = args
+        .windows(2)
+        .find(|w| w[0] == "--profile")
+        .map(|w| w[1].eq_ignore_ascii_case("full"))
+        .unwrap_or(false);
     match name {
-        // Legacy MCP binaries forward transparently to the 4 canonical 3+1 MCP scopes:
+        // Legacy & canonical MCP binaries forward transparently to the 4 canonical 3+1 MCP scopes:
         "askovo-mcp" | "folovo-mcp" | "resovo-mcp" => {
-            Some(mcp::run_mcp_stdio_for_product(Some("resovo")))
+            Some(mcp::run_mcp_stdio_for_product_with_profile(Some("resovo"), full_profile))
         }
         "growovo-mcp" | "adovo-mcp" => {
-            Some(mcp::run_mcp_stdio_for_product(Some("adovo")))
+            Some(mcp::run_mcp_stdio_for_product_with_profile(Some("adovo"), full_profile))
         }
-        "verovo-mcp" => Some(mcp::run_mcp_stdio_for_product(Some("verovo"))),
+        "verovo-mcp" => Some(mcp::run_mcp_stdio_for_product_with_profile(Some("verovo"), full_profile)),
+        "vidovo-mcp" => Some(mcp::run_mcp_stdio_for_product_with_profile(Some("vidovo"), full_profile)),
 
         // Legacy CLI binaries forward transparently to the 4 canonical 3+1 domain engines:
         "mkt" | "growovo" | "adovo" => {
@@ -60,7 +69,7 @@ pub fn dispatch_legacy(layout: &OvoLayout, name: &str, args: &[String]) -> Optio
         }
         "360agent" | "vidovo" | "uep" => {
             if args.first().map(String::as_str) == Some("mcp") {
-                Some(mcp::run_mcp_stdio_for_product(Some("vidovo")))
+                Some(mcp::run_mcp_stdio_for_product_with_profile(Some("vidovo"), full_profile))
             } else if matches!(args.first().map(String::as_str), Some("--help") | Some("-h")) {
                 println!("usage: {name} <mcp|plan-cut|project|reproject-frame|seam-score|probe-mp4|generate-test-mp4|render-mp4|render-segmented|export-nle|verify-nle|export-proof> ...");
                 Some(Ok(0))
@@ -125,7 +134,7 @@ pub fn install_legacy_symlinks_to(target_dir: &Path, target_bin: &Path) -> Resul
         target_bin.to_path_buf()
     };
     let mut created = Vec::new();
-    for cmd in LEGACY_COMMANDS {
+    for cmd in LEGACY_COMMANDS.iter().chain(CANONICAL_EXTRA_COMMANDS.iter()) {
         #[cfg(unix)]
         {
             let link = target_dir.join(cmd);

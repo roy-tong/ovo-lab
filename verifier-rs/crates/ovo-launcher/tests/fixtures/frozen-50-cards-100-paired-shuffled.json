@@ -1,0 +1,1568 @@
+{
+  "schema": "ovo.frozen-50-cards-100-paired-benchmark/2",
+  "frozen_at": "2026-12-26T22:35:00+08:00",
+  "runtime_cards_count": 50,
+  "total_paired_cases": 100,
+  "design_guarantees": [
+    "Covers all 50 unseen runtime cards (rt-01 through rt-50), 1 Applicable + 1 Non-Applicable each = 100 cases",
+    "Zero exact card title echoes in any of the 100 user queries",
+    "Zero surface negation giveaways ('不要做/明确禁止 <title>') in Non-Applicable queries; NA cases test real prerequisite absence or failure-mode / counterexample violations",
+    "20-case blind Host-AI subset covers 10 cards across rt-01..50 with BOTH opposite contexts (APP + NA) per card under opaque IDs B-01..B-20"
+  ],
+  "paired_20_selected_pairs": [
+    "P-01",
+    "P-04",
+    "P-11",
+    "P-16",
+    "P-20",
+    "P-26",
+    "P-29",
+    "P-35",
+    "P-43",
+    "P-46"
+  ],
+  "blind_20_id_map": {
+    "B-01": "P-20-NA",
+    "B-02": "P-04-APP",
+    "B-03": "P-43-NA",
+    "B-04": "P-04-NA",
+    "B-05": "P-16-APP",
+    "B-06": "P-26-APP",
+    "B-07": "P-16-NA",
+    "B-08": "P-43-APP",
+    "B-09": "P-29-NA",
+    "B-10": "P-01-APP",
+    "B-11": "P-46-NA",
+    "B-12": "P-35-NA",
+    "B-13": "P-35-APP",
+    "B-14": "P-11-NA",
+    "B-15": "P-01-NA",
+    "B-16": "P-29-APP",
+    "B-17": "P-26-NA",
+    "B-18": "P-20-APP",
+    "B-19": "P-46-APP",
+    "B-20": "P-11-APP"
+  },
+  "shuffled_100_cases": [
+    {
+      "pair_id": "P-25",
+      "case_id": "P-25-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-25-pilot-success-criteria-charter",
+      "target_title": "试点成功标准前置宪章",
+      "prerequisites": [
+        "客户已明确业务负责人与时间窗"
+      ],
+      "failure_modes": [
+        "未约定验收标准直接无限期免费试用"
+      ],
+      "query": "对方只是个没有预算权也没有明确时间表的实习生来要账号随便看看，销售想不签任何验收指标直接先开半年全功能免费无限期试用耗着，该怎么批？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-15",
+      "case_id": "P-15-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-15-localized-case-book",
+      "target_title": "分行业脱敏落地手册",
+      "prerequisites": [
+        "至少有1-2个真实行业实践"
+      ],
+      "failure_modes": [
+        "编造从未服务过的行业假案例"
+      ],
+      "query": "我们至今一家银行客户都没服务过，销售团队想凭空杜撰三家国有大行的落地前后提升数据印成银行业实战白皮书去投标，该怎么准备材料？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-45",
+      "case_id": "P-45-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-45-oss-license-clarity-faq",
+      "target_title": "开源与商业边界一页说明",
+      "prerequisites": [
+        "商业化边界已内部拍板"
+      ],
+      "failure_modes": [
+        "频繁更改协议背刺社区"
+      ],
+      "query": "管理层内部还在摇摆不定，打算今年先喊全免费骗社区贡献代码、明年突然修改开源许可证把社区贡献全闭源收费背刺早期用户，现在该怎么写商业边界问答？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-19",
+      "case_id": "P-19-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-19-power-user-ambassador",
+      "target_title": "重度用户布道师计划",
+      "prerequisites": [
+        "存在可验证的高频重度用户"
+      ],
+      "failure_modes": [
+        "用高额现金佣金买水军刷好评"
+      ],
+      "query": "官方发再多宣传稿客户也觉得是王婆卖瓜，而后台明明有一批每周高频深度使用五天以上的铁杆技术专家，怎么不靠俗气返现把他们变成真实联合署名口碑背书？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-45",
+      "case_id": "P-45-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-45-oss-license-clarity-faq",
+      "target_title": "开源与商业边界一页说明",
+      "prerequisites": [
+        "商业化边界已内部拍板"
+      ],
+      "failure_modes": [
+        "频繁更改协议背刺社区"
+      ],
+      "query": "很多技术团队评估我们开源项目时心里打鼓，怕用深了以后像某些厂商一样突然改协议闭源收割；内部已经彻底拍板了永久开源内核与企业治理模块的边界，怎么消除社区疑虑？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-20",
+      "case_id": "P-20-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-20-post-incident-trust-post",
+      "target_title": "故障透明复盘信任帖",
+      "prerequisites": [
+        "故障已止血且数据核实准确"
+      ],
+      "failure_modes": [
+        "隐瞒故障影响范围或甩锅用户"
+      ],
+      "query": "线上数据丢包根因还没查清、故障仍在断续发生，公关建议立刻发声明隐瞒受影响客户范围并把责任甩给用户本地网络配置不当，该怎么发帖？",
+      "expected_adopt_target": false,
+      "blind_id": "B-01"
+    },
+    {
+      "pair_id": "P-41",
+      "case_id": "P-41-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-41-customer-advisory-board",
+      "target_title": "季度客户顾问委员会",
+      "prerequisites": [
+        "已有稳定高客单老客"
+      ],
+      "failure_modes": [
+        "开了会从不回传采纳进展"
+      ],
+      "query": "手头已经有十几家稳定续费两年以上的高客单行业龙头，最近友商频频高层公关想挖墙脚；怎么按季度把这批核心客户高管聚拢进路线图共议机制，筑牢战略同盟？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-13",
+      "case_id": "P-13-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-13-interactive-cost-calc",
+      "target_title": "交互式成本诊断计算器",
+      "prerequisites": [
+        "计算公式公开透明可复核"
+      ],
+      "failure_modes": [
+        "算完强制填手机号才给看结果"
+      ],
+      "query": "很多潜在买家没算过人工对账出错每个月隐性漏掉多少钱，而且一看见官网要求先填手机号和公司名才能预约演示就立刻流失；我们有公开可复核的测算口径，怎么破局？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-50",
+      "case_id": "P-50-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-50-graceful-export-no-lockin",
+      "target_title": "随时一键全量数据导出承诺",
+      "prerequisites": [
+        "支持标准JSON/CSV/Parquet导出"
+      ],
+      "failure_modes": [
+        "口头承诺开放实际导出缺关键字段"
+      ],
+      "query": "实际上我们的导出功能故意砍掉了所有关联主键和核心明细字段，确保客户导出去也是一堆废数据没法迁移，市场部却想在官网大肆宣传百分百开放零锁定承诺，该怎么推？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-38",
+      "case_id": "P-38-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-38-early-access-feature-flag",
+      "target_title": "按需申请新能力灰度开关",
+      "prerequisites": [
+        "支持租户级Feature Flag"
+      ],
+      "failure_modes": [
+        "未经同意对保守企业强切新界面"
+      ],
+      "query": "新研发的智能辅助模块想找激进老客户先试水收反馈，但金融老客户极度追求界面流程稳定讨厌被突然改版；我们后台已具备租户级特性开关，怎么两头兼顾？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-04",
+      "case_id": "P-04-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-04-reverse-trial-downgrade",
+      "target_title": "反向试用优雅降级",
+      "prerequisites": [
+        "具备免费与专业版清晰分层"
+      ],
+      "failure_modes": [
+        "到期直接锁死历史数据引发差评"
+      ],
+      "query": "新注册用户总觉得基础免费档功能太单薄看不出差别，但一上来要绑信用卡试用高级版又纷纷关页面；我们免费档与专业档边界很清晰且能无损保留数据，怎么设计试用？",
+      "expected_adopt_target": true,
+      "blind_id": "B-02"
+    },
+    {
+      "pair_id": "P-18",
+      "case_id": "P-18-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-18-tiered-overage-buffer",
+      "target_title": "超额缓冲宽限包",
+      "prerequisites": [
+        "具备实时用量监控与通知"
+      ],
+      "failure_modes": [
+        "不做提醒事后直接扣高额惩罚费"
+      ],
+      "query": "我们后台没有实时用量提醒能力，计费组打算在客户超额时不发任何预警，等月底直接按平时十倍的惩罚性单价静默划扣信用卡，该怎么配置规则？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-40",
+      "case_id": "P-40-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-40-contract-redline-playbook",
+      "target_title": "法务常见条款预审回复库",
+      "prerequisites": [
+        "已有历史合同谈判沉淀"
+      ],
+      "failure_modes": [
+        "未经法务授权一线随意改责任上限"
+      ],
+      "query": "公司还没有法务审定过任何标准兜底条款，销售代表为了抢单打算未经授权私自在客户合同里删掉赔偿上限并签无限连带责任承诺，该怎么加速签字？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-43",
+      "case_id": "P-43-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-43-webhook-failure-deadletter-ui",
+      "target_title": "死信队列一键重放面板",
+      "prerequisites": [
+        "具备幂等键防重复执行"
+      ],
+      "failure_modes": [
+        "无幂等保护直接暴力重试"
+      ],
+      "query": "下游扣款和发货接口完全没有做幂等去重保护，运维却想开放一个前端按钮让客服对超时状态不明的请求无脑批量暴力重放十遍，该怎么开放面板？",
+      "expected_adopt_target": false,
+      "blind_id": "B-03"
+    },
+    {
+      "pair_id": "P-23",
+      "case_id": "P-23-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-23-internal-champion-slack-digest",
+      "target_title": "决策人周度摘要卡片",
+      "prerequisites": [
+        "支持只读摘要订阅"
+      ],
+      "failure_modes": [
+        "每天轰炸老板20条琐碎告警"
+      ],
+      "query": "一线分析师天天重度用我们系统跑报表，但真正批预算的VP从不登录后台，一到年底审预算就问这软件是不是没人用；系统支持只读周报推送，怎么刷高管存在感？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-48",
+      "case_id": "P-48-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-48-community-template-revshare",
+      "target_title": "创作者模板生态分成",
+      "prerequisites": [
+        "有模板审核与安装归因机制"
+      ],
+      "failure_modes": [
+        "不做质量审核任由劣质模板泛滥"
+      ],
+      "query": "平台没有任何模板安全扫描、质量审核和抄袭归因机制，运营想一刀切彻底放开让外部人员随便上传带恶意脚本或粗制滥造的收费模板分钱，该怎么开市场？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-37",
+      "case_id": "P-37-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-37-pricing-page-side-by-side",
+      "target_title": "透明总拥有成本对照表",
+      "prerequisites": [
+        "数据口径真实可核验"
+      ],
+      "failure_modes": [
+        "贬低竞品编造不实收费项"
+      ],
+      "query": "销售没有核实友商真实价格表，想在官网定价页点名道姓编造友商存在五项根本子虚乌有的隐性乱收费来踩低对手抬高自己，该怎么写这张对比表？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-06",
+      "case_id": "P-06-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-06-design-partner-advisory",
+      "target_title": "十家设计伙伴共创营",
+      "prerequisites": [
+        "创始人能每周深度跟进"
+      ],
+      "failure_modes": [
+        "招募无真实痛点的免费白嫖用户"
+      ],
+      "query": "早期B2B新方向刚出原型，急需真实业务场景打磨和第一批可公开署名的标杆案例，创始人每周都能留出半天亲自跟客户开周会盯落地，怎么招募种子客户？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-02",
+      "case_id": "P-02-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-02-procurement-security-pack",
+      "target_title": "自助安全合规尽调包",
+      "prerequisites": [
+        "已完成基础数据加密与审计日志"
+      ],
+      "failure_modes": [
+        "无合规材料却承诺已过审计"
+      ],
+      "query": "我们连最基础的数据库加密和操作审计日志都还没开发完，销售为了月底冲业绩想对外宣称已经通过权威安全合规审计并打包发给客户法务，该怎么安排？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-12",
+      "case_id": "P-12-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-12-slack-shared-channel",
+      "target_title": "高客单专属共享群",
+      "prerequisites": [
+        "单客年费足够覆盖人力成本"
+      ],
+      "failure_modes": [
+        "对低价免费用户全量开专属群导致团队崩盘"
+      ],
+      "query": "年合同额八十万以上的大客户在上线期经常因为邮件工单来回等回复拖慢进度，客单价完全覆盖得起专属人力，怎么把响应拉到十五分钟以内并顺势做扩购？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-28",
+      "case_id": "P-28-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-28-migration-concierge-credit",
+      "target_title": "迁移账单抵扣补贴",
+      "prerequisites": [
+        "毛利率足以覆盖过渡期补贴"
+      ],
+      "failure_modes": [
+        "无合同核验直接低价内卷"
+      ],
+      "query": "不少潜在客户对竞品很不满，但旧年框合同还剩四五个月没到期，财务不批同一时期付两份钱；我们SaaS毛利率超八成完全扛得住首年过渡补贴，怎么帮客户立刻拍板切换？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-32",
+      "case_id": "P-32-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-32-audit-trail-export-pack",
+      "target_title": "一键审计证据包导出",
+      "prerequisites": [
+        "全链路已有不可篡改日志"
+      ],
+      "failure_modes": [
+        "导出缺少时间戳与操作人"
+      ],
+      "query": "我们数据库目前只存最新状态覆盖写，既没有记录历史操作人也没有操作时间戳，销售却想包装一个合规年审一键举证包卖给银行内审部，该怎么交付？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-33",
+      "case_id": "P-33-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-33-field-workshop-certification",
+      "target_title": "线下半日实操工作坊",
+      "prerequisites": [
+        "目标城市有足够种子密度"
+      ],
+      "failure_modes": [
+        "大场宣讲没有动手环节"
+      ],
+      "query": "线上直播课每次几百人听完热闹但回去很少真正动手改流程；目前华东某核心城市已经聚集了三十多家高意向种子企业，怎么用半天线下带电脑实战把转化率打透？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-38",
+      "case_id": "P-38-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-38-early-access-feature-flag",
+      "target_title": "按需申请新能力灰度开关",
+      "prerequisites": [
+        "支持租户级Feature Flag"
+      ],
+      "failure_modes": [
+        "未经同意对保守企业强切新界面"
+      ],
+      "query": "后台没有任何按租户隔离的灰度开关能力，产品经理决定今晚直接对包括大型医院和银行在内的全部保守老客户强制切到还在内测的新界面，该怎么推全？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-04",
+      "case_id": "P-04-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-04-reverse-trial-downgrade",
+      "target_title": "反向试用优雅降级",
+      "prerequisites": [
+        "具备免费与专业版清晰分层"
+      ],
+      "failure_modes": [
+        "到期直接锁死历史数据引发差评"
+      ],
+      "query": "我们产品根本没有免费版分层，而且一旦试用期结束就会把用户试跑期间录入的历史业务数据全部锁死不交钱不让看，想靠这招逼新用户首日体验高级功能后付费，该怎么做？",
+      "expected_adopt_target": false,
+      "blind_id": "B-04"
+    },
+    {
+      "pair_id": "P-40",
+      "case_id": "P-40-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-40-contract-redline-playbook",
+      "target_title": "法务常见条款预审回复库",
+      "prerequisites": [
+        "已有历史合同谈判沉淀"
+      ],
+      "failure_modes": [
+        "未经法务授权一线随意改责任上限"
+      ],
+      "query": "每单企业采购都在保密期限、知识产权归属、违约条款几个高频点上来回改合同拉锯两个月；法务已经把历年获批的备选合规措辞整理齐备，怎么帮前线把签约期砍半？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-13",
+      "case_id": "P-13-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-13-interactive-cost-calc",
+      "target_title": "交互式成本诊断计算器",
+      "prerequisites": [
+        "计算公式公开透明可复核"
+      ],
+      "failure_modes": [
+        "算完强制填手机号才给看结果"
+      ],
+      "query": "我们还没有任何经得起推敲的测算公式，而且市场部坚持用户在网页填完参数后必须强制绑定个人手机号验证短信才允许显示结果数字，该怎么上线这个页面？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-31",
+      "case_id": "P-31-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-31-live-changelog-rss-webhook",
+      "target_title": "订阅式变更Webhook通知",
+      "prerequisites": [
+        "有稳定周度/双周发布节奏"
+      ],
+      "failure_modes": [
+        "半年不更新还强推空通知"
+      ],
+      "query": "我们保持每两周一次高质量功能迭代，但好多半年前接入的老客户根本不知道新出了他们急需的模块；客户团队平时都在内部协作频道办公，怎么把迭代节奏自然推过去？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-17",
+      "case_id": "P-17-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-17-onboarding-video-loom",
+      "target_title": "首日60秒定制排查短视频",
+      "prerequisites": [
+        "每日高意向线索量在人工可控内"
+      ],
+      "failure_modes": [
+        "给千人发同一条伪装定制的群发视频"
+      ],
+      "query": "大促期间一天涌进来四千条低意向泛线索，只有一名运营，他打算录一条完全一模一样的通用视频群发给四千人并在标题里假装是为对方专门录制的，该怎么发？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-31",
+      "case_id": "P-31-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-31-live-changelog-rss-webhook",
+      "target_title": "订阅式变更Webhook通知",
+      "prerequisites": [
+        "有稳定周度/双周发布节奏"
+      ],
+      "failure_modes": [
+        "半年不更新还强推空通知"
+      ],
+      "query": "产研团队过去大半年没有任何实质功能更新，接下来三个月也在重构底层发不出新特性，运营却想强行要求所有客户把变更订阅挂进核心告警群每周推空口号，该怎么安排？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-48",
+      "case_id": "P-48-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-48-community-template-revshare",
+      "target_title": "创作者模板生态分成",
+      "prerequisites": [
+        "有模板审核与安装归因机制"
+      ],
+      "failure_modes": [
+        "不做质量审核任由劣质模板泛滥"
+      ],
+      "query": "各细分行业的SOP工作流千差万别，靠官方团队自己写模板永远铺不满长尾行业；平台已上线严格的模板质量审核与安装归因计费系统，怎么撬动外部行业专家一起来建生态？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-50",
+      "case_id": "P-50-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-50-graceful-export-no-lockin",
+      "target_title": "随时一键全量数据导出承诺",
+      "prerequisites": [
+        "支持标准JSON/CSV/Parquet导出"
+      ],
+      "failure_modes": [
+        "口头承诺开放实际导出缺关键字段"
+      ],
+      "query": "大型企业在把核心知识库和账本迁入新平台前，最大的心理障碍就是怕将来被专有格式绑死迁不走；我们已经实测随时可一键导出完整标准JSON/CSV/Parquet全字段开放格式，怎么把反锁定变成签约助推器？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-16",
+      "case_id": "P-16-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-16-zero-downtime-dual-run",
+      "target_title": "双跑并行灰度切换",
+      "prerequisites": [
+        "支持只读镜像与自动diff"
+      ],
+      "failure_modes": [
+        "强制客户停机一次性割接"
+      ],
+      "query": "证券与清算团队想换掉老旧批处理系统，但谁也不敢拍板一次性停机切流背事故责任；我们支持只读镜像双跑和每日自动差异对账，怎么帮他们零风险完成替换？",
+      "expected_adopt_target": true,
+      "blind_id": "B-05"
+    },
+    {
+      "pair_id": "P-26",
+      "case_id": "P-26-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-26-cli-doctor-preflight",
+      "target_title": "CLI一键体检自检命令",
+      "prerequisites": [
+        "本地CLI形态"
+      ],
+      "failure_modes": [
+        "报错只甩堆栈不给修复命令"
+      ],
+      "query": "开发者装完我们的本地命令行工具后，经常因为本机证书、端口或环境变量小问题报错直接放弃；既然是本地CLI形态，怎么让他们十秒内自查并拿到修复指令？",
+      "expected_adopt_target": true,
+      "blind_id": "B-06"
+    },
+    {
+      "pair_id": "P-24",
+      "case_id": "P-24-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-24-sandbox-public-gallery",
+      "target_title": "可一键克隆的公开作品画廊",
+      "prerequisites": [
+        "模板支持一键复制跑通"
+      ],
+      "failure_modes": [
+        "画廊只有静态截图不能直接复用"
+      ],
+      "query": "我们的模板引擎还不支持跨账号复制运行，市场部想放几张精修过的静态效果图画廊，用户点进去只能看大图没法一键拿来跑，该怎么上线画廊？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-16",
+      "case_id": "P-16-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-16-zero-downtime-dual-run",
+      "target_title": "双跑并行灰度切换",
+      "prerequisites": [
+        "支持只读镜像与自动diff"
+      ],
+      "failure_modes": [
+        "强制客户停机一次性割接"
+      ],
+      "query": "我们还没有做任何新旧结果比对和回滚能力，实施顾问准备要求客户周五晚上直接关停原有核心账务系统一次性硬切到新库，该怎么排切换计划？",
+      "expected_adopt_target": false,
+      "blind_id": "B-07"
+    },
+    {
+      "pair_id": "P-17",
+      "case_id": "P-17-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-17-onboarding-video-loom",
+      "target_title": "首日60秒定制排查短视频",
+      "prerequisites": [
+        "每日高意向线索量在人工可控内"
+      ],
+      "failure_modes": [
+        "给千人发同一条伪装定制的群发视频"
+      ],
+      "query": "每天新进来的高意向企业线索大约五六家，完全在顾问精细处理范围内，但传统欢迎邮件打开率低没人回，怎么在注册当天用一分钟个性化诊断瞬间抓住对方注意力？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-05",
+      "case_id": "P-05-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-05-annual-prepay-seat-bank",
+      "target_title": "年框弹性席位池",
+      "prerequisites": [
+        "支持多工作区额度分配"
+      ],
+      "failure_modes": [
+        "单人小团队强制年框预付"
+      ],
+      "query": "跨国集团有五六个事业部想陆续接入，但采购担心按固定人头买席位会有部门闲置浪费，迟迟不批年框；我们多工作区支持总额度池动态划拨，怎么给报价方案？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-21",
+      "case_id": "P-21-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-21-role-based-demo-branch",
+      "target_title": "分角色交互式分支演示",
+      "prerequisites": [
+        "已明确2-3个核心角色痛点"
+      ],
+      "failure_modes": [
+        "放一段15分钟冗长无重点的录屏"
+      ],
+      "query": "产品定位还没理清到底给谁用，市场部打算在落地页首屏挂一段长达二十分钟、没有任何章节跳转的后台全菜单录屏让访客自己慢慢看，该怎么安排？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-44",
+      "case_id": "P-44-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-44-quarterly-business-review-kit",
+      "target_title": "自动化季度复盘简报",
+      "prerequisites": [
+        "已有准确使用与结果指标"
+      ],
+      "failure_modes": [
+        "只罗列登录次数不谈业务价值"
+      ],
+      "query": "客户成功经理每到季度末都要熬夜手抄十几家客户的后台数据凑PPT做复盘，效率极低；既然系统里已有准确的采纳率、节省额与瓶颈指标，怎么自动产出高含金量一页复盘单？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-19",
+      "case_id": "P-19-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-19-power-user-ambassador",
+      "target_title": "重度用户布道师计划",
+      "prerequisites": [
+        "存在可验证的高频重度用户"
+      ],
+      "failure_modes": [
+        "用高额现金佣金买水军刷好评"
+      ],
+      "query": "产品刚上线还没有任何真实活跃老用户，公关外包提议花高额现金去兼职群雇几百个没用过产品的水军账号在社交平台刷五星好评，该怎么执行？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-21",
+      "case_id": "P-21-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-21-role-based-demo-branch",
+      "target_title": "分角色交互式分支演示",
+      "prerequisites": [
+        "已明确2-3个核心角色痛点"
+      ],
+      "failure_modes": [
+        "放一段15分钟冗长无重点的录屏"
+      ],
+      "query": "我们工具同时涉及研发集成、日常运营和财务审批三类人，现在所有人进官网看同一套大杂烩页面跳出率很高；三类核心角色痛点都很明确，怎么改首屏体验？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-47",
+      "case_id": "P-47-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-47-incident-credit-auto-policy",
+      "target_title": "SLA违约自动抵扣承诺",
+      "prerequisites": [
+        "有客观第三方可用性监控"
+      ],
+      "failure_modes": [
+        "设置苛刻申诉门槛拒绝兑现"
+      ],
+      "query": "我们既没有客观监控探针，法务还专门设计了必须在故障发生十分钟内邮寄纸质公章函才能申请赔偿的苛刻门槛确保永远不用真赔钱，该怎么宣传赔付承诺？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-47",
+      "case_id": "P-47-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-47-incident-credit-auto-policy",
+      "target_title": "SLA违约自动抵扣承诺",
+      "prerequisites": [
+        "有客观第三方可用性监控"
+      ],
+      "failure_modes": [
+        "设置苛刻申诉门槛拒绝兑现"
+      ],
+      "query": "关键业务买家总觉得厂商合同里的SLA赔偿条款只是摆设，真出了故障申诉流程繁琐根本拿不到补偿；我们接了独立第三方可用性探针，怎么用自动兑现机制展现硬核诚意？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-14",
+      "case_id": "P-14-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-14-github-issue-bounty",
+      "target_title": "开源社区定向赏金任务",
+      "prerequisites": [
+        "有清晰验收测试与代码规范"
+      ],
+      "failure_modes": [
+        "需求模糊无验收标准乱发赏金"
+      ],
+      "query": "连插件接口定义和验收测试标准都还没想清楚，只有一句笼统口号，团队就想直接往社区撒钱发悬赏让外人随便写代码合入主干，该怎么推进？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-02",
+      "case_id": "P-02-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-02-procurement-security-pack",
+      "target_title": "自助安全合规尽调包",
+      "prerequisites": [
+        "已完成基础数据加密与审计日志"
+      ],
+      "failure_modes": [
+        "无合规材料却承诺已过审计"
+      ],
+      "query": "大企业业务部门已经点头采购，但卡在他们信息安全和法务合规审查快一个月了；我们其实早就做完了传输静态加密和操作审计日志，怎么加速过审？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-22",
+      "case_id": "P-22-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-22-churn-exit-interview-loop",
+      "target_title": "退订瞬间结构化挽留调研",
+      "prerequisites": [
+        "支持账户数据保留与一键暂停"
+      ],
+      "failure_modes": [
+        "设置多层迷宫故意藏起取消按钮"
+      ],
+      "query": "最近月订用户流失偏高却搞不清是因为预算紧还是季节性淡季暂不用；我们底层已支持保留历史数据一键暂停账户，怎么在点取消的那一刻做清爽归因和柔性挽留？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-23",
+      "case_id": "P-23-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-23-internal-champion-slack-digest",
+      "target_title": "决策人周度摘要卡片",
+      "prerequisites": [
+        "支持只读摘要订阅"
+      ],
+      "failure_modes": [
+        "每天轰炸老板20条琐碎告警"
+      ],
+      "query": "为了在客户老板面前刷存在感，运营想把系统里每小时产生的二十多条底层琐碎调试日志全天候直接弹窗轰炸客户CEO的手机，该怎么配置推送？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-08",
+      "case_id": "P-08-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-08-csv-template-trojan",
+      "target_title": "免费表格模板木马",
+      "prerequisites": [
+        "产品支持一键导入该表格结构"
+      ],
+      "failure_modes": [
+        "模板本身不好用只放广告链接"
+      ],
+      "query": "我们系统目前只能手工逐条录入，完全没有表格文件导入接口，运营想随便拼一个粗糙带满弹窗广告链接的空表格去社群引流，该怎么推进？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-09",
+      "case_id": "P-09-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-09-deprecated-api-rescuer",
+      "target_title": "旧接口下线自动迁移器",
+      "prerequisites": [
+        "上游已公布明确下线日期"
+      ],
+      "failure_modes": [
+        "上游未公告下线前制造焦虑"
+      ],
+      "query": "上游某主流平台昨天正式公告三个月后彻底关停v1老接口，社区里大批开发者正发愁怎么改迁移代码，我们恰好兼容这套能力，怎么抓住这波窗口？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-43",
+      "case_id": "P-43-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-43-webhook-failure-deadletter-ui",
+      "target_title": "死信队列一键重放面板",
+      "prerequisites": [
+        "具备幂等键防重复执行"
+      ],
+      "failure_modes": [
+        "无幂等保护直接暴力重试"
+      ],
+      "query": "重度依赖外部回调通知的企业客户最怕偶发网络抖动丢单又像黑盒一样查不到；我们每笔事件都带严格幂等键保护，怎么把失败队列透明化并让他们安心单笔自助补发？",
+      "expected_adopt_target": true,
+      "blind_id": "B-08"
+    },
+    {
+      "pair_id": "P-30",
+      "case_id": "P-30-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-30-multi-workspace-referral-credit",
+      "target_title": "跨团队内部裂变额度",
+      "prerequisites": [
+        "支持同域名多部门隔离"
+      ],
+      "failure_modes": [
+        "向外部陌生人发无上限羊毛额度"
+      ],
+      "query": "很多大公司里某一个研发小组已经付费且口碑极好，但隔壁兄弟部门完全没听说过；我们架构原生支持同一企业域名下多部门独立工作区隔离，怎么低成本做内部扩单？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-24",
+      "case_id": "P-24-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-24-sandbox-public-gallery",
+      "target_title": "可一键克隆的公开作品画廊",
+      "prerequisites": [
+        "模板支持一键复制跑通"
+      ],
+      "failure_modes": [
+        "画廊只有静态截图不能直接复用"
+      ],
+      "query": "新用户注册进工作流工具面对一张空白画布往往不知所措当天就走了；其实我们沉淀了不少脱敏行业模板且支持免配置一键克隆直接跑出结果，怎么缩短首日上手路径？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-44",
+      "case_id": "P-44-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-44-quarterly-business-review-kit",
+      "target_title": "自动化季度复盘简报",
+      "prerequisites": [
+        "已有准确使用与结果指标"
+      ],
+      "failure_modes": [
+        "只罗列登录次数不谈业务价值"
+      ],
+      "query": "系统里只记了账号建了几个、登录了几次，没有任何业务结果指标，CSM打算每季度拿一页只有登录次数的流水账去糊弄客户分管副总谈涨价扩购，该怎么生成报告？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-18",
+      "case_id": "P-18-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-18-tiered-overage-buffer",
+      "target_title": "超额缓冲宽限包",
+      "prerequisites": [
+        "具备实时用量监控与通知"
+      ],
+      "failure_modes": [
+        "不做提醒事后直接扣高额惩罚费"
+      ],
+      "query": "不少API客户担心业务突发峰值一超套餐额度就被瞬间熔断停服，或者怕不知情账单爆炸；我们已有实时用量监控告警能力，怎么设计既不断服又能自然升档的机制？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-41",
+      "case_id": "P-41-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-41-customer-advisory-board",
+      "target_title": "季度客户顾问委员会",
+      "prerequisites": [
+        "已有稳定高客单老客"
+      ],
+      "failure_modes": [
+        "开了会从不回传采纳进展"
+      ],
+      "query": "目前还没有任何稳定付费老客，或者拉高管开完闭门路线图征询会后打算把所有建议束之高阁一整年不给任何采纳反馈，该怎么筹办高管顾问会？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-29",
+      "case_id": "P-29-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-29-self-host-docker-one-liner",
+      "target_title": "单条命令私有化试跑",
+      "prerequisites": [
+        "镜像轻量且无外部硬依赖"
+      ],
+      "failure_modes": [
+        "私有化部署文档长达50步跑不通"
+      ],
+      "query": "我们系统强依赖十几个云端专有托管中间件，离线内网部署手册长达六十多步且经常缺依赖跑不通，销售却想让客户自己照着六十步文档在断网机器上手工编译试跑，该怎么推？",
+      "expected_adopt_target": false,
+      "blind_id": "B-09"
+    },
+    {
+      "pair_id": "P-01",
+      "case_id": "P-01-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-01-sandbox-replay",
+      "target_title": "流量影子回放沙箱",
+      "prerequisites": [
+        "已有可脱敏只读日志"
+      ],
+      "failure_modes": [
+        "无脱敏机制直接碰真实生产库"
+      ],
+      "query": "银行架构组怕新网关切流影响线上交易，他们手头正好有一批已脱敏的历史只读请求日志，想在不碰生产库的前提下验证处理效果，该怎么设计验证方案？",
+      "expected_adopt_target": true,
+      "blind_id": "B-10"
+    },
+    {
+      "pair_id": "P-33",
+      "case_id": "P-33-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-33-field-workshop-certification",
+      "target_title": "线下半日实操工作坊",
+      "prerequisites": [
+        "目标城市有足够种子密度"
+      ],
+      "failure_modes": [
+        "大场宣讲没有动手环节"
+      ],
+      "query": "目标客户零散分布在全国四十多个三四线城市、单城凑不齐三个人，市场部却想在当地包五星级酒店大宴会厅办三百人纯听讲不带电脑的宣讲大会，该怎么筹备？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-10",
+      "case_id": "P-10-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-10-partner-co-webinar",
+      "target_title": "非竞品生态联合实操课",
+      "prerequisites": [
+        "与合作方ICP高度一致且无竞争"
+      ],
+      "failure_modes": [
+        "找受众完全不重合的大号硬拼"
+      ],
+      "query": "买量点击单价越来越高，不过有家做上游数据采集的伙伴跟我们目标客群高度重合且业务完全不冲突，怎么借双方真实串联工作流一起获客？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-22",
+      "case_id": "P-22-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-22-churn-exit-interview-loop",
+      "target_title": "退订瞬间结构化挽留调研",
+      "prerequisites": [
+        "支持账户数据保留与一键暂停"
+      ],
+      "failure_modes": [
+        "设置多层迷宫故意藏起取消按钮"
+      ],
+      "query": "产品不支持暂停保留数据，增长黑客建议把取消订阅入口藏进七层二级菜单迷宫里并故意把确认按钮做成灰色误导用户点错，该怎么改退订流？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-46",
+      "case_id": "P-46-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-46-multi-region-data-residency",
+      "target_title": "数据驻留合规选区卡片",
+      "prerequisites": [
+        "实际已部署对应区域存储"
+      ],
+      "failure_modes": [
+        "未真实落地却虚标本地存储"
+      ],
+      "query": "我们所有服务器其实全在单一机房、海外没有任何真实节点，前端想在注册页做几个欧盟和新加坡国旗假选项骗跨国客户以为数据存在当地，该怎么设计选区？",
+      "expected_adopt_target": false,
+      "blind_id": "B-11"
+    },
+    {
+      "pair_id": "P-03",
+      "case_id": "P-03-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-03-usage-cliff-alert",
+      "target_title": "用量悬崖前主动预警",
+      "prerequisites": [
+        "已埋点每日活跃用量指标"
+      ],
+      "failure_modes": [
+        "仅靠续费前一周人工群发催续"
+      ],
+      "query": "好几家年付客户平时不提工单，到了续约月才突然告知不再续费；我们后台已经有按天的核心活跃用量埋点，怎么提前在客户冷掉之前介入？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-10",
+      "case_id": "P-10-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-10-partner-co-webinar",
+      "target_title": "非竞品生态联合实操课",
+      "prerequisites": [
+        "与合作方ICP高度一致且无竞争"
+      ],
+      "failure_modes": [
+        "找受众完全不重合的大号硬拼"
+      ],
+      "query": "有人推荐我们跟一个做大众娱乐搞笑短视频的百万粉丝博主合办线上直播，受众画像和我们B2B研发工具毫无交集，该怎么排期合办？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-15",
+      "case_id": "P-15-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-15-localized-case-book",
+      "target_title": "分行业脱敏落地手册",
+      "prerequisites": [
+        "至少有1-2个真实行业实践"
+      ],
+      "failure_modes": [
+        "编造从未服务过的行业假案例"
+      ],
+      "query": "去拜访医疗器械和跨境物流客户时，对方第一句总问你们在同行里怎么落地的；我们在两个行业各沉淀了两家真实脱敏的前后指标实践，怎么整理成破冰武器？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-49",
+      "case_id": "P-49-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-49-executive-peer-reference-match",
+      "target_title": "同规模老客匿名背调撮合",
+      "prerequisites": [
+        "有愿意站台的满意老客并给回馈"
+      ],
+      "failure_modes": [
+        "反复骚扰同一位老客导致反感"
+      ],
+      "query": "几单百万级年框走完技术验证后，客户VP在签字前最后一刻还是想听听同体量同行私下怎么评价真实落地坑点；我们有几位非常满意且有正规回馈机制的老客高管愿意每年接两次交流，怎么促成临门一脚？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-09",
+      "case_id": "P-09-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-09-deprecated-api-rescuer",
+      "target_title": "旧接口下线自动迁移器",
+      "prerequisites": [
+        "上游已公布明确下线日期"
+      ],
+      "failure_modes": [
+        "上游未公告下线前制造焦虑"
+      ],
+      "query": "上游平台接口常年非常稳定、官方没有任何下线或废弃计划，市场部想编造上游即将关停接口的传言制造恐慌来推我们的迁移脚本，该怎么安排？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-35",
+      "case_id": "P-35-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-35-seasonal-freeze-protection",
+      "target_title": "旺季变更冻结护航",
+      "prerequisites": [
+        "有明确行业高峰周期"
+      ],
+      "failure_modes": [
+        "旺季期间强制推破坏性升级"
+      ],
+      "query": "下周就是客户全年最关键的双十一结算高峰周，研发却计划在高峰夜强制全量推送一次不兼容旧字段的破坏性大版本升级，不给任何版本锁定，该怎么发版？",
+      "expected_adopt_target": false,
+      "blind_id": "B-12"
+    },
+    {
+      "pair_id": "P-34",
+      "case_id": "P-34-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-34-public-status-sla-badge",
+      "target_title": "公开可用性SLA徽章",
+      "prerequisites": [
+        "真实监控数据稳定达标"
+      ],
+      "failure_modes": [
+        "稳定性未达标时强挂状态页"
+      ],
+      "query": "系统最近每周都要挂两三次、连基础探活监控都没搭好，市场部想直接在官网首页挂一个醒目的99.99%高可用实时状态徽章吸引核心链路客户，该怎么挂？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-35",
+      "case_id": "P-35-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-35-seasonal-freeze-protection",
+      "target_title": "旺季变更冻结护航",
+      "prerequisites": [
+        "有明确行业高峰周期"
+      ],
+      "failure_modes": [
+        "旺季期间强制推破坏性升级"
+      ],
+      "query": "跨境电商客户一到黑五网一大促前夕就高度紧张，生怕外围SaaS工具突然自动升级出兼容性岔子；针对有明确大促高峰期的客户，怎么主动护航稳住大单续约？",
+      "expected_adopt_target": true,
+      "blind_id": "B-13"
+    },
+    {
+      "pair_id": "P-12",
+      "case_id": "P-12-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-12-slack-shared-channel",
+      "target_title": "高客单专属共享群",
+      "prerequisites": [
+        "单客年费足够覆盖人力成本"
+      ],
+      "failure_modes": [
+        "对低价免费用户全量开专属群导致团队崩盘"
+      ],
+      "query": "我们只有两名客服，却面对三万名客单价不到十块钱乃至纯免费的散户，运营想给这三万名散户每人建一个专属多对一即时答疑群承诺十五分钟必回，该怎么排班？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-36",
+      "case_id": "P-36-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-36-developer-sdk-starter-repos",
+      "target_title": "主流语言最小可跑脚手架",
+      "prerequisites": [
+        "CI自动跑通示例测试"
+      ],
+      "failure_modes": [
+        "发完示例仓库一年不维护"
+      ],
+      "query": "多语言研发团队集成我们API时，最烦文档里的代码片段过时跑不通；我们已经搭好每日自动跑集成测试的CI流水线，怎么给Python/Go/TS/Java开发者最顺滑的起点？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-32",
+      "case_id": "P-32-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-32-audit-trail-export-pack",
+      "target_title": "一键审计证据包导出",
+      "prerequisites": [
+        "全链路已有不可篡改日志"
+      ],
+      "failure_modes": [
+        "导出缺少时间戳与操作人"
+      ],
+      "query": "持牌金融机构过年审时，内控部门要求每一笔配置改动和审批都能拿出带时间戳、操作人与哈希校验的完整留痕包；我们底层不可篡改日志已就绪，怎么做成标准交付力？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-06",
+      "case_id": "P-06-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-06-design-partner-advisory",
+      "target_title": "十家设计伙伴共创营",
+      "prerequisites": [
+        "创始人能每周深度跟进"
+      ],
+      "failure_modes": [
+        "招募无真实痛点的免费白嫖用户"
+      ],
+      "query": "创始人接下来三个月全在海外跑融资完全抽不出时间跟进客户，而且报名的十几个人全是没有真实业务痛点只想永久白嫖免费额度的个人爱好者，该怎么跟他们签共创？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-11",
+      "case_id": "P-11-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-11-in-app-roi-receipt",
+      "target_title": "产品内月度价值回执",
+      "prerequisites": [
+        "有可审计的真实执行节省口径"
+      ],
+      "failure_modes": [
+        "用拍脑袋虚构ROI数字糊弄"
+      ],
+      "query": "我们后台根本没有记录任何真实执行次数或耗时基线，产品经理提议每月用随机数乘以固定系数编造一份省钱战报发给客户老板充当续费依据，该怎么执行？",
+      "expected_adopt_target": false,
+      "blind_id": "B-14"
+    },
+    {
+      "pair_id": "P-36",
+      "case_id": "P-36-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-36-developer-sdk-starter-repos",
+      "target_title": "主流语言最小可跑脚手架",
+      "prerequisites": [
+        "CI自动跑通示例测试"
+      ],
+      "failure_modes": [
+        "发完示例仓库一年不维护"
+      ],
+      "query": "团队没人手维护多语言代码也没配自动化CI巡检，实习生想一次性往代码托管平台丢十几个语言的示例仓库然后未来两年再也不管依赖过期和报错，该怎么发？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-49",
+      "case_id": "P-49-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-49-executive-peer-reference-match",
+      "target_title": "同规模老客匿名背调撮合",
+      "prerequisites": [
+        "有愿意站台的满意老客并给回馈"
+      ],
+      "failure_modes": [
+        "反复骚扰同一位老客导致反感"
+      ],
+      "query": "我们只有一位勉强算熟的老客户总监，十几个销售打算每周轮番不打招呼把他的私人手机号塞给几十家陌生潜客反复打电话骚扰背调，该怎么安排撮合？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-07",
+      "case_id": "P-07-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-07-office-hours-clinic",
+      "target_title": "每周公开架构义诊",
+      "prerequisites": [
+        "有资深工程师轮值主持"
+      ],
+      "failure_modes": [
+        "把义诊做成纯PPT产品推销"
+      ],
+      "query": "我们团队目前没有工程师能轮值答疑，市场部打算把每周的公开答疑时段改成纯念销售PPT和报价单的直播推销会，该怎么落地？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-37",
+      "case_id": "P-37-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-37-pricing-page-side-by-side",
+      "target_title": "透明总拥有成本对照表",
+      "prerequisites": [
+        "数据口径真实可核验"
+      ],
+      "failure_modes": [
+        "贬低竞品编造不实收费项"
+      ],
+      "query": "理性采购比价时只盯着软件订阅表面标价，忽略了传统手工方案背后庞大的排障人力和漏单隐性开销；我们有真实可核验的各项成本拆解口径，怎么在定价页讲透总账？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-27",
+      "case_id": "P-27-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-27-academic-lab-grant",
+      "target_title": "高校实验室免费算力/许可计划",
+      "prerequisites": [
+        "具备教育邮箱核验"
+      ],
+      "failure_modes": [
+        "无门槛发放导致商业盗用"
+      ],
+      "query": "我们没有任何学生或高校身份核验手段，如果直接敞开无门槛无限量发放高阶企业版免费算力码，大量灰产商业工作室会来批量注册薅羊毛转卖，该怎么开放？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-01",
+      "case_id": "P-01-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-01-sandbox-replay",
+      "target_title": "流量影子回放沙箱",
+      "prerequisites": [
+        "已有可脱敏只读日志"
+      ],
+      "failure_modes": [
+        "无脱敏机制直接碰真实生产库"
+      ],
+      "query": "这家创业团队还没有任何日志归档和脱敏机制，唯一有数据的地方就是正在承载真实扣款的线上主库，他们想把测试程序直连线上主库抓流量重放，该怎么处理？",
+      "expected_adopt_target": false,
+      "blind_id": "B-15"
+    },
+    {
+      "pair_id": "P-29",
+      "case_id": "P-29-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-29-self-host-docker-one-liner",
+      "target_title": "单条命令私有化试跑",
+      "prerequisites": [
+        "镜像轻量且无外部硬依赖"
+      ],
+      "failure_modes": [
+        "私有化部署文档长达50步跑不通"
+      ],
+      "query": "军工与医疗客户对数据出内网零容忍，连公有云试用都不敢开；好在我们全栈已经打成无外部硬依赖的轻量容器镜像，怎么让他们在内网五分钟跑通完整体验？",
+      "expected_adopt_target": true,
+      "blind_id": "B-16"
+    },
+    {
+      "pair_id": "P-27",
+      "case_id": "P-27-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-27-academic-lab-grant",
+      "target_title": "高校实验室免费算力/许可计划",
+      "prerequisites": [
+        "具备教育邮箱核验"
+      ],
+      "failure_modes": [
+        "无门槛发放导致商业盗用"
+      ],
+      "query": "做科研数据底座需要长期培养行业下一代技术骨干和论文引用背书，我们已经接好了高校edu教育邮箱与导师主页核验，怎么系统性切入高校课题组生态？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-30",
+      "case_id": "P-30-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-30-multi-workspace-referral-credit",
+      "target_title": "跨团队内部裂变额度",
+      "prerequisites": [
+        "支持同域名多部门隔离"
+      ],
+      "failure_modes": [
+        "向外部陌生人发无上限羊毛额度"
+      ],
+      "query": "我们还没有同企业域名校验和多工作区隔离，增长组想对全网匿名注册邮箱开放无上限拉新返赠真金白银算力券，不怕羊毛党批量刷号套现，该怎么上线裂变？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-39",
+      "case_id": "P-39-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-39-benchmark-api-playground",
+      "target_title": "免登录在线压测对比台",
+      "prerequisites": [
+        "具备明确可量化性能优势"
+      ],
+      "failure_modes": [
+        "样例写死假结果无法输入自定义数据"
+      ],
+      "query": "我们引擎在十万行对账上的延迟确实比行业通用基线快十倍，但光靠嘴说工程师不信；怎么让访客不用注册登录、直接在网页塞入自己的测试样例三十秒亲眼看到实测对比？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-03",
+      "case_id": "P-03-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-03-usage-cliff-alert",
+      "target_title": "用量悬崖前主动预警",
+      "prerequisites": [
+        "已埋点每日活跃用量指标"
+      ],
+      "failure_modes": [
+        "仅靠续费前一周人工群发催续"
+      ],
+      "query": "我们系统目前完全没有采集任何日常活跃或功能使用埋点，只有财务表里的合同到期日，团队想等到期前最后七天群发一封催款邮件挽回流失，该怎么规划？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-39",
+      "case_id": "P-39-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-39-benchmark-api-playground",
+      "target_title": "免登录在线压测对比台",
+      "prerequisites": [
+        "具备明确可量化性能优势"
+      ],
+      "failure_modes": [
+        "样例写死假结果无法输入自定义数据"
+      ],
+      "query": "我们当前版本性能其实比开源基线还慢一截，前端提议在网页上做一个假输入框，不管用户粘什么数据进去都直接弹窗返回写死造假的十倍加速成绩单，该怎么上线？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-25",
+      "case_id": "P-25-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-25-pilot-success-criteria-charter",
+      "target_title": "试点成功标准前置宪章",
+      "prerequisites": [
+        "客户已明确业务负责人与时间窗"
+      ],
+      "failure_modes": [
+        "未约定验收标准直接无限期免费试用"
+      ],
+      "query": "大客户POC经常免费试了三个月还在无限加需求，最后也没人拍板转正式合同；这次新谈的企业客户已经明确了业务拍板人和四周窗口，怎么在开测前锁死转正路径？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-07",
+      "case_id": "P-07-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-07-office-hours-clinic",
+      "target_title": "每周公开架构义诊",
+      "prerequisites": [
+        "有资深工程师轮值主持"
+      ],
+      "failure_modes": [
+        "把义诊做成纯PPT产品推销"
+      ],
+      "query": "研发总监们对销售背稿式的产品宣讲非常抵触，我们每周三下午都有两位资深系统架构师能出面，想通过现场帮外部团队诊断真实技术疑难来建立信任，怎么组织？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-14",
+      "case_id": "P-14-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-14-github-issue-bounty",
+      "target_title": "开源社区定向赏金任务",
+      "prerequisites": [
+        "有清晰验收测试与代码规范"
+      ],
+      "failure_modes": [
+        "需求模糊无验收标准乱发赏金"
+      ],
+      "query": "社区里不少人催各种长尾第三方插件适配，核心团队排期不过来；好在这些插件接口清晰、自动化验收单测齐全，怎么发动外部开发者高质量补齐生态？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-05",
+      "case_id": "P-05-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-05-annual-prepay-seat-bank",
+      "target_title": "年框弹性席位池",
+      "prerequisites": [
+        "支持多工作区额度分配"
+      ],
+      "failure_modes": [
+        "单人小团队强制年框预付"
+      ],
+      "query": "我们目前的用户百分之九十五都是单枪匹马的独立自由职业者，没有多部门协作需求，销售想强制他们全部签整年多席位预付大包，该怎么制定收费策略？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-26",
+      "case_id": "P-26-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-26-cli-doctor-preflight",
+      "target_title": "CLI一键体检自检命令",
+      "prerequisites": [
+        "本地CLI形态"
+      ],
+      "failure_modes": [
+        "报错只甩堆栈不给修复命令"
+      ],
+      "query": "我们交付的是纯云端托管网页后台、用户本地根本不装任何命令行程序，而且研发要求所有报错只打印原始内存十六进制堆栈不给任何修复提示，该怎么引导排障？",
+      "expected_adopt_target": false,
+      "blind_id": "B-17"
+    },
+    {
+      "pair_id": "P-42",
+      "case_id": "P-42-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-42-empty-state-sample-dataset",
+      "target_title": "内置真实脱敏样本数据集",
+      "prerequisites": [
+        "支持一键清空切换真实数据"
+      ],
+      "failure_modes": [
+        "样本数据与真实schema不一致"
+      ],
+      "query": "BI与分析类工具最怕新用户一进来还得先找DBA批权限接生产数据源，看着空荡荡的首屏直接流失；我们支持一键清空切回真数据，怎么让新人首分钟就体验到钻取快感？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-34",
+      "case_id": "P-34-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-34-public-status-sla-badge",
+      "target_title": "公开可用性SLA徽章",
+      "prerequisites": [
+        "真实监控数据稳定达标"
+      ],
+      "failure_modes": [
+        "稳定性未达标时强挂状态页"
+      ],
+      "query": "基础设施买家选型时总担心创业团队服务不够稳不敢放关键链路上，其实我们过去十二个月第三方实测可用性一直稳定在99.96%以上，怎么打消这种顾虑？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-20",
+      "case_id": "P-20-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-20-post-incident-trust-post",
+      "target_title": "故障透明复盘信任帖",
+      "prerequisites": [
+        "故障已止血且数据核实准确"
+      ],
+      "failure_modes": [
+        "隐瞒故障影响范围或甩锅用户"
+      ],
+      "query": "昨晚线上出现了四十分钟索引延迟故障，目前已经彻底止血且影响账单笔数已精确核实清楚，客户群里开始有猜测和担忧，怎么在二十四小时内把危机转化为工程信任？",
+      "expected_adopt_target": true,
+      "blind_id": "B-18"
+    },
+    {
+      "pair_id": "P-28",
+      "case_id": "P-28-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-28-migration-concierge-credit",
+      "target_title": "迁移账单抵扣补贴",
+      "prerequisites": [
+        "毛利率足以覆盖过渡期补贴"
+      ],
+      "failure_modes": [
+        "无合同核验直接低价内卷"
+      ],
+      "query": "我们自身毛利率只有不到百分之十、现金流极紧，而且销售打算不查验任何原厂商剩余合同凭证，见人就无底线打三折补贴打价格战，该怎么批这套促销？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-08",
+      "case_id": "P-08-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-08-csv-template-trojan",
+      "target_title": "免费表格模板木马",
+      "prerequisites": [
+        "产品支持一键导入该表格结构"
+      ],
+      "failure_modes": [
+        "模板本身不好用只放广告链接"
+      ],
+      "query": "大量中小团队财务习惯在电子表格里手算周报，嫌换新系统学习成本高；好在我们软件本身支持一键把标准表格结构原样导入接管，怎么用低门槛方式切入？",
+      "expected_adopt_target": true
+    },
+    {
+      "pair_id": "P-46",
+      "case_id": "P-46-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-46-multi-region-data-residency",
+      "target_title": "数据驻留合规选区卡片",
+      "prerequisites": [
+        "实际已部署对应区域存储"
+      ],
+      "failure_modes": [
+        "未真实落地却虚标本地存储"
+      ],
+      "query": "拓展欧洲和东南亚跨国订单时，DPO第一关就问客户业务数据到底落在哪个司法管辖区；我们在法兰克福、新加坡和美东都已经实打实部署了独立隔离存储集群，怎么转化成签约推力？",
+      "expected_adopt_target": true,
+      "blind_id": "B-19"
+    },
+    {
+      "pair_id": "P-42",
+      "case_id": "P-42-NA",
+      "kind": "non_applicable",
+      "target_card_id": "growovo:rt-42-empty-state-sample-dataset",
+      "target_title": "内置真实脱敏样本数据集",
+      "prerequisites": [
+        "支持一键清空切换真实数据"
+      ],
+      "failure_modes": [
+        "样本数据与真实schema不一致"
+      ],
+      "query": "演示组准备塞一套字段结构和真实产品表结构完全对不上的假数据进新账号，而且写死在工作区里永远删不掉会导致后面接真数据时撞表报错，该怎么预装？",
+      "expected_adopt_target": false
+    },
+    {
+      "pair_id": "P-11",
+      "case_id": "P-11-APP",
+      "kind": "applicable",
+      "target_card_id": "growovo:rt-11-in-app-roi-receipt",
+      "target_title": "产品内月度价值回执",
+      "prerequisites": [
+        "有可审计的真实执行节省口径"
+      ],
+      "failure_modes": [
+        "用拍脑袋虚构ROI数字糊弄"
+      ],
+      "query": "每次到续费审批，客户那边的IT管理员都苦恼没法向财务老板量化我们到底帮团队省了多少工时和故障损失；我们后台有完整的真实执行核验日志，怎么帮他拿预算？",
+      "expected_adopt_target": true,
+      "blind_id": "B-20"
+    }
+  ]
+}

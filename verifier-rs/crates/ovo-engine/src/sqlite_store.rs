@@ -68,6 +68,33 @@ mod imp {
         fn sqlite3_changes(db: *mut Sqlite3) -> c_int;
     }
 
+    #[link(name = "c")]
+    extern "C" {
+        fn kill(pid: i32, sig: c_int) -> c_int;
+    }
+
+    fn pid_is_alive(pid: u64) -> bool {
+        if pid == 0 || pid > i32::MAX as u64 {
+            return false;
+        }
+        // `kill(pid, 0)` returns 0 if the process exists and we can signal it,
+        // or -1 with EPERM (1) if it exists under another uid; ESRCH (3) means dead.
+        let rc = unsafe { kill(pid as i32, 0) };
+        if rc == 0 {
+            return true;
+        }
+        let err = std::io::Error::last_os_error().raw_os_error().unwrap_or(0);
+        err == 1 // EPERM -> alive
+    }
+
+    #[derive(Debug, Clone)]
+    pub enum IdempotencyClaim {
+        Acquired,
+        AlreadyCommitted(Value),
+        InFlightByPeer(Value),
+        BlockedReconcile(Value),
+    }
+
     pub struct SqliteStore {
         db: *mut Sqlite3,
         path: String,
@@ -279,7 +306,24 @@ mod imp {
         where
             F: FnOnce(&Self) -> Result<T, String>,
         {
-            self.exec("BEGIN IMMEDIATE;")?;
+            let mut last_err = String::new();
+            let mut began = false;
+            for attempt in 0..40u64 {
+                match self.exec("BEGIN IMMEDIATE;") {
+                    Ok(()) => {
+                        began = true;
+                        break;
+                    }
+                    Err(e) if e.contains("(5)") || e.contains("locked") || e.contains("busy") => {
+                        last_err = e;
+                        std::thread::sleep(std::time::Duration::from_millis(5 + (attempt % 7) * 4));
+                    }
+                    Err(e) => return Err(e),
+                }
+            }
+            if !began {
+                return Err(format!("BEGIN IMMEDIATE busy timeout: {last_err}"));
+            }
             match f(self) {
                 Ok(v) => {
                     self.exec("COMMIT;")?;
@@ -508,6 +552,110 @@ mod imp {
             Err(format!("get_idempotency_status failed ({rc}): {}", self.last_err()))
         }
 
+        pub fn get_idempotency_record(&self, action_key: &str) -> Result<Option<(String, Value, String)>, String> {
+            let stmt = self.prepare(
+                "SELECT status, receipt_json, updated_at FROM idempotency_keys WHERE action_key = ?1;",
+            )?;
+            Self::bind_text(&stmt, 1, action_key)?;
+            let rc = unsafe { sqlite3_step(stmt.0) };
+            if rc == SQLITE_ROW {
+                let status = Self::col_text(&stmt, 0);
+                let receipt_raw = Self::col_text(&stmt, 1);
+                let updated_at = Self::col_text(&stmt, 2);
+                let receipt = serde_json::from_str(&receipt_raw).unwrap_or(Value::Null);
+                return Ok(Some((status, receipt, updated_at)));
+            }
+            if rc == SQLITE_DONE {
+                return Ok(None);
+            }
+            Err(format!("get_idempotency_record failed ({rc}): {}", self.last_err()))
+        }
+
+        /// Atomically claim an execution slot BEFORE running any domain kernel.
+        /// Guarantees that across concurrent processes/threads, AT MOST ONE writer executes
+        /// `action_key`; peers observe `InFlightByPeer` or `AlreadyCommitted`, and crashed
+        /// external writes transition deterministically to `UnknownNeedsReconcile`.
+        pub fn claim_idempotency_execution(
+            &self,
+            action_key: &str,
+            nonce: &str,
+            owner_info: &Value,
+            is_external_write: bool,
+            now: &str,
+        ) -> Result<IdempotencyClaim, String> {
+            self.transaction(|tx| {
+                if let Some((status, receipt, _updated_at)) = tx.get_idempotency_record(action_key)? {
+                    match status.as_str() {
+                        "Committed" => return Ok(IdempotencyClaim::AlreadyCommitted(receipt)),
+                        "UnknownNeedsReconcile" => {
+                            return Ok(IdempotencyClaim::BlockedReconcile(receipt));
+                        }
+                        "InFlight" | "reserved" => {
+                            let owner_pid = receipt
+                                .get("owner_pid")
+                                .and_then(Value::as_u64)
+                                .unwrap_or(0);
+                            let peer_alive = owner_pid > 0 && pid_is_alive(owner_pid);
+                            if peer_alive {
+                                return Ok(IdempotencyClaim::InFlightByPeer(receipt));
+                            }
+                            // Owner process crashed mid-flight:
+                            if is_external_write {
+                                let mut rec = receipt.clone();
+                                if let Some(m) = rec.as_object_mut() {
+                                    m.insert("crash_recovered_to_reconcile".into(), json!(true));
+                                    m.insert("detected_at".into(), json!(now));
+                                }
+                                tx.record_idempotency(
+                                    action_key,
+                                    nonce,
+                                    "UnknownNeedsReconcile",
+                                    &rec,
+                                    now,
+                                )?;
+                                return Ok(IdempotencyClaim::BlockedReconcile(rec));
+                            }
+                            // Pure local step from a dead PID: reclaim atomically!
+                            tx.record_idempotency(action_key, nonce, "InFlight", owner_info, now)?;
+                            return Ok(IdempotencyClaim::Acquired);
+                        }
+                        "Failed" => {
+                            if is_external_write {
+                                return Ok(IdempotencyClaim::BlockedReconcile(receipt));
+                            }
+                            tx.record_idempotency(action_key, nonce, "InFlight", owner_info, now)?;
+                            return Ok(IdempotencyClaim::Acquired);
+                        }
+                        _ => {}
+                    }
+                }
+                tx.record_idempotency(action_key, nonce, "InFlight", owner_info, now)?;
+                Ok(IdempotencyClaim::Acquired)
+            })
+        }
+
+        /// Release or quarantine an `InFlight` idempotency claim after a failed execution.
+        pub fn release_idempotency_failure(
+            &self,
+            action_key: &str,
+            nonce: &str,
+            is_external_write: bool,
+            err_msg: &str,
+            now: &str,
+        ) -> Result<(), String> {
+            let status = if is_external_write {
+                "UnknownNeedsReconcile"
+            } else {
+                "Failed"
+            };
+            let payload = json!({
+                "error": err_msg,
+                "failed_at": now,
+                "external_write": is_external_write,
+            });
+            self.transaction(|tx| tx.record_idempotency(action_key, nonce, status, &payload, now))
+        }
+
         pub fn upsert_experience_overlay(
             &self,
             card_id: &str,
@@ -662,4 +810,4 @@ mod imp {
 }
 
 #[cfg(all(feature = "sqlite", unix))]
-pub use imp::{sqlite_version, SqliteStore};
+pub use imp::{sqlite_version, IdempotencyClaim, SqliteStore};

@@ -33,6 +33,11 @@ fn ovo_bin() -> &'static str {
 }
 
 fn runtime_50_jsonl_path() -> PathBuf {
+    let local = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/runtime-50-cards.jsonl");
+    if local.is_file() {
+        return local;
+    }
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../../../01-AI资料/族级文档/测试与验收/zx-v3-20261226-evidence/runtime-50-cards.jsonl")
 }

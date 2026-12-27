@@ -99,7 +99,12 @@ fn dispatch(args: &[String]) -> Result<u8, String> {
                 .windows(2)
                 .find(|w| w[0] == "--product")
                 .map(|w| w[1].as_str());
-            mcp::run_mcp_stdio_for_product(prod)
+            let full_profile = args
+                .windows(2)
+                .find(|w| w[0] == "--profile")
+                .map(|w| w[1].eq_ignore_ascii_case("full"))
+                .unwrap_or(false);
+            mcp::run_mcp_stdio_for_product_with_profile(prod, full_profile)
         }
         "experience" => native::cmd_experience(&layout, &args[1..]),
         "session" => native::cmd_session(&layout, &args[1..]),

@@ -238,6 +238,25 @@ fn f3_typed_execution_dag_idempotency_ed25519_write_gate_and_stop_if_feedback() 
         .unwrap()
         .to_string();
 
+    let dag_inputs = json!({
+        "n1_adovo": {
+            "currency": "USD",
+            "campaigns": [
+                {"id": "c1", "spend_minor": 12000, "platform_conversions": 12, "verified_conversions": 8, "in_stock": true}
+            ]
+        },
+        "n2_verovo": {
+            "currency": "USD",
+            "amount": "120.00",
+            "tax_rate": "0.10"
+        },
+        "n3_folovo": {
+            "prompt": "只生成落地页承诺修正说明",
+            "draft": "# 落地页退换货承诺对齐\n参考 https://shop.example.com/policy 修正。",
+            "allowed_domains": ["example.com"]
+        }
+    });
+
     let commit_and_exec = mcp_session(
         &home,
         &[
@@ -275,31 +294,15 @@ fn f3_typed_execution_dag_idempotency_ed25519_write_gate_and_stop_if_feedback() 
                 "ovo_session_execute",
                 json!({
                     "session_id": "cross-border-audit",
-                    "node_inputs": {
-                        "n1_adovo": {
-                            "currency": "USD",
-                            "campaigns": [
-                                {"id": "c1", "spend_minor": 12000, "platform_conversions": 12, "verified_conversions": 8, "in_stock": true}
-                            ]
-                        },
-                        "n2_verovo": {
-                            "currency": "USD",
-                            "amount": "120.00",
-                            "tax_rate": "0.10"
-                        },
-                        "n3_folovo": {
-                            "prompt": "只生成落地页承诺修正说明",
-                            "draft": "# 落地页退换货承诺对齐\n参考 https://shop.example.com/policy 修正。",
-                            "allowed_domains": ["example.com"]
-                        }
-                    }
+                    "node_inputs": dag_inputs.clone()
                 }),
             ),
-            // Second execution on identical plan_version MUST be 100% idempotent (0 duplicate runs)
+            // Second execution on identical inputs MUST be 100% idempotent (0 duplicate runs)
             (
                 "ovo_session_execute",
                 json!({
-                    "session_id": "cross-border-audit"
+                    "session_id": "cross-border-audit",
+                    "node_inputs": dag_inputs.clone()
                 }),
             ),
             // Third execution reports `refund_spike_detected: true` -> automatically invalidates n1..n3!
@@ -307,6 +310,7 @@ fn f3_typed_execution_dag_idempotency_ed25519_write_gate_and_stop_if_feedback() 
                 "ovo_session_execute",
                 json!({
                     "session_id": "cross-border-audit",
+                    "node_inputs": dag_inputs,
                     "observed_metrics": {"refund_spike_detected": true}
                 }),
             ),
@@ -819,13 +823,14 @@ fn f6_product_scoped_mcp_entrypoints_and_adovo_serve_console_and_vidovo_resume()
     assert!(inst.status.success());
 
     for (cmd_name, extra_arg, expected_server, expected_domain_tool, forbidden_other_tool) in [
-        ("askovo-mcp", None, "resovo-mcp", "ovo_askovo_study_op", "ovo_vidovo_media_op"),
-        ("growovo-mcp", None, "adovo-mcp", "ovo_growovo_policy_op", "ovo_resovo_workspace_op"),
-        ("verovo-mcp", None, "verovo-mcp", "ovo_verovo_cpao", "ovo_folovo_project_op"),
-        ("folovo-mcp", None, "resovo-mcp", "ovo_folovo_project_op", "ovo_adovo_ops"),
+        ("askovo-mcp", None, "resovo-mcp", "ovo_resovo_workspace_op", "ovo_vidovo_media_op"),
+        ("growovo-mcp", None, "adovo-mcp", "ovo_adovo_ops", "ovo_resovo_workspace_op"),
+        ("verovo-mcp", None, "verovo-mcp", "ovo_verovo_cpao", "ovo_resovo_workspace_op"),
+        ("folovo-mcp", None, "resovo-mcp", "ovo_folovo_route", "ovo_adovo_ops"),
         ("resovo-mcp", None, "resovo-mcp", "ovo_resovo_workspace_op", "ovo_adovo_ops"),
-        ("adovo-mcp", None, "adovo-mcp", "ovo_adovo_ops", "ovo_askovo_study_op"),
+        ("adovo-mcp", None, "adovo-mcp", "ovo_adovo_ops", "ovo_verovo_cpao"),
         ("vidovo", Some("mcp"), "vidovo-mcp", "ovo_vidovo_media_op", "ovo_verovo_cpao"),
+        ("vidovo-mcp", None, "vidovo-mcp", "ovo_vidovo_media_op", "ovo_verovo_cpao"),
     ] {
         let mut cmd = Command::new(bin_dir.join(cmd_name));
         if let Some(arg) = extra_arg {
@@ -869,6 +874,12 @@ fn f6_product_scoped_mcp_entrypoints_and_adovo_serve_console_and_vidovo_resume()
         // Every product MCP server has the shared AI-Native decision loop + its own domain tools, without unrelated product bloat!
         assert!(tool_names.contains("ovo_session_open"));
         assert!(tool_names.contains("ovo_session_execute"));
+        assert!(tool_names.contains("ovo_strategy_search"));
+        assert!(
+            tool_names.len() <= 12,
+            "{cmd_name} default task profile exposed {} tools (> 12 limit): {tool_names:?}",
+            tool_names.len()
+        );
         assert!(tool_names.contains(expected_domain_tool), "{cmd_name} missing {expected_domain_tool}: {tool_names:?}");
         assert!(!tool_names.contains(forbidden_other_tool), "{cmd_name} leaked {forbidden_other_tool}: {tool_names:?}");
     }

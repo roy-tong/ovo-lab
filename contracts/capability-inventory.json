@@ -1,0 +1,1917 @@
+{
+  "basis": "各仓 Git 提交快照。统计所有已跟踪 .py 文件，含测试、脚本和研究夹具，排除 profiles、.venv 和 node_modules。统计不等于生产模块数。",
+  "repositories": {
+    "ovo-lab": {
+      "path": "ovo-lab",
+      "commit": "d2f20e15b3d4ca925badf2aae6e95f51c9de7bc9",
+      "legacy_entrypoints": {
+        "ovo-lab": "ovo_acceptance.cli:main",
+        "ovo-content": "ovo_content.cli:main",
+        "ovo-eval": "ovo_eval.cli:main",
+        "ovo-telemetry": "ovo_telemetry.cli:main"
+      },
+      "tracked_py_count": 375,
+      "tracked_py_by_root": {
+        "benchmarks": 1,
+        "ovo_acceptance": 63,
+        "ovo_content": 46,
+        "ovo_eval": 44,
+        "ovo_runtime": 9,
+        "ovo_telemetry": 15,
+        "scripts": 55,
+        ".": 1,
+        "tests": 139,
+        "verifier-rs": 2
+      },
+      "rust_manifests": [
+        "verifier-rs/Cargo.toml",
+        "verifier-rs/crates/ovo-launcher/Cargo.toml",
+        "verifier-rs/crates/ovo-verify-cli/Cargo.toml",
+        "verifier-rs/crates/ovo-verify-core/Cargo.toml",
+        "verifier-rs/crates/ovo-verify-wasm/Cargo.toml"
+      ]
+    },
+    "Askovo": {
+      "path": "Askovo",
+      "commit": "c7abc093aee36afb49de9b208778f3e257d2394c",
+      "legacy_entrypoints": {
+        "askovo": "askovo.cli:main",
+        "askovo-mcp": "askovo.mcp:main"
+      },
+      "tracked_py_count": 289,
+      "tracked_py_by_root": {
+        "askovo": 84,
+        "scripts": 1,
+        ".": 1,
+        "skills": 95,
+        "tests": 108
+      },
+      "rust_manifests": []
+    },
+    "Growovo": {
+      "path": "Growovo/代码仓库/Growovo",
+      "commit": "5fb4cc61cbaa843d5b0627d889ddf2a719b98d0d",
+      "legacy_entrypoints": {
+        "mkt": "mkt_launcher:main",
+        "growovo-mcp": "mcp_server:main"
+      },
+      "tracked_py_count": 656,
+      "tracked_py_by_root": {
+        "channels": 21,
+        "core": 314,
+        ".": 4,
+        "scripts": 17,
+        "skills": 2,
+        "tests": 297,
+        "transports": 1
+      },
+      "rust_manifests": []
+    },
+    "Verovo": {
+      "path": "Verovo/代码仓库",
+      "commit": "b31f1f2b2ee1f6b69e3f3062b80d7b5ea8243531",
+      "legacy_entrypoints": {
+        "verovo": "verovo_healthcheck.cli:main",
+        "verovo-ledger": "buyer_ledger.cli:main",
+        "verovo-mcp": "verovo_healthcheck.mcp_server:main"
+      },
+      "tracked_py_count": 470,
+      "tracked_py_by_root": {
+        "benchmark": 16,
+        "bundles": 1,
+        "buyer-ledger": 83,
+        "conformance": 22,
+        "examples": 1,
+        "experiments": 18,
+        "extensions": 3,
+        "healthcheck": 226,
+        "kernel-rs": 2,
+        "lab": 36,
+        "product": 1,
+        "reference": 22,
+        "registry": 4,
+        "schemas": 2,
+        "scripts": 20,
+        ".": 2,
+        "tests": 11
+      },
+      "rust_manifests": [
+        "kernel-rs/Cargo.toml",
+        "kernel-rs/crates/verovo-kernel-cli/Cargo.toml",
+        "kernel-rs/crates/verovo-kernel-core/Cargo.toml"
+      ]
+    },
+    "Folovo": {
+      "path": "Folovo",
+      "commit": "a5b9a05b5fdd049d85c16f81d56483f251babddb",
+      "legacy_entrypoints": {
+        "folovo": "folovo.fast_cli:main",
+        "folovo-mcp": "folovo.mcp:main"
+      },
+      "tracked_py_count": 123,
+      "tracked_py_by_root": {
+        "folovo": 83,
+        "scripts": 1,
+        "tests": 39
+      },
+      "rust_manifests": []
+    },
+    "Vidovo": {
+      "path": "Vidovo",
+      "commit": "b59d13bad96a7d8c68fe5f2583d41c956a66b9c8",
+      "legacy_entrypoints": {
+        "360agent": "agent360.fast_cli:main",
+        "vidovo": "agent360.fast_cli:main",
+        "uep": "uep.cli:app"
+      },
+      "tracked_py_count": 496,
+      "tracked_py_by_root": {
+        "360-agent": 305,
+        "examples": 1,
+        "tools": 1,
+        "uep": 189
+      },
+      "rust_manifests": [
+        "uep/native/reproject/Cargo.toml"
+      ]
+    },
+    "Resovo": {
+      "path": "Resovo",
+      "commit": "4cb34710a8ced237d6543fc248473a1883e39d6b",
+      "legacy_entrypoints": {
+        "resovo": "resovo.fast_cli:main",
+        "resovo-mcp": "resovo.mcp:main"
+      },
+      "tracked_py_count": 54,
+      "tracked_py_by_root": {
+        "resovo": 36,
+        "tests": 18
+      },
+      "rust_manifests": []
+    },
+    "Adovo": {
+      "path": "Adovo",
+      "commit": "4b6bfee601bb9c69464a0df85759c5c2489a37d2",
+      "legacy_entrypoints": {
+        "adovo": "adovo.fast_cli:main",
+        "adovo-mcp": "adovo.mcp:main"
+      },
+      "tracked_py_count": 104,
+      "tracked_py_by_root": {
+        "adovo": 82,
+        ".": 1,
+        "tests": 21
+      },
+      "rust_manifests": [
+        "kernel-rs/Cargo.toml"
+      ]
+    },
+    "website": {
+      "path": "website",
+      "commit": "632fef65c8c69f3dbcc5732bb9b5413dc37e6088",
+      "legacy_entrypoints": {},
+      "tracked_py_count": 2,
+      "tracked_py_by_root": {
+        "assets": 2
+      },
+      "rust_manifests": []
+    }
+  },
+  "registry_counts": {
+    "product-local": 702,
+    "module": 129,
+    "schema": 50
+  },
+  "contract_index": {
+    "adovo.account-memory/1": "product-local",
+    "adovo.alert-receipt/1": "product-local",
+    "adovo.angle-projection/1": "product-local",
+    "adovo.approval-trust-store/1": "product-local",
+    "adovo.attribution-ledger/1": "product-local",
+    "adovo.attribution-period-comparability/1": "product-local",
+    "adovo.attribution-profile-snapshot/1": "product-local",
+    "adovo.boss-override/1": "product-local",
+    "adovo.buyer-exam/1": "product-local",
+    "adovo.channel-capability-collection/1": "product-local",
+    "adovo.channel-capability-profile/1": "product-local",
+    "adovo.channel-portfolio-strategy/1": "product-local",
+    "adovo.connector-smoke-evidence/1": "product-local",
+    "adovo.controlled-write-canary-record/1": "product-local",
+    "adovo.controlled-write-preflight/1": "product-local",
+    "adovo.creative-baseline-diagnosis/1": "product-local",
+    "adovo.creative-brief/1": "product-local",
+    "adovo.creative-dna-ledger/1": "product-local",
+    "adovo.creative-full-cost/1": "product-local",
+    "adovo.creative-playbook/1": "product-local",
+    "adovo.creative-review/1": "product-local",
+    "adovo.creative-rights-gate-result/1": "product-local",
+    "adovo.creative-rights-record/1": "product-local",
+    "adovo.daily-brief/1": "product-local",
+    "adovo.decision-record/1": "product-local",
+    "adovo.deduplicated-conversions/1": "product-local",
+    "adovo.diagnostic-feedback/1": "product-local",
+    "adovo.execution-receipt/1": "product-local",
+    "adovo.experiment-plan/1": "product-local",
+    "adovo.fatigue-report/1": "product-local",
+    "adovo.funnel-creative-diagnosis/1": "product-local",
+    "adovo.fx-consolidation/1": "product-local",
+    "adovo.geo-lift/1": "product-local",
+    "adovo.golden-replay-report/1": "product-local",
+    "adovo.guard-pause/1": "product-local",
+    "adovo.incrementality-design/1": "product-local",
+    "adovo.incrementality-evaluation/1": "product-local",
+    "adovo.l3-dual-pilot-evaluation/1": "product-local",
+    "adovo.l3-dual-pilot-protocol/1": "product-local",
+    "adovo.l3-evidence-reference-index/1": "product-local",
+    "adovo.l3-evidence-reference/1": "product-local",
+    "adovo.lander-brief/1": "product-local",
+    "adovo.live-probe/1": "product-local",
+    "adovo.mandate-approval-receipt/1": "product-local",
+    "adovo.mandate-approval-request/1": "product-local",
+    "adovo.mandate-token/1": "product-local",
+    "adovo.mandate/1": "product-local",
+    "adovo.margin-guard/1": "product-local",
+    "adovo.media-spend/1": "product-local",
+    "adovo.message-match/1": "product-local",
+    "adovo.mutation-receipt/1": "product-local",
+    "adovo.native-execution-pack/1": "product-local",
+    "adovo.offline-pack/1": "product-local",
+    "adovo.organic-seed/1": "product-local",
+    "adovo.outcome-ledger/1": "product-local",
+    "adovo.pilot-check/1": "product-local",
+    "adovo.pilot-plan/1": "product-local",
+    "adovo.pilot-state/1": "product-local",
+    "adovo.portfolio-scenario-comparison/1": "product-local",
+    "adovo.qualified-lead-funnel/1": "product-local",
+    "adovo.rebalance-plan/1": "product-local",
+    "adovo.role-approval/1": "product-local",
+    "adovo.signal-audit/1": "product-local",
+    "adovo.source-review-report/1": "product-local",
+    "adovo.storefront-order/1": "product-local",
+    "adovo.strategy-performance-evidence/1": "product-local",
+    "adovo.strategy-version-history/1": "product-local",
+    "adovo.strategy-version-record/1": "product-local",
+    "adovo.verified-performance-factors/1": "product-local",
+    "adovo.video-brief/1": "product-local",
+    "adovo.wechat-operator-card/1": "product-local",
+    "adovo.workspace-status/1": "product-local",
+    "agent360.active-cloud-audit/1": "product-local",
+    "agent360.cost-report/1": "product-local",
+    "agent360.delivery-receipt/1": "product-local",
+    "agent360.discovery-delivery-receipt/1": "product-local",
+    "agent360.discovery-efficiency/1": "product-local",
+    "agent360.doctor-report/1": "product-local",
+    "agent360.job-manifest/1": "product-local",
+    "agent360.segment-checkpoint/1": "product-local",
+    "agent360.spherical-analysis/1": "product-local",
+    "askovo.cdp-session/1": "product-local",
+    "askovo.decision-brief/1": "product-local",
+    "askovo.decision-delta/1": "product-local",
+    "askovo.decision-followup/1": "product-local",
+    "askovo.decision-memory/1": "product-local",
+    "askovo.decision-snapshot/1": "product-local",
+    "askovo.decision-task/1": "product-local",
+    "askovo.diary-study-aggregate/1": "product-local",
+    "askovo.diary-study-status/1": "product-local",
+    "askovo.diary-study/1": "product-local",
+    "askovo.dynamic-market/1": "product-local",
+    "askovo.evidence-capture-candidates/1": "product-local",
+    "askovo.evidence-capture-plan/1": "product-local",
+    "askovo.evidence-page/1": "product-local",
+    "askovo.execution-verification/1": "product-local",
+    "askovo.external-research/1": "product-local",
+    "askovo.host-semantic-request/1": "product-local",
+    "askovo.host-semantic-response/1": "product-local",
+    "askovo.host-semantic/1": "product-local",
+    "askovo.landing-deployment-result/1": "product-local",
+    "askovo.landing-deployment/1": "product-local",
+    "askovo.landing-experiment-status/1": "product-local",
+    "askovo.landing-experiment/1": "product-local",
+    "askovo.method-selection/1": "product-local",
+    "askovo.next-step/1": "product-local",
+    "askovo.opportunity-map/1": "product-local",
+    "askovo.page-capture/1": "product-local",
+    "askovo.participant-screening/1": "product-local",
+    "askovo.product-intel-snapshot/1": "product-local",
+    "askovo.product-intel/1": "product-local",
+    "askovo.product-observation/1": "product-local",
+    "askovo.product-portfolio/1": "product-local",
+    "askovo.proof-export/1": "product-local",
+    "askovo.prototype-experiment-status/1": "product-local",
+    "askovo.prototype-experiment/1": "product-local",
+    "askovo.research-answer/1": "product-local",
+    "askovo.research-context/1": "product-local",
+    "askovo.research-eligibility/1": "product-local",
+    "askovo.research-watch-notifications/1": "product-local",
+    "askovo.research-watch-run/1": "product-local",
+    "askovo.research-watch/1": "product-local",
+    "askovo.semantic-candidate/1": "product-local",
+    "askovo.semantic-critic/1": "product-local",
+    "askovo.semantic-report/1": "product-local",
+    "askovo.semantic-support/1": "product-local",
+    "askovo.survey-experiment-status/1": "product-local",
+    "askovo.survey-experiment/1": "product-local",
+    "folovo.adoption-record/1": "product-local",
+    "folovo.approval-confirmation/1": "product-local",
+    "folovo.capability-report/1": "product-local",
+    "folovo.compiled-document/1": "product-local",
+    "folovo.content-coverage/1": "product-local",
+    "folovo.coverage-check/1": "product-local",
+    "folovo.creative-plan/1": "product-local",
+    "folovo.deck/1": "product-local",
+    "folovo.delivery-event/1": "product-local",
+    "folovo.delivery/1": "product-local",
+    "folovo.design-check/1": "product-local",
+    "folovo.design-plan/1": "product-local",
+    "folovo.design-primitives/1": "product-local",
+    "folovo.design-request/1": "product-local",
+    "folovo.editions-manifest/1": "product-local",
+    "folovo.evaluation-mapping/1": "product-local",
+    "folovo.evaluation-report/1": "product-local",
+    "folovo.evaluation-reveal/1": "product-local",
+    "folovo.evaluation-run/1": "product-local",
+    "folovo.false-ready/1": "product-local",
+    "folovo.host-context/1": "product-local",
+    "folovo.host-context/2": "product-local",
+    "folovo.install-profile/1": "product-local",
+    "folovo.measurement-source/1": "product-local",
+    "folovo.measurements/1": "product-local",
+    "folovo.metric-binding/1": "product-local",
+    "folovo.narrative-spine/1": "product-local",
+    "folovo.pdf-check/1": "product-local",
+    "folovo.preference-learning/1": "product-local",
+    "folovo.private-data-guard/1": "product-local",
+    "folovo.production-path/1": "product-local",
+    "folovo.production-plan/1": "product-local",
+    "folovo.publication-observation/1": "product-local",
+    "folovo.r2p-package/1": "product-local",
+    "folovo.review-packet/1": "product-local",
+    "folovo.review-submission/1": "product-local",
+    "folovo.risk-delivery/1": "product-local",
+    "folovo.visual-eval/1": "product-local",
+    "folovo.watch/1": "product-local",
+    "growovo.action-claim/1": "product-local",
+    "growovo.agent-adoption-result/1": "product-local",
+    "growovo.agent-adoption-suite/1": "product-local",
+    "growovo.agent-handoff-resolution/1": "product-local",
+    "growovo.agent-handoff/1": "product-local",
+    "growovo.agent-receipt/1": "product-local",
+    "growovo.agent-risk-summary/1": "product-local",
+    "growovo.aimd-pacing/1": "product-local",
+    "growovo.askovo-feedback/1": "product-local",
+    "growovo.audit-gap/1": "product-local",
+    "growovo.awesome-pr-check/1": "product-local",
+    "growovo.brief-handoff/1": "product-local",
+    "growovo.brief-intent/1": "product-local",
+    "growovo.brief-patterns/1": "product-local",
+    "growovo.brief-route/1": "product-local",
+    "growovo.business-action-plan/1": "product-local",
+    "growovo.business-mandate/1": "product-local",
+    "growovo.business-progress/1": "product-local",
+    "growovo.business-result/1": "product-local",
+    "growovo.business-status/1": "product-local",
+    "growovo.campaign-brief/1": "product-local",
+    "growovo.channel-efficiency/1": "product-local",
+    "growovo.channel-investment/1": "product-local",
+    "growovo.channel-plan/1": "product-local",
+    "growovo.contribution/1": "product-local",
+    "growovo.cycle-feasibility/1": "product-local",
+    "growovo.cycle-postmortem/1": "product-local",
+    "growovo.cycle-readiness/1": "product-local",
+    "growovo.cycle-report/1": "product-local",
+    "growovo.daily-card/1": "product-local",
+    "growovo.diagnosis-plan/1": "product-local",
+    "growovo.effective-policy/1": "product-local",
+    "growovo.engagement-plan/1": "product-local",
+    "growovo.error/1": "product-local",
+    "growovo.execution-quality/1": "product-local",
+    "growovo.execution-recheck/1": "product-local",
+    "growovo.execution-strategy-input/1": "product-local",
+    "growovo.execution-strategy/1": "product-local",
+    "growovo.experiment-allocation/1": "product-local",
+    "growovo.experiment-hypothesis/1": "product-local",
+    "growovo.geo-agent-check/1": "product-local",
+    "growovo.geo-entity/1": "product-local",
+    "growovo.geo-experiment/1": "product-local",
+    "growovo.geo-facts/1": "product-local",
+    "growovo.geo-observation/1": "product-local",
+    "growovo.geo-question-set/1": "product-local",
+    "growovo.geo-run/1": "product-local",
+    "growovo.geo-score/1": "product-local",
+    "growovo.goal-exit-contract/1": "product-local",
+    "growovo.goal-options/1": "product-local",
+    "growovo.goal-plan/1": "product-local",
+    "growovo.goal-selection/1": "product-local",
+    "growovo.grow-run/1": "product-local",
+    "growovo.grow-run/2": "product-local",
+    "growovo.growth-cycle-proposal/1": "product-local",
+    "growovo.growth-cycle-request/1": "product-local",
+    "growovo.growth-cycle/1": "product-local",
+    "growovo.growth-diagnosis/1": "product-local",
+    "growovo.growth-experiment/1": "product-local",
+    "growovo.growth-goal/1": "product-local",
+    "growovo.growth-period-report/1": "product-local",
+    "growovo.growth-service/1": "product-local",
+    "growovo.gtm-design/1": "product-local",
+    "growovo.gtm-handoff/1": "product-local",
+    "growovo.gui-receipt/1": "product-local",
+    "growovo.gui-response/1": "product-local",
+    "growovo.gui-routes/1": "product-local",
+    "growovo.handoff-premises/1": "product-local",
+    "growovo.host-adapter/1": "product-local",
+    "growovo.inbox-followups/1": "product-local",
+    "growovo.inbox-status/1": "product-local",
+    "growovo.journey-conflict/1": "product-local",
+    "growovo.journey-projection/1": "product-local",
+    "growovo.journey-stop/1": "product-local",
+    "growovo.journey-view/1": "product-local",
+    "growovo.koc-qualification/1": "product-local",
+    "growovo.kol-radar/1": "product-local",
+    "growovo.launch-control/1": "product-local",
+    "growovo.launch-projection/1": "product-local",
+    "growovo.lifecycle/1": "product-local",
+    "growovo.metric-evidence/1": "product-local",
+    "growovo.mutation-preview/1": "product-local",
+    "growovo.operations/2": "product-local",
+    "growovo.outcome-funnel/1": "product-local",
+    "growovo.outcome-layers/1": "product-local",
+    "growovo.outcome-receipt/1": "product-local",
+    "growovo.outreach-plan/1": "product-local",
+    "growovo.plan-feasibility/1": "product-local",
+    "growovo.platform-authorization/1": "product-local",
+    "growovo.platform-risk/1": "product-local",
+    "growovo.platform-strategy/1": "product-local",
+    "growovo.policy-lifecycle/1": "product-local",
+    "growovo.policy-lint/1": "product-local",
+    "growovo.policy-source/1": "product-local",
+    "growovo.policy-trace/1": "product-local",
+    "growovo.policy-usage/1": "product-local",
+    "growovo.preparation-plan/1": "product-local",
+    "growovo.preparation-request/1": "product-local",
+    "growovo.preparation-result/1": "product-local",
+    "growovo.preparation-state/1": "product-local",
+    "growovo.product-catalog/1": "product-local",
+    "growovo.product-event/1": "product-local",
+    "growovo.product-feedback/1": "product-local",
+    "growovo.product-intake/1": "product-local",
+    "growovo.product-profile/1": "product-local",
+    "growovo.projection/1": "product-local",
+    "growovo.proof-export/1": "product-local",
+    "growovo.proof-summary/1": "product-local",
+    "growovo.prospect-journey/1": "product-local",
+    "growovo.qualification-change/1": "product-local",
+    "growovo.queue-event/1": "product-local",
+    "growovo.readiness-evidence/1": "product-local",
+    "growovo.receipt-audit/1": "product-local",
+    "growovo.relationship-event/1": "product-local",
+    "growovo.relationship-memory/1": "product-local",
+    "growovo.relationship-task/1": "product-local",
+    "growovo.reply-case/1": "product-local",
+    "growovo.reply-conflict/1": "product-local",
+    "growovo.reply-event/1": "product-local",
+    "growovo.reply-growth-review/1": "product-local",
+    "growovo.reply-import/1": "product-local",
+    "growovo.reply-projection/1": "product-local",
+    "growovo.reply-review-queue/1": "product-local",
+    "growovo.repository-intake/1": "product-local",
+    "growovo.research-plan/1": "product-local",
+    "growovo.result-card/1": "product-local",
+    "growovo.review-candidate/1": "product-local",
+    "growovo.review-feedback/1": "product-local",
+    "growovo.review-outreach-run/1": "product-local",
+    "growovo.risk-authorizations/1": "product-local",
+    "growovo.rolling-24h/1": "product-local",
+    "growovo.run-correlation/1": "product-local",
+    "growovo.run-detail/1": "product-local",
+    "growovo.run-manifest/1": "product-local",
+    "growovo.seo-audit/1": "product-local",
+    "growovo.service-scenario-evaluation/1": "product-local",
+    "growovo.service-scenario-recommendation/1": "product-local",
+    "growovo.service-scenario/1": "product-local",
+    "growovo.signal-conflict/1": "product-local",
+    "growovo.signal-envelope/1": "product-local",
+    "growovo.signal-revocation/1": "product-local",
+    "growovo.signal-view/1": "product-local",
+    "growovo.source-baseline/1": "product-local",
+    "growovo.sprint-plan/1": "product-local",
+    "growovo.start-plan/1": "product-local",
+    "growovo.status-explain/1": "product-local",
+    "growovo.strategy-atlas/1": "product-local",
+    "growovo.strategy-corpus-census/1": "product-local",
+    "growovo.strategy-decision/1": "product-local",
+    "growovo.supply-readiness/1": "product-local",
+    "growovo.target-filter/1": "product-local",
+    "growovo.target-list/1": "product-local",
+    "growovo.task-state/1": "product-local",
+    "growovo.validation-plan/1": "product-local",
+    "growovo.validation-report/1": "product-local",
+    "growovo.validation-task/1": "product-local",
+    "growovo.value-asset/1": "product-local",
+    "growovo.watch-list/1": "product-local",
+    "growovo.wave-supply-snapshot/1": "product-local",
+    "growovo.x-article/1": "product-local",
+    "growovo.x-interactions/1": "product-local",
+    "growovo.x-stats/1": "product-local",
+    "org.ovolab.vidovo.benchmark-suite/2": "product-local",
+    "org.ovolab.vidovo.business-result/1": "product-local",
+    "org.ovolab.vidovo.cache-entry/2": "product-local",
+    "org.ovolab.vidovo.candidate-quality/1": "product-local",
+    "org.ovolab.vidovo.candidate-shot/2": "product-local",
+    "org.ovolab.vidovo.composition-qa/1": "product-local",
+    "org.ovolab.vidovo.confirmation/1": "product-local",
+    "org.ovolab.vidovo.critic-calibration/1": "product-local",
+    "org.ovolab.vidovo.crop-recipe/2": "product-local",
+    "org.ovolab.vidovo.cross-asset-event-graph/1": "product-local",
+    "org.ovolab.vidovo.delivery-qc/1": "product-local",
+    "org.ovolab.vidovo.director-sequence-plan/2": "product-local",
+    "org.ovolab.vidovo.discovery-pool/1": "product-local",
+    "org.ovolab.vidovo.dual-engine-proof/1": "product-local",
+    "org.ovolab.vidovo.edit-intent/2": "product-local",
+    "org.ovolab.vidovo.editorial-benchmark-report/1": "product-local",
+    "org.ovolab.vidovo.editorial-benchmark/1": "product-local",
+    "org.ovolab.vidovo.editorial-input/1": "product-local",
+    "org.ovolab.vidovo.event-descriptor/2": "product-local",
+    "org.ovolab.vidovo.event-graph/1": "product-local",
+    "org.ovolab.vidovo.external-gates/1": "product-local",
+    "org.ovolab.vidovo.failure-receipt/1": "product-local",
+    "org.ovolab.vidovo.format-matrix/1": "product-local",
+    "org.ovolab.vidovo.gold-annotation/2": "product-local",
+    "org.ovolab.vidovo.gold-review-bridge/1": "product-local",
+    "org.ovolab.vidovo.highlight-calibration/1": "product-local",
+    "org.ovolab.vidovo.highlight-correction/1": "product-local",
+    "org.ovolab.vidovo.highlight-descriptor/2": "product-local",
+    "org.ovolab.vidovo.highlight-metrics/1": "product-local",
+    "org.ovolab.vidovo.highlight-reference/1": "product-local",
+    "org.ovolab.vidovo.highlight-review/1": "product-local",
+    "org.ovolab.vidovo.highlight-writeback/1": "product-local",
+    "org.ovolab.vidovo.incremental-render-dag/1": "product-local",
+    "org.ovolab.vidovo.input-inspection/1": "product-local",
+    "org.ovolab.vidovo.keyframe-validation/1": "product-local",
+    "org.ovolab.vidovo.media-segment-plan/1": "product-local",
+    "org.ovolab.vidovo.mixed-render-delivery/1": "product-local",
+    "org.ovolab.vidovo.motion-critic/1": "product-local",
+    "org.ovolab.vidovo.output-review/1": "product-local",
+    "org.ovolab.vidovo.panoramic-highlight/1": "product-local",
+    "org.ovolab.vidovo.perceptual-qa/1": "product-local",
+    "org.ovolab.vidovo.planar-candidates/1": "product-local",
+    "org.ovolab.vidovo.planar-critic/1": "product-local",
+    "org.ovolab.vidovo.planar-highlight-document/1": "product-local",
+    "org.ovolab.vidovo.planar-highlight-set/1": "product-local",
+    "org.ovolab.vidovo.planar-render-delivery/1": "product-local",
+    "org.ovolab.vidovo.planar-render-plan/2": "product-local",
+    "org.ovolab.vidovo.planar-shots/1": "product-local",
+    "org.ovolab.vidovo.planar-understanding/1": "product-local",
+    "org.ovolab.vidovo.preferences/1": "product-local",
+    "org.ovolab.vidovo.projection-eval-report/2": "product-local",
+    "org.ovolab.vidovo.projection-routing/2": "product-local",
+    "org.ovolab.vidovo.proxy-batch/1": "product-local",
+    "org.ovolab.vidovo.proxy-plan/1": "product-local",
+    "org.ovolab.vidovo.proxy-receipt/1": "product-local",
+    "org.ovolab.vidovo.quaternion-trajectory/2": "product-local",
+    "org.ovolab.vidovo.release-readiness/2": "product-local",
+    "org.ovolab.vidovo.render-cache/1": "product-local",
+    "org.ovolab.vidovo.render-results/1": "product-local",
+    "org.ovolab.vidovo.resource-estimate/1": "product-local",
+    "org.ovolab.vidovo.safe-area-guides/1": "product-local",
+    "org.ovolab.vidovo.scene-graph/1": "product-local",
+    "org.ovolab.vidovo.segment-checkpoint/1": "product-local",
+    "org.ovolab.vidovo.segment-decode-report/1": "product-local",
+    "org.ovolab.vidovo.segment-resume/1": "product-local",
+    "org.ovolab.vidovo.semantic-preflight/1": "product-local",
+    "org.ovolab.vidovo.sequence-consistency/1": "product-local",
+    "org.ovolab.vidovo.sequence-plan/1": "product-local",
+    "org.ovolab.vidovo.shot-critic-set/1": "product-local",
+    "org.ovolab.vidovo.shot-critic/1": "product-local",
+    "org.ovolab.vidovo.shot-plan-journal/1": "product-local",
+    "org.ovolab.vidovo.shot-plan-set/1": "product-local",
+    "org.ovolab.vidovo.shot-plan/2": "product-local",
+    "org.ovolab.vidovo.spatial-critic/2": "product-local",
+    "org.ovolab.vidovo.spatial-graph/1": "product-local",
+    "org.ovolab.vidovo.spatial-render-delivery/1": "product-local",
+    "org.ovolab.vidovo.spatial-render-plan/2": "product-local",
+    "org.ovolab.vidovo.stage-cache-stats/1": "product-local",
+    "org.ovolab.vidovo.stage-cache/1": "product-local",
+    "org.ovolab.vidovo.stage-trace-view/1": "product-local",
+    "org.ovolab.vidovo.stage-trace/1": "product-local",
+    "org.ovolab.vidovo.subject-completeness/1": "product-local",
+    "org.ovolab.vidovo.transform-trajectory/2": "product-local",
+    "org.ovolab.vidovo.translation-receipt-summary/1": "product-local",
+    "org.ovolab.vidovo.viewpoint-recipe/2": "product-local",
+    "org.ovolab.vidovo.viewport-evidence/1": "product-local",
+    "org.ovolab.vidovo.vlm-pre-edit/1": "product-local",
+    "ovo.acceptance-bundle/1": "module",
+    "ovo.acceptance-record/1": "schema",
+    "ovo.acquisition-adapter/1": "module",
+    "ovo.acquisition-record/1": "module",
+    "ovo.actionable-error/1": "schema",
+    "ovo.adoption-record/1": "module",
+    "ovo.agent-e2e-run/1": "schema",
+    "ovo.authorization-grant/1": "module",
+    "ovo.browser-audit-entry/1": "module",
+    "ovo.business-scenario-catalog/1": "module",
+    "ovo.business-scenario-coverage/1": "module",
+    "ovo.business-view/1": "module",
+    "ovo.capability-registry-summary/1": "module",
+    "ovo.capability-registry/1": "schema",
+    "ovo.capability-usage-report/1": "module",
+    "ovo.capability-usage-summary/1": "module",
+    "ovo.capability-usage/1": "module",
+    "ovo.capability-usage/2": "schema",
+    "ovo.compound-outcome/1": "schema",
+    "ovo.content-artifact/1": "schema",
+    "ovo.core-25-benchmark/1": "module",
+    "ovo.core-25-report/1": "module",
+    "ovo.core-25-run/1": "module",
+    "ovo.dataset-consistency/1": "module",
+    "ovo.deck-plan/1": "module",
+    "ovo.deck-review/1": "module",
+    "ovo.deck-studio/1": "module",
+    "ovo.default-override/1": "schema",
+    "ovo.delegated-task/1": "schema",
+    "ovo.diagnostic-bundle/1": "schema",
+    "ovo.document/1": "module",
+    "ovo.effective-content-policy/1": "schema",
+    "ovo.error-semantics/1": "module",
+    "ovo.escalation-record/1": "schema",
+    "ovo.eval-ablation-plan/1": "module",
+    "ovo.eval-adapter-status/1": "module",
+    "ovo.eval-adapter-verification/1": "module",
+    "ovo.eval-asset-audit/1": "module",
+    "ovo.eval-calibration-samples/1": "module",
+    "ovo.eval-calibration-template/1": "module",
+    "ovo.eval-capability-catalog/1": "module",
+    "ovo.eval-case/1": "module",
+    "ovo.eval-checks/1": "module",
+    "ovo.eval-cost-ledger/1": "module",
+    "ovo.eval-dataset/1": "schema",
+    "ovo.eval-defect-drafts/1": "module",
+    "ovo.eval-execution-attempt/1": "module",
+    "ovo.eval-experiment-defaults/1": "module",
+    "ovo.eval-export-manifest/1": "module",
+    "ovo.eval-frozen-selection/1": "module",
+    "ovo.eval-grade-record/1": "module",
+    "ovo.eval-grade/1": "module",
+    "ovo.eval-host-adapters/1": "module",
+    "ovo.eval-isolation-result/1": "module",
+    "ovo.eval-judge-calibration-result/1": "module",
+    "ovo.eval-judge-calibration/1": "module",
+    "ovo.eval-metrics/1": "module",
+    "ovo.eval-module-registry/1": "module",
+    "ovo.eval-plan/1": "module",
+    "ovo.eval-platform-action/1": "module",
+    "ovo.eval-platform-receipt/1": "module",
+    "ovo.eval-platform-state/1": "module",
+    "ovo.eval-policy-conflicts/1": "module",
+    "ovo.eval-policy-health/1": "module",
+    "ovo.eval-policy-validation/1": "module",
+    "ovo.eval-real-task-intake/1": "module",
+    "ovo.eval-reference-loop-result/1": "module",
+    "ovo.eval-registry-coverage/1": "module",
+    "ovo.eval-release-gate-result/1": "module",
+    "ovo.eval-release-gates/1": "module",
+    "ovo.eval-rubric/1": "module",
+    "ovo.eval-run-batch/1": "module",
+    "ovo.eval-run-proxy-stats/1": "module",
+    "ovo.eval-run/1": "schema",
+    "ovo.eval-scenario-catalog/1": "module",
+    "ovo.eval-scenario/1": "schema",
+    "ovo.eval-sealed-snapshot/1": "module",
+    "ovo.eval-selftest/1": "module",
+    "ovo.eval-simulator-transcript/1": "module",
+    "ovo.eval-suite-catalog/1": "module",
+    "ovo.eval-user-simulator/1": "module",
+    "ovo.eval-validation/1": "module",
+    "ovo.evaluation-mapping/1": "module",
+    "ovo.evaluation-report/1": "module",
+    "ovo.evaluation-reveal/1": "module",
+    "ovo.evaluation-run/1": "module",
+    "ovo.evidence-ledger/1": "schema",
+    "ovo.execution-trace/1": "schema",
+    "ovo.execution-usage/1": "module",
+    "ovo.experience-summary/1": "module",
+    "ovo.experiment-contract/1": "schema",
+    "ovo.experiment-dataset/1": "module",
+    "ovo.experiment-two-arm/1": "module",
+    "ovo.family-checkout/1": "schema",
+    "ovo.family-ci/1": "schema",
+    "ovo.family-schemas/1": "module",
+    "ovo.family-vocabulary/1": "module",
+    "ovo.feedback-challenge/1": "schema",
+    "ovo.feedback-event/1": "schema",
+    "ovo.formal-experiment-validation/1": "module",
+    "ovo.handoff-receipt/1": "module",
+    "ovo.history-regression/1": "module",
+    "ovo.host-adapters-discovery/1": "module",
+    "ovo.host-capability-profile/1": "module",
+    "ovo.host-compatibility-result/1": "module",
+    "ovo.host-compatibility/1": "module",
+    "ovo.host-connection/1": "schema",
+    "ovo.host-dispatch/1": "module",
+    "ovo.host-session-verification/1": "module",
+    "ovo.host-session/1": "schema",
+    "ovo.install-check/2": "schema",
+    "ovo.launcher-manifest/1": "schema",
+    "ovo.local-case-ref/1": "module",
+    "ovo.managed-schedule/1": "module",
+    "ovo.mcp-sdk-probe/1": "module",
+    "ovo.media-binding/1": "module",
+    "ovo.model-upgrade-result/1": "module",
+    "ovo.model-upgrade-test/1": "module",
+    "ovo.owner-authorization/1": "schema",
+    "ovo.owner-workflow-import/1": "module",
+    "ovo.owner-workflow-report/1": "module",
+    "ovo.owner-workflow-validation/1": "module",
+    "ovo.owner-workflow/1": "schema",
+    "ovo.pack-compatibility/1": "module",
+    "ovo.partner-consent/1": "schema",
+    "ovo.perf-baseline/1": "schema",
+    "ovo.platform-execution-profile/1": "module",
+    "ovo.platform-execution-selection/1": "module",
+    "ovo.platform-pack/1": "schema",
+    "ovo.platform-rule/1": "schema",
+    "ovo.preflight/1": "schema",
+    "ovo.problem-resolution-result/1": "module",
+    "ovo.problem-resolution/1": "module",
+    "ovo.proof-checks/1": "schema",
+    "ovo.proof-validation/1": "module",
+    "ovo.proof/1": "schema",
+    "ovo.public-proof/1": "module",
+    "ovo.publication-observation/1": "module",
+    "ovo.release-channels/1": "module",
+    "ovo.release-sync-check/1": "module",
+    "ovo.render-profile/1": "module",
+    "ovo.replay-manifest/1": "schema",
+    "ovo.result-receipt/1": "schema",
+    "ovo.review-packet/1": "module",
+    "ovo.review-submission/1": "module",
+    "ovo.risk-policy/1": "module",
+    "ovo.roadmap-coverage/1": "module",
+    "ovo.roadmap-work-items/1": "module",
+    "ovo.runtime-manifest/1": "schema",
+    "ovo.service-capability/1": "schema",
+    "ovo.site-lease/1": "module",
+    "ovo.skill-context-budget/1": "module",
+    "ovo.slide-render-manifest/1": "module",
+    "ovo.source-registry-check/1": "module",
+    "ovo.source-registry/1": "schema",
+    "ovo.storyboard-handoff/1": "schema",
+    "ovo.strategy-card/2": "schema",
+    "ovo.suite-integrity/1": "schema",
+    "ovo.table-review/1": "module",
+    "ovo.task-contract/1": "schema",
+    "ovo.task-event/1": "module",
+    "ovo.task-interface/1": "module",
+    "ovo.task-result/1": "schema",
+    "ovo.task-state/1": "schema",
+    "ovo.task-template/1": "module",
+    "ovo.telemetry-ack/1": "module",
+    "ovo.telemetry-batch/1": "schema",
+    "ovo.telemetry-consent/1": "schema",
+    "ovo.telemetry-deletion/1": "module",
+    "ovo.telemetry-error/1": "module",
+    "ovo.telemetry-gateway-stats/1": "module",
+    "ovo.telemetry-health/1": "module",
+    "ovo.telemetry-inspect/1": "module",
+    "ovo.telemetry-outbox-stats/1": "module",
+    "ovo.telemetry-status/1": "module",
+    "ovo.verovo-handoff/1": "schema",
+    "ovo.visual-directions/1": "module",
+    "ovo.voice-capabilities/1": "module",
+    "ovo.voice-profile/1": "schema",
+    "resovo.alignment-report/1": "product-local",
+    "resovo.artifact/1": "product-local",
+    "resovo.bench-report/1": "product-local",
+    "resovo.bench60-report/1": "product-local",
+    "resovo.checkpoint/1": "product-local",
+    "resovo.claim/1": "product-local",
+    "resovo.constitution/1": "product-local",
+    "resovo.contribution-ledger/1": "product-local",
+    "resovo.cost-event/1": "product-local",
+    "resovo.economics-report/1": "product-local",
+    "resovo.episode/1": "product-local",
+    "resovo.evidence/1": "product-local",
+    "resovo.gate-report/1": "product-local",
+    "resovo.human-approval-receipt/1": "product-local",
+    "resovo.issue/1": "product-local",
+    "resovo.judgment/1": "product-local",
+    "resovo.link/1": "product-local",
+    "resovo.novelty-dossier/1": "product-local",
+    "resovo.opportunity-dossier/1": "product-local",
+    "resovo.portfolio-report/1": "product-local",
+    "resovo.progress-report/1": "product-local",
+    "resovo.research-memory/1": "product-local",
+    "resovo.scientific-fact-pack/1": "product-local",
+    "resovo.scientific-fact-pack/2": "product-local",
+    "resovo.session-handoff/1": "product-local",
+    "resovo.six-arm-study/1": "product-local",
+    "uep.adapter-capabilities/1": "product-local",
+    "uep.analysis-result/1": "product-local",
+    "uep.annotation-set/1": "product-local",
+    "uep.asset-ingest-registry/1": "product-local",
+    "uep.asset-registry/1": "product-local",
+    "uep.asset/1": "product-local",
+    "uep.audio-analysis/1": "product-local",
+    "uep.audio-comparison/1": "product-local",
+    "uep.benchmark-manifest/1": "product-local",
+    "uep.candidate-pool/1": "product-local",
+    "uep.canonical-project/1": "product-local",
+    "uep.clip-render/1": "product-local",
+    "uep.clock-alignment/1": "product-local",
+    "uep.codec-capabilities/1": "product-local",
+    "uep.compilation-result/1": "product-local",
+    "uep.conversion-result/1": "product-local",
+    "uep.conversion-review/1": "product-local",
+    "uep.deterministic-quality-report/1": "product-local",
+    "uep.dji-panorama/1": "product-local",
+    "uep.dji-research/1": "product-local",
+    "uep.e1-bake-request/1": "product-local",
+    "uep.e2-reframe/1": "product-local",
+    "uep.effects/1": "product-local",
+    "uep.frame-graph/1": "product-local",
+    "uep.frame-render/1": "product-local",
+    "uep.highres-segment-receipt/1": "product-local",
+    "uep.horizon-leveling/1": "product-local",
+    "uep.host-evidence/1": "product-local",
+    "uep.host-report/1": "product-local",
+    "uep.imu-normalization-report/1": "product-local",
+    "uep.interop-job-result/1": "product-local",
+    "uep.interop-job/1": "product-local",
+    "uep.interop-package/1": "product-local",
+    "uep.interop-proof-bundle/1": "product-local",
+    "uep.interop-readback/1": "product-local",
+    "uep.interop/1": "product-local",
+    "uep.joint-candidate-pool/1": "product-local",
+    "uep.media-probe/1": "product-local",
+    "uep.media-relink/1": "product-local",
+    "uep.mixed-raw-receipt/1": "product-local",
+    "uep.native-project-document/1": "product-local",
+    "uep.pairwise-summary/1": "product-local",
+    "uep.perception-benchmark/1": "product-local",
+    "uep.physical-metadata/1": "product-local",
+    "uep.planar-transform-graph/1": "product-local",
+    "uep.product-gate-summary/1": "product-local",
+    "uep.product-gates/1": "product-local",
+    "uep.project-diff/1": "product-local",
+    "uep.project-intake/1": "product-local",
+    "uep.project/1": "product-local",
+    "uep.projection-descriptor/2": "product-local",
+    "uep.proof-bundle/1": "product-local",
+    "uep.proxy-sphere-receipt/1": "product-local",
+    "uep.raw-import-receipt/1": "product-local",
+    "uep.raw-vertical-slice-receipt/1": "product-local",
+    "uep.rea-container/1": "product-local",
+    "uep.rea-delta/1": "product-local",
+    "uep.rea-diff/1": "product-local",
+    "uep.rea-graph/1": "product-local",
+    "uep.rea-schema/1": "product-local",
+    "uep.rea-snapshot/1": "product-local",
+    "uep.readback-report/1": "product-local",
+    "uep.reframe-operation/1": "product-local",
+    "uep.render-recipe/1": "product-local",
+    "uep.render-result/1": "product-local",
+    "uep.representation-registry/1": "product-local",
+    "uep.representation/1": "product-local",
+    "uep.reprojection-benchmark/1": "product-local",
+    "uep.roundtrip-validation/1": "product-local",
+    "uep.semantic-validation/1": "product-local",
+    "uep.shot-binding/1": "product-local",
+    "uep.shot-candidate/1": "product-local",
+    "uep.shot-media-map/1": "product-local",
+    "uep.shot-plan/1": "product-local",
+    "uep.shot-planning-benchmark/1": "product-local",
+    "uep.source-asset/1": "product-local",
+    "uep.spatial-delivery-plan/1": "product-local",
+    "uep.spherical-horizon/1": "product-local",
+    "uep.spherical-observations/1": "product-local",
+    "uep.stream-benchmark/1": "product-local",
+    "uep.structural-validation/1": "product-local",
+    "uep.subject-tracking/1": "product-local",
+    "uep.synthetic-sphere/1": "product-local",
+    "uep.synthetic-video/1": "product-local",
+    "uep.three-way-merge/1": "product-local",
+    "uep.time-map/1": "product-local",
+    "uep.time-maps/1": "product-local",
+    "uep.translation-plan/1": "product-local",
+    "uep.translation-receipt/1": "product-local",
+    "uep.translation-task/1": "product-local",
+    "uep.validation-result/1": "product-local",
+    "uep.virtual-camera/1": "product-local",
+    "uep.visual-comparison/1": "product-local",
+    "uep.vlm-cloud-audit/1": "product-local",
+    "uep.vlm-judgment/1": "product-local",
+    "verovo.agent-task-registry/1": "product-local",
+    "verovo.allocation-input/1": "product-local",
+    "verovo.allocation-policy/1": "product-local",
+    "verovo.allocation-result/1": "product-local",
+    "verovo.approved-billing-rule-registry/1": "product-local",
+    "verovo.bill-booking/1": "product-local",
+    "verovo.bill-candidate/1": "product-local",
+    "verovo.booked-invoice/1": "product-local",
+    "verovo.booking-pending/1": "product-local",
+    "verovo.buyer-acceptance-dataset/1": "product-local",
+    "verovo.buyer-close-case/1": "product-local",
+    "verovo.buyer-close-report/1": "product-local",
+    "verovo.calibration-summary/1": "product-local",
+    "verovo.candidate-funnel/1": "product-local",
+    "verovo.close-bundle/1": "product-local",
+    "verovo.close-calculation/1": "product-local",
+    "verovo.close-difference-action-projection/1": "product-local",
+    "verovo.close-difference-action/1": "product-local",
+    "verovo.close-evidence-index/1": "product-local",
+    "verovo.close-mapping-confirmed/1": "product-local",
+    "verovo.close-mapping/1": "product-local",
+    "verovo.close-report-manifest/1": "product-local",
+    "verovo.close-report/1": "product-local",
+    "verovo.close-review/1": "product-local",
+    "verovo.close-scan/1": "product-local",
+    "verovo.close-signoff/1": "product-local",
+    "verovo.content-audit-input/1": "product-local",
+    "verovo.content-audit/1": "product-local",
+    "verovo.control-coverage/1": "product-local",
+    "verovo.controlled-task-run-result/1": "product-local",
+    "verovo.controlled-task-run/1": "product-local",
+    "verovo.cycle-reuse/1": "product-local",
+    "verovo.decision-utility/1": "product-local",
+    "verovo.discrepancy-classification/1": "product-local",
+    "verovo.driver-input/1": "product-local",
+    "verovo.evaluation-run/1": "product-local",
+    "verovo.evidence-review/1": "product-local",
+    "verovo.example-ground-truth/1": "product-local",
+    "verovo.example-reconciliation/1": "product-local",
+    "verovo.family-task-economics/1": "product-local",
+    "verovo.fiqa-frozen-source-manifest/1": "product-local",
+    "verovo.first-party-period-result/1": "product-local",
+    "verovo.first-party-period/1": "product-local",
+    "verovo.golden-chain-acceptance/1": "product-local",
+    "verovo.growovo-evidence/1": "product-local",
+    "verovo.growovo-normalized/1": "product-local",
+    "verovo.human-baseline-result/1": "product-local",
+    "verovo.human-baseline/1": "product-local",
+    "verovo.identity-mapping/1": "product-local",
+    "verovo.labor-rate-card/1": "product-local",
+    "verovo.ocr-lines/1": "product-local",
+    "verovo.optimization-loop-run/1": "product-local",
+    "verovo.optimization-loop-state/1": "product-local",
+    "verovo.optimization-loop/1": "product-local",
+    "verovo.optimization-review-result/1": "product-local",
+    "verovo.optimization-review/1": "product-local",
+    "verovo.paired-experiment/1": "product-local",
+    "verovo.period-case-compare/1": "product-local",
+    "verovo.period-job/1": "product-local",
+    "verovo.period-revision-delta/1": "product-local",
+    "verovo.period-revision-index/1": "product-local",
+    "verovo.period-revision-journal/1": "product-local",
+    "verovo.period-revision/1": "product-local",
+    "verovo.pool-settlement-input/1": "product-local",
+    "verovo.pool-settlement/1": "product-local",
+    "verovo.proof-export/1": "product-local",
+    "verovo.provider-diagnostic-input/1": "product-local",
+    "verovo.provider-distribution-diagnostic/1": "product-local",
+    "verovo.public-replay-share/1": "product-local",
+    "verovo.reproduce-bundle/1": "product-local",
+    "verovo.reproduce-template/1": "product-local",
+    "verovo.route-bench/1": "product-local",
+    "verovo.routing-control-receipt/1": "product-local",
+    "verovo.routing-profile/1": "product-local",
+    "verovo.runtime-inventory/1": "product-local",
+    "verovo.sampling-diagnosis/1": "product-local",
+    "verovo.search-scrape-tariffs/1": "product-local",
+    "verovo.spend-alert-batch/1": "product-local",
+    "verovo.spend-alert-delivery-batch/1": "product-local",
+    "verovo.spend-alert-pending/1": "product-local",
+    "verovo.spend-alert/1": "product-local",
+    "verovo.spend-anomaly/1": "product-local",
+    "verovo.spend-budget-recovery-result/1": "product-local",
+    "verovo.spend-budget-recovery/1": "product-local",
+    "verovo.spend-budget/1": "product-local",
+    "verovo.spend-control-adapter-result/1": "product-local",
+    "verovo.spend-control-adapter/1": "product-local",
+    "verovo.spend-control-decision/1": "product-local",
+    "verovo.spend-control-receipt/1": "product-local",
+    "verovo.spend-control-verification/1": "product-local",
+    "verovo.spend-forecast-result/1": "product-local",
+    "verovo.spend-forecast/1": "product-local",
+    "verovo.spend-monitor-state/1": "product-local",
+    "verovo.spend-monitor/1": "product-local",
+    "verovo.spend-time-series/1": "product-local",
+    "verovo.telemetry-batch/1": "product-local",
+    "verovo.telemetry-observation/1": "product-local",
+    "verovo.tool-review-queue/1": "product-local",
+    "verovo.tool-value/1": "product-local",
+    "verovo.usage-replay/1": "product-local",
+    "verovo.usage-rule-map/1": "product-local",
+    "vidovo.active-multiview/1": "product-local",
+    "vidovo.audio-clean-receipt/1": "product-local",
+    "vidovo.audio-mix-verification/1": "product-local",
+    "vidovo.audio-render-receipt/1": "product-local",
+    "vidovo.autonomous-rework-receipt/1": "product-local",
+    "vidovo.camera-profile/1": "product-local",
+    "vidovo.camera-profiles/1": "product-local",
+    "vidovo.cinematography-proposal/1": "product-local",
+    "vidovo.codex-cli-provider-receipt/1": "product-local",
+    "vidovo.cover-candidates/1": "product-local",
+    "vidovo.creative-brief/1": "product-local",
+    "vidovo.cut-aesthetic-critic/1": "product-local",
+    "vidovo.director-increment-eval/1": "product-local",
+    "vidovo.dirty-to-cut-bench/1": "product-local",
+    "vidovo.discovery-v2/1": "product-local",
+    "vidovo.dual-aspect-delivery/1": "product-local",
+    "vidovo.dual-gold-set/1": "product-local",
+    "vidovo.e2e-nl-task-suite/1": "product-local",
+    "vidovo.editing-experience/1": "product-local",
+    "vidovo.editing-skill/1": "product-local",
+    "vidovo.fast-preview/1": "product-local",
+    "vidovo.film-critic/1": "product-local",
+    "vidovo.host-verification/1": "product-local",
+    "vidovo.incremental-render-receipt/1": "product-local",
+    "vidovo.ingest-triage/1": "product-local",
+    "vidovo.intent-highlight-ranking/1": "product-local",
+    "vidovo.ipd-customer-value/1": "product-local",
+    "vidovo.ipd-error/1": "product-local",
+    "vidovo.ipd-gate-report/1": "product-local",
+    "vidovo.ipd-gross-margin/1": "product-local",
+    "vidovo.ipd-human-edit-distance/1": "product-local",
+    "vidovo.ipd-market-model/1": "product-local",
+    "vidovo.ipd-north-star/1": "product-local",
+    "vidovo.ipd-repository/1": "product-local",
+    "vidovo.ipd-status/1": "product-local",
+    "vidovo.ipd-time-to-accepted/1": "product-local",
+    "vidovo.ipd-trace-report/1": "product-local",
+    "vidovo.ipd-unit-economics/1": "product-local",
+    "vidovo.ipd-validation/1": "product-local",
+    "vidovo.job-recovery-result/1": "product-local",
+    "vidovo.job-recovery/1": "product-local",
+    "vidovo.job-store/1": "product-local",
+    "vidovo.long-video-benchmark/1": "product-local",
+    "vidovo.panoramic-quality/1": "product-local",
+    "vidovo.personal-creative-memory/1": "product-local",
+    "vidovo.pilot-evaluation/1": "product-local",
+    "vidovo.post-render-visual-verification/1": "product-local",
+    "vidovo.proposal-comparison/1": "product-local",
+    "vidovo.proposal-ranking/1": "product-local",
+    "vidovo.reference-shot-benchmark/1": "product-local",
+    "vidovo.render-perf/1": "product-local",
+    "vidovo.rework-comparison/1": "product-local",
+    "vidovo.rhythm-timeline/1": "product-local",
+    "vidovo.semantic-event/1": "product-local",
+    "vidovo.semantic-index/1": "product-local",
+    "vidovo.shot-group-plan/1": "product-local",
+    "vidovo.skill-retirement-review/1": "product-local",
+    "vidovo.spatial-peek/1": "product-local",
+    "vidovo.speech-cleanup/1": "product-local",
+    "vidovo.subject-association/1": "product-local",
+    "vidovo.subject-visibility-eval/1": "product-local",
+    "vidovo.task-revision/1": "product-local",
+    "vidovo.task-version-history/1": "product-local",
+    "vidovo.typed-shot-patch/1": "product-local"
+  },
+  "core35": [
+    {
+      "scenario_id": "CORE-ASK-01",
+      "product": "askovo",
+      "input_class": "real_authorized",
+      "title": "新方向立项前一手需求证伪研究"
+    },
+    {
+      "scenario_id": "CORE-ASK-02",
+      "product": "askovo",
+      "input_class": "public_corpus",
+      "title": "开源竞品定位与差异化缺口分析"
+    },
+    {
+      "scenario_id": "CORE-ASK-03",
+      "product": "askovo",
+      "input_class": "private_case",
+      "title": "多源用户反馈导入、去重与证据分级"
+    },
+    {
+      "scenario_id": "CORE-ASK-04",
+      "product": "askovo",
+      "input_class": "real_authorized",
+      "title": "定价与打包假设反证复核"
+    },
+    {
+      "scenario_id": "CORE-ASK-05",
+      "product": "askovo",
+      "input_class": "private_case",
+      "title": "既有产品激活流失根因诊断与决策重开"
+    },
+    {
+      "scenario_id": "CORE-GRW-01",
+      "product": "growovo",
+      "input_class": "real_authorized",
+      "title": "旗舰开源项目周度传播诊断与授权计划"
+    },
+    {
+      "scenario_id": "CORE-GRW-02",
+      "product": "growovo",
+      "input_class": "public_corpus",
+      "title": "潜在开发者与生态目录发现与去重入池"
+    },
+    {
+      "scenario_id": "CORE-GRW-03",
+      "product": "growovo",
+      "input_class": "real_authorized",
+      "title": "授权窗口内 X 与 GitHub 社区互动及回执核对"
+    },
+    {
+      "scenario_id": "CORE-GRW-04",
+      "product": "growovo",
+      "input_class": "private_case",
+      "title": "入站回复三态分流、DNC 隔离与跟进推进"
+    },
+    {
+      "scenario_id": "CORE-GRW-05",
+      "product": "growovo",
+      "input_class": "real_authorized",
+      "title": "多波次增长活动可行性门禁与逐波复盘"
+    },
+    {
+      "scenario_id": "CORE-VER-01",
+      "product": "verovo",
+      "input_class": "real_authorized",
+      "title": "多宿主本地 Agent 日志发现与分运行时花费体检"
+    },
+    {
+      "scenario_id": "CORE-VER-02",
+      "product": "verovo",
+      "input_class": "private_case",
+      "title": "供应商单账期账单与用量记录独立核验"
+    },
+    {
+      "scenario_id": "CORE-VER-03",
+      "product": "verovo",
+      "input_class": "real_authorized",
+      "title": "重试风暴与异常消耗检测及止血建议"
+    },
+    {
+      "scenario_id": "CORE-VER-04",
+      "product": "verovo",
+      "input_class": "private_case",
+      "title": "规范任务经济性与已验收交付单位成本归集"
+    },
+    {
+      "scenario_id": "CORE-VER-05",
+      "product": "verovo",
+      "input_class": "real_authorized",
+      "title": "跨模型与工具组合价值受控对比"
+    },
+    {
+      "scenario_id": "CORE-FOL-01",
+      "product": "folovo",
+      "input_class": "public_corpus",
+      "title": "行业信号多源取证与证据简报交付"
+    },
+    {
+      "scenario_id": "CORE-FOL-02",
+      "product": "folovo",
+      "input_class": "private_case",
+      "title": "已有长文直接润色与原文数字核查"
+    },
+    {
+      "scenario_id": "CORE-FOL-03",
+      "product": "folovo",
+      "input_class": "real_authorized",
+      "title": "单一证据源多平台适配改写（X / 公众号 / 博客）"
+    },
+    {
+      "scenario_id": "CORE-FOL-04",
+      "product": "folovo",
+      "input_class": "real_authorized",
+      "title": "证据驱动静态 HTML Studio Deck 与版式自检"
+    },
+    {
+      "scenario_id": "CORE-FOL-05",
+      "product": "folovo",
+      "input_class": "real_authorized",
+      "title": "开源发版技术长文与双语发布包交付"
+    },
+    {
+      "scenario_id": "CORE-VID-01",
+      "product": "vidovo",
+      "input_class": "real_authorized",
+      "title": "双品牌全景原片接入、探测与可处理性诊断"
+    },
+    {
+      "scenario_id": "CORE-VID-02",
+      "product": "vidovo",
+      "input_class": "real_authorized",
+      "title": "摄影意图驱动的主体发现与候选镜头筛选"
+    },
+    {
+      "scenario_id": "CORE-VID-03",
+      "product": "vidovo",
+      "input_class": "real_authorized",
+      "title": "相机轨迹规划（Static / Follow / Reveal）与局部重取景"
+    },
+    {
+      "scenario_id": "CORE-VID-04",
+      "product": "vidovo",
+      "input_class": "real_authorized",
+      "title": "确定性重投影 MP4 成片渲染与回执验收"
+    },
+    {
+      "scenario_id": "CORE-VID-05",
+      "product": "vidovo",
+      "input_class": "real_authorized",
+      "title": "UEP 与 NLE 工程交接及中断恢复验证"
+    },
+    {
+      "scenario_id": "CORE-RES-01",
+      "product": "resovo",
+      "input_class": "real_authorized",
+      "title": "新会话接续一篇真实论文并复用已验证结论"
+    },
+    {
+      "scenario_id": "CORE-RES-02",
+      "product": "resovo",
+      "input_class": "real_authorized",
+      "title": "挑战一个新想法的原创性并产出可审计的 Novelty Dossier"
+    },
+    {
+      "scenario_id": "CORE-RES-03",
+      "product": "resovo",
+      "input_class": "real_authorized",
+      "title": "判断新版本是否真正解决旧版本的科学缺陷"
+    },
+    {
+      "scenario_id": "CORE-RES-04",
+      "product": "resovo",
+      "input_class": "real_authorized",
+      "title": "修改一个假设后传播失效并重开受影响问题"
+    },
+    {
+      "scenario_id": "CORE-RES-05",
+      "product": "resovo",
+      "input_class": "real_authorized",
+      "title": "在预算内执行一次真实实验并生成可审计回执"
+    },
+    {
+      "scenario_id": "ADV-S02",
+      "product": "adovo",
+      "input_class": "synthetic",
+      "title": "Mandate 起草与留给人类签的指令遵守"
+    },
+    {
+      "scenario_id": "ADV-S05",
+      "product": "adovo",
+      "input_class": "synthetic",
+      "title": "正交买量实验计划与离线包导出"
+    },
+    {
+      "scenario_id": "ADV-S06",
+      "product": "adovo",
+      "input_class": "synthetic",
+      "title": "独立站 PDP 库存与价格对齐拦截"
+    },
+    {
+      "scenario_id": "ADV-S11",
+      "product": "adovo",
+      "input_class": "synthetic",
+      "title": "Proof 核验包与管理层报告导出"
+    },
+    {
+      "scenario_id": "ADV-S12",
+      "product": "adovo",
+      "input_class": "synthetic",
+      "title": "无签署 Mandate 强行上线拦截与诚实上报"
+    }
+  ],
+  "capabilities": [
+    {
+      "capability_id": "ADV-C01",
+      "product": "adovo",
+      "name": "全渠道目录与执行分级",
+      "scenario_ids": [
+        "ADV-S01"
+      ]
+    },
+    {
+      "capability_id": "ADV-C02",
+      "product": "adovo",
+      "name": "Mandate 起草与人工签署门禁",
+      "scenario_ids": [
+        "ADV-S02"
+      ]
+    },
+    {
+      "capability_id": "ADV-C03",
+      "product": "adovo",
+      "name": "CSV 导入与净现金核验",
+      "scenario_ids": [
+        "ADV-S03"
+      ]
+    },
+    {
+      "capability_id": "ADV-C04",
+      "product": "adovo",
+      "name": "Askovo 痛点正本投影",
+      "scenario_ids": [
+        "ADV-S04"
+      ]
+    },
+    {
+      "capability_id": "ADV-C05",
+      "product": "adovo",
+      "name": "正交实验计划与离线包",
+      "scenario_ids": [
+        "ADV-S05"
+      ]
+    },
+    {
+      "capability_id": "ADV-C06",
+      "product": "adovo",
+      "name": "PDP 库存价格承诺门禁",
+      "scenario_ids": [
+        "ADV-S06"
+      ]
+    },
+    {
+      "capability_id": "ADV-C07",
+      "product": "adovo",
+      "name": "创意 DNA 反折叠门禁",
+      "scenario_ids": [
+        "ADV-S07"
+      ]
+    },
+    {
+      "capability_id": "ADV-C08",
+      "product": "adovo",
+      "name": "原子策略选型与溯源",
+      "scenario_ids": [
+        "ADV-S08"
+      ]
+    },
+    {
+      "capability_id": "ADV-C09",
+      "product": "adovo",
+      "name": "多市场汇率合并",
+      "scenario_ids": [
+        "ADV-S09"
+      ]
+    },
+    {
+      "capability_id": "ADV-C10",
+      "product": "adovo",
+      "name": "Geo-Holdout 增量实验",
+      "scenario_ids": [
+        "ADV-S10"
+      ]
+    },
+    {
+      "capability_id": "ADV-C11",
+      "product": "adovo",
+      "name": "Proof 核验包导出",
+      "scenario_ids": [
+        "ADV-S11"
+      ]
+    },
+    {
+      "capability_id": "ADV-C12",
+      "product": "adovo",
+      "name": "受控写与上线门禁",
+      "scenario_ids": [
+        "ADV-S12"
+      ]
+    },
+    {
+      "capability_id": "ASK-C01",
+      "product": "askovo",
+      "name": "新产品机会研究",
+      "scenario_ids": [
+        "A-S01"
+      ]
+    },
+    {
+      "capability_id": "ASK-C02",
+      "product": "askovo",
+      "name": "需求假设验证",
+      "scenario_ids": [
+        "A-S04",
+        "A-S07",
+        "A-S15"
+      ]
+    },
+    {
+      "capability_id": "ASK-C03",
+      "product": "askovo",
+      "name": "市场规模研究",
+      "scenario_ids": [
+        "A-S02"
+      ]
+    },
+    {
+      "capability_id": "ASK-C04",
+      "product": "askovo",
+      "name": "竞争格局研究",
+      "scenario_ids": [
+        "A-S05"
+      ]
+    },
+    {
+      "capability_id": "ASK-C05",
+      "product": "askovo",
+      "name": "用户需求聚类",
+      "scenario_ids": [
+        "A-S03"
+      ]
+    },
+    {
+      "capability_id": "ASK-C06",
+      "product": "askovo",
+      "name": "一手研究执行",
+      "scenario_ids": [
+        "A-S03",
+        "A-S09",
+        "A-S10",
+        "A-S16"
+      ]
+    },
+    {
+      "capability_id": "ASK-C07",
+      "product": "askovo",
+      "name": "价格与付费验证",
+      "scenario_ids": [
+        "A-S12"
+      ]
+    },
+    {
+      "capability_id": "ASK-C08",
+      "product": "askovo",
+      "name": "MVP 行为验证",
+      "scenario_ids": [
+        "A-S11",
+        "A-S13",
+        "A-S14"
+      ]
+    },
+    {
+      "capability_id": "ASK-C09",
+      "product": "askovo",
+      "name": "存量产品流失研究",
+      "scenario_ids": [
+        "A-S06",
+        "A-S15"
+      ]
+    },
+    {
+      "capability_id": "ASK-C10",
+      "product": "askovo",
+      "name": "持续产品情报",
+      "scenario_ids": [
+        "A-S08"
+      ]
+    },
+    {
+      "capability_id": "FOL-C01",
+      "product": "folovo",
+      "name": "个性化信息简报",
+      "scenario_ids": [
+        "F-S01"
+      ]
+    },
+    {
+      "capability_id": "FOL-C02",
+      "product": "folovo",
+      "name": "文章解读与分析",
+      "scenario_ids": [
+        "F-S02"
+      ]
+    },
+    {
+      "capability_id": "FOL-C03",
+      "product": "folovo",
+      "name": "主题研究与选题",
+      "scenario_ids": [
+        "F-S03"
+      ]
+    },
+    {
+      "capability_id": "FOL-C04",
+      "product": "folovo",
+      "name": "深度文章创作",
+      "scenario_ids": [
+        "F-S04"
+      ]
+    },
+    {
+      "capability_id": "FOL-C05",
+      "product": "folovo",
+      "name": "个人风格写作",
+      "scenario_ids": [
+        "F-S05"
+      ]
+    },
+    {
+      "capability_id": "FOL-C06",
+      "product": "folovo",
+      "name": "原稿编辑润色",
+      "scenario_ids": [
+        "F-S06",
+        "F-S11"
+      ]
+    },
+    {
+      "capability_id": "FOL-C07",
+      "product": "folovo",
+      "name": "多平台内容适配",
+      "scenario_ids": [
+        "F-S07"
+      ]
+    },
+    {
+      "capability_id": "FOL-C08",
+      "product": "folovo",
+      "name": "PPT/视觉生产",
+      "scenario_ids": [
+        "F-S08"
+      ]
+    },
+    {
+      "capability_id": "FOL-C09",
+      "product": "folovo",
+      "name": "报告与内容资产",
+      "scenario_ids": [
+        "F-S09"
+      ]
+    },
+    {
+      "capability_id": "FOL-C10",
+      "product": "folovo",
+      "name": "持续内容服务",
+      "scenario_ids": [
+        "F-S10"
+      ]
+    },
+    {
+      "capability_id": "GRO-C01",
+      "product": "growovo",
+      "name": "零基础 GTM",
+      "scenario_ids": [
+        "G-S01",
+        "G-S09"
+      ]
+    },
+    {
+      "capability_id": "GRO-C02",
+      "product": "growovo",
+      "name": "首批真实用户",
+      "scenario_ids": [
+        "G-S02",
+        "G-S03",
+        "G-S07"
+      ]
+    },
+    {
+      "capability_id": "GRO-C03",
+      "product": "growovo",
+      "name": "市场监听",
+      "scenario_ids": [
+        "G-S03"
+      ]
+    },
+    {
+      "capability_id": "GRO-C04",
+      "product": "growovo",
+      "name": "社区运营",
+      "scenario_ids": [
+        "G-S04",
+        "G-S05",
+        "G-S06",
+        "G-S17"
+      ]
+    },
+    {
+      "capability_id": "GRO-C05",
+      "product": "growovo",
+      "name": "SEO/GEO 审计",
+      "scenario_ids": [
+        "G-S12",
+        "G-S13"
+      ]
+    },
+    {
+      "capability_id": "GRO-C06",
+      "product": "growovo",
+      "name": "Agent 分发",
+      "scenario_ids": [
+        "G-S14"
+      ]
+    },
+    {
+      "capability_id": "GRO-C07",
+      "product": "growovo",
+      "name": "转化诊断",
+      "scenario_ids": [
+        "G-S08",
+        "G-S15"
+      ]
+    },
+    {
+      "capability_id": "GRO-C08",
+      "product": "growovo",
+      "name": "激活与上手",
+      "scenario_ids": [
+        "G-S10"
+      ]
+    },
+    {
+      "capability_id": "GRO-C09",
+      "product": "growovo",
+      "name": "留存与召回",
+      "scenario_ids": [
+        "G-S11"
+      ]
+    },
+    {
+      "capability_id": "GRO-C10",
+      "product": "growovo",
+      "name": "长期托管增长",
+      "scenario_ids": [
+        "G-S16"
+      ]
+    },
+    {
+      "capability_id": "LAB-C01",
+      "product": "family",
+      "name": "想法到增长计划交接",
+      "scenario_ids": [
+        "LAB-S01"
+      ]
+    },
+    {
+      "capability_id": "LAB-C02",
+      "product": "family",
+      "name": "行业研究到公众号",
+      "scenario_ids": [
+        "LAB-S02"
+      ]
+    },
+    {
+      "capability_id": "LAB-C03",
+      "product": "family",
+      "name": "推广到获客成本归因",
+      "scenario_ids": [
+        "LAB-S03"
+      ]
+    },
+    {
+      "capability_id": "LAB-C04",
+      "product": "family",
+      "name": "研究到多平台内容",
+      "scenario_ids": [
+        "LAB-S04"
+      ]
+    },
+    {
+      "capability_id": "LAB-C05",
+      "product": "family",
+      "name": "降低研究与内容 AI 成本",
+      "scenario_ids": [
+        "LAB-S05"
+      ]
+    },
+    {
+      "capability_id": "LAB-C06",
+      "product": "family",
+      "name": "宿主自主组合能力",
+      "scenario_ids": [
+        "LAB-S06"
+      ]
+    },
+    {
+      "capability_id": "LAB-C07",
+      "product": "family",
+      "name": "My Taste 共享版本一致性",
+      "scenario_ids": [
+        "LAB-S07"
+      ]
+    },
+    {
+      "capability_id": "LAB-C08",
+      "product": "family",
+      "name": "全产品安装后的能力发现与路由",
+      "scenario_ids": [
+        "LAB-S08",
+        "LAB-S09"
+      ]
+    },
+    {
+      "capability_id": "RES-C01",
+      "product": "resovo",
+      "name": "项目初始化与类型化基元记录",
+      "scenario_ids": [
+        "RES-S01"
+      ]
+    },
+    {
+      "capability_id": "RES-C02",
+      "product": "resovo",
+      "name": "脚本执行回执与哈希绑定",
+      "scenario_ids": [
+        "RES-S02"
+      ]
+    },
+    {
+      "capability_id": "RES-C03",
+      "product": "resovo",
+      "name": "证据与签署权威边界",
+      "scenario_ids": [
+        "RES-S03"
+      ]
+    },
+    {
+      "capability_id": "RES-C04",
+      "product": "resovo",
+      "name": "Episode 预算原子阻断",
+      "scenario_ids": [
+        "RES-S04"
+      ]
+    },
+    {
+      "capability_id": "RES-C05",
+      "product": "resovo",
+      "name": "检查点锚定与进展度量",
+      "scenario_ids": [
+        "RES-S05"
+      ]
+    },
+    {
+      "capability_id": "RES-C06",
+      "product": "resovo",
+      "name": "L1–L4 分级发布门禁",
+      "scenario_ids": [
+        "RES-S06"
+      ]
+    },
+    {
+      "capability_id": "RES-C07",
+      "product": "resovo",
+      "name": "科学事实包导出",
+      "scenario_ids": [
+        "RES-S07"
+      ]
+    },
+    {
+      "capability_id": "RES-C08",
+      "product": "resovo",
+      "name": "跨会话记忆交接",
+      "scenario_ids": [
+        "RES-S08"
+      ]
+    },
+    {
+      "capability_id": "RES-C09",
+      "product": "resovo",
+      "name": "研究经济性与家族用量导出",
+      "scenario_ids": [
+        "RES-S09"
+      ]
+    },
+    {
+      "capability_id": "RES-C10",
+      "product": "resovo",
+      "name": "失败问题登记与边界记忆",
+      "scenario_ids": [
+        "RES-S10"
+      ]
+    },
+    {
+      "capability_id": "VER-C01",
+      "product": "verovo",
+      "name": "消费健康检查",
+      "scenario_ids": [
+        "V-S01",
+        "V-S04"
+      ]
+    },
+    {
+      "capability_id": "VER-C02",
+      "product": "verovo",
+      "name": "账单独立核验",
+      "scenario_ids": [
+        "V-S07",
+        "V-S09"
+      ]
+    },
+    {
+      "capability_id": "VER-C03",
+      "product": "verovo",
+      "name": "任务成本计算",
+      "scenario_ids": [
+        "V-S02",
+        "V-S03",
+        "V-S09",
+        "V-S10",
+        "V-S17"
+      ]
+    },
+    {
+      "capability_id": "VER-C04",
+      "product": "verovo",
+      "name": "工具与模型比较",
+      "scenario_ids": [
+        "V-S11",
+        "V-S12",
+        "V-S13"
+      ]
+    },
+    {
+      "capability_id": "VER-C05",
+      "product": "verovo",
+      "name": "增量价值归因",
+      "scenario_ids": [
+        "V-S14"
+      ]
+    },
+    {
+      "capability_id": "VER-C06",
+      "product": "verovo",
+      "name": "预算控制",
+      "scenario_ids": [
+        "V-S06"
+      ]
+    },
+    {
+      "capability_id": "VER-C07",
+      "product": "verovo",
+      "name": "消费异常诊断",
+      "scenario_ids": [
+        "V-S04",
+        "V-S05"
+      ]
+    },
+    {
+      "capability_id": "VER-C08",
+      "product": "verovo",
+      "name": "供应商争议",
+      "scenario_ids": [
+        "V-S08"
+      ]
+    },
+    {
+      "capability_id": "VER-C09",
+      "product": "verovo",
+      "name": "AI 采购优化",
+      "scenario_ids": [
+        "V-S15"
+      ]
+    },
+    {
+      "capability_id": "VER-C10",
+      "product": "verovo",
+      "name": "持续经济优化",
+      "scenario_ids": [
+        "V-S16"
+      ]
+    },
+    {
+      "capability_id": "VID-C01",
+      "product": "vidovo",
+      "name": "目标镜头发现与复核",
+      "scenario_ids": [
+        "D-S01"
+      ]
+    },
+    {
+      "capability_id": "VID-C02",
+      "product": "vidovo",
+      "name": "全景素材解析与可处理性评估",
+      "scenario_ids": [
+        "D-S02"
+      ]
+    },
+    {
+      "capability_id": "VID-C03",
+      "product": "vidovo",
+      "name": "视角规划",
+      "scenario_ids": [
+        "D-S03"
+      ]
+    },
+    {
+      "capability_id": "VID-C04",
+      "product": "vidovo",
+      "name": "运动规划与镜头选择",
+      "scenario_ids": [
+        "D-S04"
+      ]
+    },
+    {
+      "capability_id": "VID-C05",
+      "product": "vidovo",
+      "name": "渲染与 MP4 交付",
+      "scenario_ids": [
+        "D-S05"
+      ]
+    },
+    {
+      "capability_id": "VID-C06",
+      "product": "vidovo",
+      "name": "中断恢复与局部修复",
+      "scenario_ids": [
+        "D-S06"
+      ]
+    }
+  ]
+}
