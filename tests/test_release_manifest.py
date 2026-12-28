@@ -45,13 +45,14 @@ class ReleaseManifestTest(unittest.TestCase):
 
     def test_adovo_release_evidence_and_task_mcp_profile(self):
         row = self.document["products"]["adovo"]
-        self.assertEqual("2.1.5", row["version"])
+        expected_ver = (FAMILY / "Adovo" / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertEqual(expected_ver, row["version"])
         self.assertEqual("task", row["mcp_default_profile"])
         self.assertEqual(10, row["mcp_tool_count"])
         self.assertEqual(12, row["mcp_full_tool_count"])
         for evidence in row["release_evidence"]:
             self.assertEqual("github_release", evidence["kind"])
-            self.assertIn("github.com/roy-tong/Adovo/releases/tag/v2.1.5", evidence["url"])
+            self.assertIn(f"github.com/roy-tong/Adovo/releases/tag/v{expected_ver}", evidence["url"])
             self.assertFalse(evidence["verified"])
 
     def test_shared_runtime_floor_is_the_current_api_release(self):

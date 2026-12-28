@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.11.0 — 2026-12-28
+
+### Added / Changed
+
+- **Pure-Rust v4 `3+1` Unified Runtime (`verifier-rs`)**: Consolidates OVO Lab into 3 core mainlines (`ovo-adovo`, `ovo-verovo`, `ovo-resovo`) + 1 creator track (`ovo-vidovo`) on `ovo-engine` and `ovo-launcher` with typed `TOOL_REGISTRY` execution, atomic cross-process idempotency, content-addressed artifact provenance, neural strategy retrieval (`ovo_strategy_search`), and VideoToolbox support.
+- **Unified `3+1` CLI Grammar Contract (`ovo.family-cli-grammar/1`)**: Adds `contracts/family-cli-grammar.json`, Rust `ovo-launcher` grouped routing & dialect aliases (`grammar.rs`), cross-language parity test (`tests/test_cli_grammar_parity.py`), and Rust integration test (`v4_tenth_unified_cli_grammar.rs`).
+- **Cross-Product Period Handoffs & Business Acceptance**: Hardens period recalculation/decision-impact handoffs across Adovo, Verovo, and Resovo (`tests/test_cross_product_period_changes.py`, `ovo_eval/business_acceptance.py`, `v4_canonical_workflow_parity.rs`), and updates `contracts/family-schemas.json` & `contracts/capability-registry.json`.
+
 ## 1.10.1 — 2026-12-26
 
 ### Added
