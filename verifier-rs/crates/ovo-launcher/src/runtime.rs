@@ -132,6 +132,15 @@ pub fn install_native(layout: &OvoLayout, targets: &[String], json_out: bool) ->
         "targets": if targets.is_empty() { vec!["all".to_string()] } else { targets.to_vec() },
         "aliases_created": aliases.len(),
         "sqlite_initialized": db_initialized,
+        "unavailable_python_actions": [
+            "adovo ledger reconcile",
+            "adovo ledger profit-signals",
+            "adovo apply-impact",
+            "adovo mandate verify",
+            "resovo impact",
+            "verovo recalculate-period",
+        ],
+        "full_runtime_command": "ovo install all --legacy-python",
         "duration_ms": (elapsed_ms * 100.0).round() / 100.0,
     });
     if json_out {
@@ -143,6 +152,7 @@ pub fn install_native(layout: &OvoLayout, targets: &[String], json_out: bool) ->
             aliases.len(),
             layout.bin_dir.display()
         );
+        println!("Python-backed period actions are unavailable in this mode; install them with `ovo install all --legacy-python`.");
     }
     Ok(0)
 }

@@ -36,6 +36,15 @@ pub fn install_shims(layout: &OvoLayout) -> Result<Vec<String>, String> {
     Ok(created)
 }
 
+fn canonical_cli_bin(bin_name: &str) -> &str {
+    match bin_name {
+        "mkt" => "adovo",
+        "askovo" | "folovo" => "resovo",
+        "360agent" => "vidovo",
+        other => other,
+    }
+}
+
 fn write_shim(
     layout: &OvoLayout,
     bin_name: &str,
@@ -43,7 +52,7 @@ fn write_shim(
     product_id: &str,
 ) -> Result<String, String> {
     let shim = layout.shim_path(bin_name);
-    let target = layout.venv_exe(bin_name);
+    let target = layout.venv_exe(canonical_cli_bin(bin_name));
     let ws = layout.workspace_for(product_id);
     if cfg!(windows) {
         let content = format!(
@@ -79,7 +88,7 @@ pub fn exec_in_runtime(layout: &OvoLayout, bin_name: &str, args: &[String]) -> R
     let target = layout.venv_exe(bin_name);
     if !target.is_file() {
         return Err(format!(
-            "'{bin_name}' is not installed in {}. Run: ovo install all",
+            "'{bin_name}' is not installed in {}. Run: ovo install all --legacy-python",
             layout.venv_bin_dir().display()
         ));
     }
@@ -105,5 +114,21 @@ pub fn exec_in_runtime(layout: &OvoLayout, bin_name: &str, args: &[String]) -> R
             .status()
             .map_err(|e| format!("spawn {} failed: {e}", target.display()))?;
         Ok(status.code().unwrap_or(1) as u8)
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::canonical_cli_bin;
+
+    #[test]
+    fn legacy_aliases_target_installed_canonical_commands() {
+        assert_eq!(canonical_cli_bin("mkt"), "adovo");
+        assert_eq!(canonical_cli_bin("askovo"), "resovo");
+        assert_eq!(canonical_cli_bin("folovo"), "resovo");
+        assert_eq!(canonical_cli_bin("360agent"), "vidovo");
+        assert_eq!(canonical_cli_bin("uep"), "uep");
+        assert_eq!(canonical_cli_bin("verovo-ledger"), "verovo-ledger");
     }
 }

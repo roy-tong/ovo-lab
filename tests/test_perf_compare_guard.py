@@ -4,7 +4,7 @@ from scripts.perf_baseline import find_regressions
 from scripts.check_rust_version_lock import check_pairs, collect_errors
 from pathlib import Path
 import scripts.family_ci as family_ci
-from tests.test_architecture_guards import _iter_prod_files
+import test_architecture_guards as guards
 
 class PerfCompareGuardTest(unittest.TestCase):
     def test_30_percent_regression_fails_25pct_limit(self):
@@ -13,8 +13,7 @@ class PerfCompareGuardTest(unittest.TestCase):
         self.assertEqual(30.0, rows[0]["regression_pct"])
 
     def test_actual_production_monoliths_ratchet(self):
-        import tests.test_architecture_guards as guards
-        count = sum(1 for _, path in _iter_prod_files() if len(path.read_text(encoding="utf-8", errors="ignore").splitlines()) > 800)
+        count = sum(1 for _, path in guards._iter_prod_files() if len(path.read_text(encoding="utf-8", errors="ignore").splitlines()) > 800)
         verovo_cli = guards.FAMILY / "Verovo/代码仓库/healthcheck/verovo_healthcheck/cli.py"
         main_splits_present = verovo_cli.is_file() and len(verovo_cli.read_text(encoding="utf-8").splitlines()) < 800
         self.assertLessEqual(count, 55 if main_splits_present else 69)

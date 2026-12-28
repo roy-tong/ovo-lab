@@ -23,12 +23,44 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: roy-tong/Askovo
+          path: Askovo
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: roy-tong/Growovo
+          path: Growovo/代码仓库/Growovo
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: roy-tong/Verovo
+          path: Verovo/代码仓库
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: roy-tong/Folovo
+          path: Folovo
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: roy-tong/Vidovo
+          path: Vidovo
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: roy-tong/Resovo
+          path: Resovo
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: roy-tong/Adovo
+          path: Adovo
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
       - name: Install
         run: python3 -m pip install -e . zstandard
       - name: Unit tests
+        env:
+          OVO_FAMILY_ROOT: ${{ github.workspace }}
+          OVO_REQUIRE_CROSS_PRODUCT: "1"
+          PYTHONPATH: ${{ github.workspace }}/Adovo:${{ github.workspace }}/Resovo:${{ github.workspace }}/Askovo:${{ github.workspace }}/Folovo:${{ github.workspace }}/Growovo/代码仓库/Growovo:${{ github.workspace }}/Verovo/代码仓库/buyer-ledger:${{ github.workspace }}/Verovo/代码仓库/healthcheck:${{ github.workspace }}/Vidovo/360-agent/src:${{ github.workspace }}/Vidovo/uep/src:${{ github.workspace }}
         run: |
           set +e
           python3 -m unittest discover -s tests -v > /tmp/ovo-eval-tests.log 2>&1

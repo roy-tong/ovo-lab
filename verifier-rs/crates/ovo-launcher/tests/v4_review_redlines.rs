@@ -510,6 +510,8 @@ fn p0_pure_rust_install_zero_python_and_compat_non_zero_unknown() {
     assert_eq!(val["ok"], true);
     assert_eq!(val["python_used"], false);
     assert!(val["aliases_created"].as_u64().unwrap_or(0) >= 20);
+    assert_eq!(val["full_runtime_command"], "ovo install all --legacy-python");
+    assert!(val["unavailable_python_actions"].as_array().unwrap().len() >= 6);
     assert!(!home.join("runtime/venv").exists(), "Must NOT create Python venv");
 
     // Unknown subcommand on ovo-eval compat MUST exit non-zero!

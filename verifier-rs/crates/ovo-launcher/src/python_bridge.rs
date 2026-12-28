@@ -17,7 +17,7 @@ pub fn dispatch(layout: &OvoLayout, args: &[String]) -> Result<u8, String> {
     let interpreter = layout.venv_python();
     if !interpreter.is_file() {
         return Err(format!(
-            "{} is not implemented in the native Rust engine; canonical Python runtime is missing at {}. Run `ovo install all` or invoke the product CLI directly; no fallback action was executed.",
+            "{} is not implemented in the native Rust engine; canonical Python runtime is missing at {}. Run `ovo install all --legacy-python` or invoke the product CLI directly; no fallback action was executed.",
             action,
             interpreter.display()
         ));

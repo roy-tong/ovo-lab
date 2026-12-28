@@ -318,7 +318,7 @@ print(json.dumps(out))
 
 
 def _check_installed_skills(python: Path, work: Path, dist_names, expect_skills=True):
-    done = run([python, "-c", _INSTALLED_SKILLS_CODE, json.dumps(list(dist_names))], cwd=work, timeout=120)
+    done = run([python, "-I", "-c", _INSTALLED_SKILLS_CODE, json.dumps(list(dist_names))], cwd=work, timeout=120)
     if done.returncode != 0 or not (done.stdout or "").strip():
         return {"ok": False, "error": ((done.stderr or "") + (done.stdout or ""))[-800:]}
     try:

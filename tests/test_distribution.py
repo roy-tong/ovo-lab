@@ -25,10 +25,11 @@ class DistributionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             wheelhouse = root / "wheelhouse"
+            clean_env = {key: value for key, value in os.environ.items() if key != "PYTHONPATH" and not key.startswith("OVO_")}
             built = subprocess.run([
                 sys.executable, "-m", "pip", "wheel", "--no-deps", "--no-build-isolation",
                 "--wheel-dir", str(wheelhouse), str(ROOT),
-            ], cwd=root, text=True, capture_output=True)
+            ], cwd=root, env=clean_env, text=True, capture_output=True)
             self.assertEqual(0, built.returncode, built.stderr + built.stdout)
             wheels = list(wheelhouse.glob("*.whl"))
             self.assertEqual(1, len(wheels))
@@ -36,7 +37,7 @@ class DistributionTests(unittest.TestCase):
             venv.EnvBuilder(with_pip=True).create(root / "venv")
             python = root / "venv/bin/python"
             subprocess.run([str(python), "-m", "pip", "install", "--no-deps", str(wheels[0])],
-                           cwd=root, text=True, capture_output=True, check=True)
+                           cwd=root, env=clean_env, text=True, capture_output=True, check=True)
             workspace = root / "workspace"
             workspace.mkdir()
             (workspace / "artifact.txt").write_text("real user task\n", encoding="utf-8")
