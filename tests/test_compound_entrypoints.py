@@ -1,23 +1,27 @@
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 from pathlib import Path
-from unittest import TestCase
+from unittest import SkipTest, TestCase
 
-WORKTREE_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[1]
+WORKTREE_ROOT = Path(os.environ.get("OVO_FAMILY_ROOT") or REPO_ROOT.parent).absolute()
 
 
 def _ensure_path(rel: str, alt: str = "") -> None:
-    for cand in (rel, alt):
-        if not cand:
-            continue
-        p = WORKTREE_ROOT / cand
-        if p.is_dir():
-            s = str(p)
-            if s not in sys.path:
-                sys.path.insert(0, s)
-            return
+    for base in (WORKTREE_ROOT, REPO_ROOT):
+        for cand in (rel, alt):
+            if not cand:
+                continue
+            p = base / cand
+            if p.is_dir():
+                s = str(p)
+                if s not in sys.path:
+                    sys.path.insert(0, s)
+                return
+    raise SkipTest(f"sibling repository {rel} is not checked out in standalone ovo-lab")
 
 
 class CompoundEntrypointsTest(TestCase):
