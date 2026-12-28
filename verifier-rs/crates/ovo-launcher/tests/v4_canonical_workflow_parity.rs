@@ -14,8 +14,15 @@ fn temp_dir(label: &str) -> PathBuf {
     fs::create_dir_all(&dir).unwrap();
     dir
 }
+fn verovo_root(root: &Path) -> PathBuf {
+    if let Ok(configured) = std::env::var("OVO_VEROVO_ROOT") {
+        return PathBuf::from(configured);
+    }
+    let standard = root.join("Verovo/代码仓库");
+    if standard.is_dir() { standard } else { root.join("Verovo") }
+}
 fn python_path(root: &Path) -> String {
-    [root.join("Adovo"), root.join("Resovo"), root.join("Verovo/buyer-ledger")]
+    [root.join("Adovo"), root.join("Resovo"), verovo_root(root).join("buyer-ledger")]
         .iter().map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>().join(":")
 }
 fn command(root: &Path, home: &Path, program: &str, args: &[String]) -> Output {
