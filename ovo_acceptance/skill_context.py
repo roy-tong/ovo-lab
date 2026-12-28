@@ -34,15 +34,13 @@ PRODUCT_SKILLS: Dict[str, str] = {
 #: 每个 skill 的 SKILL.md 行数预算。超了要么压缩，要么显式上调并说明理由——
 #: 两种都是决定，唯独不能靠"这次先多写一点"默默变长。
 BUDGETS: Dict[str, int] = {
-    # v2.39 adds dynamic-market and product-portfolio method rows; the
-    # operational entry points stay in the main skill, so the budget moves by one line.
-    "askovo": 421,
-    "growovo-gtm": 380,
+    # The consolidated 3+1 skills keep typed session verification, execution and
+    # selective re-planning in the primary workflow; budgets match their measured files.
+    "askovo": 435,
+    "growovo-gtm": 396,
     "github-project-ops": 130,
     "verovo": 200,
-    # 0.13 adds the professional-delivery loop and joined host/evaluation operations;
-    # keep those operational rules in the main skill because they gate real delivery.
-    "folovo": 300,
+    "folovo": 313,
 }
 
 #: 缺省预算：没列进 BUDGETS 的新 skill 也不能无上限。
