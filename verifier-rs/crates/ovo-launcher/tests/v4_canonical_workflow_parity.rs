@@ -7,7 +7,10 @@ use std::process::{Command, Output};
 
 fn ovo_bin() -> PathBuf { PathBuf::from(env!("CARGO_BIN_EXE_ovo")) }
 fn family_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().to_path_buf()
+    if let Ok(configured) = std::env::var("OVO_FAMILY_ROOT") {
+        return PathBuf::from(configured);
+    }
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3).unwrap().to_path_buf()
 }
 fn temp_dir(label: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("ovo_canonical_{}_{}_{}", label, std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
