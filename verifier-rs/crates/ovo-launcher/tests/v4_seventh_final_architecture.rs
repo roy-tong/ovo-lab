@@ -391,6 +391,7 @@ fn f3_typed_execution_dag_idempotency_ed25519_write_gate_and_stop_if_feedback() 
     );
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn f4_vidovo_cli_hardware_mp4_and_nle_readback_roundtrip() {
     let dir = temp_dir("vidovo_cli");
@@ -884,7 +885,12 @@ fn f6_product_scoped_mcp_entrypoints_and_adovo_serve_console_and_vidovo_resume()
         assert!(!tool_names.contains(forbidden_other_tool), "{cmd_name} leaked {forbidden_other_tool}: {tool_names:?}");
     }
 
-    // Test Vidovo segmented checkpoint resume (`VID-C06`): first run renders 2 segments, second `--resume` skips both!
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn vidovo_segmented_checkpoint_resume() {
+    let home = temp_dir("vidovo_segments");
     let src_mp4 = home.join("seg_src.mp4");
     let seg_dir = home.join("seg_out");
     let _ = Command::new(ovo_bin())
@@ -910,3 +916,18 @@ fn f6_product_scoped_mcp_entrypoints_and_adovo_serve_console_and_vidovo_resume()
     assert_eq!(d_second["segments_resumed_from_checkpoint"], 2);
 }
 
+
+
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn vidovo_native_media_backend_is_explicitly_unavailable() {
+    let dir = temp_dir("vidovo_backend_unavailable");
+    let out = dir.join("out.mp4");
+    let generated = ovo_vidovo::generate_synthetic_equirect_mp4(&out, 640, 320, 30, 1.0);
+    assert!(generated.is_err());
+    assert!(!out.exists());
+    let error = generated.err().unwrap();
+    assert!(error.contains("requires macOS"), "unexpected backend error: {error}");
+    let transcoded = ovo_vidovo::transcode_reproject_mp4(&out, &dir.join("rect.mp4"), 320, 180, &[]);
+    assert!(transcoded.is_err());
+}
