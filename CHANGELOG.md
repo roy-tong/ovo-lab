@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.1 — 2026-12-28
+
+### Fixed
+
+- Standalone release tests skip cross-product entrypoints when sibling repositories are not checked out; complete family checkouts still execute them.
+- Python, Rust and capability-registry metadata cover the seven corrected product releases; Skill context budgets match the measured consolidated workflows.
+
 ## 1.11.0 — 2026-12-28
 
 ### Added / Changed
