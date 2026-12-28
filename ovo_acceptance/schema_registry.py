@@ -73,6 +73,9 @@ def validate_registry(doc: Dict[str, Any],
         owner, status = entry.get("owner"), entry.get("status")
         if owner not in roots:
             errors.append("schemas.%s.owner %r is not a declared root" % (uri, owner))
+        consumers = entry.get("consumers", [])
+        if not isinstance(consumers, list) or any(consumer not in roots for consumer in consumers):
+            errors.append("schemas.%s.consumers must name declared roots" % uri)
         if status not in STATUSES:
             errors.append("schemas.%s.status must be one of %r" % (uri, STATUSES))
             continue

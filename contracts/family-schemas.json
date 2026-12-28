@@ -21,10 +21,10 @@
     "product-local": "产品自用，家族层不校验"
   },
   "counts": {
-    "product-local": 710,
+    "product-local": 714,
     "module": 129,
     "schema": 50,
-    "total": 889
+    "total": 893
   },
   "schemas": {
     "adovo.account-memory/1": {
@@ -49,7 +49,8 @@
     },
     "adovo.attribution-ledger/1": {
       "owner": "adovo",
-      "status": "product-local"
+      "status": "product-local",
+      "consumers": ["resovo"]
     },
     "adovo.attribution-period-comparability/1": {
       "owner": "adovo",
@@ -225,7 +226,8 @@
     },
     "adovo.media-spend/1": {
       "owner": "adovo",
-      "status": "product-local"
+      "status": "product-local",
+      "consumers": ["verovo"]
     },
     "adovo.message-match/1": {
       "owner": "adovo",
@@ -252,6 +254,10 @@
       "status": "product-local"
     },
     "adovo.outreach-draft/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.period-decision/1": {
       "owner": "adovo",
       "status": "product-local"
     },
@@ -288,6 +294,10 @@
       "status": "product-local"
     },
     "adovo.rebalance-plan/1": {
+      "owner": "adovo",
+      "status": "product-local"
+    },
+    "adovo.recommendation-withdrawal/1": {
       "owner": "adovo",
       "status": "product-local"
     },
@@ -517,7 +527,8 @@
     },
     "askovo.research-context/1": {
       "owner": "askovo",
-      "status": "product-local"
+      "status": "product-local",
+      "consumers": ["family"]
     },
     "askovo.research-eligibility/1": {
       "owner": "askovo",
@@ -565,7 +576,8 @@
     },
     "folovo.approval-confirmation/1": {
       "owner": "folovo",
-      "status": "product-local"
+      "status": "product-local",
+      "consumers": ["growovo", "agent360", "org", "vidovo"]
     },
     "folovo.capability-report/1": {
       "owner": "folovo",
@@ -641,7 +653,8 @@
     },
     "folovo.host-context/1": {
       "owner": "folovo",
-      "status": "product-local"
+      "status": "product-local",
+      "consumers": ["growovo"]
     },
     "folovo.host-context/2": {
       "owner": "folovo",
@@ -749,7 +762,8 @@
     },
     "growovo.askovo-feedback/1": {
       "owner": "growovo",
-      "status": "product-local"
+      "status": "product-local",
+      "consumers": ["family"]
     },
     "growovo.audit-gap/1": {
       "owner": "growovo",
@@ -2642,6 +2656,11 @@
       "owner": "resovo",
       "status": "product-local"
     },
+    "resovo.decision-impact/1": {
+      "owner": "resovo",
+      "status": "product-local",
+      "consumers": ["adovo"]
+    },
     "resovo.economics-report/1": {
       "owner": "resovo",
       "status": "product-local"
@@ -2704,11 +2723,13 @@
     },
     "resovo.scientific-fact-pack/1": {
       "owner": "resovo",
-      "status": "product-local"
+      "status": "product-local",
+      "consumers": ["folovo"]
     },
     "resovo.scientific-fact-pack/2": {
       "owner": "resovo",
-      "status": "product-local"
+      "status": "product-local",
+      "consumers": ["folovo"]
     },
     "resovo.session-handoff/1": {
       "owner": "resovo",
@@ -3337,6 +3358,11 @@
     "verovo.period-job/1": {
       "owner": "verovo",
       "status": "product-local"
+    },
+    "verovo.period-recalculation/1": {
+      "owner": "verovo",
+      "status": "product-local",
+      "consumers": ["adovo", "resovo"]
     },
     "verovo.period-revision-delta/1": {
       "owner": "verovo",

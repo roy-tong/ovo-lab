@@ -226,7 +226,11 @@ class SourcesMatchRegistryTest(unittest.TestCase):
             if entry is None or entry["status"] != "product-local":
                 continue
             prefix = uri.split(".")[0]
-            if prefix not in owners and prefix != "uep":
+            foreign = set(owners) - {prefix}
+            consumers = set(entry.get("consumers") or [])
+            vidovo_aliases = {"uep", "agent360", "org", "vidovo"}
+            same_product = prefix in vidovo_aliases and foreign <= vidovo_aliases
+            if foreign and not same_product and not foreign <= consumers:
                 misplaced.append("%s（%s 声明）" % (uri, "/".join(sorted(owners))))
         self.assertEqual([], sorted(misplaced),
                          "这些 URI 挂在别的产品命名空间下：%r" % (sorted(misplaced),))

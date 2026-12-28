@@ -45,7 +45,7 @@ pub fn dispatch_legacy(layout: &OvoLayout, name: &str, args: &[String]) -> Optio
         // Legacy CLI binaries forward transparently to the 4 canonical 3+1 domain engines:
         "mkt" | "growovo" | "adovo" => {
             if matches!(args.first().map(String::as_str), Some("--help") | Some("-h")) {
-                println!("usage: {name} <diagnose|run-audit|audit-stream|project-angles|pdp-gate|check-dna|geo-holdout|fx-consolidate|rebalance|serve|search|strategy-search|quota-check|cycle-feasibility|cycle-postmortem|preflight|check-content|agent-dist|funnel|activation|winback|cycle-check|adapt|landing-gate|retainer-plan|export-proof> ...");
+                print!("{}", crate::grammar::product_top_help("adovo", name));
                 Some(Ok(0))
             } else {
                 Some(native::cmd_adovo(layout, args))
@@ -53,7 +53,7 @@ pub fn dispatch_legacy(layout: &OvoLayout, name: &str, args: &[String]) -> Optio
         }
         "askovo" | "folovo" | "resovo" => {
             if matches!(args.first().map(String::as_str), Some("--help") | Some("-h")) {
-                println!("usage: {name} <init|study-init|upsert-claim|episode-budget|save-checkpoint|propagate|diff-checkpoints|checkpoint-progress|release-gate|fact-pack|deliver-pack|handoff|economics|register-failure|decompose|verify-study|deliver-study|chain|pricing|mvp-behavior|churn|intel-delta|add-signal|add-source|save-chain|deliver-formal|start|add-evidence|context|approve|status|polish-parity|route|compile-pack|check-urls|check-hygiene|export-html|export-deck|export-pdf|export-docx|export-pptx|review-deck|visual-spec|asset-manifest|export-proof> ...");
+                print!("{}", crate::grammar::product_top_help("resovo", name));
                 Some(Ok(0))
             } else {
                 Some(native::cmd_resovo_with_hint(args, Some(name)))
@@ -61,7 +61,7 @@ pub fn dispatch_legacy(layout: &OvoLayout, name: &str, args: &[String]) -> Optio
         }
         "verovo" | "verovo-ledger" => {
             if matches!(args.first().map(String::as_str), Some("--help") | Some("-h")) {
-                println!("usage: {name} <close|run-close|close-stream|close-csv|close-join|cpao|pool-settle|route-bench|content-audit|verify-proof|verify-delivery|export-proof> ...");
+                print!("{}", crate::grammar::product_top_help("verovo", name));
                 Some(Ok(0))
             } else {
                 Some(native::cmd_verovo(args))
@@ -71,7 +71,7 @@ pub fn dispatch_legacy(layout: &OvoLayout, name: &str, args: &[String]) -> Optio
             if args.first().map(String::as_str) == Some("mcp") {
                 Some(mcp::run_mcp_stdio_for_product_with_profile(Some("vidovo"), full_profile))
             } else if matches!(args.first().map(String::as_str), Some("--help") | Some("-h")) {
-                println!("usage: {name} <mcp|plan-cut|project|reproject-frame|seam-score|probe-mp4|generate-test-mp4|render-mp4|render-segmented|export-nle|verify-nle|export-proof> ...");
+                print!("{}", crate::grammar::product_top_help("vidovo", name));
                 Some(Ok(0))
             } else {
                 Some(native::cmd_vidovo(args))

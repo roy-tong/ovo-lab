@@ -18,6 +18,7 @@ class FamilySchemaAdmissionTest(unittest.TestCase):
         actual = {}
         for entry in self.schemas.values():
             actual[entry["status"]] = actual.get(entry["status"], 0) + 1
+        actual["total"] = sum(actual.values())
         self.assertEqual(actual, self.doc["counts"])
 
     def test_schema_entries_have_a_matching_contract_file(self):

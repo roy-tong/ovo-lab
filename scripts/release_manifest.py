@@ -350,6 +350,7 @@ def build_manifest() -> Dict[str, Any]:
     except (OSError, json.JSONDecodeError):
         versions = {"products": {}}
     products = {}
+    shared_floor = str((versions.get("shared_runtime") or {}).get("stable") or "")
     for name, config in PRODUCTS.items():
         channel_row = (versions.get("products") or {}).get(name) or {}
         if "stable" in channel_row:
@@ -381,7 +382,7 @@ def build_manifest() -> Dict[str, Any]:
             "mcp_tools": mcp_info["mcp_tools"],
             "skill": skill_info,
             "skill_version": skill_info["version"],
-            "runtime_min_version": _runtime_floor(Path(config["pyproject"])),
+            "runtime_min_version": _runtime_floor(Path(config["pyproject"])) or shared_floor,
             "contract_versions": _contract_versions(name),
             "supported_hosts": _host_status(),
             "capability_status": (

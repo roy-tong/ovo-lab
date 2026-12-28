@@ -5,9 +5,11 @@ mod compat;
 mod connect;
 mod doctor;
 mod executor;
+mod grammar;
 mod mcp;
 mod native;
 mod paths;
+mod python_bridge;
 mod runtime;
 mod shims;
 
@@ -21,16 +23,17 @@ fn usage() -> String {
         "ovo {VERSION} — OVO Lab native Rust CLI & MCP server (3 Core Mainlines + 1 Creator Track)\n\
          \n\
          usage:\n  \
-         ovo mcp [--product adovo|verovo|resovo|vidovo]\n  \
-         ovo adovo <diagnose|run-audit|search|preflight|quota-check|winback|adapt|pdp-gate|rebalance|serve|...> ...\n  \
-         ovo verovo <close|run-close|close-join|cpao|pool-settle|route-bench|content-audit|verify-proof|verify-delivery|...> ...\n  \
-         ovo resovo <init|decompose|save-chain|deliver-formal|route|compile-pack|export-pdf|export-docx|export-pptx|review-deck|release-gate|...> ...\n  \
-         ovo vidovo <mcp|plan-cut|project|probe-mp4|render-mp4|render-segmented|export-nle|verify-nle|...> ...\n  \
-         ovo experience <stats|search|catalog|add|ingest|retract|embed-info>\n  \
-         ovo session <open|check|commit|observe|execute|lineage>\n  \
+         ovo adovo  <audit|creative|paid|organic|mandate|ledger|pilot|serve|status|demo> ...\n  \
+         ovo resovo <audit|plan|market|science|publish|ledger|gate|serve|status|init|import> ...\n  \
+         ovo verovo <check|ledger|cpao|proof|bench|optimize|serve|demo|dev> ...\n  \
+         ovo vidovo <inspect|triage|highlight|edit|project|qc|serve|doctor|bench|mcp> ...\n  \
+         \n  \
+         ovo mcp [--product adovo|verovo|resovo|vidovo] [--profile task|full]\n  \
          ovo install [all|adovo|verovo|resovo|vidovo] [--json]\n  \
-         ovo connect [--host NAME]... [--profile task|full] [--auto] [--disconnect] [--verify-only] [--skip-handshake] [--json]\n  \
+         ovo connect [--host NAME]... [--profile task|full] [--auto] [--disconnect] [--verify-only] [--json]\n  \
          ovo doctor [--fix] [--json]\n  \
+         ovo session <open|check|commit|observe|execute|lineage>\n  \
+         ovo experience <stats|search|catalog|add|ingest|retract|embed-info>\n  \
          ovo verify <validate|bundle|proof|ledger|usage|delivery|registry> <PATH> [--kind KIND] [--json]\n  \
          ovo compat <LEGACY_CMD> [args...]\n"
     )

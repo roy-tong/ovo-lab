@@ -816,11 +816,18 @@ pub fn cmd_verify_delivery(args: &[String]) -> Result<u8, String> {
     Ok(if res["verdict"] == "PASS" { 0 } else { 1 })
 }
 
-pub fn cmd_adovo(layout: &OvoLayout, args: &[String]) -> Result<u8, String> {
+pub fn cmd_adovo(layout: &OvoLayout, raw_args: &[String]) -> Result<u8, String> {
+    let norm = match crate::grammar::preprocess_product_args("adovo", "ovo adovo", raw_args) {
+        crate::grammar::PreprocessOutcome::HandledHelp(h) => {
+            print!("{h}");
+            return Ok(0);
+        }
+        crate::grammar::PreprocessOutcome::Normalized(v) => v,
+    };
+    let args = norm.as_slice();
     let sub = args.first().map(String::as_str).unwrap_or("");
-    if matches!(sub, "--help" | "-h") {
-        println!("usage: ovo adovo <diagnose|run-audit|audit-stream|project-angles|pdp-gate|check-dna|geo-holdout|fx-consolidate|rebalance|serve|search|strategy-search|quota-check|cycle-feasibility|cycle-postmortem|preflight|check-content|agent-dist|funnel|activation|winback|cycle-check|adapt|landing-gate|check-copy|check-urls|retainer-plan|export-proof> ...");
-        return Ok(0);
+    if sub.starts_with("python-") {
+        return crate::python_bridge::dispatch(layout, args);
     }
     if sub == "search" || sub == "strategy-search" {
         if args.iter().skip(1).any(|a| a == "--help" || a == "-h") {
@@ -1120,8 +1127,19 @@ pub fn cmd_verify_registry(args: &[String]) -> Result<u8, String> {
     Ok(if res["status"] == "PASS" { 0 } else { 1 })
 }
 
-pub fn cmd_verovo(args: &[String]) -> Result<u8, String> {
+pub fn cmd_verovo(raw_args: &[String]) -> Result<u8, String> {
+    let norm = match crate::grammar::preprocess_product_args("verovo", "ovo verovo", raw_args) {
+        crate::grammar::PreprocessOutcome::HandledHelp(h) => {
+            print!("{h}");
+            return Ok(0);
+        }
+        crate::grammar::PreprocessOutcome::Normalized(v) => v,
+    };
+    let args = norm.as_slice();
     let sub = args.first().map(String::as_str).unwrap_or("");
+    if sub.starts_with("python-") {
+        return crate::python_bridge::dispatch(&crate::paths::OvoLayout::resolve(), args);
+    }
     if sub == "close-csv" {
         let path = arg_value(args, "--input").ok_or("usage: ovo verovo close-csv --input <CSV>")?;
         let res = ovo_verovo::reconcile_csv_file(Path::new(&path))?;
@@ -1274,7 +1292,18 @@ pub fn cmd_resovo(args: &[String]) -> Result<u8, String> {
     cmd_resovo_with_hint(args, None)
 }
 
-pub fn cmd_resovo_with_hint(args: &[String], legacy_hint: Option<&str>) -> Result<u8, String> {
+pub fn cmd_resovo_with_hint(raw_args: &[String], legacy_hint: Option<&str>) -> Result<u8, String> {
+    let norm = match crate::grammar::preprocess_product_args("resovo", "ovo resovo", raw_args) {
+        crate::grammar::PreprocessOutcome::HandledHelp(h) => {
+            print!("{h}");
+            return Ok(0);
+        }
+        crate::grammar::PreprocessOutcome::Normalized(v) => v,
+    };
+    let args = norm.as_slice();
+    if args.first().map(String::as_str).unwrap_or("").starts_with("python-") {
+        return crate::python_bridge::dispatch(&crate::paths::OvoLayout::resolve(), args);
+    }
     match args.first().map(String::as_str) {
         Some("init")
             if legacy_hint == Some("askovo")
@@ -1513,7 +1542,15 @@ pub fn cmd_resovo_with_hint(args: &[String], legacy_hint: Option<&str>) -> Resul
     }
 }
 
-pub fn cmd_vidovo(args: &[String]) -> Result<u8, String> {
+pub fn cmd_vidovo(raw_args: &[String]) -> Result<u8, String> {
+    let norm = match crate::grammar::preprocess_product_args("vidovo", "ovo vidovo", raw_args) {
+        crate::grammar::PreprocessOutcome::HandledHelp(h) => {
+            print!("{h}");
+            return Ok(0);
+        }
+        crate::grammar::PreprocessOutcome::Normalized(v) => v,
+    };
+    let args = norm.as_slice();
     match args.first().map(String::as_str) {
         Some("mcp") => crate::mcp::run_mcp_stdio_for_product(Some("vidovo")),
         Some("plan-cut") => {

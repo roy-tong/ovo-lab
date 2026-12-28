@@ -1,0 +1,169 @@
+{
+  "schema": "ovo.family-cli-grammar/1",
+  "version": "1.0.0",
+  "updated_at": "2026-12-28",
+  "architecture": "3_core_mainlines_plus_1_creator_track",
+  "shared_lifecycle_verbs": [
+    "demo",
+    "audit",
+    "plan",
+    "inbox",
+    "serve",
+    "status"
+  ],
+  "system_commands": [
+    "install",
+    "connect",
+    "doctor",
+    "mcp",
+    "session",
+    "compat"
+  ],
+  "products": {
+    "adovo": {
+      "role": "Full-channel commercial growth engine (Paid + Organic/Outbound + Creative + Net-Profit Attribution)",
+      "default_port": 8787,
+      "top_level_groups": [
+        "audit",
+        "creative",
+        "paid",
+        "organic",
+        "mandate",
+        "ledger",
+        "pilot",
+        "serve",
+        "status",
+        "demo"
+      ],
+      "group_subcommands": {
+        "audit": ["readiness", "url", "bleed", "match", "signals"],
+        "creative": ["angles", "sync", "draft", "check", "rubric", "review", "diagnose", "leaderboard", "lander-brief", "video-brief"],
+        "paid": ["sandbox", "channels", "playbook", "strategy", "plan", "stage", "activate", "guard", "fatigue", "rebalance", "apply-rebalance", "offline-pack"],
+        "organic": ["outreach", "post", "reply", "queue", "quota", "crm", "watch"],
+        "mandate": ["draft", "token", "request", "sign", "attach", "verify", "approve", "inbox"],
+        "ledger": ["reconcile", "geo-lift", "fx", "profit-signals", "margin-guard", "report", "export-verovo", "export-proof"]
+      },
+      "dialect_aliases": {
+        "pdp-gate": ["audit", "match"],
+        "landing-gate": ["audit", "match"],
+        "check-match": ["audit", "match"],
+        "probe-url": ["audit", "url"],
+        "run-audit": ["audit", "readiness"],
+        "import": ["audit", "bleed"],
+        "project-angles": ["creative", "angles"],
+        "export-vidovo": ["creative", "video-brief"],
+        "geo-holdout": ["ledger", "geo-lift"],
+        "geo-lift": ["ledger", "geo-lift"],
+        "fx-consolidate": ["ledger", "fx"],
+        "multi-market": ["ledger", "fx"],
+        "export-offline": ["paid", "offline-pack"],
+        "export-family": ["ledger", "export-verovo"],
+        "export-proof": ["ledger", "export-proof"]
+      },
+      "legacy_binaries": ["mkt", "growovo", "adovo-mcp", "growovo-mcp"]
+    },
+    "resovo": {
+      "role": "Empirical market research, scientific continuity kernel & editorial/HTML deck workbench",
+      "default_port": 8797,
+      "top_level_groups": [
+        "audit",
+        "plan",
+        "market",
+        "science",
+        "publish",
+        "ledger",
+        "gate",
+        "serve",
+        "status",
+        "init",
+        "import"
+      ],
+      "group_subcommands": {
+        "audit": ["readiness", "project", "file"],
+        "plan": ["sandbox"],
+        "market": ["collect", "watch", "chain", "validate", "portfolio", "handoff"],
+        "science": ["discover", "progress", "memory", "provenance", "handoff", "fact-pack"],
+        "publish": ["signal", "polish", "article", "deck"],
+        "ledger": ["record", "claim", "sync", "diff", "checkpoint", "receipt", "refs", "rebuild"],
+        "gate": ["check", "inbox", "signoff", "approve", "align", "episode"]
+      },
+      "dialect_aliases": {
+        "study-plan": ["plan"],
+        "release-gate": ["gate", "check"],
+        "references": ["ledger", "refs"],
+        "fact-pack": ["science", "fact-pack"],
+        "review-deck": ["publish", "deck"],
+        "export-deck": ["publish", "deck"]
+      },
+      "legacy_binaries": ["askovo", "folovo", "resovo-mcp", "askovo-mcp", "folovo-mcp"]
+    },
+    "verovo": {
+      "role": "AI billing verification, CPAO delivery economics, Proof Bundle verification & zero-payola directory",
+      "default_port": 8788,
+      "top_level_groups": [
+        "check",
+        "ledger",
+        "cpao",
+        "proof",
+        "bench",
+        "optimize",
+        "serve",
+        "demo",
+        "dev"
+      ],
+      "group_subcommands": {
+        "check": ["scan", "sources", "recount", "drilldown", "share", "response-audit", "inspect-input", "compare"],
+        "ledger": ["init", "import", "parse", "close", "reconcile", "dispute", "recovery", "spend-actions", "invoice-intake", "crosscheck", "report", "status"],
+        "cpao": ["intake", "eval", "drivers", "human-baseline", "delivery", "outcomes", "review", "family-period"],
+        "proof": ["verify", "export", "reproduce", "certify"],
+        "bench": ["route", "route-compile", "content", "pool-settle", "tool-value", "provider"],
+        "optimize": ["propose", "verify", "loop", "budget", "monitor"],
+        "dev": ["selftest", "conformance", "validate", "rules-diff", "history", "trend"]
+      },
+      "dialect_aliases": {
+        "run-close": ["ledger", "close"],
+        "close-join": ["ledger", "close"],
+        "route-bench": ["bench", "route"],
+        "content-audit": ["bench", "content"],
+        "verify-proof": ["proof", "verify"],
+        "verify-delivery": ["cpao", "delivery"]
+      },
+      "legacy_binaries": ["verovo-ledger", "verovo-mcp"]
+    },
+    "vidovo": {
+      "role": "Spatial cinematography & 360/planar intelligent editing creator track (UEP internalized)",
+      "default_port": 8798,
+      "top_level_groups": [
+        "inspect",
+        "triage",
+        "highlight",
+        "edit",
+        "project",
+        "qc",
+        "serve",
+        "doctor",
+        "bench"
+      ],
+      "group_subcommands": {
+        "inspect": ["media", "probe", "detect-projection", "formats", "telemetry", "peek"],
+        "triage": ["clips", "covers", "clean-audio", "media-proxy"],
+        "highlight": ["auto", "planar", "discover", "from-job"],
+        "edit": ["run", "dual-aspect", "patch", "keyframes", "repair-shots", "preferences"],
+        "project": ["inspect", "analyze", "convert", "export", "validate", "receipt", "job"],
+        "qc": ["check", "seam-score", "estimate"],
+        "bench": ["director", "dirty", "readiness", "run", "review", "init-pilot"]
+      },
+      "dialect_aliases": {
+        "plan-cut": ["edit"],
+        "export-nle": ["project", "convert"],
+        "verify-nle": ["project", "validate"],
+        "probe-mp4": ["inspect", "probe"],
+        "planar-highlight": ["highlight", "planar"],
+        "dual-aspect": ["edit", "dual-aspect"],
+        "dirty-bench": ["bench", "dirty"],
+        "director-bench": ["bench", "director"]
+      },
+      "legacy_binaries": ["360agent", "uep", "vidovo-mcp"]
+    }
+  }
+}

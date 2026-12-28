@@ -170,6 +170,14 @@ MCP_FILES = {
     "adovo": "Adovo/adovo/mcp.py",
 }
 MCP_BUDGETS = {"askovo": 46, "growovo": 51, "verovo": 9, "folovo": 12, "resovo": 12, "adovo": 12}
+RUST_FILE_BASELINES = {
+    "strategy.rs": 3319,
+    "native.rs": 2700,
+    "executor.rs": 2594,
+    "mcp.rs": 1991,
+    "model.rs": 1678,
+}
+RUST_NEW_FILE_LIMIT = 800
 
 
 def _normalized_source(path: Path) -> str:
@@ -183,10 +191,9 @@ def _normalized_source(path: Path) -> str:
 
 
 def _repo_relative(repo: str, path: Path) -> str:
-    relative = str(path.resolve().relative_to(FAMILY.resolve()))
-    if repo == "ovo-lab" and not relative.startswith("ovo-lab/"):
-        return "ovo-lab/" + relative
-    return relative
+    if repo == "ovo-lab":
+        return "ovo-lab/" + str(path.absolute().relative_to(ROOT.absolute()))
+    return str(path.absolute().relative_to(FAMILY.absolute()))
 
 
 class ArchitectureGuardsTest(unittest.TestCase):
@@ -318,6 +325,17 @@ class ArchitectureGuardsTest(unittest.TestCase):
         if core.is_dir():
             self.assertLessEqual(len(list(core.glob("*.py"))), GROWOVO_CORE_ROOT_BASELINE,
                                  "Growovo core/ 根目录文件数只能下降")
+
+    def test_rust_file_size_ratchet_never_grows(self):
+        source = ROOT / "verifier-rs" / "crates" / "ovo-launcher" / "src"
+        if not source.is_dir():
+            self.skipTest("Rust launcher source is unavailable")
+        for path in sorted(source.glob("*.rs")):
+            lines = len(path.read_text(encoding="utf-8", errors="ignore").splitlines())
+            if path.name in RUST_FILE_BASELINES:
+                self.assertLessEqual(lines, RUST_FILE_BASELINES[path.name], "%s exceeds its Rust size baseline" % path.name)
+            else:
+                self.assertLessEqual(lines, RUST_NEW_FILE_LIMIT, "%s is a new oversized Rust module" % path.name)
 
     def test_no_direct_cross_product_imports(self):
         violations = []

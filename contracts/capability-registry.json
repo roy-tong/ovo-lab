@@ -26,7 +26,7 @@
           "adovo_reconcile",
           "adovo_export_family"
         ],
-        "skill": "Adovo/skills/adovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -85,7 +85,7 @@
           "adovo_reconcile",
           "adovo_export_family"
         ],
-        "skill": "Adovo/skills/adovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -144,7 +144,7 @@
           "adovo_reconcile",
           "adovo_export_family"
         ],
-        "skill": "Adovo/skills/adovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -203,7 +203,7 @@
           "adovo_reconcile",
           "adovo_export_family"
         ],
-        "skill": "Adovo/skills/adovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -262,7 +262,7 @@
           "adovo_reconcile",
           "adovo_export_family"
         ],
-        "skill": "Adovo/skills/adovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -321,7 +321,7 @@
           "adovo_reconcile",
           "adovo_export_family"
         ],
-        "skill": "Adovo/skills/adovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -380,7 +380,7 @@
           "adovo_reconcile",
           "adovo_export_family"
         ],
-        "skill": "Adovo/skills/adovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -439,7 +439,7 @@
           "adovo_reconcile",
           "adovo_export_family"
         ],
-        "skill": "Adovo/skills/adovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -498,7 +498,7 @@
           "adovo_reconcile",
           "adovo_export_family"
         ],
-        "skill": "Adovo/skills/adovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -557,7 +557,7 @@
           "adovo_reconcile",
           "adovo_export_family"
         ],
-        "skill": "Adovo/skills/adovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -616,7 +616,7 @@
           "adovo_reconcile",
           "adovo_export_family"
         ],
-        "skill": "Adovo/skills/adovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -675,7 +675,7 @@
           "adovo_reconcile",
           "adovo_export_family"
         ],
-        "skill": "Adovo/skills/adovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -734,7 +734,7 @@
           "askovo_primary_research",
           "askovo_research_watch"
         ],
-        "skill": "Askovo/skills/askovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "interview_notes",
@@ -826,7 +826,7 @@
           "askovo_primary_research",
           "askovo_research_watch"
         ],
-        "skill": "Askovo/skills/askovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "public_discussion_corpus",
@@ -903,7 +903,7 @@
           "askovo_primary_research",
           "askovo_research_watch"
         ],
-        "skill": "Askovo/skills/askovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "public_discussion_corpus",
@@ -977,7 +977,7 @@
           "askovo_primary_research",
           "askovo_research_watch"
         ],
-        "skill": "Askovo/skills/askovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "public_discussion_corpus",
@@ -1050,7 +1050,7 @@
           "askovo_primary_research",
           "askovo_research_watch"
         ],
-        "skill": "Askovo/skills/askovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "public_discussion_corpus",
@@ -1122,7 +1122,7 @@
           "askovo_primary_research",
           "askovo_research_watch"
         ],
-        "skill": "Askovo/skills/askovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "public_discussion_corpus",
@@ -1197,7 +1197,7 @@
           "askovo_primary_research",
           "askovo_research_watch"
         ],
-        "skill": "Askovo/skills/askovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "public_discussion_corpus",
@@ -1272,7 +1272,7 @@
           "askovo_primary_research",
           "askovo_research_watch"
         ],
-        "skill": "Askovo/skills/askovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "public_discussion_corpus",
@@ -1343,7 +1343,7 @@
           "askovo_primary_research",
           "askovo_research_watch"
         ],
-        "skill": "Askovo/skills/askovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "public_discussion_corpus",
@@ -1416,7 +1416,7 @@
           "askovo_primary_research",
           "askovo_research_watch"
         ],
-        "skill": "Askovo/skills/askovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "public_discussion_corpus",
@@ -1487,7 +1487,7 @@
           "folovo_platforms",
           "folovo_editorial_memory"
         ],
-        "skill": "Folovo/skills/folovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "platform_rules",
@@ -1579,7 +1579,7 @@
           "folovo_platforms",
           "folovo_editorial_memory"
         ],
-        "skill": "Folovo/skills/folovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "platform_rules",
@@ -1654,7 +1654,7 @@
           "folovo_platforms",
           "folovo_editorial_memory"
         ],
-        "skill": "Folovo/skills/folovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "platform_rules",
@@ -1727,7 +1727,7 @@
           "folovo_platforms",
           "folovo_editorial_memory"
         ],
-        "skill": "Folovo/skills/folovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "platform_rules",
@@ -1816,7 +1816,7 @@
           "folovo_platforms",
           "folovo_editorial_memory"
         ],
-        "skill": "Folovo/skills/folovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "platform_rules",
@@ -1894,7 +1894,7 @@
           "folovo_platforms",
           "folovo_editorial_memory"
         ],
-        "skill": "Folovo/skills/folovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "platform_rules",
@@ -1975,7 +1975,7 @@
           "folovo_platforms",
           "folovo_editorial_memory"
         ],
-        "skill": "Folovo/skills/folovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "platform_rules",
@@ -2048,7 +2048,7 @@
           "folovo_platforms",
           "folovo_editorial_memory"
         ],
-        "skill": "Folovo/skills/folovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "platform_rules",
@@ -2122,7 +2122,7 @@
           "folovo_platforms",
           "folovo_editorial_memory"
         ],
-        "skill": "Folovo/skills/folovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "platform_rules",
@@ -2194,7 +2194,7 @@
           "folovo_platforms",
           "folovo_editorial_memory"
         ],
-        "skill": "Folovo/skills/folovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "platform_rules",
@@ -2263,7 +2263,7 @@
           "mkt_result",
           "mkt_content"
         ],
-        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "authorization_policy",
@@ -2342,7 +2342,7 @@
           "mkt_result",
           "mkt_content"
         ],
-        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "authorization_policy",
@@ -2440,7 +2440,7 @@
           "mkt_result",
           "mkt_content"
         ],
-        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "authorization_policy",
@@ -2517,7 +2517,7 @@
           "mkt_result",
           "mkt_content"
         ],
-        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "authorization_policy",
@@ -2594,7 +2594,7 @@
           "mkt_result",
           "mkt_content"
         ],
-        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "authorization_policy",
@@ -2669,7 +2669,7 @@
           "mkt_result",
           "mkt_content"
         ],
-        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "authorization_policy",
@@ -2744,7 +2744,7 @@
           "mkt_result",
           "mkt_content"
         ],
-        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "authorization_policy",
@@ -2819,7 +2819,7 @@
           "mkt_result",
           "mkt_content"
         ],
-        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "authorization_policy",
@@ -2890,7 +2890,7 @@
           "mkt_result",
           "mkt_content"
         ],
-        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "authorization_policy",
@@ -2962,7 +2962,7 @@
           "mkt_result",
           "mkt_content"
         ],
-        "skill": "Growovo/代码仓库/Growovo/skills/growovo-gtm/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "authorization_policy",
@@ -3444,7 +3444,7 @@
           "resovo_progress",
           "resovo_portfolio_economics"
         ],
-        "skill": "Resovo/skills/resovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -3504,7 +3504,7 @@
           "resovo_progress",
           "resovo_portfolio_economics"
         ],
-        "skill": "Resovo/skills/resovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -3564,7 +3564,7 @@
           "resovo_progress",
           "resovo_portfolio_economics"
         ],
-        "skill": "Resovo/skills/resovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -3624,7 +3624,7 @@
           "resovo_progress",
           "resovo_portfolio_economics"
         ],
-        "skill": "Resovo/skills/resovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -3684,7 +3684,7 @@
           "resovo_progress",
           "resovo_portfolio_economics"
         ],
-        "skill": "Resovo/skills/resovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -3744,7 +3744,7 @@
           "resovo_progress",
           "resovo_portfolio_economics"
         ],
-        "skill": "Resovo/skills/resovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -3804,7 +3804,7 @@
           "resovo_progress",
           "resovo_portfolio_economics"
         ],
-        "skill": "Resovo/skills/resovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -3864,7 +3864,7 @@
           "resovo_progress",
           "resovo_portfolio_economics"
         ],
-        "skill": "Resovo/skills/resovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -3924,7 +3924,7 @@
           "resovo_progress",
           "resovo_portfolio_economics"
         ],
-        "skill": "Resovo/skills/resovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -3984,7 +3984,7 @@
           "resovo_progress",
           "resovo_portfolio_economics"
         ],
-        "skill": "Resovo/skills/resovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "synthetic_fixture"
@@ -4042,7 +4042,7 @@
           "verovo_review_template",
           "verovo_recount"
         ],
-        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "price_source_notes",
@@ -4113,7 +4113,7 @@
           "verovo_review_template",
           "verovo_recount"
         ],
-        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "invoice",
@@ -4202,7 +4202,7 @@
           "verovo_review_template",
           "verovo_recount"
         ],
-        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "price_source_notes",
@@ -4285,7 +4285,7 @@
           "verovo_review_template",
           "verovo_recount"
         ],
-        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "price_source_notes",
@@ -4360,7 +4360,7 @@
           "verovo_review_template",
           "verovo_recount"
         ],
-        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "price_source_notes",
@@ -4431,7 +4431,7 @@
           "verovo_review_template",
           "verovo_recount"
         ],
-        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "price_source_notes",
@@ -4505,7 +4505,7 @@
           "verovo_review_template",
           "verovo_recount"
         ],
-        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "price_source_notes",
@@ -4575,7 +4575,7 @@
           "verovo_review_template",
           "verovo_recount"
         ],
-        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "price_source_notes",
@@ -4643,7 +4643,7 @@
           "verovo_review_template",
           "verovo_recount"
         ],
-        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "price_source_notes",
@@ -4711,7 +4711,7 @@
           "verovo_review_template",
           "verovo_recount"
         ],
-        "skill": "Verovo/代码仓库/skills/verovo/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "price_source_notes",
@@ -4783,7 +4783,7 @@
           "record_user_confirmation",
           "revise_task"
         ],
-        "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "candidate_observations"
@@ -4848,7 +4848,7 @@
           "record_user_confirmation",
           "revise_task"
         ],
-        "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "media_probe"
@@ -4913,7 +4913,7 @@
           "record_user_confirmation",
           "revise_task"
         ],
-        "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "spatial_graph"
@@ -4978,7 +4978,7 @@
           "record_user_confirmation",
           "revise_task"
         ],
-        "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "candidate_pool"
@@ -5043,7 +5043,7 @@
           "record_user_confirmation",
           "revise_task"
         ],
-        "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "render_receipt"
@@ -5108,7 +5108,7 @@
           "record_user_confirmation",
           "revise_task"
         ],
-        "skill": "Vidovo/360-agent/src/agent360/resources/360-editing/SKILL.md"
+        "skill": "SKILL.md"
       },
       "required_inputs": [
         "job_recovery_snapshot"
