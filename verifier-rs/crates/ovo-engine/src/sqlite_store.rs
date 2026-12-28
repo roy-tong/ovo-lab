@@ -197,6 +197,16 @@ mod imp {
             state_json TEXT NOT NULL,
             updated_at TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS strategy_outcomes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id TEXT NOT NULL,
+            card_id TEXT NOT NULL,
+            verdict TEXT NOT NULL,
+            observed_metric TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
     "#;
 
     impl SqliteStore {
@@ -654,6 +664,111 @@ mod imp {
                 "external_write": is_external_write,
             });
             self.transaction(|tx| tx.record_idempotency(action_key, nonce, status, &payload, now))
+        }
+
+        /// Atomically reclaim a `"Committed"` local (non-external-write) idempotency row whose
+        /// on-disk deliverables were modified or deleted externally. Returns `Ok(true)` to the
+        /// single winning reclaimer (`status -> 'InFlight'`) and `Ok(false)` to concurrent peers.
+        pub fn reclaim_stale_local_idempotency(
+            &self,
+            action_key: &str,
+            nonce: &str,
+            owner_info: &Value,
+            now: &str,
+        ) -> Result<bool, String> {
+            self.transaction(|tx| {
+                let stmt = tx.prepare(
+                    "UPDATE idempotency_keys
+                     SET nonce=?2, status='InFlight', receipt_json=?3, updated_at=?4
+                     WHERE action_key=?1 AND status='Committed';",
+                )?;
+                let body = serde_json::to_string(owner_info).map_err(|e| e.to_string())?;
+                Self::bind_text(&stmt, 1, action_key)?;
+                Self::bind_text(&stmt, 2, nonce)?;
+                Self::bind_text(&stmt, 3, &body)?;
+                Self::bind_text(&stmt, 4, now)?;
+                let rc = unsafe { sqlite3_step(stmt.0) };
+                if rc != SQLITE_DONE {
+                    return Err(format!(
+                        "reclaim_stale_local_idempotency failed ({rc}): {}",
+                        tx.last_err()
+                    ));
+                }
+                let changed = unsafe { sqlite3_changes(tx.db) };
+                Ok(changed > 0)
+            })
+        }
+
+        /// Record a closed-loop business/execution outcome against a strategy card (`accepted`,
+        /// `rejected_inapplicable`, `failed_execution`, `metric_improved`, `rolled_back`).
+        pub fn record_strategy_outcome(
+            &self,
+            session_id: &str,
+            card_id: &str,
+            verdict: &str,
+            observed_metric: &str,
+            notes: &str,
+            created_at: &str,
+        ) -> Result<(), String> {
+            let stmt = self.prepare(
+                "INSERT INTO strategy_outcomes(session_id, card_id, verdict, observed_metric, notes, created_at)
+                 VALUES(?1, ?2, ?3, ?4, ?5, ?6);",
+            )?;
+            Self::bind_text(&stmt, 1, session_id)?;
+            Self::bind_text(&stmt, 2, card_id)?;
+            Self::bind_text(&stmt, 3, verdict)?;
+            Self::bind_text(&stmt, 4, observed_metric)?;
+            Self::bind_text(&stmt, 5, notes)?;
+            Self::bind_text(&stmt, 6, created_at)?;
+            let rc = unsafe { sqlite3_step(stmt.0) };
+            if rc != SQLITE_DONE {
+                return Err(format!("record_strategy_outcome failed ({rc}): {}", self.last_err()));
+            }
+            Ok(())
+        }
+
+        /// Summarize persisted closed-loop execution & business outcomes per strategy card.
+        pub fn get_strategy_outcome_stats(&self, card_id: Option<&str>) -> Result<Value, String> {
+            let (sql, bind_cid) = if let Some(cid) = card_id.filter(|s| !s.trim().is_empty()) {
+                (
+                    "SELECT card_id, verdict, COUNT(*), MAX(created_at)
+                     FROM strategy_outcomes WHERE card_id = ?1 GROUP BY card_id, verdict ORDER BY card_id;",
+                    Some(cid),
+                )
+            } else {
+                (
+                    "SELECT card_id, verdict, COUNT(*), MAX(created_at)
+                     FROM strategy_outcomes GROUP BY card_id, verdict ORDER BY card_id;",
+                    None,
+                )
+            };
+            let stmt = self.prepare(sql)?;
+            if let Some(cid) = bind_cid {
+                Self::bind_text(&stmt, 1, cid)?;
+            }
+            let mut by_card: std::collections::BTreeMap<String, serde_json::Map<String, Value>> =
+                std::collections::BTreeMap::new();
+            loop {
+                let rc = unsafe { sqlite3_step(stmt.0) };
+                if rc == SQLITE_ROW {
+                    let cid = Self::col_text(&stmt, 0);
+                    let verdict = Self::col_text(&stmt, 1);
+                    let cnt = unsafe { sqlite3_column_int64(stmt.0, 2) };
+                    let last_at = Self::col_text(&stmt, 3);
+                    let entry = by_card.entry(cid).or_default();
+                    entry.insert(verdict, json!(cnt));
+                    entry.insert("last_recorded_at".into(), json!(last_at));
+                } else if rc == SQLITE_DONE {
+                    break;
+                } else {
+                    return Err(format!("get_strategy_outcome_stats failed ({rc}): {}", self.last_err()));
+                }
+            }
+            let cards: Vec<Value> = by_card
+                .into_iter()
+                .map(|(cid, m)| json!({"card_id": cid, "outcomes": Value::Object(m)}))
+                .collect();
+            Ok(json!({"count": cards.len(), "stats": cards}))
         }
 
         pub fn upsert_experience_overlay(

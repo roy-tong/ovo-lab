@@ -56,7 +56,18 @@ fn proposal_schema() -> Value {
                         "tool": {"type": "string", "description": "Exact registered executable tool ID from TOOL_REGISTRY (e.g. 'resovo.export_html', 'adovo.run_audit', 'verovo.run_close', 'vidovo.export_nle')."},
                         "execution_kind": {"type": "string", "enum": ["rust_tool", "host_step", "human_step", "unsupported"], "description": "Explicit node execution classification. Only 'rust_tool' bound to TOOL_REGISTRY can return PASS directly; 'host_step'/'human_step' return PENDING_* and block downstream nodes until verified."},
                         "inputs": {"type": "object", "description": "Optional node-bound input payload merged with runtime node_inputs[node.id]."},
-                        "expected_outputs": {"type": "array", "items": {"type": "string"}, "description": "Optional list of disk deliverable paths that must exist and be non-empty after execution."}
+                        "expected_outputs": {"type": "array", "items": {"type": "string"}, "description": "Optional list of disk deliverable paths that must be causally produced by this node and exist non-empty after execution."},
+                        "acceptance_criteria": {
+                            "type": "object",
+                            "description": "Deterministic verification contract for host_step/human_step completions (required_files, min_bytes, must_contain, must_not_contain, required_json_keys).",
+                            "properties": {
+                                "required_files": {"type": "array", "items": {"type": "string"}},
+                                "min_bytes": {"type": "integer", "minimum": 1},
+                                "must_contain": {"type": "array", "items": {"type": "string"}},
+                                "must_not_contain": {"type": "array", "items": {"type": "string"}},
+                                "required_json_keys": {"type": "array", "items": {"type": "string"}}
+                            }
+                        }
                     }
                 }
             },
@@ -121,13 +132,17 @@ fn tool_defs() -> Value {
         },
         {
             "name": "ovo_experience_manage",
-            "description": "Manage runtime experiences & inspect executable tools: op='add' (structured card), 'ingest' (free-form note -> structured card), 'retract' (disable card ID), or 'list_executable_tools' (return exact TOOL_REGISTRY IDs and required inputs).",
+            "description": "Manage runtime experiences, inspect executable tools, and record closed-loop strategy outcomes: op='add' (structured card), 'ingest' (free-form note -> structured card), 'retract' (disable card ID), 'list_executable_tools' (return exact TOOL_REGISTRY IDs), 'record_outcome' (bind strategy execution to observed business result), or 'outcome_stats' (query closed-loop effectiveness).",
             "inputSchema": {
                 "type": "object",
                 "required": ["op"],
                 "properties": {
-                    "op": {"type": "string", "enum": ["add", "ingest", "retract", "list_executable_tools"]},
+                    "op": {"type": "string", "enum": ["add", "ingest", "retract", "list_executable_tools", "record_outcome", "outcome_stats"]},
                     "id": {"type": "string"},
+                    "session_id": {"type": "string"},
+                    "verdict": {"type": "string", "enum": ["accepted", "rejected_inapplicable", "failed_execution", "metric_improved", "rolled_back"]},
+                    "observed_metric": {"type": "string"},
+                    "notes": {"type": "string"},
                     "product": {"type": "string"},
                     "title": {"type": "string"},
                     "principle": {"type": "string"},
@@ -235,6 +250,7 @@ fn tool_defs() -> Value {
                     "list_tools": {"type": "boolean", "description": "When true, returns the authoritative TOOL_REGISTRY without executing a session."},
                     "product": {"type": "string", "description": "Optional domain filter when list_tools=true."},
                     "node_inputs": {"type": "object", "description": "Optional per-node input JSON payloads keyed by node.id."},
+                    "step_completions": {"type": "object", "description": "Optional Host/Human task completion receipts keyed by node.id ({completed_by, summary, produced_files, structured_output}). Rust independently verifies disk files & acceptance_criteria before marking the step Committed and auto-resuming downstream DAG nodes."},
                     "auth_bundles": {"type": "object", "description": "Required Ed25519 {request, receipt} bundles keyed by node.id for any external/write-class action."},
                     "observed_metrics": {"type": "object", "description": "Optional post-execution telemetry triggers evaluated against node.stop_if."}
                 }
@@ -854,6 +870,7 @@ fn validate_proposal_node_fields(proposal: &Value) -> Result<(), (i32, String)> 
         "execution_kind",
         "inputs",
         "expected_outputs",
+        "acceptance_criteria",
     ];
     if let Some(nodes) = proposal.get("nodes").and_then(Value::as_array) {
         for (i, n) in nodes.iter().enumerate() {
@@ -911,6 +928,9 @@ fn validate_proposal_node_fields(proposal: &Value) -> Result<(), (i32, String)> 
                     if !ok {
                         return Err((-32602, format!("proposal.nodes[{i}].expected_outputs must be an array of strings")));
                     }
+                }
+                if k == "acceptance_criteria" && !v.is_object() {
+                    return Err((-32602, format!("proposal.nodes[{i}].acceptance_criteria must be a JSON object")));
                 }
             }
         }
@@ -1115,10 +1135,18 @@ fn call_tool(name: &str, args: &Value) -> Result<Value, (i32, String)> {
                 .filter(|s| !s.trim().is_empty())
                 .ok_or((-32602, "missing required string parameter: session_id".to_string()))?;
             let node_inputs = args.get("node_inputs").cloned().unwrap_or_else(|| json!({}));
+            let step_completions = args.get("step_completions").cloned().unwrap_or_else(|| json!({}));
             let auth_bundles = args.get("auth_bundles").cloned().unwrap_or_else(|| json!({}));
             let observed_metrics = args.get("observed_metrics").cloned().unwrap_or_else(|| json!({}));
-            crate::executor::execute_committed_session(&layout, sid, &node_inputs, &auth_bundles, &observed_metrics)
-                .map_err(|e| (-32603, e))
+            crate::executor::execute_committed_session(
+                &layout,
+                sid,
+                &node_inputs,
+                &step_completions,
+                &auth_bundles,
+                &observed_metrics,
+            )
+            .map_err(|e| (-32603, e))
         }
         "ovo_experience_manage" => {
             let op = args
@@ -1132,6 +1160,57 @@ fn call_tool(name: &str, args: &Value) -> Result<Value, (i32, String)> {
                 "list_executable_tools" => {
                     let prod = args.get("product").and_then(Value::as_str);
                     Ok(crate::executor::list_executable_tools(prod))
+                }
+                "record_outcome" => {
+                    let card_id = args
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .filter(|s| !s.trim().is_empty())
+                        .ok_or((-32602, "record_outcome requires non-empty 'id'".to_string()))?;
+                    let verdict = args
+                        .get("verdict")
+                        .and_then(Value::as_str)
+                        .filter(|s| !s.trim().is_empty())
+                        .ok_or((-32602, "record_outcome requires 'verdict'".to_string()))?;
+                    let sid = args.get("session_id").and_then(Value::as_str).unwrap_or("manual");
+                    let metric = args.get("observed_metric").and_then(Value::as_str).unwrap_or("");
+                    let notes = args.get("notes").and_then(Value::as_str).unwrap_or("");
+                    let now = utc_now_iso8601();
+                    #[cfg(unix)]
+                    {
+                        let store = ovo_engine::SqliteStore::open(&layout.home.join("ovo-state.db"))
+                            .map_err(|e| (-32603, e))?;
+                        store
+                            .record_strategy_outcome(sid, card_id, verdict, metric, notes, &now)
+                            .map_err(|e| (-32603, e))?;
+                    }
+                    crate::native::append_jsonl(
+                        &layout.home.join("state").join("strategy-outcomes.jsonl"),
+                        &json!({
+                            "session_id": sid,
+                            "card_id": card_id,
+                            "verdict": verdict,
+                            "observed_metric": metric,
+                            "notes": notes,
+                            "recorded_at": now,
+                        }),
+                    )
+                    .map_err(|e| (-32603, e))?;
+                    Ok(json!({"status": "RECORDED", "card_id": card_id, "verdict": verdict, "recorded_at": now}))
+                }
+                "outcome_stats" => {
+                    let card_id = args.get("id").and_then(Value::as_str);
+                    #[cfg(unix)]
+                    {
+                        let store = ovo_engine::SqliteStore::open(&layout.home.join("ovo-state.db"))
+                            .map_err(|e| (-32603, e))?;
+                        return store.get_strategy_outcome_stats(card_id).map_err(|e| (-32603, e));
+                    }
+                    #[cfg(not(unix))]
+                    {
+                        let _ = card_id;
+                        return Ok(json!({"count": 0, "stats": []}));
+                    }
                 }
                 other => Err((-32602, format!("unknown ovo_experience_manage op: {other}"))),
             }

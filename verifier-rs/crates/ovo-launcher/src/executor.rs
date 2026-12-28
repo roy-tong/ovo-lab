@@ -1,27 +1,30 @@
-//! Typed Execution DAG & Authoritative Tool Registry (`executor.rs`).
+//! Typed Execution DAG, Content-Addressed Provenance, & Host-Task Fulfillment (`executor.rs`).
 //!
-//! Architectural guarantees:
+//! Architectural invariants:
 //! 1. **Zero keyword / substring dispatch & zero fake-PASS fallbacks**:
 //!    Every executable `ActionNode` MUST match an exact canonical tool ID (or exact registered alias)
-//!    in `TOOL_REGISTRY`. Free-text action names NEVER accidentally trigger unrelated kernels and
-//!    NEVER silently return `PASS`. Unregistered actions fail closed as `UNSUPPORTED_ACTION` unless
-//!    explicitly classified as `execution_kind: "host_step"` (`PENDING_HOST_ACTION`) or
-//!    `"human_step"` (`PENDING_HUMAN_ACTION`) — none of which ever count as `PASS` or unblock
-//!    downstream `depends_on` nodes.
-//! 2. **Live Pre-Execution Policy & Retraction Recheck**:
-//!    Before any node runs, reloads the active `ExperienceLibrary` and runs
-//!    `DecisionSession::validate_committed_for_execution(&lib)` so strategies retracted, capacities
-//!    lowered, or scopes paused after `commit` block execution BEFORE a single kernel runs.
-//! 3. **Atomic Claim-Before-Execute Idempotency (Cross-Platform)**:
-//!    Execution keys bind `(session_id, node definition, resolved_tool_id, canonical effective_input,
-//!    upstream dependency receipt digests)` — independent of unrelated `plan_version` bumps!
-//!    Unix uses SQLite `BEGIN IMMEDIATE` atomic claims; non-Unix (Windows) uses equivalent atomic
-//!    `create_new` lockfiles + atomic receipt files. Concurrent peers coalesce onto the single winner
-//!    (`0` duplicate executions) and crashed external writes quarantine as `UnknownNeedsReconcile`.
-//! 4. **Real Deliverable Verification**:
-//!    File-producing tools (`resovo.export_html/deck/pdf/docx/pptx`, `resovo.deliver_pack`,
-//!    `adovo.export_proof`, `vidovo.export_nle/render_mp4`) write real bytes atomically and verify
-//!    file existence, non-zero byte length, and SHA-256 digests on disk, plus any `expected_outputs`.
+//!    in `TOOL_REGISTRY`. Unregistered actions fail closed as `UNSUPPORTED_ACTION`.
+//! 2. **Complete Host / Human Task Lifecycle (`step_completions` + `acceptance_criteria`)**:
+//!    Nodes classified as `execution_kind: "host_step"` or `"human_step"` block downstream DAG nodes
+//!    with `PENDING_HOST_ACTION` / `PENDING_HUMAN_ACTION` (and emit `pending_step_specs`) until
+//!    completed via `step_completions`. Rust independently verifies every produced disk file against
+//!    `expected_outputs` and `acceptance_criteria` (`required_files`, `min_bytes`, placeholder hygiene,
+//!    `must_contain`, `must_not_contain`, `required_json_keys`) before committing the SHA-256 receipt
+//!    and **automatically resuming all downstream `depends_on` nodes in the same DAG run**.
+//! 3. **Content-Addressed Input & Live Output Provenance (Zero Stale Cache Passes)**:
+//!    - Referenced input files and directories (Merkle tree of sorted relative paths & file SHA-256s)
+//!      are hashed directly into `action_key`, so editing an input file in place or deleting a file
+//!      inside a proof directory NEVER hits a stale cached `PASS`.
+//!    - Local verification tools (`always_reverify_local: true`) always inspect live state.
+//!    - Before reusing any `AlreadyCommitted` local receipt, every recorded output artifact on disk is
+//!      re-read and verified against its recorded SHA-256; deleted or modified artifacts trigger an
+//!      atomic `reclaim_stale_local_idempotency` regeneration (while altered external-write outputs
+//!      quarantine as `BLOCKED_RECONCILE_REQUIRED`).
+//!    - Strict causal output ownership: `expected_outputs` MUST be causally produced by THIS node
+//!      (pre-existing unrelated files on disk fail with `UNPRODUCED_EXPECTED_OUTPUT`).
+//!    - Cross-node output collision check (`CONFLICTING_OUTPUT_PATH`) + post-DAG final artifact sweep
+//!      guarantee that two nodes can never silently clobber the same file path.
+//!    - Empty / whitespace-only Markdown inputs fail closed (`EMPTY_MARKDOWN_INPUT`).
 use crate::native::{load_auth_gate, load_library, save_auth_gate, session_observe_impl};
 use crate::paths::OvoLayout;
 use ovo_adovo::{
@@ -52,7 +55,7 @@ use ovo_vidovo::{
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -63,6 +66,7 @@ pub struct ToolSpec {
     pub product: &'static str,
     pub aliases: &'static [&'static str],
     pub external_write: bool,
+    pub always_reverify_local: bool,
     pub required_inputs: &'static [&'static str],
     pub produces_files: bool,
     pub summary: &'static str,
@@ -77,6 +81,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "adovo",
         aliases: &["adovo:run_audit", "run_audit", "ad_audit"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["currency", "campaigns"],
         produces_files: false,
         summary: "Read-only paid media signal/water audit across campaigns",
@@ -86,6 +91,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "adovo",
         aliases: &["adovo:diagnose"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["currency"],
         produces_files: false,
         summary: "Parallel paid-media risk diagnosis (read-only)",
@@ -95,6 +101,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "adovo",
         aliases: &["adovo:pdp_gate", "pdp_gate"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["pdp", "ad_claims"],
         produces_files: false,
         summary: "Independent store PDP stock, price drift, and promise alignment gate",
@@ -104,6 +111,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "adovo",
         aliases: &["adovo:geo_holdout", "geo_holdout"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["currency", "cells"],
         produces_files: false,
         summary: "Exact integer multi-currency geo-holdout incrementality analysis",
@@ -113,6 +121,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "adovo",
         aliases: &["adovo:check_dna", "check_dna"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["creatives"],
         produces_files: false,
         summary: "Creative DNA diversity check preventing ad homogenization",
@@ -122,6 +131,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "adovo",
         aliases: &["adovo:adapt_copy", "adovo:adapt", "adapt_multi_platform"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["draft"],
         produces_files: false,
         summary: "Multi-platform marketing copy adaptation",
@@ -131,6 +141,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "adovo",
         aliases: &["adovo:winback", "plan_retention_winback"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["contacts"],
         produces_files: false,
         summary: "Two-pass DNC-safe retention winback cohort planning",
@@ -140,6 +151,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "adovo",
         aliases: &["adovo:funnel", "diagnose_funnel_conversion"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["steps"],
         produces_files: false,
         summary: "Funnel step drop-off conversion diagnosis",
@@ -149,6 +161,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "adovo",
         aliases: &["adovo:check_content", "check_content_and_quota"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["channel", "text"],
         produces_files: false,
         summary: "Organic social content policy and daily quota gate",
@@ -158,6 +171,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "adovo",
         aliases: &["adovo:rebalance", "rebalance", "mutate_campaign_budget"],
         external_write: true,
+        always_reverify_local: false,
         required_inputs: &["payload"],
         produces_files: false,
         summary: "Controlled paid-media budget rebalance (requires Ed25519 TrustStore receipt)",
@@ -167,6 +181,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "adovo",
         aliases: &["adovo:export_proof"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["out_dir"],
         produces_files: true,
         summary: "Export verifiable ovo.proof/1 delivery directory for Adovo",
@@ -177,6 +192,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "verovo",
         aliases: &["verovo:run_close", "verovo:close", "run_close"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["currency"],
         produces_files: false,
         summary: "Exact integer minor-unit billing close summary",
@@ -186,6 +202,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "verovo",
         aliases: &["verovo:reconcile", "reconcile_charges"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["charges"],
         produces_files: false,
         summary: "Multi-currency integer charge reconciliation",
@@ -195,6 +212,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "verovo",
         aliases: &["verovo:cpao"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["media_spend", "execution_usage", "outcomes"],
         produces_files: false,
         summary: "Full-cost CPAO and >=70% software delivery margin audit",
@@ -204,6 +222,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "verovo",
         aliases: &["verovo:route_bench", "route_bench"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["currency", "routes"],
         produces_files: false,
         summary: "Zero-pay-to-play model/tool route benchmark",
@@ -213,6 +232,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "verovo",
         aliases: &["verovo:content_audit", "content_audit"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["events"],
         produces_files: false,
         summary: "Fraud-decoupled AI content causal value audit",
@@ -222,18 +242,20 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "verovo",
         aliases: &["verovo:verify_proof", "verify_proof"],
         external_write: false,
+        always_reverify_local: true,
         required_inputs: &["path"],
         produces_files: false,
-        summary: "Verify ovo.proof/1 bundle or delivery directory",
+        summary: "Verify live ovo.proof/1 bundle or delivery directory on disk",
     },
     ToolSpec {
         id: "verovo.verify_delivery",
         product: "verovo",
         aliases: &["verovo:verify_delivery", "verify_delivery"],
         external_write: false,
+        always_reverify_local: true,
         required_inputs: &["delivery_dir"],
         produces_files: false,
-        summary: "Full 881-schema delivery directory gate",
+        summary: "Full 881-schema live delivery directory gate",
     },
     // ── Resovo (Research Kernel + Buyer Research Spine + Publication/Deck Compiler) ──
     ToolSpec {
@@ -241,6 +263,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "resovo",
         aliases: &["resovo:decompose", "askovo:decompose", "decompose", "decompose_question"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["question"],
         produces_files: false,
         summary: "Negation-aware empirical research question decomposition",
@@ -250,6 +273,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "resovo",
         aliases: &["resovo:pricing_validation", "askovo:pricing_validation", "pricing_validation"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["responses"],
         produces_files: false,
         summary: "Van Westendorp PSM pricing validation",
@@ -259,6 +283,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "resovo",
         aliases: &["resovo:seven_node_chain", "askovo:seven_node_chain", "seven_node_chain"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["nodes", "known_evidence_ids"],
         produces_files: false,
         summary: "Canonical 7-node buyer research spine validation",
@@ -268,6 +293,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "resovo",
         aliases: &["resovo:compile_pack", "folovo:compile_pack", "compile_pack"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["prompt"],
         produces_files: false,
         summary: "Compile evidence-backed editorial pack with URL whitelist audit",
@@ -277,6 +303,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "resovo",
         aliases: &["resovo:check_urls", "folovo:check_urls", "check_urls"],
         external_write: false,
+        always_reverify_local: true,
         required_inputs: &["allowed_domains"],
         produces_files: false,
         summary: "Verify source and draft-body URLs against allowed domains",
@@ -286,6 +313,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "resovo",
         aliases: &["resovo:review_deck", "folovo:review_deck", "review_deck"],
         external_write: false,
+        always_reverify_local: true,
         required_inputs: &["slides_or_html"],
         produces_files: false,
         summary: "Run ovo.deck-review/1 layout, collision, and metric-binding audit",
@@ -302,9 +330,10 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
             "export-html",
         ],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["out", "input_or_markdown"],
         produces_files: true,
-        summary: "Compile markdown to XSS-safe HTML on disk and verify SHA-256 artifact",
+        summary: "Compile non-empty markdown to XSS-safe HTML on disk and verify SHA-256 artifact",
     },
     ToolSpec {
         id: "resovo.export_deck",
@@ -318,6 +347,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
             "export-deck",
         ],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["out", "slides"],
         produces_files: true,
         summary: "Export 16:9 HTML slide deck to disk and verify SHA-256 artifact",
@@ -334,6 +364,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
             "export-pdf",
         ],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["out", "input_or_markdown"],
         produces_files: true,
         summary: "Export native PDF document to disk and verify SHA-256 artifact",
@@ -350,6 +381,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
             "export-docx",
         ],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["out", "input_or_markdown"],
         produces_files: true,
         summary: "Export native DOCX archive to disk and verify SHA-256 artifact",
@@ -366,6 +398,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
             "export-pptx",
         ],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["out", "slides"],
         produces_files: true,
         summary: "Export native PPTX archive to disk and verify SHA-256 artifact",
@@ -375,6 +408,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "resovo",
         aliases: &["resovo:release_gate", "release_gate"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["evidence"],
         produces_files: false,
         summary: "Evaluate L1-L4 Resovo scientific release gate (L4 requires Ed25519 receipt)",
@@ -384,6 +418,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "resovo",
         aliases: &["resovo:deliver_pack", "deliver_pack"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["claims"],
         produces_files: true,
         summary: "Build internal+external research delivery pack (writes verified files if out_dir set)",
@@ -393,6 +428,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "resovo",
         aliases: &["resovo:economics", "economics"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["runs"],
         produces_files: false,
         summary: "Compute research token/latency economics across runs",
@@ -403,6 +439,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "vidovo",
         aliases: &["vidovo:plan_cut", "plan_cut"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["segments"],
         produces_files: false,
         summary: "Build reject-filtered HFOV-bounded cut plan",
@@ -412,6 +449,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "vidovo",
         aliases: &["vidovo:export_nle", "export_nle"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["segments"],
         produces_files: true,
         summary: "Export FCPXML/Premiere/CapCut NLE timeline with mandatory readback verification",
@@ -421,6 +459,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "vidovo",
         aliases: &["vidovo:verify_nle", "verify_nle"],
         external_write: false,
+        always_reverify_local: true,
         required_inputs: &["input_path"],
         produces_files: false,
         summary: "Read back exported NLE file and verify zero rejected clips leaked",
@@ -430,6 +469,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "vidovo",
         aliases: &["vidovo:probe_mp4", "probe_mp4"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["input_path"],
         produces_files: false,
         summary: "Probe MP4 stream geometry and audio/video drift via AVFoundation",
@@ -439,6 +479,7 @@ pub const TOOL_REGISTRY: &[ToolSpec] = &[
         product: "vidovo",
         aliases: &["vidovo:render_mp4", "render_mp4"],
         external_write: false,
+        always_reverify_local: false,
         required_inputs: &["input_path", "out_path"],
         produces_files: true,
         summary: "Hardware-accelerated 360 equirectangular reprojection and MP4 render",
@@ -463,6 +504,7 @@ pub fn list_executable_tools(product: Option<&str>) -> Value {
                 "product": t.product,
                 "aliases": t.aliases,
                 "external_write": t.external_write,
+                "always_reverify_local": t.always_reverify_local,
                 "required_inputs": t.required_inputs,
                 "produces_files": t.produces_files,
                 "summary": t.summary,
@@ -520,6 +562,108 @@ fn is_external_write_action(node: &ActionNode, spec: Option<&ToolSpec>) -> bool 
     false
 }
 
+/// Normalize a relative or absolute path lexically against `cwd` so `"report.html"`,
+/// `"./report.html"`, and `"/abs/cwd/report.html"` compare identically even before file creation.
+fn normalize_target_path(raw: &str, cwd: &Path) -> String {
+    let p = Path::new(raw.trim());
+    let joined = if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        cwd.join(p)
+    };
+    let mut clean = PathBuf::new();
+    for comp in joined.components() {
+        match comp {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                let _ = clean.pop();
+            }
+            other => clean.push(other.as_os_str()),
+        }
+    }
+    clean.display().to_string()
+}
+
+/// Compute a deterministic SHA-256 snapshot of any filesystem files/directories referenced
+/// as inputs so in-place file edits or file deletions inside proof bundles ALWAYS change `action_key`!
+fn compute_referenced_fs_snapshot(effective_input: &Value) -> Value {
+    const INPUT_PATH_KEYS: &[&str] = &[
+        "input",
+        "input_path",
+        "path",
+        "delivery_dir",
+        "draft_file",
+        "sources_file",
+        "media_src",
+    ];
+    let mut map = serde_json::Map::new();
+    let Some(obj) = effective_input.as_object() else {
+        return Value::Object(map);
+    };
+    for key in INPUT_PATH_KEYS {
+        let Some(p_str) = obj.get(*key).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()) else {
+            continue;
+        };
+        let p = Path::new(p_str);
+        map.insert((*key).to_string(), snapshot_path(p));
+    }
+    Value::Object(map)
+}
+
+fn snapshot_path(p: &Path) -> Value {
+    if p.is_file() {
+        match fs::read(p) {
+            Ok(bytes) => json!({
+                "kind": "file",
+                "bytes": bytes.len(),
+                "sha256": sha256_prefixed(&bytes),
+            }),
+            Err(e) => json!({"kind": "unreadable_file", "error": e.to_string()}),
+        }
+    } else if p.is_dir() {
+        let mut entries: BTreeMap<String, String> = BTreeMap::new();
+        collect_dir_digests(p, p, &mut entries, 0);
+        let tree_json = serde_json::to_value(&entries).unwrap_or(Value::Null);
+        let tree_sha = sha256_prefixed(canonical_json(&tree_json).as_bytes());
+        json!({
+            "kind": "dir",
+            "file_count": entries.len(),
+            "tree_sha256": tree_sha,
+        })
+    } else {
+        json!({"kind": "missing"})
+    }
+}
+
+fn collect_dir_digests(root: &Path, dir: &Path, out: &mut BTreeMap<String, String>, depth: usize) {
+    if depth > 6 || out.len() >= 512 {
+        return;
+    }
+    let Ok(rd) = fs::read_dir(dir) else {
+        return;
+    };
+    let mut paths: Vec<PathBuf> = rd.filter_map(|e| e.ok().map(|x| x.path())).collect();
+    paths.sort();
+    for path in paths {
+        if out.len() >= 512 {
+            break;
+        }
+        if path.is_dir() {
+            collect_dir_digests(root, &path, out, depth + 1);
+        } else if path.is_file() {
+            let rel = path
+                .strip_prefix(root)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            let dig = fs::read(&path)
+                .map(|b| sha256_prefixed(&b))
+                .unwrap_or_else(|_| "unreadable".into());
+            out.insert(rel, dig);
+        }
+    }
+}
+
 fn verify_disk_artifact(path: &Path) -> Result<Value, String> {
     let bytes = fs::read(path).map_err(|e| {
         format!(
@@ -540,6 +684,48 @@ fn verify_disk_artifact(path: &Path) -> Result<Value, String> {
     }))
 }
 
+/// Check whether a previously `Committed` receipt can still be safely reused without re-running:
+/// - Local state verifiers (`always_reverify_local == true`) NEVER reuse stale cache hits.
+/// - Every `expected_outputs` path on the node MUST appear in the cached receipt's `artifacts`.
+/// - Every recorded artifact MUST still exist on disk right now with the EXACT recorded SHA-256!
+fn cached_receipt_is_reusable(
+    spec_opt: Option<&ToolSpec>,
+    node: &ActionNode,
+    prev_receipt: &Value,
+    cwd: &Path,
+) -> bool {
+    if spec_opt.map_or(false, |s| s.always_reverify_local) {
+        return false;
+    }
+    let empty_vec = Vec::new();
+    let arts = prev_receipt
+        .get("artifacts")
+        .and_then(Value::as_array)
+        .unwrap_or(&empty_vec);
+    let mut verified_norm_paths: BTreeSet<String> = BTreeSet::new();
+    for art in arts {
+        let Some(p_str) = art.get("path").and_then(Value::as_str) else {
+            return false;
+        };
+        let Some(exp_sha) = art.get("sha256").and_then(Value::as_str) else {
+            return false;
+        };
+        let Ok(bytes) = fs::read(p_str) else {
+            return false;
+        };
+        if bytes.is_empty() || sha256_prefixed(&bytes) != exp_sha {
+            return false;
+        }
+        verified_norm_paths.insert(normalize_target_path(p_str, cwd));
+    }
+    for exp_out in &node.expected_outputs {
+        if !verified_norm_paths.contains(&normalize_target_path(exp_out, cwd)) {
+            return false;
+        }
+    }
+    true
+}
+
 fn read_markdown_input(input: &Value) -> Result<String, String> {
     if let Some(p) = input
         .get("input")
@@ -547,16 +733,24 @@ fn read_markdown_input(input: &Value) -> Result<String, String> {
         .and_then(Value::as_str)
         .filter(|s| !s.trim().is_empty())
     {
-        return fs::read_to_string(p)
-            .map_err(|e| format!("MISSING_REQUIRED_INPUT: failed to read markdown file '{p}': {e}"));
+        let content = fs::read_to_string(p)
+            .map_err(|e| format!("MISSING_REQUIRED_INPUT: failed to read markdown file '{p}': {e}"))?;
+        if content.trim().is_empty() {
+            return Err(format!(
+                "EMPTY_MARKDOWN_INPUT: markdown input file '{p}' is empty or whitespace-only"
+            ));
+        }
+        return Ok(content);
     }
     if let Some(md) = input
         .get("markdown")
         .or_else(|| input.get("content"))
         .or_else(|| input.get("draft"))
         .and_then(Value::as_str)
-        .filter(|s| !s.trim().is_empty())
     {
+        if md.trim().is_empty() {
+            return Err("EMPTY_MARKDOWN_INPUT: markdown content is empty or whitespace-only".into());
+        }
         return Ok(md.to_string());
     }
     Err("MISSING_REQUIRED_INPUT: provide non-empty 'input' markdown path or 'markdown' string".into())
@@ -616,13 +810,197 @@ fn merge_node_inputs(node: &ActionNode, runtime_input: &Value) -> Value {
     }
 }
 
+/// Independently verify a Host-AI or Human delegated step completion receipt on disk!
+/// Rejects bare claims, missing/empty files, placeholder stubs, unproduced `expected_outputs`,
+/// and any violation of `node.acceptance_criteria` (`required_files`, `min_bytes`, `must_contain`,
+/// `must_not_contain`, `required_json_keys`).
+fn verify_delegated_step_completion(
+    node: &ActionNode,
+    completion: &Value,
+    cwd: &Path,
+) -> Result<(Value, Vec<Value>), String> {
+    let Some(obj) = completion.as_object() else {
+        return Err(format!(
+            "HOST_STEP_VERIFICATION_FAILED: step_completions['{}'] must be a JSON object",
+            node.id
+        ));
+    };
+    let completed_by = obj
+        .get("completed_by")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("host");
+    let summary = obj
+        .get("summary")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    if summary.is_empty() {
+        return Err(format!(
+            "HOST_STEP_VERIFICATION_FAILED: node '{}' completion requires non-empty 'summary'",
+            node.id
+        ));
+    }
+
+    let produced_files: Vec<String> = obj
+        .get("produced_files")
+        .or_else(|| obj.get("artifacts"))
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    let produced_norm_set: BTreeSet<String> = produced_files
+        .iter()
+        .map(|p| normalize_target_path(p, cwd))
+        .collect();
+
+    let ac = node.acceptance_criteria.as_ref();
+    let min_bytes = ac
+        .and_then(|v| v.get("min_bytes"))
+        .and_then(Value::as_u64)
+        .unwrap_or(16) as usize;
+    let req_files = ac.map(|v| str_vec_from(v, "required_files")).unwrap_or_default();
+    let must_contain = ac.map(|v| str_vec_from(v, "must_contain")).unwrap_or_default();
+    let must_not_contain = ac.map(|v| str_vec_from(v, "must_not_contain")).unwrap_or_default();
+    let req_json_keys = ac.map(|v| str_vec_from(v, "required_json_keys")).unwrap_or_default();
+
+    // Every expected_output and acceptance_criteria.required_file MUST be explicitly claimed in `produced_files`!
+    for req_p in node.expected_outputs.iter().chain(req_files.iter()) {
+        let norm = normalize_target_path(req_p, cwd);
+        if !produced_norm_set.contains(&norm) {
+            return Err(format!(
+                "HOST_STEP_VERIFICATION_FAILED: node '{}' required deliverable '{}' was not produced in step_completions.produced_files",
+                node.id, req_p
+            ));
+        }
+    }
+
+    let mut verified_artifacts: Vec<Value> = Vec::new();
+    let mut combined_text = String::new();
+    let mut parsed_json_docs: Vec<Value> = Vec::new();
+    if let Some(so) = obj.get("structured_output").filter(|v| !v.is_null()) {
+        combined_text.push_str(&canonical_json(so));
+        parsed_json_docs.push(so.clone());
+    }
+
+    for pf in &produced_files {
+        let p = Path::new(pf);
+        let bytes = fs::read(p).map_err(|e| {
+            format!(
+                "HOST_STEP_VERIFICATION_FAILED: node '{}' produced file '{}' unreadable: {e}",
+                node.id, pf
+            )
+        })?;
+        let trimmed_len = String::from_utf8_lossy(&bytes).trim().len();
+        if bytes.len() < min_bytes || trimmed_len == 0 {
+            return Err(format!(
+                "HOST_STEP_VERIFICATION_FAILED: node '{}' file '{}' is too short ({} bytes < min_bytes {}) or blank",
+                node.id,
+                pf,
+                bytes.len(),
+                min_bytes
+            ));
+        }
+        let text = String::from_utf8_lossy(&bytes);
+        for stub in ["<placeholder>", "TODO: fill", "TBD_PLACEHOLDER"] {
+            if text.contains(stub) {
+                return Err(format!(
+                    "HOST_STEP_VERIFICATION_FAILED: node '{}' file '{}' contains unresolved stub '{stub}'",
+                    node.id, pf
+                ));
+            }
+        }
+        if pf.ends_with(".json") {
+            let jdoc: Value = serde_json::from_slice(&bytes).map_err(|e| {
+                format!(
+                    "HOST_STEP_VERIFICATION_FAILED: node '{}' JSON deliverable '{}' is invalid JSON: {e}",
+                    node.id, pf
+                )
+            })?;
+            parsed_json_docs.push(jdoc);
+        }
+        combined_text.push('\n');
+        combined_text.push_str(&text);
+        verified_artifacts.push(json!({
+            "path": pf,
+            "bytes": bytes.len(),
+            "sha256": sha256_prefixed(&bytes),
+        }));
+    }
+
+    let combined_low = combined_text.to_lowercase();
+    for needle in &must_contain {
+        if !combined_low.contains(&needle.to_lowercase()) {
+            return Err(format!(
+                "HOST_STEP_VERIFICATION_FAILED: node '{}' deliverables missing required content '{}'",
+                node.id, needle
+            ));
+        }
+    }
+    for forbidden in &must_not_contain {
+        if !forbidden.is_empty() && combined_low.contains(&forbidden.to_lowercase()) {
+            return Err(format!(
+                "HOST_STEP_VERIFICATION_FAILED: node '{}' deliverables contain prohibited content '{}'",
+                node.id, forbidden
+            ));
+        }
+    }
+    if !req_json_keys.is_empty() {
+        if parsed_json_docs.is_empty() {
+            return Err(format!(
+                "HOST_STEP_VERIFICATION_FAILED: node '{}' requires JSON keys {:?} but no JSON file or structured_output was provided",
+                node.id, req_json_keys
+            ));
+        }
+        for key in &req_json_keys {
+            let present = parsed_json_docs.iter().any(|d| {
+                d.get(key).map_or(false, |v| !v.is_null())
+            });
+            if !present {
+                return Err(format!(
+                    "HOST_STEP_VERIFICATION_FAILED: node '{}' JSON deliverables missing required key '{}'",
+                    node.id, key
+                ));
+            }
+        }
+    }
+
+    let out = json!({
+        "product": "family",
+        "tool": format!("verified_{}", node.execution_kind.as_deref().unwrap_or("host_step")),
+        "completed_by": completed_by,
+        "summary": summary,
+        "structured_output": obj.get("structured_output").cloned().unwrap_or(Value::Null),
+        "verified_artifact_count": verified_artifacts.len(),
+        "status": "PASS",
+    });
+    Ok((out, verified_artifacts))
+}
+
 fn execute_registered_tool(
     spec: &ToolSpec,
     node: &ActionNode,
     input: &Value,
     trust_store: Option<&TrustStore>,
+    cwd: &Path,
 ) -> Result<(Value, Vec<Value>), String> {
     let mut artifacts: Vec<Value> = Vec::new();
+    let mut produced_norm_paths: BTreeSet<String> = BTreeSet::new();
+
+    let mut record_produced = |p: &Path, arts: &mut Vec<Value>| -> Result<Value, String> {
+        let art = verify_disk_artifact(p)?;
+        produced_norm_paths.insert(normalize_target_path(&p.to_string_lossy(), cwd));
+        arts.push(art.clone());
+        Ok(art)
+    };
+
     let out = match spec.id {
         // ── Adovo ──
         "adovo.run_audit" => {
@@ -771,8 +1149,13 @@ fn execute_registered_tool(
                 .ok_or_else(|| "MISSING_REQUIRED_INPUT: adovo.export_proof requires non-empty 'out_dir'".to_string())?;
             let tid = input.get("task_id").and_then(Value::as_str).unwrap_or(&node.id);
             let res = export_product_proof_bundle_dir(Path::new(out_dir), "adovo", tid, input, &[])?;
-            let proof_json = Path::new(out_dir).join("proof.json");
-            artifacts.push(verify_disk_artifact(&proof_json)?);
+            if let Ok(rd) = fs::read_dir(out_dir) {
+                let mut files: Vec<PathBuf> = rd.filter_map(|e| e.ok().map(|x| x.path())).filter(|p| p.is_file()).collect();
+                files.sort();
+                for f in files {
+                    let _ = record_produced(&f, &mut artifacts)?;
+                }
+            }
             json!({"product": "adovo", "tool": spec.id, "kernel": "export_product_proof_bundle_dir", "output": res})
         }
 
@@ -967,10 +1350,16 @@ fn execute_registered_tool(
         }
         "resovo.review_deck" => {
             let res = if let Some(html) = input.get("html").and_then(Value::as_str) {
+                if html.trim().is_empty() {
+                    return Err("EMPTY_DECK_INPUT: html deck string is empty".into());
+                }
                 review_html_deck(html)
             } else if let Some(p) = input.get("input").and_then(Value::as_str) {
                 let raw = fs::read_to_string(p)
                     .map_err(|e| format!("MISSING_REQUIRED_INPUT: read deck '{p}': {e}"))?;
+                if raw.trim().is_empty() {
+                    return Err(format!("EMPTY_DECK_INPUT: deck file '{p}' is empty"));
+                }
                 if p.ends_with(".html") || raw.trim_start().starts_with('<') {
                     review_html_deck(&raw)
                 } else {
@@ -998,8 +1387,7 @@ fn execute_registered_tool(
             }
             let html = res["html"].as_str().unwrap_or("");
             atomic_write(Path::new(&out_p), html.as_bytes())?;
-            let art = verify_disk_artifact(Path::new(&out_p))?;
-            artifacts.push(art.clone());
+            let art = record_produced(Path::new(&out_p), &mut artifacts)?;
             json!({
                 "product": "resovo",
                 "tool": spec.id,
@@ -1020,8 +1408,7 @@ fn execute_registered_tool(
             }
             let html = res["html"].as_str().unwrap_or("");
             atomic_write(Path::new(&out_p), html.as_bytes())?;
-            let art = verify_disk_artifact(Path::new(&out_p))?;
-            artifacts.push(art.clone());
+            let art = record_produced(Path::new(&out_p), &mut artifacts)?;
             json!({
                 "product": "resovo",
                 "tool": spec.id,
@@ -1040,8 +1427,7 @@ fn execute_registered_tool(
             let (bytes, meta) = export_markdown_to_pdf_bytes(title, &md, &allowed)
                 .map_err(|e| format!("resovo.export_pdf failed: {e}"))?;
             atomic_write(Path::new(&out_p), &bytes)?;
-            let art = verify_disk_artifact(Path::new(&out_p))?;
-            artifacts.push(art.clone());
+            let art = record_produced(Path::new(&out_p), &mut artifacts)?;
             json!({
                 "product": "resovo",
                 "tool": spec.id,
@@ -1060,8 +1446,7 @@ fn execute_registered_tool(
             let (bytes, meta) = export_markdown_to_docx_bytes(title, &md, &allowed)
                 .map_err(|e| format!("resovo.export_docx failed: {e}"))?;
             atomic_write(Path::new(&out_p), &bytes)?;
-            let art = verify_disk_artifact(Path::new(&out_p))?;
-            artifacts.push(art.clone());
+            let art = record_produced(Path::new(&out_p), &mut artifacts)?;
             json!({
                 "product": "resovo",
                 "tool": spec.id,
@@ -1080,8 +1465,7 @@ fn execute_registered_tool(
             let (bytes, meta) = export_slides_to_pptx_bytes(title, &slides, &allowed)
                 .map_err(|e| format!("resovo.export_pptx failed: {e}"))?;
             atomic_write(Path::new(&out_p), &bytes)?;
-            let art = verify_disk_artifact(Path::new(&out_p))?;
-            artifacts.push(art.clone());
+            let art = record_produced(Path::new(&out_p), &mut artifacts)?;
             json!({
                 "product": "resovo",
                 "tool": spec.id,
@@ -1115,7 +1499,7 @@ fn execute_registered_tool(
             let res = deliver_research_pack(&node.id, title, claims, audience, out_dir)?;
             if let Some(files) = res.get("files_written").and_then(Value::as_array) {
                 for f in files.iter().filter_map(Value::as_str) {
-                    artifacts.push(verify_disk_artifact(Path::new(f))?);
+                    let _ = record_produced(Path::new(f), &mut artifacts)?;
                 }
             }
             json!({"product": "resovo", "tool": spec.id, "kernel": "deliver_research_pack", "output": res})
@@ -1157,7 +1541,7 @@ fn execute_registered_tool(
             }
             if let Some(out_p) = input.get("out").or_else(|| input.get("out_path")).and_then(Value::as_str).filter(|s| !s.trim().is_empty()) {
                 atomic_write(Path::new(out_p), body.as_bytes())?;
-                artifacts.push(verify_disk_artifact(Path::new(out_p))?);
+                let _ = record_produced(Path::new(out_p), &mut artifacts)?;
             }
             json!({"product": "vidovo", "tool": spec.id, "kernel": "export_nle_project", "meta": meta, "readback": rb})
         }
@@ -1170,6 +1554,9 @@ fn execute_registered_tool(
                 .filter(|s| !s.is_empty())
                 .ok_or_else(|| "MISSING_REQUIRED_INPUT: vidovo.verify_nle requires non-empty 'input_path'".to_string())?;
             let body = fs::read_to_string(inp).map_err(|e| format!("read NLE '{inp}': {e}"))?;
+            if body.trim().is_empty() {
+                return Err(format!("EMPTY_NLE_INPUT: NLE file '{inp}' is empty"));
+            }
             let rejects: BTreeSet<String> = str_vec_from(input, "reject_ids").into_iter().collect();
             let rb = verify_nle_readback(&body, &rejects);
             if rb["status"] != "PASS" {
@@ -1222,7 +1609,7 @@ fn execute_registered_tool(
                     }]
                 });
             let res = transcode_reproject_mp4(Path::new(inp), Path::new(&out_p), w, h, &kfs)?;
-            artifacts.push(verify_disk_artifact(Path::new(&out_p))?);
+            let _ = record_produced(Path::new(&out_p), &mut artifacts)?;
             json!({"product": "vidovo", "tool": spec.id, "kernel": "transcode_reproject_mp4", "output": res})
         }
         other => {
@@ -1230,11 +1617,16 @@ fn execute_registered_tool(
         }
     };
 
-    // Independently verify every caller-declared `expected_outputs` deliverable on disk!
+    // STRICT CAUSAL OUTPUT PROVENANCE:
+    // Every `expected_outputs` path declared on `node` MUST have been causally written by THIS tool invocation!
+    // Pre-existing unrelated files sitting on disk (e.g. `other.pdf` when running `export_html`) are REFUSED!
     for exp_path in &node.expected_outputs {
-        let art = verify_disk_artifact(Path::new(exp_path))?;
-        if !artifacts.iter().any(|a| a["path"] == art["path"]) {
-            artifacts.push(art);
+        let exp_norm = normalize_target_path(exp_path, cwd);
+        if !produced_norm_paths.contains(&exp_norm) {
+            return Err(format!(
+                "UNPRODUCED_EXPECTED_OUTPUT: node '{}' declared expected_output '{}', which was NOT produced by tool '{}' (produced: {:?})",
+                node.id, exp_path, spec.id, produced_norm_paths
+            ));
         }
     }
 
@@ -1316,11 +1708,9 @@ pub mod fs_idempotency {
             return Ok(FsClaim::BlockedReconcile(v));
         }
 
-        // Atomic O_CREAT | O_EXCL (`create_new(true)`) guarantees AT MOST ONE concurrent winner on Windows & Unix!
         match OpenOptions::new().write(true).create_new(true).open(&lock_p) {
             Ok(mut f) => {
                 let _ = f.write_all(serde_json::to_string(owner_info).unwrap_or_default().as_bytes());
-                // Re-check committed file after lock acquisition to close the commit->remove_lock window.
                 if committed_p.is_file() {
                     let _ = fs::remove_file(&lock_p);
                     let v: Value = fs::read_to_string(&committed_p)
@@ -1346,6 +1736,23 @@ pub mod fs_idempotency {
                 Ok(FsClaim::InFlightByPeer(peer))
             }
             Err(e) => Err(format!("idempotency lock {}: {e}", lock_p.display())),
+        }
+    }
+
+    pub fn reclaim_local(
+        base_dir: &Path,
+        action_key: &str,
+        owner_info: &Value,
+    ) -> Result<bool, String> {
+        let (lock_p, committed_p, _) = paths(base_dir, action_key);
+        match OpenOptions::new().write(true).create_new(true).open(&lock_p) {
+            Ok(mut f) => {
+                let _ = f.write_all(serde_json::to_string(owner_info).unwrap_or_default().as_bytes());
+                let _ = fs::remove_file(&committed_p);
+                Ok(true)
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
+            Err(e) => Err(format!("reclaim lock {}: {e}", lock_p.display())),
         }
     }
 
@@ -1378,15 +1785,14 @@ fn compute_node_action_key(
     node: &ActionNode,
     resolved_tool_id: &str,
     effective_input: &Value,
+    input_fs_snapshot: &Value,
     upstream_digests: &BTreeMap<String, String>,
 ) -> String {
-    // Deliberately excludes global `session.plan_version` so patching an unrelated node `B`
-    // NEVER invalidates already-committed node `A`, while changing `A`'s inputs, node definition,
-    // or upstream dependency receipt digests ALWAYS produces a new execution key!
     let key_doc = json!({
         "session_id": session_id,
         "node_id": node.id,
         "tool": resolved_tool_id,
+        "execution_kind": node.execution_kind,
         "action": node.action,
         "subject": node.subject,
         "resource": node.resource,
@@ -1396,22 +1802,72 @@ fn compute_node_action_key(
         "strategy_ids": node.strategy_ids,
         "depends_on": node.depends_on,
         "expected_outputs": node.expected_outputs,
+        "acceptance_criteria": node.acceptance_criteria,
         "input_digest": sha256_prefixed(canonical_json(effective_input).as_bytes()),
+        "input_fs_snapshot": input_fs_snapshot,
         "upstream_receipt_digests": upstream_digests,
     });
     sha256_prefixed(canonical_json(&key_doc).as_bytes())
 }
 
-/// Execute a committed `DecisionSession` through the bounded DAG scheduler:
-/// - Re-verifies active strategy library, capacities, scopes, and prohibitions BEFORE running any node;
-/// - Enforces strict `TOOL_REGISTRY` binding (zero keyword guessing, zero fake-PASS fallbacks);
-/// - Atomically claims idempotency keys BEFORE execution so concurrent processes NEVER double-run;
-/// - Enforces Ed25519 TrustStore receipts on external writes;
-/// - Verifies disk deliverables and automatically feeds failures / `stop_if` breaches back to `observe`.
+/// Detect any cross-node output path collisions across `committed_plan_nodes` BEFORE running the DAG!
+fn detect_output_path_collisions(
+    nodes: &[ActionNode],
+    node_inputs: &Value,
+    step_completions: &Value,
+    cwd: &Path,
+) -> Vec<Value> {
+    let mut owner_by_path: BTreeMap<String, String> = BTreeMap::new();
+    let mut conflicts: Vec<Value> = Vec::new();
+
+    for node in nodes {
+        let runtime_in = node_inputs.get(&node.id).cloned().unwrap_or_else(|| json!({}));
+        let eff_in = merge_node_inputs(node, &runtime_in);
+        let mut node_outs: BTreeSet<String> = BTreeSet::new();
+        for exp in &node.expected_outputs {
+            if !exp.trim().is_empty() {
+                node_outs.insert(normalize_target_path(exp, cwd));
+            }
+        }
+        for key in ["out", "out_path", "out_dir"] {
+            if let Some(p) = eff_in.get(key).and_then(Value::as_str).filter(|s| !s.trim().is_empty()) {
+                node_outs.insert(normalize_target_path(p, cwd));
+            }
+        }
+        if let Some(comp) = step_completions.get(&node.id) {
+            if let Some(arr) = comp.get("produced_files").or_else(|| comp.get("artifacts")).and_then(Value::as_array) {
+                for p in arr.iter().filter_map(Value::as_str).filter(|s| !s.trim().is_empty()) {
+                    node_outs.insert(normalize_target_path(p, cwd));
+                }
+            }
+        }
+        for norm_p in node_outs {
+            if let Some(prev_node) = owner_by_path.get(&norm_p) {
+                if prev_node != &node.id {
+                    conflicts.push(json!({
+                        "code": "CONFLICTING_OUTPUT_PATH",
+                        "nodes": [prev_node, node.id],
+                        "path": norm_p,
+                        "message": format!(
+                            "CONFLICTING_OUTPUT_PATH: nodes '{}' and '{}' both write to '{}'; each output file/directory must have a single owning node",
+                            prev_node, node.id, norm_p
+                        ),
+                    }));
+                }
+            } else {
+                owner_by_path.insert(norm_p, node.id.clone());
+            }
+        }
+    }
+    conflicts
+}
+
+/// Execute a committed `DecisionSession` through the bounded DAG scheduler.
 pub fn execute_committed_session(
     layout: &OvoLayout,
     session_id: &str,
     node_inputs: &Value,
+    step_completions: &Value,
     auth_bundles: &Value,
     observed_metrics: &Value,
 ) -> Result<Value, String> {
@@ -1441,8 +1897,6 @@ pub fn execute_committed_session(
     }
 
     // 1. LIVE PRE-EXECUTION POLICY, RETRACTION, CAPACITY, & SCOPE GATE!
-    // Catches strategies retracted via `ovo_experience_retract` between commit and execute
-    // even when `ovo_session_observe` was NOT called in between!
     let live_lib = load_library(layout, None)?;
     let policy_violations = session.validate_committed_for_execution(&live_lib);
     if !policy_violations.is_empty() {
@@ -1488,6 +1942,56 @@ pub fn execute_committed_session(
         }));
     }
 
+    // 2. PRE-DAG CROSS-NODE OUTPUT PATH COLLISION GATE!
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let output_conflicts = detect_output_path_collisions(
+        &session.committed_plan_nodes,
+        node_inputs,
+        step_completions,
+        &cwd,
+    );
+    if !output_conflicts.is_empty() {
+        let bad_nodes: Vec<String> = output_conflicts
+            .iter()
+            .filter_map(|c| c.get("nodes").and_then(Value::as_array))
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(str::to_string)
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let obs_facts = json!({
+            "blocked_before_execution": true,
+            "plan_version": session.plan_version,
+            "output_path_conflicts": output_conflicts,
+        });
+        let updated_lineage = session_observe_impl(
+            layout,
+            session_id,
+            &obs_facts,
+            BTreeMap::new(),
+            BTreeSet::new(),
+            BTreeSet::new(),
+            vec![],
+            bad_nodes.clone(),
+            vec![],
+            vec![],
+            vec![],
+            "pre-execution output path collision gate blocked clobbering plan",
+        )?;
+        return Ok(json!({
+            "ok": false,
+            "blocked_before_execution": true,
+            "session_id": session_id,
+            "executed_plan_version": session.plan_version,
+            "needs_replan": true,
+            "policy_violations": output_conflicts,
+            "breached_or_failed_nodes": bad_nodes,
+            "dag_outcomes": [],
+            "session": updated_lineage,
+        }));
+    }
+
     let default_ts_path = layout.home.join("trust-store.json");
     let trust_store_opt: Option<TrustStore> = if default_ts_path.is_file() {
         fs::read_to_string(&default_ts_path)
@@ -1502,61 +2006,151 @@ pub fn execute_committed_session(
     let sid_owned = session.session_id.clone();
     let shared_receipt_digests: Arc<Mutex<BTreeMap<String, String>>> =
         Arc::new(Mutex::new(BTreeMap::new()));
+    let pending_step_specs_shared: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
     let mut dag_nodes: Vec<DagNode> = Vec::with_capacity(session.committed_plan_nodes.len());
 
     for node in &session.committed_plan_nodes {
         let n_clone = node.clone();
         let runtime_in = node_inputs.get(&node.id).cloned().unwrap_or_else(|| json!({}));
         let effective_in = merge_node_inputs(&n_clone, &runtime_in);
+        let n_completion = step_completions.get(&node.id).cloned();
         let n_auth = auth_bundles.get(&node.id).cloned();
         let ts_clone = trust_store_opt.clone();
         let sub_layout = layout.clone();
         let layout_home = layout.home.clone();
         let sid_c = sid_owned.clone();
+        let cwd_c = cwd.clone();
         let digests_ref = Arc::clone(&shared_receipt_digests);
+        let pending_specs_ref = Arc::clone(&pending_step_specs_shared);
 
         dag_nodes.push(DagNode {
             id: node.id.clone(),
             depends_on: node.depends_on.clone(),
             condition_met: true,
             run: Box::new(move || {
-                // 2. STRICT EXECUTION CLASSIFICATION & TOOL REGISTRY LOOKUP (ZERO KEYWORD GUESSING!)
-                let exec_kind = n_clone
-                    .execution_kind
-                    .as_deref()
-                    .unwrap_or("rust_tool");
-                match exec_kind {
-                    "host_step" => {
-                        return Err(format!(
-                            "PENDING_HOST_ACTION: node '{}' ('{}') is delegated to Host AI and has no verified completion receipt yet",
-                            n_clone.id, n_clone.action
-                        ));
+                let exec_kind = n_clone.execution_kind.as_deref().unwrap_or("rust_tool");
+
+                // ── A. Delegated Host / Human Step Lifecycle (`host_step` | `human_step`) ──
+                if exec_kind == "host_step" || exec_kind == "human_step" {
+                    let upstream_digests: BTreeMap<String, String> = {
+                        let guard = digests_ref.lock().unwrap();
+                        n_clone
+                            .depends_on
+                            .iter()
+                            .filter_map(|dep| guard.get(dep).map(|d| (dep.clone(), d.clone())))
+                            .collect()
+                    };
+                    let delegated_tool_label = format!("delegated.{exec_kind}");
+                    let action_key = compute_node_action_key(
+                        &sid_c,
+                        &n_clone,
+                        &delegated_tool_label,
+                        &effective_in,
+                        &Value::Null,
+                        &upstream_digests,
+                    );
+
+                    #[cfg(unix)]
+                    let db = ovo_engine::SqliteStore::open(&layout_home.join("ovo-state.db"))?;
+
+                    // 1) If `step_completions[node.id]` is provided now, verify it on disk and Commit!
+                    if let Some(comp_val) = n_completion.as_ref() {
+                        let (out, artifacts) =
+                            verify_delegated_step_completion(&n_clone, comp_val, &cwd_c)?;
+                        let now = utc_now_iso8601();
+                        let receipt = json!({
+                            "action_key": action_key,
+                            "session_id": sid_c,
+                            "plan_version": plan_ver,
+                            "node_id": n_clone.id,
+                            "tool": delegated_tool_label,
+                            "executed_at": now,
+                            "artifacts": artifacts,
+                            "result": out,
+                        });
+                        let r_dig = sha256_prefixed(canonical_json(&receipt).as_bytes());
+                        digests_ref.lock().unwrap().insert(n_clone.id.clone(), r_dig);
+                        #[cfg(unix)]
+                        {
+                            db.transaction(|tx| {
+                                tx.record_idempotency(&action_key, &n_clone.id, "Committed", &receipt, &now)?;
+                                for sid_card in &n_clone.strategy_ids {
+                                    tx.insert_decision(
+                                        &sid_c,
+                                        "completed_delegated_node",
+                                        Some(sid_card),
+                                        "Committed",
+                                        &receipt,
+                                        &now,
+                                    )?;
+                                }
+                                Ok(())
+                            })?;
+                        }
+                        #[cfg(not(unix))]
+                        {
+                            fs_idempotency::commit(&layout_home, &action_key, &receipt)?;
+                        }
+                        return Ok(receipt);
                     }
-                    "human_step" => {
-                        return Err(format!(
-                            "PENDING_HUMAN_ACTION: node '{}' ('{}') requires explicit human execution and signoff",
-                            n_clone.id, n_clone.action
-                        ));
+
+                    // 2) Otherwise check if previously Committed AND disk artifacts still match SHA-256!
+                    #[cfg(unix)]
+                    if let Some((st, prev_receipt, _)) = db.get_idempotency_record(&action_key)? {
+                        if st == "Committed" && cached_receipt_is_reusable(None, &n_clone, &prev_receipt, &cwd_c) {
+                            let r_dig = sha256_prefixed(canonical_json(&prev_receipt).as_bytes());
+                            digests_ref.lock().unwrap().insert(n_clone.id.clone(), r_dig);
+                            return Ok(json!({
+                                "status": "SKIPPED_IDEMPOTENT",
+                                "already_executed": true,
+                                "action_key": action_key,
+                                "node_id": n_clone.id,
+                                "tool": delegated_tool_label,
+                                "cached_receipt": prev_receipt,
+                            }));
+                        }
                     }
-                    "unsupported" => {
-                        return Err(format!(
-                            "UNSUPPORTED_ACTION: node '{}' ('{}') is marked unsupported and cannot be executed",
-                            n_clone.id, n_clone.action
-                        ));
-                    }
-                    "rust_tool" => {}
-                    other => {
-                        return Err(format!(
-                            "UNSUPPORTED_ACTION: node '{}' has unknown execution_kind '{}' (expected rust_tool|host_step|human_step|unsupported)",
-                            n_clone.id, other
-                        ));
-                    }
+
+                    // 3) Not completed yet -> emit structured contract & block downstream!
+                    pending_specs_ref.lock().unwrap().push(json!({
+                        "node_id": n_clone.id,
+                        "execution_kind": exec_kind,
+                        "action": n_clone.action,
+                        "subject": n_clone.subject,
+                        "rationale": n_clone.rationale,
+                        "strategy_ids": n_clone.strategy_ids,
+                        "expected_outputs": n_clone.expected_outputs,
+                        "acceptance_criteria": n_clone.acceptance_criteria,
+                        "submit_via": format!("ovo_session_execute(session_id='{}', step_completions={{'{}': {{'completed_by':'{}','summary':'...','produced_files':{:?}}}}})", sid_c, n_clone.id, if exec_kind == "host_step" { "host" } else { "human" }, n_clone.expected_outputs),
+                    }));
+                    let code = if exec_kind == "host_step" {
+                        "PENDING_HOST_ACTION"
+                    } else {
+                        "PENDING_HUMAN_ACTION"
+                    };
+                    return Err(format!(
+                        "{code}: node '{}' ('{}') awaits verified completion receipt (expected_outputs={:?})",
+                        n_clone.id, n_clone.action, n_clone.expected_outputs
+                    ));
                 }
 
+                if exec_kind == "unsupported" {
+                    return Err(format!(
+                        "UNSUPPORTED_ACTION: node '{}' ('{}') is marked unsupported and cannot be executed",
+                        n_clone.id, n_clone.action
+                    ));
+                }
+                if exec_kind != "rust_tool" {
+                    return Err(format!(
+                        "UNSUPPORTED_ACTION: node '{}' has unknown execution_kind '{}' (expected rust_tool|host_step|human_step|unsupported)",
+                        n_clone.id, exec_kind
+                    ));
+                }
+
+                // ── B. Strict Rust Tool Registry Execution ──
                 let spec_opt = resolve_tool_spec(&n_clone);
                 let is_ext_write = is_external_write_action(&n_clone, spec_opt);
 
-                // External writes MUST fail closed on missing Ed25519 TrustStore BEFORE anything else!
                 if is_ext_write {
                     let Some(ts) = ts_clone.as_ref() else {
                         return Err(format!(
@@ -1614,7 +2208,6 @@ pub fn execute_committed_session(
                     ));
                 };
 
-                // Collect verified upstream receipt digests for deterministic dependency-aware idempotency!
                 let upstream_digests: BTreeMap<String, String> = {
                     let guard = digests_ref.lock().unwrap();
                     n_clone
@@ -1623,12 +2216,14 @@ pub fn execute_committed_session(
                         .filter_map(|dep| guard.get(dep).map(|d| (dep.clone(), d.clone())))
                         .collect()
                 };
-
+                // Snapshot live content SHA-256 of any referenced input files/directories right before claiming!
+                let input_fs_snap = compute_referenced_fs_snapshot(&effective_in);
                 let action_key = compute_node_action_key(
                     &sid_c,
                     &n_clone,
                     spec.id,
                     &effective_in,
+                    &input_fs_snap,
                     &upstream_digests,
                 );
                 let owner_info = json!({
@@ -1639,7 +2234,6 @@ pub fn execute_committed_session(
                     "started_at": utc_now_iso8601(),
                 });
 
-                // 3. ATOMIC CLAIM-BEFORE-EXECUTE IDEMPOTENCY LOCK!
                 #[cfg(unix)]
                 let db = ovo_engine::SqliteStore::open(&layout_home.join("ovo-state.db"))?;
 
@@ -1661,16 +2255,28 @@ pub fn execute_committed_session(
                     match claim_res {
                         ovo_engine::IdempotencyClaim::Acquired => break,
                         ovo_engine::IdempotencyClaim::AlreadyCommitted(prev_receipt) => {
-                            let r_dig = sha256_prefixed(canonical_json(&prev_receipt).as_bytes());
-                            digests_ref.lock().unwrap().insert(n_clone.id.clone(), r_dig);
-                            return Ok(json!({
-                                "status": "SKIPPED_IDEMPOTENT",
-                                "already_executed": true,
-                                "action_key": action_key,
-                                "node_id": n_clone.id,
-                                "tool": spec.id,
-                                "cached_receipt": prev_receipt,
-                            }));
+                            if cached_receipt_is_reusable(Some(spec), &n_clone, &prev_receipt, &cwd_c) {
+                                let r_dig = sha256_prefixed(canonical_json(&prev_receipt).as_bytes());
+                                digests_ref.lock().unwrap().insert(n_clone.id.clone(), r_dig);
+                                return Ok(json!({
+                                    "status": "SKIPPED_IDEMPOTENT",
+                                    "already_executed": true,
+                                    "action_key": action_key,
+                                    "node_id": n_clone.id,
+                                    "tool": spec.id,
+                                    "cached_receipt": prev_receipt,
+                                }));
+                            }
+                            if is_ext_write {
+                                return Err(format!(
+                                    "BLOCKED_RECONCILE_REQUIRED: external write deliverable for '{}' was modified or deleted; blind retry forbidden",
+                                    n_clone.id
+                                ));
+                            }
+                            if db.reclaim_stale_local_idempotency(&action_key, &n_clone.id, &owner_info, &now)? {
+                                break;
+                            }
+                            std::thread::sleep(Duration::from_millis(12));
                         }
                         ovo_engine::IdempotencyClaim::BlockedReconcile(rec) => {
                             return Err(format!(
@@ -1693,16 +2299,28 @@ pub fn execute_committed_session(
                     match claim_res {
                         fs_idempotency::FsClaim::Acquired => break,
                         fs_idempotency::FsClaim::AlreadyCommitted(prev_receipt) => {
-                            let r_dig = sha256_prefixed(canonical_json(&prev_receipt).as_bytes());
-                            digests_ref.lock().unwrap().insert(n_clone.id.clone(), r_dig);
-                            return Ok(json!({
-                                "status": "SKIPPED_IDEMPOTENT",
-                                "already_executed": true,
-                                "action_key": action_key,
-                                "node_id": n_clone.id,
-                                "tool": spec.id,
-                                "cached_receipt": prev_receipt,
-                            }));
+                            if cached_receipt_is_reusable(Some(spec), &n_clone, &prev_receipt, &cwd_c) {
+                                let r_dig = sha256_prefixed(canonical_json(&prev_receipt).as_bytes());
+                                digests_ref.lock().unwrap().insert(n_clone.id.clone(), r_dig);
+                                return Ok(json!({
+                                    "status": "SKIPPED_IDEMPOTENT",
+                                    "already_executed": true,
+                                    "action_key": action_key,
+                                    "node_id": n_clone.id,
+                                    "tool": spec.id,
+                                    "cached_receipt": prev_receipt,
+                                }));
+                            }
+                            if is_ext_write {
+                                return Err(format!(
+                                    "BLOCKED_RECONCILE_REQUIRED: external write deliverable for '{}' was modified or deleted; blind retry forbidden",
+                                    n_clone.id
+                                ));
+                            }
+                            if fs_idempotency::reclaim_local(&layout_home, &action_key, &owner_info)? {
+                                break;
+                            }
+                            std::thread::sleep(Duration::from_millis(12));
                         }
                         fs_idempotency::FsClaim::BlockedReconcile(rec) => {
                             return Err(format!(
@@ -1722,8 +2340,7 @@ pub fn execute_committed_session(
                     }
                 }
 
-                // 4. EXECUTE REGISTERED DOMAIN TOOL & VERIFY DELIVERABLES!
-                let exec_result = execute_registered_tool(spec, &n_clone, &effective_in, ts_clone.as_ref());
+                let exec_result = execute_registered_tool(spec, &n_clone, &effective_in, ts_clone.as_ref(), &cwd_c);
                 let (out, artifacts) = match exec_result {
                     Ok(pair) => pair,
                     Err(err_msg) => {
@@ -1788,15 +2405,81 @@ pub fn execute_committed_session(
         });
     }
 
-    let outcomes: Vec<NodeOutcome> = run_dag(dag_nodes, 4, Arc::new(AtomicBool::new(false)));
+    let mut outcomes: Vec<NodeOutcome> = run_dag(dag_nodes, 4, Arc::new(AtomicBool::new(false)));
 
-    // 5. CLOSED-LOOP OUTCOME EVALUATION: detect failed/unsupported nodes OR `stop_if` breaches!
+    // 3. POST-DAG FINAL ARTIFACT INTEGRITY SWEEP!
+    // Guarantees that at plan completion, EVERY `PASS` node's recorded disk deliverables STILL exist
+    // and STILL match their exact SHA-256 digests (catching any unexpected overwrite/deletion).
+    for o in &mut outcomes {
+        if o.status != "PASS" {
+            continue;
+        }
+        let empty = Vec::new();
+        let arts = o
+            .value
+            .get("artifacts")
+            .and_then(Value::as_array)
+            .or_else(|| {
+                o.value
+                    .get("cached_receipt")
+                    .and_then(|r| r.get("artifacts"))
+                    .and_then(Value::as_array)
+            })
+            .unwrap_or(&empty);
+        for art in arts {
+            let p_str = art.get("path").and_then(Value::as_str).unwrap_or("");
+            let exp_sha = art.get("sha256").and_then(Value::as_str).unwrap_or("");
+            let valid = fs::read(p_str)
+                .map(|b| !b.is_empty() && sha256_prefixed(&b) == exp_sha)
+                .unwrap_or(false);
+            if !valid {
+                o.status = "FAIL".into();
+                o.error = Some(format!(
+                    "FINAL_DELIVERABLE_MISMATCH: artifact '{}' on node '{}' no longer matches receipt digest '{}'",
+                    p_str, o.id, exp_sha
+                ));
+                break;
+            }
+        }
+    }
+
     let mut breached_nodes: Vec<String> = Vec::new();
     let mut pending_external_nodes: Vec<String> = Vec::new();
+    let mut host_verification_failed_nodes: Vec<String> = Vec::new();
     for o in &outcomes {
         if o.status == "PENDING_HOST_ACTION" || o.status == "PENDING_HUMAN_ACTION" {
             pending_external_nodes.push(o.id.clone());
-        } else if o.status != "PASS" {
+        } else if o
+            .error
+            .as_deref()
+            .map_or(false, |e| e.starts_with("HOST_STEP_VERIFICATION_FAILED:"))
+        {
+            host_verification_failed_nodes.push(o.id.clone());
+        }
+    }
+    // Compute transitive descendants of pending or host-QA-retryable nodes so waiting downstream
+    // nodes are NOT falsely invalidated into `Observed` state while the Host completes/fixes its step!
+    let mut waiting_on_host: BTreeSet<String> = pending_external_nodes
+        .iter()
+        .chain(host_verification_failed_nodes.iter())
+        .cloned()
+        .collect();
+    loop {
+        let mut grew = false;
+        for n in &session.committed_plan_nodes {
+            if !waiting_on_host.contains(&n.id)
+                && n.depends_on.iter().any(|d| waiting_on_host.contains(d))
+            {
+                waiting_on_host.insert(n.id.clone());
+                grew = true;
+            }
+        }
+        if !grew {
+            break;
+        }
+    }
+    for o in &outcomes {
+        if o.status != "PASS" && !waiting_on_host.contains(&o.id) {
             breached_nodes.push(o.id.clone());
         }
     }
@@ -1843,6 +2526,7 @@ pub fn execute_committed_session(
         (false, session.lineage_json())
     };
 
+    let pending_specs = pending_step_specs_shared.lock().unwrap().clone();
     let all_ok = outcomes.iter().all(|o| o.status == "PASS") && !needs_replan;
     Ok(json!({
         "ok": all_ok,
@@ -1850,6 +2534,7 @@ pub fn execute_committed_session(
         "executed_plan_version": plan_ver,
         "needs_replan": needs_replan,
         "pending_external_nodes": pending_external_nodes,
+        "pending_step_specs": pending_specs,
         "breached_or_failed_nodes": breached_nodes,
         "dag_outcomes": outcomes.iter().map(NodeOutcome::to_json).collect::<Vec<_>>(),
         "session": updated_lineage,
@@ -1903,6 +2588,7 @@ mod tests {
             FsClaim::AlreadyCommitted(v) => assert_eq!(v["val"], 42),
             other => panic!("expected AlreadyCommitted, got {other:?}"),
         }
+        assert!(fs_idempotency::reclaim_local(&dir, "sha256:concurrent-win-test", &json!({"tid": 100})).unwrap());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

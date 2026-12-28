@@ -761,6 +761,10 @@ pub fn cmd_session(layout: &OvoLayout, args: &[String]) -> Result<u8, String> {
                 Some(p) => read_json_file(&p)?,
                 None => json!({}),
             };
+            let completions = match arg_value(args, "--completions") {
+                Some(p) => read_json_file(&p)?,
+                None => json!({}),
+            };
             let auth = match arg_value(args, "--auth") {
                 Some(p) => read_json_file(&p)?,
                 None => json!({}),
@@ -769,7 +773,14 @@ pub fn cmd_session(layout: &OvoLayout, args: &[String]) -> Result<u8, String> {
                 Some(p) => read_json_file(&p)?,
                 None => json!({}),
             };
-            let res = crate::executor::execute_committed_session(layout, &id, &inputs, &auth, &metrics)?;
+            let res = crate::executor::execute_committed_session(
+                layout,
+                &id,
+                &inputs,
+                &completions,
+                &auth,
+                &metrics,
+            )?;
             println!("{}", serde_json::to_string_pretty(&res).unwrap());
             Ok(if res["ok"] == true { 0 } else { 1 })
         }

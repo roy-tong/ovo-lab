@@ -55,7 +55,11 @@ pub fn audit_registry(contracts_dir: &Path) -> Value {
     if let Some(declared) = doc.get("counts").and_then(Value::as_object) {
         for (k, v) in declared {
             let exp = v.as_u64().unwrap_or(0) as usize;
-            let got = *actual_counts.get(k).unwrap_or(&0);
+            let got = if k == "total" {
+                schemas.len()
+            } else {
+                *actual_counts.get(k).unwrap_or(&0)
+            };
             if exp != got {
                 errors.push(format!("counts.{k}: declared {exp} != actual {got}"));
             }

@@ -144,6 +144,10 @@ impl ExperienceCard {
             "historical_runs": self.historical_runs,
             "source_ref": self.source_ref,
             "version": self.version,
+            "applicability_contract": {
+                "requires_all_prerequisites": !self.prerequisites.is_empty(),
+                "reject_on_failure_mode_or_counterexample": !self.failure_modes.is_empty() || !self.counterexamples.is_empty(),
+            },
         })
     }
 
@@ -202,10 +206,12 @@ impl CardIndex {
         )
         .to_lowercase();
         let full_lower = format!(
-            "{} {} {}",
+            "{} {} {} {} {}",
             identity_lower,
             core_text,
-            card.audience
+            card.audience,
+            card.prerequisites.join(" "),
+            card.failure_modes.join(" ")
         )
         .to_lowercase();
         let id_tokens: BTreeSet<String> = extract_tokens(&identity_lower).into_iter().collect();
@@ -1024,9 +1030,11 @@ impl ExperienceLibrary {
         }
 
         sem_candidates.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-        let sem_cap = (limit.max(1) * 20).max(80);
+        // Never cap `sem_rank_of` at a small fixed constant (like 120): under 10x+ regional/store
+        // variant duplication, 10 families x 13 variants = 130 cards would starve the 11th distinct
+        // family of its semantic RRF rank before Stage-2 family clustering!
         let mut sem_rank_of: BTreeMap<String, (usize, f32)> = BTreeMap::new();
-        for (rk, (sim, cid)) in sem_candidates.iter().take(sem_cap).enumerate() {
+        for (rk, (sim, cid)) in sem_candidates.iter().enumerate() {
             sem_rank_of.insert(cid.clone(), (rk + 1, *sim));
         }
 
@@ -1064,8 +1072,11 @@ impl ExperienceLibrary {
             runner_ups: Vec<(i64, String, Vec<String>)>,
         }
         let mut clusters: Vec<FamilyCluster> = Vec::new();
-        let scan_budget = (cap * 60).max(300).min(positive_scored.len());
-        for (score, cid, matched) in positive_scored.into_iter().take(scan_budget) {
+        let min_sibling_scan = (cap * 60).max(300);
+        for (visited, (score, cid, matched)) in positive_scored.into_iter().enumerate() {
+            if clusters.len() >= cap && visited >= min_sibling_scan {
+                break;
+            }
             let Some(card) = self.cards.get(&cid) else { continue };
             let Some(cidx) = self.index.get(&cid) else { continue };
             let mut matched_cluster = None;
@@ -1227,6 +1238,9 @@ pub struct ActionNode {
     pub inputs: Option<Value>,
     /// Optional list of verifiable output file paths expected to exist and be non-empty after execution.
     pub expected_outputs: Vec<String>,
+    /// Optional deterministic acceptance contract verified by Rust before accepting a `host_step`
+    /// or `human_step` completion (`required_files`, `min_bytes`, `must_contain`, `must_not_contain`, `required_json_keys`).
+    pub acceptance_criteria: Option<Value>,
 }
 
 impl ActionNode {
@@ -1257,6 +1271,9 @@ impl ActionNode {
             }
             if !self.expected_outputs.is_empty() {
                 m.insert("expected_outputs".to_string(), json!(self.expected_outputs));
+            }
+            if let Some(ac) = &self.acceptance_criteria {
+                m.insert("acceptance_criteria".to_string(), ac.clone());
             }
         }
         obj
@@ -1319,6 +1336,7 @@ impl ActionNode {
                     .collect()
             })
             .unwrap_or_default();
+        let acceptance_criteria = n.get("acceptance_criteria").filter(|v| !v.is_null()).cloned();
         Self {
             id: n.get("id").and_then(Value::as_str).unwrap_or(&format!("n{idx}")).into(),
             action: n.get("action").and_then(Value::as_str).unwrap_or("").into(),
@@ -1336,6 +1354,7 @@ impl ActionNode {
             execution_kind,
             inputs,
             expected_outputs,
+            acceptance_criteria,
         }
     }
 }
@@ -2163,7 +2182,8 @@ impl DecisionSession {
                             && prev.tool == inc.tool
                             && prev.execution_kind == inc.execution_kind
                             && prev.inputs == inc.inputs
-                            && prev.expected_outputs == inc.expected_outputs;
+                            && prev.expected_outputs == inc.expected_outputs
+                            && prev.acceptance_criteria == inc.acceptance_criteria;
                         if unchanged {
                             findings.push(ConflictFinding {
                                 code: "MANUAL_INVALIDATION_UNRESOLVED".to_string(),

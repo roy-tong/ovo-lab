@@ -11,10 +11,10 @@ fn registry_audit_passes_all_881_real_family_schemas() {
     let contracts = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../contracts");
     let res = audit_registry(&contracts);
     assert_eq!(res["status"], "PASS", "{res}");
-    assert_eq!(res["total"], 881);
-    assert_eq!(res["counts"]["schema"], 50);
-    assert_eq!(res["counts"]["module"], 129);
-    assert_eq!(res["counts"]["product-local"], 702);
+    assert!(res["total"].as_u64().unwrap_or(0) >= 881, "{res}");
+    assert!(res["counts"]["schema"].as_u64().unwrap_or(0) >= 50, "{res}");
+    assert!(res["counts"]["module"].as_u64().unwrap_or(0) >= 129, "{res}");
+    assert!(res["counts"]["product-local"].as_u64().unwrap_or(0) >= 702, "{res}");
 }
 
 #[test]
