@@ -66,9 +66,9 @@ python3 -m ovo_acceptance bundle examples/unproven-bundle.json
 | --- | --- | --- | --- | --- | --- |
 | `ovo-lab` | `1.12.0` | shared runtime | `ovo-lab` | - | `L1 stdlib + L2 extras` |
 | `askovo` | `2.41.2` | stable | `askovo` | 10 (task) / 46 | `ovo-lab>=1.1.1` |
-| `growovo` | `1.20.6` | stable | `mkt` | 10 (task) / 50 | `ovo-lab>=1.1.6` |
-| `verovo` | `2.2.0` | stable | `verovo` | 8 (full) / 8 | `ovo-lab>=1.1.1` |
-| `folovo` | `1.6.7` | preview | `folovo` | 12 (full) / 12 | `ovo-lab>=1.8.4` |
+| `growovo` | `1.20.7` | stable | `mkt` | 10 (task) / 50 | `ovo-lab>=1.1.6` |
+| `verovo` | `2.3.0` | stable | `verovo` | 8 (full) / 8 | `ovo-lab>=1.12.0` |
+| `folovo` | `1.6.8` | preview | `folovo` | 12 (full) / 12 | `ovo-lab>=1.8.4` |
 | `vidovo` | `1.25.7` | preview | `vidovo` | 12 (task) / 48 | `ovo-lab>=1.8.0` |
 | `resovo` | `1.4.0` | preview | `resovo` | 11 (full) / 11 | `ovo-lab>=1.4.0` |
 | `adovo` | `2.2.0` | preview | `adovo` | 10 (task) / 12 | `ovo-lab>=1.4.0` |
