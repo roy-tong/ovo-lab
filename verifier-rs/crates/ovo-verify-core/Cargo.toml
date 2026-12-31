@@ -9,8 +9,12 @@ description = "Contract and proof-bundle verification for the ovo acceptance lay
 [dependencies]
 serde_json = { workspace = true }
 sha2 = { workspace = true }
+ed25519-dalek = { version = "2.2", default-features = false, features = ["std", "fast"] }
 regex-lite = { workspace = true }
 
 [lib]
 name = "ovo_verify_core"
 path = "src/lib.rs"
+
+[dev-dependencies]
+ed25519-dalek = { version = "2.2", default-features = false, features = ["std", "fast", "signature"] }

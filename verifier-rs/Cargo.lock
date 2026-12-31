@@ -121,6 +121,7 @@ dependencies = [
  "ed25519",
  "serde",
  "sha2",
+ "signature",
  "subtle",
  "zeroize",
 ]
@@ -263,6 +264,7 @@ dependencies = [
 name = "ovo-verify-core"
 version = "1.11.1"
 dependencies = [
+ "ed25519-dalek",
  "regex-lite",
  "serde_json",
  "sha2",

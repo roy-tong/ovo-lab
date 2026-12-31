@@ -11,6 +11,7 @@ import ast
 import hashlib
 import os
 import sys
+import subprocess
 import unittest
 from collections import defaultdict
 from pathlib import Path
@@ -390,6 +391,102 @@ class ArchitectureGuardsTest(unittest.TestCase):
         self.assertFalse((scripts / "askovo_parts").exists(), "askovo_parts 不得回流")
         self.assertTrue((FAMILY / "Askovo" / "askovo" / "chain" / "schema.py").is_file())
         self.assertTrue((FAMILY / "Askovo" / "askovo" / "chain" / "nodes.py").is_file())
+
+
+# CTO review hardening (2026-12-31): dependency direction, root whitelists, money AST.
+SHARED_LAYER_PRODUCT_FORBIDDEN = {
+    "askovo", "growovo", "verovo", "buyer_ledger", "verovo_healthcheck",
+    "folovo", "vidovo", "uep", "agent360", "resovo", "adovo",
+}
+
+REPO_ROOT_ALLOWLISTS = {
+    "Verovo/代码仓库": (
+        ['.github', 'archive', 'assets', 'benchmark', 'bundles', 'buyer-ledger', 'campaigns', 'conformance', 'design-rationale', 'docs', 'examples', 'experiments', 'extensions', 'fixtures', 'healthcheck', 'kernel-rs', 'lab', 'product', 'profiles', 'proposals', 'reference', 'registry', 'reports', 'schemas', 'scripts', 'sdk', 'skills', 'standard', 'tests', 'website', 'whitepaper'],
+        ['.gitattributes', '.gitignore', 'AGENTS.md', 'CHANGELOG.md', 'CI-DISCIPLINE.md', 'CITATION.cff', 'CODE_OF_CONDUCT.md', 'CONTRIBUTING.md', 'GITHUB_LAUNCH.md', 'GOVERNANCE.md', 'LEGACY-MIGRATION.md', 'LICENSE', 'MANIFEST.in', 'README.md', 'README.zh-CN.md', 'RECONCILE.md', 'ROADMAP.md', 'SECURITY.md', 'action.yml', 'llms.txt', 'pyproject.toml', 'setup.py', 'verify_vectors.py', 'verovo-demo-report.html', 'verovo-report.html'],
+    ),
+    "Adovo": (
+        ['scripts', '.github', 'adovo', 'docs', 'examples', 'kernel-rs', 'skills', 'tests'],
+        ['MANIFEST.in', '.gitignore', 'AGENTS.md', 'LICENSE', 'README.md', 'README.zh-CN.md', 'VERSION', 'llms.txt', 'pyproject.toml', 'setup.py'],
+    ),
+}
+
+REPO_ROOT_IGNORED_DIRS = {
+    ".git", ".venv", "venv", "build", "dist", "node_modules", "__pycache__",
+    ".pytest_cache", ".mypy_cache", ".ruff_cache", ".adovo", "临时工作区",
+}
+
+
+def _is_money_float_times_100(node: ast.AST) -> bool:
+    if not (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult)):
+        return False
+    left_f = isinstance(node.left, ast.Call) and isinstance(node.left.func, ast.Name) and node.left.func.id == "float"
+    right_f = isinstance(node.right, ast.Call) and isinstance(node.right.func, ast.Name) and node.right.func.id == "float"
+    left_100 = isinstance(node.left, ast.Constant) and node.left.value in (100, 100.0)
+    right_100 = isinstance(node.right, ast.Constant) and node.right.value in (100, 100.0)
+    if not ((left_f and right_100) or (right_f and left_100)):
+        return False
+    text = ast.unparse(node).lower()
+    return not any(tok in text for tok in ("ctr", "score", "pct", "rate", "ratio"))
+
+
+class ArchitectureFitnessFunctionsTest(unittest.TestCase):
+    """Low-cost CI fitness functions replacing prose-only constraints."""
+
+    def test_shared_layer_never_imports_products(self):
+        """Dependency direction: products -> ovo-lab only, never ovo-lab -> product.
+
+        Cross-product exchange stays on family JSON schemas; Verovo and Adovo
+        never import each other (enforced by test_no_direct_cross_product_imports).
+        """
+        violations = []
+        for pkg in ("ovo_acceptance", "ovo_content", "ovo_runtime", "ovo_telemetry"):
+            base = ROOT / pkg
+            if not base.is_dir():
+                continue
+            for path in sorted(base.rglob("*.py")):
+                try:
+                    tree = ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
+                except SyntaxError:
+                    continue
+                for node in ast.walk(tree):
+                    mods = []
+                    if isinstance(node, ast.Import):
+                        mods = [alias.name for alias in node.names]
+                    elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                        mods = [node.module]
+                    for mod in mods:
+                        if mod.split(".")[0] in SHARED_LAYER_PRODUCT_FORBIDDEN:
+                            violations.append(f"{path.relative_to(ROOT)}:{node.lineno} imports {mod}")
+        self.assertEqual([], violations, "共享层禁止反向依赖产品包:\n" + "\n".join(violations))
+
+    def test_root_directory_whitelists_and_no_new_root_html_or_command(self):
+        for rel, (allowed_dirs, allowed_files) in REPO_ROOT_ALLOWLISTS.items():
+            repo = FAMILY / rel
+            if not repo.is_dir():
+                continue
+            dirs = {p.name for p in repo.iterdir() if p.is_dir() and p.name not in REPO_ROOT_IGNORED_DIRS and not p.name.endswith(".egg-info")}
+            files = {p.name for p in repo.iterdir() if p.is_file() and p.name != ".git"}
+            self.assertEqual(set(), dirs - set(allowed_dirs), f"{rel}: unregistered root directories added")
+            self.assertEqual(set(), files - set(allowed_files), f"{rel}: unregistered root files added")
+            self.assertEqual([], [p.name for p in repo.glob("*.command")])
+
+    def test_money_ast_guards_on_finance_modules(self):
+        violations = []
+        adovo_root = FAMILY / "Adovo"
+        # Released line in Family CI checks out a tag on a detached HEAD; ratchet new code on main/PR lines.
+        head_probe = subprocess.run(["git", "-C", str(adovo_root), "symbolic-ref", "-q", "HEAD"], capture_output=True) if (adovo_root / ".git").exists() else None
+        on_branch_checkout = head_probe is not None and head_probe.returncode == 0
+        adovo_dir = adovo_root / "adovo"
+        if adovo_dir.is_dir() and on_branch_checkout:
+            for path in sorted(adovo_dir.rglob("*.py")):
+                tree = ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
+                for node in ast.walk(tree):
+                    if _is_money_float_times_100(node):
+                        violations.append(f"Adovo/{path.relative_to(adovo_dir)}:{node.lineno} float*100")
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "quantize":
+                        if len(node.args) < 2 and not any(kw.arg == "rounding" for kw in node.keywords):
+                            violations.append(f"Adovo/{path.relative_to(adovo_dir)}:{node.lineno} bare quantize")
+        self.assertEqual([], violations, "金额 float/舍入守卫失败:\n" + "\n".join(violations))
 
 
 if __name__ == "__main__":

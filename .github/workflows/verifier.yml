@@ -13,16 +13,18 @@ on:
   push:
     paths:
       - "verifier-rs/**"
-      - "ovo_acceptance/model.py"
-      - "ovo_acceptance/proof.py"
-      - "ovo_acceptance/cli.py"
+      - "ovo_acceptance/**"
       - "contracts/**"
+      - "scripts/three_way_conformance.py"
+      - "scripts/wasm_node_runner.cjs"
       - ".github/workflows/verifier.yml"
   pull_request:
     paths:
       - "verifier-rs/**"
       - "ovo_acceptance/**"
       - "contracts/**"
+      - "scripts/three_way_conformance.py"
+      - "scripts/wasm_node_runner.cjs"
       - ".github/workflows/verifier.yml"
   workflow_dispatch:
 
@@ -64,6 +66,21 @@ jobs:
       - name: The wasm module still builds
         working-directory: verifier-rs
         run: cargo build -p ovo-verify-wasm --target wasm32-unknown-unknown --release
+      - name: Install locked wasm-bindgen CLI (prebuilt static binary)
+        run: |
+          set -euo pipefail
+          WB_VER="$(python3 -c 'import sys; sys.path.insert(0, "scripts"); import package_verifier as p; print(p.locked_wasm_bindgen())')"
+          mkdir -p /tmp/wasm-bindgen-bin
+          curl -sSfL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${WB_VER}/wasm-bindgen-${WB_VER}-x86_64-unknown-linux-musl.tar.gz" -o /tmp/wasm-bindgen.tar.gz
+          tar -xzf /tmp/wasm-bindgen.tar.gz -C /tmp/wasm-bindgen-bin --strip-components=1
+          /tmp/wasm-bindgen-bin/wasm-bindgen --version
+      - name: Three-way live differential gate (Python, Rust CLI, Node WASM)
+        env:
+          OVO_FAMILY_ROOT: ${{ github.workspace }}
+          OVO_VEROVO_ROOT: ${{ github.workspace }}/Verovo/代码仓库
+        run: |
+          node --version
+          python3 scripts/three_way_conformance.py --wasm-bindgen /tmp/wasm-bindgen-bin/wasm-bindgen
       - name: Binary agrees with the Python CLI on the repository's own examples
         working-directory: verifier-rs
         run: |

@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from . import model
+from .receipt_chain import check_bundle_directory as _check_buyer_chain
 
 PROOF_SCHEMA = "ovo.proof/1"
 CHECKS_SCHEMA = "ovo.proof-checks/1"
@@ -143,7 +144,7 @@ def _result(bundle: Dict[str, Any], checks_doc: Dict[str, Any],
     }
 
 
-def validate_proof_bundle(path: str | Path) -> Dict[str, Any]:
+def validate_proof_bundle(path: str | Path, *, trusted_keys=None) -> Dict[str, Any]:
     root = Path(path)
     errors: List[Dict[str, Any]] = []
     bundle = _load(root / "bundle.json", errors)
@@ -310,6 +311,8 @@ def validate_proof_bundle(path: str | Path) -> Dict[str, Any]:
     if replay_status == "UNAVAILABLE" and not replay_doc.get("missing"):
         errors.append(_error("REPLAY_GAP_REQUIRED", "replay.missing",
                              "an unavailable replay must name missing inputs"))
+    errors.extend(_check_buyer_chain(root, contract, bundle, proof_doc, _safe_path,
+                                     trusted_keys=trusted_keys))
     result = _result(proof_doc, checks_doc, errors, model.time_semantics(bundle))
     result["proof_id"] = proof_doc.get("proof_id")
     result["acceptance_verdict"] = acceptance_verdict

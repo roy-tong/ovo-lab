@@ -72,10 +72,11 @@ fn every_recorded_python_run_produces_the_same_output() {
     let mut checked = 0;
 
     for vector in &vectors {
-        if vector.get("python_error").is_some() {
-            continue; // documented divergence; the core test covers it
-        }
         let name = vector.get("name").and_then(Value::as_str).unwrap_or("?");
+        if vector.get("python_error").is_some() {
+            failures.push(format!("{name}: python_error is not accepted in vectors"));
+            continue;
+        }
         let root = base.join(name);
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).expect("create case directory");
@@ -108,6 +109,16 @@ fn every_recorded_python_run_produces_the_same_output() {
                 "{name}: exit {actual_exit} (expected {expected_exit})\n  python: {:?}\n  rust:   {:?}",
                 expected, actual
             ));
+        }
+        if let Some(expected_err) = vector.get("stderr").and_then(Value::as_str) {
+            let actual_err = normalise(&String::from_utf8_lossy(&output.stderr), &root);
+            let expected_err = normalise(expected_err, &root);
+            if actual_err != expected_err {
+                failures.push(format!(
+                    "{name}: stderr differs\n  python: {:?}\n  rust:   {:?}",
+                    expected_err, actual_err
+                ));
+            }
         }
         let _ = std::fs::remove_dir_all(&root);
     }

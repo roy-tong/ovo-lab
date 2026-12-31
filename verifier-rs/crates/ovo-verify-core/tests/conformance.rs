@@ -5,9 +5,9 @@
 //! about it. This test reads the same lines, builds the bundle in memory, and
 //! asserts the Rust core produces the identical document.
 //!
-//! A vector whose `python_error` is set is not a target: the Python verifier
-//! crashes on that input. Those are listed in `conformance/DIVERGENCES.md`, and
-//! are asserted here to return a verdict instead of raising.
+//! Every vector must carry a Python answer. A `python_error` entry means the
+//! Python verifier crashed on that input; `generate.py` refuses to record new
+//! crashes and this suite fails closed if one ever reaches the file.
 
 use ovo_verify_core::{model, proof, source::MemSource};
 use serde_json::{json, Value};
@@ -189,21 +189,25 @@ fn every_recorded_python_answer_is_reproduced() {
     for vector in &vectors {
         let name = vector.get("name").and_then(Value::as_str).unwrap_or("?");
         if let Some(crash) = vector.get("python_error").and_then(Value::as_str) {
-            // Documented divergence: Python raises, Rust must answer. Which key
-            // carries the answer depends on the subcommand: `validate` reports
-            // `ok` and `errors`, the other two report a verdict or a status.
-            let result = run_core(vector);
-            let answered = result.get("verdict").is_some()
-                || result.get("status").is_some()
-                || result.get("ok").is_some();
-            if !answered {
-                failures.push(format!(
-                    "{name}: python crashed ({crash}) and rust did not answer"
-                ));
-            }
+            failures.push(format!(
+                "{name}: python crashed ({crash}); python_error is not accepted in vectors"
+            ));
             continue;
         }
         let expected = vector.get("result").cloned().unwrap_or(Value::Null);
+        if expected.is_null() {
+            let exit_code = vector.get("exit").and_then(Value::as_i64).unwrap_or(0);
+            let has_stderr = vector
+                .get("stderr")
+                .and_then(Value::as_str)
+                .map(|text| !text.is_empty())
+                .unwrap_or(false);
+            assert!(
+                exit_code == 2 && has_stderr,
+                "{name}: null result is only allowed for CLI exit-2 load errors"
+            );
+            continue;
+        }
         let actual = run_core(vector);
         if !json_equal(&expected, &actual) {
             failures.push(format!(
