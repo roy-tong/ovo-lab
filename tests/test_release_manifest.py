@@ -87,7 +87,27 @@ class ReleaseManifestTest(unittest.TestCase):
                 self.assertFalse(evidence["verified"], name)
             self.assertFalse(product["supported_hosts"]["verified"], name)
 
+    def _skip_source_projection_on_released_row(self):
+        if os.environ.get("OVO_FAMILY_MATRIX") == "released":
+            self.skipTest(
+                "release-manifest.json projects main sources (checked on main row and eval assets); "
+                "released row verifies tag sources against versions.json in "
+                "test_released_channel_versions_match_sources"
+            )
+
+    def test_released_channel_versions_match_sources(self):
+        if os.environ.get("OVO_FAMILY_MATRIX") != "released":
+            self.skipTest("released-row channel version check")
+        versions_doc = json.loads((FAMILY / "website" / "versions.json").read_text(encoding="utf-8"))
+        channels = versions_doc.get("products") or {}
+        for name, product in self.document["products"].items():
+            channel_row = channels.get(name) or {}
+            declared = channel_row.get("stable") or channel_row.get("preview")
+            self.assertTrue(declared, name)
+            self.assertEqual(declared, product["version"], name)
+
     def test_checked_in_manifest_is_current(self):
+        self._skip_source_projection_on_released_row()
         path = FAMILY / "website" / "release-manifest.json"
         if not path.is_file():
             self.skipTest("release-manifest.json has not been generated")
@@ -97,11 +117,13 @@ class ReleaseManifestTest(unittest.TestCase):
                          "run python3 scripts/release_manifest.py after version changes")
 
     def test_cli_check_mode_passes(self):
+        self._skip_source_projection_on_released_row()
         done = subprocess.run([sys.executable, "scripts/release_manifest.py", "--check"],
                               cwd=ROOT, text=True, capture_output=True, timeout=60)
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
 
     def test_cli_check_all_mode_passes(self):
+        self._skip_source_projection_on_released_row()
         done = subprocess.run([sys.executable, "scripts/release_manifest.py", "--check-all"],
                               cwd=ROOT, text=True, capture_output=True, timeout=60)
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)

@@ -132,6 +132,7 @@ jobs:
           python3 -m pip install playwright pypdf python-docx openpyxl jieba zstandard build pytest jsonschema 'pydantic>=2.10,<3' 'typer>=0.12,<1' 'mcp>=1.12.1,<2' 'Pillow>=10'
       - name: Family quick checks
         env:
+          OVO_FAMILY_MATRIX: ${{ matrix.family }}
           ASKKOVO_HOME: ${{ github.workspace }}/Askovo
           GROWOVO_HOME: ${{ github.workspace }}/Growovo/代码仓库/Growovo
           VEROVO_HOME: ${{ github.workspace }}/Verovo/代码仓库/healthcheck
@@ -146,6 +147,7 @@ jobs:
         run: python3 scripts/family_ci.py --quick --public --json
       - name: Family product checks
         env:
+          OVO_FAMILY_MATRIX: ${{ matrix.family }}
           ASKKOVO_HOME: ${{ github.workspace }}/Askovo
           GROWOVO_HOME: ${{ github.workspace }}/Growovo/代码仓库/Growovo
           VEROVO_HOME: ${{ github.workspace }}/Verovo/代码仓库/healthcheck
