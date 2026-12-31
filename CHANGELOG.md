@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.12.0 — 2026-12-31
+
+### Added
+
+- Buyer contract lock, hash-chained receipts and closing seal (`receipt_chain` / `receipt_chain_io`, Ed25519 with optional package-external `trusted_keys` buyer pins), synchronized across Python, Rust CLI and browser WASM.
+- Optional RFC 3161 external timestamp anchoring (`der3161` / `rfc3161`, `ovo-lab chain stamp` writing `<bundle>/receipt-chain.tsr` over the buyer-signed seal digest, and offline `ovo-lab chain verify --require-tsa --tsa-cert-sha256` verification of imprint, CMS signed attributes, RSA PKCS#1 v1.5 signature and buyer-pinned TSA certificate fingerprints). Buyer sealing itself remains offline.
+- CI three-way live differential gate (`scripts/three_way_conformance.py`) comparing Python, Rust CLI and Node-executed WASM byte-for-byte on 538 vectors, plus architecture fitness guards (dependency direction, root whitelist ratchets, Decimal money AST guard).
+
+### Fixed
+
+- Verifier Python crashes and timestamp fractional-second (0/3/6 digit) parsing drift aligned with Rust core; generator no longer records Python exceptions as `python_error` vectors.
+- Bare `wasm32` lexical path safety check no longer relies on `Path::is_absolute()` (absolute POSIX paths such as `/etc/hosts` are rejected by lexical prefix check as well).
+
 ## 1.11.1 — 2026-12-28
 
 ### Fixed

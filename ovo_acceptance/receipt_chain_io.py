@@ -269,10 +269,19 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_seal.add_argument("--key", required=True)
     p_seal.add_argument("--expect-lock-sha256", default=None, help="canonical lock digest retained by buyer")
 
+    p_stamp = sub.add_parser("stamp", help="request RFC 3161 timestamp over buyer-sealed chain seal (network)")
+    p_stamp.add_argument("proof_dir")
+    p_stamp.add_argument("--tsa-url", required=True, help="RFC 3161 TSA endpoint URL (http/https)")
+    p_stamp.add_argument("--timeout", type=float, default=30.0)
+    p_stamp.add_argument("--force", action="store_true", help="replace an already-valid TSA token")
+
     p_verify = sub.add_parser("verify", help="verify proof bundle with optional trusted buyer public keys")
     p_verify.add_argument("proof_dir")
     p_verify.add_argument("--trusted-key", action="append", default=None)
     p_verify.add_argument("--business", action="store_true", help="also require overall proof status PASS for exit 0")
+    p_verify.add_argument("--require-tsa", action="store_true", help="fail unless receipt-chain.tsr exists and verifies")
+    p_verify.add_argument("--tsa-cert-sha256", action="append", default=None,
+                          help="buyer-pinned TSA signing certificate SHA-256 hex (repeatable)")
 
     args = parser.parse_args(list(argv) if argv is not None else sys.argv[1:])
     from .proof import validate_proof_bundle
@@ -329,9 +338,24 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0 if result["chain_authentic"] else 1
 
+        if args.action == "stamp":
+            from .rfc3161 import stamp_sealed_chain_dir
+            stamped = stamp_sealed_chain_dir(
+                args.proof_dir, tsa_url=args.tsa_url, timeout=args.timeout, force=args.force,
+            )
+            print(json.dumps(stamped, ensure_ascii=False, indent=2))
+            return 0
+
+        from .rfc3161 import verify_sealed_chain_tsa
         result = validate_proof_bundle(Path(args.proof_dir), trusted_keys=args.trusted_key)
+        tsa_report = verify_sealed_chain_tsa(
+            args.proof_dir,
+            required=bool(args.require_tsa or args.tsa_cert_sha256),
+            cert_sha256_pins=args.tsa_cert_sha256 or None,
+        )
+        result["tsa"] = tsa_report
         print(json.dumps(result, ensure_ascii=False, indent=2))
-        contract_ok = result["contract_validation"]["status"] == "PASS"
+        contract_ok = result["contract_validation"]["status"] == "PASS" and tsa_report["ok"]
         if args.business:
             return 0 if contract_ok and result.get("status") == "PASS" else 1
         return 0 if contract_ok else 1

@@ -207,7 +207,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "ovo-adovo"
-version = "1.11.1"
+version = "1.12.0"
 dependencies = [
  "ovo-engine",
  "ovo-verify-core",
@@ -217,7 +217,7 @@ dependencies = [
 
 [[package]]
 name = "ovo-engine"
-version = "1.11.1"
+version = "1.12.0"
 dependencies = [
  "ed25519-dalek",
  "getrandom",
@@ -230,7 +230,7 @@ dependencies = [
 
 [[package]]
 name = "ovo-launcher"
-version = "1.11.1"
+version = "1.12.0"
 dependencies = [
  "ovo-adovo",
  "ovo-engine",
@@ -244,7 +244,7 @@ dependencies = [
 
 [[package]]
 name = "ovo-resovo"
-version = "1.11.1"
+version = "1.12.0"
 dependencies = [
  "ovo-engine",
  "ovo-verify-core",
@@ -254,7 +254,7 @@ dependencies = [
 
 [[package]]
 name = "ovo-verify-cli"
-version = "1.11.1"
+version = "1.12.0"
 dependencies = [
  "ovo-verify-core",
  "serde_json",
@@ -262,7 +262,7 @@ dependencies = [
 
 [[package]]
 name = "ovo-verify-core"
-version = "1.11.1"
+version = "1.12.0"
 dependencies = [
  "ed25519-dalek",
  "regex-lite",
@@ -272,7 +272,7 @@ dependencies = [
 
 [[package]]
 name = "ovo-verify-wasm"
-version = "1.11.1"
+version = "1.12.0"
 dependencies = [
  "ovo-verify-core",
  "serde_json",
@@ -281,7 +281,7 @@ dependencies = [
 
 [[package]]
 name = "ovo-verovo"
-version = "1.11.1"
+version = "1.12.0"
 dependencies = [
  "ovo-engine",
  "ovo-verify-core",
@@ -290,7 +290,7 @@ dependencies = [
 
 [[package]]
 name = "ovo-vidovo"
-version = "1.11.1"
+version = "1.12.0"
 dependencies = [
  "ovo-verify-core",
  "serde_json",
