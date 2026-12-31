@@ -1,150 +1,100 @@
 # Divergences from the Python verifier
 
-Every difference between this Rust implementation and `ovo_acceptance` is
-recorded here, with the reason and whether conformance vectors cover it. The
-short version: the Rust verifier answers where Python crashes, prefers the
-installed Python's timestamp semantics over a newer one, and lets the JSON
-parser's own error wording differ — nothing else.
+The Rust implementation (`ovo-verify-core`, native `ovo-verify` CLI and browser
+`ovo-verify-wasm`) is measured against `ovo_acceptance` on every commit, not
+assumed to match. `conformance/vectors.jsonl` holds 538 inputs with Python's
+recorded answers (including CLI stdout, stderr and exit code); `cargo test`
+replays all of them through the core and the binary, and
+`scripts/three_way_conformance.py` executes Python, the Rust binary and the real
+`.wasm` module in Node.js side by side on every vector.
 
-`conformance/generate.py` records what Python says for 464 inputs and
-`cargo test` replays them. A divergence below is either recorded in a vector
-(the test asserts the documented behaviour) or reported as an uncovered gap.
+**Python crashes are no longer accepted as vectors.** `generate.py` raises
+`SystemExit` on any unexpected Python exception, and both `conformance.rs` and
+`cli_conformance.rs` fail if a `python_error` key appears in `vectors.jsonl`.
 
-## 1. Python raises where Rust returns a verdict
+## Resolved divergences (kept for audit history)
 
-`model._deliverable_status` does:
+### Former §1: unknown acceptance verdict crashed Python (`AttributeError`)
 
-```python
-escalation = escalations[deliverable_id][0] if ... else None
-decision = escalation.get("decision")      # AttributeError when escalation is None
-```
+Python `_deliverable_status` used to call `escalation.get("decision")` when
+`escalation` was `None` for a verdict outside `PASS / NOT_APPLICABLE / FAIL /
+UNPROVEN`. Python now maps `None` to a blocked decision (`escalation is None` ->
+`blocked`), matching Rust's `_ => blocked` branch. The four formerly crashing
+vectors now record normal Python `BLOCKED` results and match Rust byte for byte.
 
-When a bundle carries an acceptance record whose `verdict` is none of `PASS`,
-`NOT_APPLICABLE`, `FAIL`, `UNPROVEN`, and no escalation exists for that
-deliverable, Python raises `AttributeError: 'NoneType' object has no attribute
-'get'`. The CLI prints a traceback and exits 1; the document was never judged.
+### Former §1b: unhashable `evidence_refs` entries crashed Python (`TypeError`)
 
-This is a real bug in the Python verifier, reachable from a single-field change
-to an otherwise valid bundle — `conformance/vectors.jsonl` contains it as
-`bundle-unknown-verdict` with `python_error` set.
+`validate_acceptance_record` used `len(refs) != len(set(refs))`. Duplicate
+detection now compares values in a list scan (matching `py_eq` / Rust
+`has_duplicates`), so nested list entries report schema `TYPE` and
+`UNKNOWN_EVIDENCE` findings instead of raising `TypeError`.
 
-Rust returns `BLOCKED`: a record the verifier cannot classify has not been
-accepted, and the bundle is not proven. The vectors assert that Rust answers
-with a verdict instead of panicking.
+### Former §1c: `AcceptanceError` mis-recorded as Python crash in `generate.py`
 
-Not fixed in Python here: changing the Python verifier's behaviour is a separate
-decision, and doing it inside this port would move the target the port is
-measured against. The one-line fix is `escalation = escalation or {}`.
+`validate-not-json` and `bundle-missing-file` were recorded with `python_error`
+because `generate.py` called private `_cmd_*` helpers without `cli.main`'s
+`AcceptanceError` / `OSError` wrapper. Both Python `main` and Rust `main` already
+printed `ERROR: ...` to stderr and exited 2. `generate.py` now applies that exact
+`main` wrapper and records `stderr`, which `cli_conformance.rs` compares.
 
-## 2. JSON syntax-error wording
+### Former §3: timestamp fraction parsing differed across Python versions
 
-A malformed document produces `INVALID_JSON` (or `INVALID_TRACE` for a bad
-trace line). Both implementations report the same `code` and `path` and the
-same packager wording, but the parser's half of the message is the parser's:
+`datetime.fromisoformat` accepted 3 or 6 fraction digits on Python 3.9/3.10 and
+any count on 3.11+, which made `TIME_ORDER` checks depend on the host interpreter
+version. `_parse_instant` now explicitly gates fraction digit length to 0, 3 or 6
+on every Python version — identical to `datetime.rs` `parse_instant`. Verified
+identical outputs on Python 3.9.6, 3.12.16 and 3.13.18.
 
-| | |
-| --- | --- |
-| CPython | `Expecting property name enclosed in double quotes: line 1 column 2 (char 1)` |
-| serde_json | `key must be a string at line 1 column 2` |
+## Remaining intentional non-protocol differences
 
-Reproducing CPython's message text would mean porting `json`'s error strings,
-which carry no protocol meaning. Both sides therefore replace the parser's half
-of such a message with `<parse-error>`.
+### 1. JSON syntax-error wording inside messages
 
-The rule is written once, in [`normalise.rs`](normalise.rs), and applied by both
-tests — the core test to the findings it compares, the CLI test to stdout. The
-same rule is mirrored in `generate.py`, so recording and replaying cannot drift
-apart. It has two arms, because the packager wraps the parser differently:
+Malformed JSON produces `INVALID_JSON` (or `INVALID_TRACE` for trace lines). Both
+implementations emit the same `code`, `path`, order and packager wording; only the
+JSON parser's own sentence differs (CPython `json` vs `serde_json`).
 
-| finding | Python's message | normalised |
-| --- | --- | --- |
-| `INVALID_JSON` | `<path> is not valid JSON: <parser>` | `<path> is not valid JSON: <parse-error>` |
-| `INVALID_TRACE` (syntax) | `<parser>` | `<parse-error>` |
-| `INVALID_TRACE` (unreadable) | `[Errno 2] No such file or directory: '...'` | unchanged — see 5 |
+`normalise.rs`, `generate.py` and `scripts/three_way_conformance.py` replace only
+the parser half of such messages with `<parse-error>` and compare every byte of
+packager wording, finding order, codes and paths. Exit-2 stderr `ERROR:` lines
+follow the same rule.
 
-Rule: everything the packager itself wrote survives; only the parser's own text
-is replaced, whether that is the tail of a longer message or the whole thing.
-The vectors therefore still pin the code, the path, the finding's position in
-the list, and every byte of wording the verifier chooses.
+### 2. Paths in `INVALID_JSON` findings: absolute on disk, relative in memory
 
-## 3. Timestamps follow CPython 3.9, not 3.11
+`proof.py` and Rust `FsSource` report `str(path)` for a file that cannot be read,
+which is absolute on a real filesystem. In-memory verification (`MemSource`,
+browser WASM `verify_proof_json`) names paths relative to the bundle root.
+`generate.py` and the three-way gate strip the temporary bundle root prefix from
+on-disk runs; the `receipt-chain` extension findings use fixed relative paths and
+fixed messages and never embed absolute filesystem paths.
 
-`model._parse_instant` uses `datetime.fromisoformat`, whose acceptance of
-fractional seconds changed after 3.10:
+### 3. Trace `read_text` OS error text
 
-| fractional digits | 3.9 / 3.10 | 3.11+ |
-| --- | --- | --- |
-| 0, 3, 6 | parsed | parsed |
-| 1, 2, 4, 5, 7+ | `ValueError` → no instant → ordering rules stay silent | parsed, truncated to microseconds |
+For unreadable `trace.jsonl`, Python surfaces `[Errno 2] ...` from `read_text`;
+Rust reproduces that packager text verbatim. The three-way gate compares this text
+without `<parse-error>` replacement (`_ours(message)` rule in `normalise.rs`).
 
-This package runs on Python 3.9 (verified on the machine that recorded the
-vectors: `Python 3.9.6`). The Rust port implements 3.9: a fraction of any length
-other than 3 or 6 yields no instant, so no ordering finding. `Z` is accepted
-because `_parse_instant` rewrites it to `+00:00` before parsing.
+## Buyer contract lock and receipt-chain boundary
 
-Consequence worth knowing: on a Python 3.11+ interpreter the Python verifier is
-*stricter* about ordering than this implementation, because it can read
-timestamps this port declines to read. If the package ever raises its
-`requires-python`, this decision must be revisited and the two vectors
-`bundle-time-fraction-three-digits` / `bundle-time-fraction-one-digit`
-re-recorded.
+`ovo_acceptance/receipt_chain.py` and `verifier-rs/.../proof_chain.rs` verify:
 
-## 4. Paths in findings: absolute on disk, relative in the browser
+1. Buyer Ed25519 signature over `artifacts/contract-lock.json` bound to the
+   canonical SHA-256 of `contract.json`.
+2. Chain binding (`lock_sha256`), consecutive `seq` and `prev_hash` linkage from
+   the lock digest, per-receipt `receipt_hash` integrity.
+3. Presence and byte-exact `sha256` of every receipt `payload_path` file inside
+   the bundle (via `_safe_path` / `BundleSource::resolve` containment checks).
+4. Agreement with `evidence_ledger` `source_hash` when `source_ref` matches.
+5. Buyer closing `seal`: same public key as the contract lock, valid Ed25519
+   signature, `receipt_count` and `head_hash` commitments — so dropping failed
+   task receipts or appending receipts after closing breaks verification.
 
-`proof.py` reports `str(path)` for a document it could not read, which is
-absolute because `_safe_path` resolves against the bundle root. The Rust CLI
-matches that, because it is the same program reading the same files.
-
-The wasm module has no filesystem: bundles arrive as a map of
-`{relative path: text}`. Its findings therefore name paths relative to the
-bundle root (`bundle.json`, `artifacts/brief.md`). This is the only observable
-difference between the CLI and the browser, and it is a property of the input,
-not of the rules.
-
-`conformance/generate.py` strips the temporary directory from recorded output
-for exactly this reason: the vectors compare against the relative form, which is
-what both the in-memory core and the browser produce.
-
-## 5. Trace read errors are reproduced, not approximated
-
-`proof.py` reads `trace.jsonl` with `read_text()` rather than `load_json`, so a
-missing trace file surfaces the operating system's message:
-
-```
-[Errno 2] No such file or directory: 'trace.jsonl'
-```
-
-That text reaches stdout, so the Rust port reproduces it verbatim rather than
-inventing a cleaner message. Only the wording of a *syntax* error inside the
-trace follows rule 2.
-
-## Not a divergence: `str(None)`
-
-Python's `str(None)` is `"None"`, and `py::as_str` returns `"None"` to match.
-Most call sites want `str(value or "")` and go through `py::str_or_empty`, which
-checks truthiness first and so never sees a null. Both are covered by unit tests
-in `crates/ovo-verify-core/src/py.rs`.
-
-## Coverage
-
-`python3 conformance/generate.py --coverage` reports which error codes the
-vectors exercise: **86 of 88** as of the current file.
-
-The two the extractor names but nothing produces — `ACCEPTANCE_...` and `PASS` —
-are artefacts of how that report finds codes, not rules: the first is the
-`"ACCEPTANCE_" + code` prefix the proof bundle puts on every acceptance finding,
-and the second is a status word that happens to sit in the same source position
-an error code would. Every code `model.py` can actually raise has a recorded
-Python answer behind it.
-
-The rules the random mutation families cannot reach — two fields that must
-disagree, or a *valid* value in one field so a second rule is not pre-empted by a
-format error — are written out one per rule in `targeted_vectors()`, which is why
-that function is long and boring.
-
-One family worth naming: the five check verdicts. `proof-check-{pass,fail,
-unchecked,indeterminate,expired}` each set a single check's `status` and record
-what the bundle verdict becomes — PASS, FAIL, BLOCKED, BLOCKED, EXPIRED. Without
-them the two collapsing states were indistinguishable: a mutation that turned
-`INDETERMINATE` into `UNCHECKED` would have changed nothing any other vector
-looked at.
+**Trust anchor boundary:** without external key pinning (`trusted_keys=None`),
+verification proves internal self-consistency of signatures and hashes. A
+vendor who replaces both lock and chain with its own key passes self-consistency.
+Buyers therefore pin their own public key out of band via
+`validate_proof_bundle(dir, trusted_keys=[BUYER_PUBKEY])`,
+`python3 -m ovo_acceptance chain verify DIR --trusted-key HEX`, or verify the
+bundle's `lock_sha256` against the buyer-retained `contract-lock.json` before
+sealing (`chain seal` performs that check automatically when
+`--expect-lock-sha256` is given). Offline verification never reads the wall clock
+and makes no RFC 3161 timestamp authority claim.

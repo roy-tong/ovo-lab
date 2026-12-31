@@ -50,6 +50,10 @@ def _type_ok(value: Any, expected: Any) -> bool:
 def _parse_instant(text: str) -> Optional[datetime]:
     if not isinstance(text, str) or not DATETIME_RE.match(text):
         return None
+    if '.' in text:
+        leading_digits = re.match(r'\d*', text.split('.', 1)[1]).group(0)
+        if len(leading_digits) not in (3, 6):
+            return None
     try:
         value = datetime.fromisoformat(text.replace('Z', '+00:00'))
     except ValueError:
@@ -107,7 +111,7 @@ def _deliverable_status(records: List[Dict[str, Any]], escalations: List[Dict[st
                 continue
             if escalation.get('trigger') not in ('unproven_evidence', 'conflicting_evidence'):
                 errors.append(_error('ESCALATION_TRIGGER', 'escalation[%s].trigger' % escalation.get('escalation_id'), 'unproven evidence needs trigger unproven_evidence or conflicting_evidence, got %r' % escalation.get('trigger')))
-        decision = escalation.get('decision')
+        decision = escalation.get('decision') if escalation is not None else None
         if decision == 'accept_with_gap':
             has_gap = True
         elif decision == 'stop':

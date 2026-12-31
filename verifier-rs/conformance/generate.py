@@ -31,7 +31,7 @@ import os
 import re
 import sys
 import tempfile
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -41,7 +41,7 @@ VECTORS = HERE / "vectors.jsonl"
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from ovo_acceptance import model, proof  # noqa: E402
+from ovo_acceptance import model, proof, receipt_chain  # noqa: E402
 
 # Per base document budgets. Enough to exercise every field the walker visits,
 # small enough that the committed file stays reviewable.
@@ -150,9 +150,9 @@ def _label(address):
 def _run_python(command, args, files, root):
     """Run the Python CLI with `root` as cwd and relative arguments.
 
-    Returns `(exit_code, stdout, error)`. `error` is the exception type name
-    when the Python verifier itself crashed, which is a recorded divergence
-    rather than a vector to match: see conformance/DIVERGENCES.md.
+    Returns `(exit_code, stdout, stderr, error)`. `AcceptanceError` and `OSError`
+    follow `ovo_acceptance.cli.main` (`ERROR: ...` on stderr, exit code 2).
+    Any other Python exception is recorded in `error` and fails conformance.
     """
     import ovo_acceptance.cli as cli
 
@@ -162,11 +162,12 @@ def _run_python(command, args, files, root):
         target.write_text(text, encoding="utf-8")
     previous = os.getcwd()
     buffer = io.StringIO()
+    err_buffer = io.StringIO()
     exit_code = 0
     error = None
     os.chdir(root)
     try:
-        with redirect_stdout(buffer):
+        with redirect_stdout(buffer), redirect_stderr(err_buffer):
             try:
                 if command == "validate":
                     parsed = argparse.Namespace(
@@ -189,12 +190,17 @@ def _run_python(command, args, files, root):
                     exit_code = cli._cmd_proof(parsed)
                 else:
                     raise SystemExit("unknown command %r" % command)
-            except (model.AcceptanceError, AttributeError, KeyError, IndexError,
-                    TypeError, ValueError) as exc:
+            except model.AcceptanceError as exc:
+                err_buffer.write("ERROR: %s\n" % exc)
+                exit_code = 2
+            except OSError as exc:
+                err_buffer.write("ERROR: %s\n" % exc)
+                exit_code = 2
+            except (AttributeError, KeyError, IndexError, TypeError, ValueError) as exc:
                 error = "%s: %s" % (type(exc).__name__, exc)
     finally:
         os.chdir(previous)
-    return exit_code, buffer.getvalue(), error
+    return exit_code, buffer.getvalue(), err_buffer.getvalue(), error
 
 
 def _kind_of(args):
@@ -209,16 +215,10 @@ def _kind_of(args):
 def _vector(name, command, args, files):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        exit_plain, stdout_plain, error = _run_python(command, args, files, root)
+        exit_plain, stdout_plain, stderr_plain, error = _run_python(command, args, files, root)
         if error:
-            return {
-                "name": name,
-                "command": command,
-                "args": list(args),
-                "files": files,
-                "python_error": error,
-            }
-        exit_json, stdout_json, error = _run_python(command, args + ["--json"], {}, root)
+            raise SystemExit("Python verifier crashed on vector %s: %s" % (name, error))
+        exit_json, stdout_json, stderr_json, error = _run_python(command, args + ["--json"], {}, root)
     if error:
         raise SystemExit("%s: JSON mode crashed after plain mode succeeded: %s"
                          % (name, error))
@@ -238,12 +238,15 @@ def _vector(name, command, args, files):
     for prefix in sorted(prefixes, key=len, reverse=True):
         stdout_plain = stdout_plain.replace(prefix, "")
         stdout_json = stdout_json.replace(prefix, "")
+        stderr_plain = stderr_plain.replace(prefix, "")
+        stderr_json = stderr_json.replace(prefix, "")
     result = None
     if stdout_json.strip():
         result = json.loads(stdout_json)
         _erase_parser_text(result)
-        stdout_plain = _erase_parser_text_in_text(stdout_plain)
-    return {
+    stdout_plain = _erase_parser_text_in_text(stdout_plain)
+    stderr_plain = _erase_parser_text_in_text(stderr_plain)
+    record = {
         "name": name,
         "command": command,
         "args": list(args),
@@ -252,6 +255,10 @@ def _vector(name, command, args, files):
         "result": result,
         "stdout": stdout_plain,
     }
+    if stderr_plain or stderr_json:
+        record["stderr"] = stderr_plain
+        record["stderr_json"] = stderr_json
+    return record
 
 
 # The wording of a JSON syntax error belongs to the parser, not to the
@@ -512,7 +519,229 @@ def build_vectors():
     for name, command, args, files in targeted_vectors():
         vectors.append(_vector(name, command, args, files))
 
+    for name, chain_files in _chain_vector_cases():
+        vectors.append(_vector(name, "proof", ["."], chain_files))
+
     return vectors
+
+
+
+_CHAIN_BUYER_SEED = "11" * 32
+_CHAIN_ATTACKER_SEED = "22" * 32
+
+
+def _strip_artifacts_for_path(files, rel):
+    out = dict(files)
+    doc = json.loads(out["proof.json"])
+    doc["artifacts"] = [a for a in doc.get("artifacts") or [] if not (isinstance(a, dict) and a.get("path") == rel)]
+    out["proof.json"] = _dump(doc)
+    return out
+
+
+def _chain_base_sealed():
+    base = base_proof_bundle()
+    raw_a = "order_id,amount,currency\nO-1,1999,USD\n"
+    raw_b = "order_id,amount,currency\nO-2,4500,USD\n"
+    base["inputs/bill-a.csv"] = raw_a
+    base["inputs/bill-b.csv"] = raw_b
+
+    bundle_doc = json.loads(base["bundle.json"])
+    template_entry = copy.deepcopy(bundle_doc["evidence_ledger"]["entries"][0])
+    for ev_id, rel, raw in (
+        ("ev-bill-a", "inputs/bill-a.csv", raw_a),
+        ("ev-bill-b", "inputs/bill-b.csv", raw_b),
+    ):
+        entry = copy.deepcopy(template_entry)
+        entry["evidence_id"] = ev_id
+        entry["source_ref"] = rel
+        entry["source_hash"] = receipt_chain.sha256_digest(raw.encode("utf-8"))
+        bundle_doc["evidence_ledger"]["entries"].append(entry)
+    base["bundle.json"] = _dump(bundle_doc)
+
+    contract = json.loads(base["contract.json"])
+    lock = receipt_chain.create_contract_lock(
+        contract, seed_hex=_CHAIN_BUYER_SEED, locked_by="buyer-cfo",
+        locked_at="2026-12-20T00:00:00Z",
+        terms={"budget_cap_minor": 100000, "baseline": "pre-campaign-28d"},
+    )
+    chain = receipt_chain.new_receipt_chain(lock)
+    chain = receipt_chain.append_receipt(
+        chain, kind="source_bill", ref_id="bill-a", payload_path="inputs/bill-a.csv",
+        payload_bytes=raw_a.encode("utf-8"), recorded_at="2026-12-21T00:00:00Z", outcome="PASS",
+    )
+    chain = receipt_chain.append_receipt(
+        chain, kind="task_outcome", ref_id="task-failed-2", payload_path="inputs/bill-b.csv",
+        payload_bytes=raw_b.encode("utf-8"), recorded_at="2026-12-22T00:00:00Z", outcome="FAIL",
+    )
+    unsealed = copy.deepcopy(chain)
+    chain = receipt_chain.seal_chain(chain, seed_hex=_CHAIN_BUYER_SEED)
+    return base, lock, chain, unsealed
+
+
+def _chain_vector_cases():
+    base, lock, chain, unsealed = _chain_base_sealed()
+    files = receipt_chain.attach_to_files(base, lock=lock, chain=chain)
+    rows = [("chain-valid-sealed", files)]
+
+    only_lock = _strip_artifacts_for_path(files, receipt_chain.CHAIN_REL)
+    del only_lock[receipt_chain.CHAIN_REL]
+    rows.append(("chain-lock-only-missing-chain", only_lock))
+
+    only_chain = _strip_artifacts_for_path(files, receipt_chain.LOCK_REL)
+    del only_chain[receipt_chain.LOCK_REL]
+    rows.append(("chain-chain-only-missing-lock", only_chain))
+
+    rows.append(("chain-unsealed-missing-seal", receipt_chain.attach_to_files(base, lock=lock, chain=unsealed)))
+
+    c = copy.deepcopy(chain)
+    c["receipts"] = c["receipts"][1:]
+    rows.append(("chain-drop-first-receipt", receipt_chain.attach_to_files(base, lock=lock, chain=c)))
+
+    c = copy.deepcopy(chain)
+    c["receipts"] = c["receipts"][:1]
+    rows.append(("chain-drop-tail-receipt", receipt_chain.attach_to_files(base, lock=lock, chain=c)))
+
+    c = copy.deepcopy(chain)
+    c["receipts"][1]["outcome"] = "PASS"
+    rows.append(("chain-tamper-fail-to-pass", receipt_chain.attach_to_files(base, lock=lock, chain=c)))
+
+    c = copy.deepcopy(chain)
+    c["receipts"][0]["outcome"] = "FAIL"
+    body0 = {k: v for k, v in c["receipts"][0].items() if k != "receipt_hash"}
+    c["receipts"][0]["receipt_hash"] = receipt_chain.canonical_sha256(body0)
+    rows.append(("chain-rehash-head-not-relink-tail", receipt_chain.attach_to_files(base, lock=lock, chain=c)))
+
+    c = copy.deepcopy(chain)
+    c["receipts"][0]["outcome"] = "FAIL"
+    for idx in range(len(c["receipts"])):
+        row = c["receipts"][idx]
+        row["prev_hash"] = c["lock_sha256"] if idx == 0 else c["receipts"][idx - 1]["receipt_hash"]
+        body = {k: v for k, v in row.items() if k != "receipt_hash"}
+        row["receipt_hash"] = receipt_chain.canonical_sha256(body)
+    rows.append(("chain-relink-whole-chain-keep-old-seal", receipt_chain.attach_to_files(base, lock=lock, chain=c)))
+
+    # Attacker rebuilds the whole chain with own key and own seal, buyer lock unchanged.
+    c_att = receipt_chain.new_receipt_chain(lock)
+    c_att = receipt_chain.append_receipt(
+        c_att, kind="task_outcome", ref_id="task-failed-2", payload_path="inputs/bill-b.csv",
+        payload_bytes=base["inputs/bill-b.csv"].encode("utf-8"),
+        recorded_at="2026-12-22T00:00:00Z", outcome="PASS",
+    )
+    c_att = receipt_chain.seal_chain(c_att, seed_hex=_CHAIN_ATTACKER_SEED)
+    rows.append(("chain-attacker-chain-and-seal-against-buyer-lock", receipt_chain.attach_to_files(base, lock=lock, chain=c_att)))
+
+    # Attacker substitutes BOTH lock and chain with own key (self-consistent without external pin).
+    contract = json.loads(base["contract.json"])
+    lock_att = receipt_chain.create_contract_lock(
+        contract, seed_hex=_CHAIN_ATTACKER_SEED, locked_by="buyer-cfo",
+        locked_at="2026-12-20T00:00:00Z", terms={"budget_cap_minor": 999999999},
+    )
+    c_att2 = receipt_chain.new_receipt_chain(lock_att)
+    c_att2 = receipt_chain.append_receipt(
+        c_att2, kind="task_outcome", ref_id="task-1", payload_path="inputs/bill-a.csv",
+        payload_bytes=base["inputs/bill-a.csv"].encode("utf-8"),
+        recorded_at="2026-12-21T00:00:00Z", outcome="PASS",
+    )
+    c_att2 = receipt_chain.seal_chain(c_att2, seed_hex=_CHAIN_ATTACKER_SEED)
+    rows.append(("chain-self-consistent-attacker-key-default-unpinned", receipt_chain.attach_to_files(base, lock=lock_att, chain=c_att2)))
+
+    # Tamper raw bill bytes while refreshing all manifest digests (only hash-chain payload check catches).
+    tampered = dict(base)
+    tampered["inputs/bill-a.csv"] = "order_id,amount,currency\nO-1,100,USD\n"
+    rows.append(("chain-tamper-bill-bytes-refresh-manifest", receipt_chain.attach_to_files(tampered, lock=lock, chain=chain)))
+
+    # Tamper raw bill bytes without refreshing manifest (base digest check + chain both catch).
+    tampered2 = dict(files)
+    tampered2["inputs/bill-a.csv"] = "order_id,amount,currency\nO-1,100,USD\n"
+    rows.append(("chain-tamper-bill-bytes-stale-manifest", tampered2))
+
+    # Delete raw bill file and remove its artifact entry (only receipt payload presence check catches).
+    missing_payload = _strip_artifacts_for_path(files, "inputs/bill-a.csv")
+    del missing_payload["inputs/bill-a.csv"]
+    rows.append(("chain-missing-bill-file", missing_payload))
+
+    # Replace contract.json and bundle.task_contract together (baseline/budget口径 swap after lock).
+    swapped = dict(files)
+    new_contract = json.loads(swapped["contract.json"])
+    new_contract["goal"] = "vendor re-estimated baseline goal"
+    swapped["contract.json"] = _dump(new_contract)
+    new_bundle = json.loads(swapped["bundle.json"])
+    new_bundle["task_contract"] = new_contract
+    swapped["bundle.json"] = _dump(new_bundle)
+    rows.append(("chain-contract-goal-swapped-after-lock", swapped))
+
+    # Unlisted lock and chain in proof.artifacts.
+    unlisted = _strip_artifacts_for_path(files, receipt_chain.LOCK_REL)
+    unlisted = _strip_artifacts_for_path(unlisted, receipt_chain.CHAIN_REL)
+    rows.append(("chain-files-not-listed-in-artifacts", unlisted))
+
+    # Unsafe payload_path signed and sealed by the real buyer key.
+    c = copy.deepcopy(unsealed)
+    c = receipt_chain.append_receipt(
+        c, kind="source_bill", ref_id="escape", payload_path="../outside.csv",
+        payload_bytes=b"x", recorded_at="2026-12-23T00:00:00Z",
+    )
+    c = receipt_chain.seal_chain(c, seed_hex=_CHAIN_BUYER_SEED)
+    rows.append(("chain-unsafe-payload-path", receipt_chain.attach_to_files(base, lock=lock, chain=c)))
+
+    # Empty chain with buyer-signed seal over empty head (must fail RECEIPT_CHAIN_EMPTY).
+    from ovo_acceptance import ed25519
+    c = new_empty = receipt_chain.new_receipt_chain(lock)
+    seal_body = {
+        "kind": "chain-seal-v1",
+        "lock_sha256": c["lock_sha256"],
+        "receipt_count": 0,
+        "head_hash": "",
+        "signer_public_key": ed25519.public_key_hex(_CHAIN_BUYER_SEED),
+    }
+    seal_body["signature"] = ed25519.sign_hex(_CHAIN_BUYER_SEED, receipt_chain.canonical_bytes(seal_body))
+    c["seal"] = seal_body
+    rows.append(("chain-empty-chain-signed-seal", receipt_chain.attach_to_files(base, lock=lock, chain=c)))
+
+    # Seal receipt_count signed wrong (valid buyer signature over wrong count).
+    c = receipt_chain.new_receipt_chain(lock)
+    for r in chain["receipts"]:
+        c = receipt_chain.append_receipt(
+            c, kind=r["kind"], ref_id=r["ref_id"], payload_path=r["payload_path"],
+            payload_sha256=r["payload_sha256"], recorded_at=r["recorded_at"], outcome=r["outcome"],
+        )
+    bad_seal = {
+        "kind": "chain-seal-v1",
+        "lock_sha256": c["lock_sha256"],
+        "receipt_count": 99,
+        "head_hash": c["receipts"][-1]["receipt_hash"],
+        "signer_public_key": ed25519.public_key_hex(_CHAIN_BUYER_SEED),
+    }
+    bad_seal["signature"] = ed25519.sign_hex(_CHAIN_BUYER_SEED, receipt_chain.canonical_bytes(bad_seal))
+    c["seal"] = bad_seal
+    rows.append(("chain-seal-wrong-count-valid-sig", receipt_chain.attach_to_files(base, lock=lock, chain=c)))
+
+    # Non-canonical S in lock signature (malleability).
+    c = copy.deepcopy(lock)
+    sig_bytes = bytearray.fromhex(c["signature"])
+    # Add curve order L (little endian) to S
+    order_l = (1 << 252) + 27742317777372353535851937790883648493
+    s_val = int.from_bytes(bytes(sig_bytes[32:]), "little")
+    if s_val + order_l < (1 << 256):
+        sig_bytes[32:] = (s_val + order_l).to_bytes(32, "little")
+        c["signature"] = bytes(sig_bytes).hex()
+        rows.append(("chain-lock-noncanonical-S", receipt_chain.attach_to_files(base, lock=c, chain=chain)))
+
+    # Small-order public key in lock (identity point 01 00...00).
+    c = copy.deepcopy(lock)
+    c["signer_public_key"] = "01" + "00" * 31
+    rows.append(("chain-lock-small-order-pubkey", receipt_chain.attach_to_files(base, lock=c, chain=chain)))
+
+    # Seal by different buyer key (lock signer != seal signer).
+    c2 = receipt_chain.seal_chain(unsealed, seed_hex=_CHAIN_ATTACKER_SEED)
+    rows.append(("chain-seal-signed-by-other-key", receipt_chain.attach_to_files(base, lock=lock, chain=c2)))
+
+    # Invalid JSON inside chain file while manifest digest refreshed.
+    bad_json = dict(files)
+    bad_json[receipt_chain.CHAIN_REL] = "{not-json\n"
+    rows.append(("chain-invalid-chain-json-refreshed-manifest", receipt_chain.refresh_artifact_digests(bad_json)))
+
+    return rows
 
 
 def _slug(label):

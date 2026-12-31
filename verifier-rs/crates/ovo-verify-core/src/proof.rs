@@ -754,6 +754,7 @@ pub fn validate_proof_bundle(source: &dyn BundleSource) -> ProofResult {
         ));
     }
 
+    crate::proof_chain::append_findings(source, &contract, &bundle, &proof_doc, None, &mut errors);
     let mut output = result(
         &bundle,
         &checks_doc,

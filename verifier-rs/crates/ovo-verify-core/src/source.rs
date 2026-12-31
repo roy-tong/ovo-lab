@@ -48,12 +48,20 @@ fn absolute_root(root: &Path) -> PathBuf {
 }
 
 /// Reject absolute paths and `..` before any filesystem resolution.
+///
+/// Pure lexical checks: on bare `wasm32-unknown-unknown` `Path::is_absolute`
+/// returns false even for `/etc/hosts` (fallback `is_absolute` requires a path
+/// prefix that only Windows has), which silently turned unsafe absolute paths
+/// into relative lookups in browser WASM. Never rely on platform `Path` cfg here.
 fn lexical_check(value: &str) -> Result<(), String> {
     if py::strip(value).is_empty() {
         return Err("path must be a non-empty relative string".to_string());
     }
     let path = Path::new(value);
-    if path.is_absolute() {
+    if value.starts_with('/') || path.is_absolute() {
+        return Err(unsafe_message());
+    }
+    if value.split('/').any(|part| part == "..") {
         return Err(unsafe_message());
     }
     for component in path.components() {

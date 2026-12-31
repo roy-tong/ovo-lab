@@ -19,6 +19,7 @@ pub mod ledger;
 pub mod model;
 pub mod pool_settle;
 pub mod proof;
+pub mod proof_chain;
 pub mod py;
 pub mod schema;
 pub mod source;

@@ -81,7 +81,15 @@ def validate_acceptance_record(doc: Dict[str, Any]) -> List[Dict[str, str]]:
         errors.append(_error('FAIL_NEEDS_NOTE', 'notes', 'FAIL must say what failed'))
     if verdict == 'NOT_APPLICABLE' and (not str(doc.get('notes') or '').strip()):
         errors.append(_error('NA_NEEDS_REASON', 'notes', 'NOT_APPLICABLE must say why the criterion does not apply'))
-    if len(refs) != len(set(refs)):
+    seen_refs: List[Any] = []
+    has_duplicate = False
+    if isinstance(refs, list):
+        for ref in refs:
+            if any(ref == prior for prior in seen_refs):
+                has_duplicate = True
+                break
+            seen_refs.append(ref)
+    if has_duplicate:
         errors.append(_error('DUPLICATE_REF', 'evidence_refs', 'evidence_refs contains duplicates'))
     return errors
 

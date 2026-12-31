@@ -486,6 +486,9 @@ def main(argv: List[str] | None = None) -> int:
     if arguments and arguments[0] == "task":
         from . import task_ledger
         return int(task_ledger.main(arguments[1:]))
+    if arguments and arguments[0] == "chain":
+        from . import receipt_chain_io
+        return int(receipt_chain_io.main(arguments[1:]))
     parser = build_parser()
     args = parser.parse_args(arguments)
     try:
